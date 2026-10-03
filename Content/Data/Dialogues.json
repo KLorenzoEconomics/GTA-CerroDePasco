@@ -1,17 +1,93 @@
 {
+  "_notes": "Contenido PROVISIONAL (borrador, marcado con _placeholder): INTRO_LLAMADA_LUCIA, TAXI_LLAMADA_WILMER, TAXI_LLAMADA_WILMER_FIN, PASCO_*, y los textos 'verdict'/'headline' de endings. Las traducciones (translation) y los subtítulos de stakes también son borrador. Reemplazar por el texto final.",
   "speakers": {
-    "NASH": "Jon Nash",
-    "WILMER": "Don Wilmer",
-    "LUCIA": "Lucía Quispe",
-    "VALDIVIA": "Ing. Valdivia",
-    "LOURDES": "Lourdes Ccanto",
-    "LOCUTOR": "Locutor",
-    "ANTICUCHERA": "Anticuchera",
-    "JALADOR_1": "Jalador",
-    "JALADOR_2": "Jalador",
-    "JALADOR_3": "Jalador",
-    "MINERO_VE": "Minero",
-    "MINERO_PE": "Minero"
+    "NASH": {
+      "name": "Jon Nash",
+      "role": "Inversionista"
+    },
+    "WILMER": {
+      "name": "Don Wilmer",
+      "role": "Taxista"
+    },
+    "LUCIA": {
+      "name": "Lucía Quispe",
+      "role": "Secretaria general del sindicato"
+    },
+    "VALDIVIA": {
+      "name": "Ing. Valdivia",
+      "role": "Gerente de operaciones"
+    },
+    "LOURDES": {
+      "name": "Lourdes Ccanto",
+      "role": "Conciliadora del MTPE"
+    },
+    "LOCUTOR": {
+      "name": "Locutor",
+      "role": "Radio local"
+    },
+    "ANTICUCHERA": {
+      "name": "Anticuchera",
+      "role": "Vendedora ambulante"
+    },
+    "JALADOR_1": {
+      "name": "Jalador",
+      "role": "Terminal terrestre"
+    },
+    "JALADOR_2": {
+      "name": "Jalador",
+      "role": "Terminal terrestre"
+    },
+    "JALADOR_3": {
+      "name": "Jalador",
+      "role": "Terminal terrestre"
+    },
+    "MINERO_VE": {
+      "name": "Minero",
+      "role": "Trabajador de Cráter"
+    },
+    "MINERO_PE": {
+      "name": "Minero",
+      "role": "Trabajador de Cráter"
+    }
+  },
+  "payoffScale": {
+    "company": 130,
+    "workers": 100,
+    "pasco": 200
+  },
+  "endings": {
+    "END_VERDADERO": {
+      "title": "Equilibrio a 4,338 m",
+      "offer": "8 % + cláusula de productividad y 2 años de paz",
+      "company": 122,
+      "workers": 73,
+      "headline": "ACUERDO EN PARAGSHA: 8 % Y DOS AÑOS DE PAZ",
+      "verdict": "Sí valió la pena. Nadie se llevó todo, pero la empresa, los trabajadores y Pasco ganaron más que en el equilibrio de siempre."
+    },
+    "END_PAZFRIA": {
+      "title": "Paz fría",
+      "offer": "4 % y negocian",
+      "company": 120,
+      "workers": 70,
+      "headline": "FIRMAN CON 4 %: CALMA TENSA EN LA MINA",
+      "verdict": "A medias. Hubo paz, pero se perdió valor social que un acuerdo mejor habría repartido entre todos."
+    },
+    "END_APAGADA": {
+      "title": "Ciudad apagada",
+      "offer": "4 % y huelga",
+      "company": 60,
+      "workers": 55,
+      "headline": "HUELGA PARALIZA EL TAJO: PASCO A OSCURAS",
+      "verdict": "No. Humillar al rival volvió creíble una amenaza que no lo era, y la huelga le costó a Pasco más de lo que cualquiera quería pagar."
+    },
+    "END_ORGULLO": {
+      "title": "Orgullo",
+      "offer": "8 % y huelga",
+      "company": 70,
+      "workers": 80,
+      "headline": "SE ACABÓ EL TIEMPO: PARO TOTAL EN PASCO",
+      "verdict": "No. Esperar también tiene un precio: la huelga empezó y la ciudad perdió valor que ya estaba sobre la mesa."
+    }
   },
   "nodes": {
     "INTRO_00": {
@@ -30,7 +106,8 @@
           "speaker": "LOCUTOR",
           "text": "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo."
         }
-      ]
+      ],
+      "next": "INTRO_LLAMADA_LUCIA"
     },
     "TERM_ANTICUCHERA": {
       "lines": [
@@ -48,7 +125,12 @@
           "speaker": "NASH",
           "text": "Todos saben cómo empieza mañana. Nadie sabe cómo termina."
         }
-      ]
+      ],
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_KIOSCO.png",
+        "caption": "DIARIO DE PASCO · Edición de hoy",
+        "at": "start"
+      }
     },
     "TERM_JALADORES": {
       "lines": [
@@ -72,7 +154,9 @@
           "speaker": "NASH",
           "text": "Si todos persiguen al mismo pasajero, ninguno lo sube. Si cada uno va por el suyo… todos ganan. Esta ciudad ya está jugando. Solo no lo sabe."
         }
-      ]
+      ],
+      "vision": true,
+      "translation": "En simple: si los tres van tras el mismo pasajero, ninguno lo sube. Si cada uno elige su ruta, todos ganan algo. Eso es un equilibrio."
     },
     "TERM_TAXI": {
       "lines": [
@@ -262,7 +346,9 @@
           "speaker": "NASH",
           "text": "Ella amenaza con huelga. Y lo hace bien: casi le creo. Pero si le ofrecen cuatro, la huelga le cuesta quince. No va a parar. Su amenaza no es creíble."
         }
-      ]
+      ],
+      "vision": true,
+      "translation": "En simple: con una oferta de 4 %, parar le sale más caro a Lucía (55) que negociar (70). Por eso su amenaza de huelga no es creíble."
     },
     "SALA_VISION_B": {
       "lines": [
@@ -308,7 +394,13 @@
         }
       ],
       "timeLimit": 6.0,
-      "timeoutChoice": 1
+      "timeoutChoice": 1,
+      "stakes": {
+        "seconds": 3.0,
+        "value": "END_PAZFRIA",
+        "marker": "END_APAGADA",
+        "subtitle": "Barra: si negocian con 4 %. Marca roja: si hay huelga."
+      }
     },
     "SALA_PROPUESTA": {
       "lines": [
@@ -333,7 +425,8 @@
           "text": "Si no cumplen, SUNAFIL les cae, señorita. Para eso estamos."
         }
       ],
-      "next": "SALA_D2"
+      "next": "SALA_D2",
+      "translation": "En simple: con 8 % y garantías, la empresa gana un poco más (122 en vez de 120) y los trabajadores también (73 en vez de 70)."
     },
     "SALA_D2": {
       "choices": [
@@ -349,7 +442,13 @@
         }
       ],
       "timeLimit": 5.0,
-      "timeoutChoice": 1
+      "timeoutChoice": 1,
+      "stakes": {
+        "seconds": 2.5,
+        "value": "END_VERDADERO",
+        "marker": "END_ORGULLO",
+        "subtitle": "Barra: si firman ahora. Marca roja: si esperan y hay huelga."
+      }
     },
     "END_VERDADERO": {
       "lines": [
@@ -393,8 +492,7 @@
         "EQUILIBRIO ALCANZADO",
         "Mejora de Pareto: 122 / 73 · +5 de valor social"
       ],
-      "duration": 6,
-      "next": "CREDITS"
+      "duration": 6
     },
     "END_PAZFRIA": {
       "lines": [
@@ -408,8 +506,7 @@
         "EQUILIBRIO DE NASH",
         "Estable, pero se perdieron 5 de valor social."
       ],
-      "duration": 6,
-      "next": "CREDITS"
+      "duration": 6
     },
     "END_APAGADA": {
       "lines": [
@@ -422,8 +519,7 @@
       "screenText": [
         "HUMILLAR AL RIVAL VOLVIÓ CREÍBLE UNA AMENAZA QUE NO LO ERA."
       ],
-      "duration": 6,
-      "next": "CREDITS"
+      "duration": 6
     },
     "END_ORGULLO": {
       "lines": [
@@ -436,8 +532,7 @@
       "screenText": [
         "LLEGAR TARDE TAMBIÉN TIENE UN PRECIO."
       ],
-      "duration": 6,
-      "next": "CREDITS"
+      "duration": 6
     },
     "CREDITS": {
       "screenText": [
@@ -446,6 +541,161 @@
         "Fuente de datos: MTPE y SUNAFIL"
       ],
       "duration": 10
+    },
+    "INTRO_LLAMADA_LUCIA": {
+      "_placeholder": true,
+      "call": {
+        "caller": "LUCIA",
+        "ring": 2.5
+      },
+      "lines": [
+        {
+          "id": "INTRO_LLAMADA_LUCIA_01",
+          "speaker": "LUCIA",
+          "text": "¿Señor Nash? Lucía Quispe, del sindicato. A las seis, si no hay ocho por ciento, paramos."
+        },
+        {
+          "id": "INTRO_LLAMADA_LUCIA_02",
+          "speaker": "NASH",
+          "text": "Entendido. Voy en camino."
+        },
+        {
+          "id": "INTRO_LLAMADA_LUCIA_03",
+          "speaker": "LUCIA",
+          "text": "No es amenaza, es fecha. Aquí lo espero."
+        }
+      ],
+      "duration": 1.0
+    },
+    "TAXI_LLAMADA_WILMER": {
+      "_placeholder": true,
+      "lines": [
+        {
+          "id": "TAXI_LLAMADA_WILMER_01",
+          "speaker": "WILMER",
+          "text": "¡Uy, la base me llama! Joven, agárreme el timón un ratito."
+        },
+        {
+          "id": "TAXI_LLAMADA_WILMER_02",
+          "speaker": "NASH",
+          "text": "¿Yo?"
+        },
+        {
+          "id": "TAXI_LLAMADA_WILMER_03",
+          "speaker": "WILMER",
+          "text": "Dos manos y sin estrellarse, pe. ¡Todo recto!"
+        }
+      ],
+      "onFinish": "give_control"
+    },
+    "TAXI_LLAMADA_WILMER_FIN": {
+      "_placeholder": true,
+      "onStart": "take_control",
+      "lines": [
+        {
+          "id": "TAXI_LLAMADA_WILMER_FIN_01",
+          "speaker": "WILMER",
+          "text": "¡Ya, ya, deme, deme! Gracias, joven, ahora sí me toca a mí."
+        },
+        {
+          "id": "TAXI_LLAMADA_WILMER_FIN_02",
+          "speaker": "WILMER",
+          "text": "Más adelante viene el volquete, y ahí no se juega."
+        }
+      ]
+    },
+    "PASCO_VERDADERO": {
+      "_placeholder": true,
+      "lines": [
+        {
+          "id": "PASCO_VERDADERO_01",
+          "speaker": "LOCUTOR",
+          "text": "Seis de la mañana en Cerro de Pasco. No hubo paro."
+        },
+        {
+          "id": "PASCO_VERDADERO_02",
+          "speaker": "LOCUTOR",
+          "text": "Anoche, Cráter y el sindicato firmaron: ocho por ciento, cláusula de productividad y dos años de paz laboral."
+        }
+      ],
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_END_VERDADERO.png",
+        "caption": "ACUERDO EN PARAGSHA: 8 % Y DOS AÑOS DE PAZ",
+        "at": "end"
+      },
+      "duration": 5,
+      "next": "VALIO_LA_PENA"
+    },
+    "PASCO_PAZFRIA": {
+      "_placeholder": true,
+      "lines": [
+        {
+          "id": "PASCO_PAZFRIA_01",
+          "speaker": "LOCUTOR",
+          "text": "Seis de la mañana en Cerro de Pasco. Hubo firma, pero poco ruido."
+        },
+        {
+          "id": "PASCO_PAZFRIA_02",
+          "speaker": "LOCUTOR",
+          "text": "Cuatro por ciento, y una calma que pesa. Los mineros volvieron a casa sin celebrar."
+        }
+      ],
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_END_PAZFRIA.png",
+        "caption": "FIRMAN CON 4 %: CALMA TENSA EN LA MINA",
+        "at": "end"
+      },
+      "duration": 5,
+      "next": "VALIO_LA_PENA"
+    },
+    "PASCO_APAGADA": {
+      "_placeholder": true,
+      "lines": [
+        {
+          "id": "PASCO_APAGADA_01",
+          "speaker": "LOCUTOR",
+          "text": "Seis de la mañana en Cerro de Pasco. Nadie firmó."
+        },
+        {
+          "id": "PASCO_APAGADA_02",
+          "speaker": "LOCUTOR",
+          "text": "Los mineros pararon, el tajo se quedó a oscuras y la ciudad despertó sin su ritmo de siempre."
+        }
+      ],
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_END_APAGADA.png",
+        "caption": "HUELGA PARALIZA EL TAJO: PASCO A OSCURAS",
+        "at": "end"
+      },
+      "duration": 5,
+      "next": "VALIO_LA_PENA"
+    },
+    "PASCO_ORGULLO": {
+      "_placeholder": true,
+      "lines": [
+        {
+          "id": "PASCO_ORGULLO_01",
+          "speaker": "LOCUTOR",
+          "text": "Seis de la mañana en Cerro de Pasco. Se acabó el tiempo."
+        },
+        {
+          "id": "PASCO_ORGULLO_02",
+          "speaker": "LOCUTOR",
+          "text": "La plaza está llena y el tajo, detenido. La huelga empezó con el ocho por ciento sobre la mesa."
+        }
+      ],
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_END_ORGULLO.png",
+        "caption": "SE ACABÓ EL TIEMPO: PARO TOTAL EN PASCO",
+        "at": "end"
+      },
+      "duration": 5,
+      "next": "VALIO_LA_PENA"
+    },
+    "VALIO_LA_PENA": {
+      "worthIt": true,
+      "duration": 14,
+      "next": "CREDITS"
     }
   }
 }

@@ -1,10 +1,15 @@
 extends Node
-## Elecciones con tiempo: al agotarse el tiempo de SALA_D1 se toma la opción B (timeoutChoice = 1),
-## que resta 4 al Termómetro Social (78 -> 74) y lleva a END_PAZFRIA; la opción C lleva a SALA_PROPUESTA.
+## Elecciones con tiempo y panel "LO QUE ESTÁ EN JUEGO" antes de cada decisión.
+##  - SALA_D1: el panel de apuestas llega ANTES de las opciones; al agotarse el tiempo se toma la opción B
+##    (timeoutChoice = 1): resta 4 al Termómetro Social (78 -> 74) y lleva a END_PAZFRIA.
+##  - La opción C lleva a SALA_PROPUESTA (68) y de ahí a SALA_D2, que también muestra el panel; si se agota
+##    el tiempo se toma "Esperar" -> END_ORGULLO.
 ## Ejecutar:  Godot --headless --path . res://tests/TestChoices.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
 var _phase := 0
+var _stakes_before_choices := false
+var _stakes_nodes: Array = []
 
 
 func _ready() -> void:
@@ -12,17 +17,31 @@ func _ready() -> void:
 	GameFlow.loading_seconds = 100.0  # elegir un final dispara el estado ENDING; no queremos cambiar de escena
 	ConsequenceManager.reset()
 	DialogueManager.node_started.connect(_on_node_started)
+	DialogueManager.stakes_presented.connect(_on_stakes_presented)
 	DialogueManager.choices_presented.connect(_on_choices_presented)
 	DialogueManager.play_node("SALA_D1")
 	await get_tree().create_timer(10.0).timeout
 	_fail("timeout en fase %d" % _phase)
 
 
+func _on_stakes_presented(stakes: Dictionary, node_id: String) -> void:
+	_stakes_before_choices = true
+	_stakes_nodes.append(node_id)
+	for key in ["value", "marker"]:
+		if not DialogueManager.endings.has(str(stakes.get(key, ""))):
+			_fail("%s: stakes.%s apunta a un final que no existe" % [node_id, key])
+
+
 func _on_choices_presented(choices: Array, time_limit: float) -> void:
-	if choices.size() != 3 or time_limit != 6.0:
+	if not _stakes_before_choices:
+		_fail("las opciones llegaron sin mostrar antes el panel de apuestas")
+		return
+	_stakes_before_choices = false  # cada decisión debe traer su propio panel
+	var current := DialogueManager.current_node_id
+	if current == "SALA_D1" and (choices.size() != 3 or time_limit != 6.0):
 		_fail("SALA_D1 debía tener 3 opciones y 6 s; llegó %d / %s" % [choices.size(), time_limit])
-	elif _phase == 1:
-		DialogueManager.choose(2)  # opción C
+	elif current == "SALA_D1" and _phase == 1:
+		DialogueManager.choose(2)  # opción C: el acuerdo donde los dos ganan más
 
 
 func _on_node_started(node_id: String) -> void:
@@ -38,7 +57,12 @@ func _on_node_started(node_id: String) -> void:
 		if not is_equal_approx(ConsequenceManager.thermometer, 68.0):
 			_fail("termómetro %.1f, esperado 68" % ConsequenceManager.thermometer)
 			return
-		print("PASS  elecciones: timeout -> END_PAZFRIA (74); opción C -> SALA_PROPUESTA (68)")
+		_phase = 2  # SALA_PROPUESTA encadena SALA_D2; sin elegir, se agota el tiempo
+	elif _phase == 2 and node_id == "END_ORGULLO":
+		if _stakes_nodes != ["SALA_D1", "SALA_D1", "SALA_D2"]:
+			_fail("el panel de apuestas debía salir antes de D1, D1 y D2; salió en %s" % [_stakes_nodes])
+			return
+		print("PASS  elecciones: apuestas antes de cada decisión; timeout -> END_PAZFRIA (74); C -> SALA_PROPUESTA (68); D2 sin elegir -> END_ORGULLO")
 		get_tree().quit(0)
 
 

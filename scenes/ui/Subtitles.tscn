@@ -2,51 +2,94 @@
 
 [ext_resource type="Script" path="res://scripts/ui/subtitles.gd" id="1_bt36n"]
 
-[node name="Subtitles" type="CanvasLayer" unique_id=1497605371]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bt36n"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.65)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Subtitles" type="CanvasLayer" unique_id=1781666825]
 layer = 10
 script = ExtResource("1_bt36n")
 
-[node name="Root" type="Control" parent="." unique_id=849040260]
+[node name="Root" type="Control" parent="." unique_id=269316029]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="SubtitleBox" type="VBoxContainer" parent="Root" unique_id=609591607]
+[node name="SubtitleBox" type="HBoxContainer" parent="Root" unique_id=1908789355]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -170.0
-offset_right = 500.0
-offset_bottom = -50.0
+offset_left = -520.0
+offset_top = -190.0
+offset_right = 520.0
+offset_bottom = -40.0
 grow_vertical = 0
 mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="SpeakerLabel" type="Label" parent="Root/SubtitleBox" unique_id=1300030788]
+[node name="PortraitFrame" type="PanelContainer" parent="Root/SubtitleBox" unique_id=803289445]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(116, 116)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_bt36n")
+
+[node name="Portrait" type="TextureRect" parent="Root/SubtitleBox/PortraitFrame" unique_id=866676316]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextBox" type="VBoxContainer" parent="Root/SubtitleBox" unique_id=1625489365]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="SpeakerLabel" type="Label" parent="Root/SubtitleBox/TextBox" unique_id=322816225]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-horizontal_alignment = 1
 
-[node name="LineLabel" type="Label" parent="Root/SubtitleBox" unique_id=1847079113]
+[node name="LineLabel" type="Label" parent="Root/SubtitleBox/TextBox" unique_id=1848814538]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ScreenTextLabel" type="Label" parent="Root" unique_id=591125697]
+[node name="TranslationLabel" type="Label" parent="Root/SubtitleBox/TextBox" unique_id=569982796]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.62, 0.86, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+autowrap_mode = 3
+
+[node name="ScreenTextLabel" type="Label" parent="Root" unique_id=1178830515]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0

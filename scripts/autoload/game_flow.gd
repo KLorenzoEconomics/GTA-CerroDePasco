@@ -1,14 +1,15 @@
 extends Node
-## Flujo de la misión: INTRO -> TERMINAL -> TAXI -> PARAGSHA -> NEGOTIATION -> ENDING -> CREDITS.
+## Flujo de la misión: INTRO -> TERMINAL -> TAXI -> PARAGSHA -> NEGOTIATION -> ENDING -> EPILOGUE -> CREDITS.
 ## Sobrevive a los cambios de escena. Mantiene objetivo, prompt, bloqueos del jugador,
 ## mapa de input y la pantalla de carga.
 
-enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, CREDITS }
+enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, EPILOGUE, CREDITS }
 
 signal state_changed(new_state: int, old_state: int)
 signal objective_changed(text: String)
 signal prompt_changed(is_shown: bool, text: String)
 signal transition_started(scene_path: String, target_state: int)
+signal vision_changed(active: bool)
 
 const MAIN_MENU := "res://scenes/MainMenu.tscn"
 ## Escena donde vive cada estado. CREDITS se queda donde esté.
@@ -19,35 +20,47 @@ const STATE_SCENES := {
 	State.PARAGSHA: "res://scenes/Paragsha.tscn",
 	State.NEGOTIATION: "res://scenes/Paragsha.tscn",
 	State.ENDING: "res://scenes/Paragsha.tscn",
+	State.EPILOGUE: "res://scenes/Dawn.tscn",
 }
 const OBJECTIVES := {
 	State.TERMINAL: "Toma un taxi a Paragsha",
 	State.PARAGSHA: "Reúnete con Lourdes Ccanto",
 	State.NEGOTIATION: "Logra un acuerdo antes de las 6:00 a.m.",
 }
-## Nodo que arranca al entrar a un estado.
+## Nodo que arranca al entrar a un estado. El del epílogo depende del final (ver _entry_node_for).
 const ENTRY_NODES := {State.INTRO: "INTRO_00"}
 ## Al terminar el nodo (clave) se pasa al estado (valor).
 const NODE_TRANSITIONS := {
-	"INTRO_01": State.TERMINAL,
+	"INTRO_LLAMADA_LUCIA": State.TERMINAL,
 	"TERM_TAXI": State.TAXI,
 	"TAXI_LLEGADA": State.PARAGSHA,
 	"PAR_LOURDES": State.NEGOTIATION,
-	"END_VERDADERO": State.CREDITS,
-	"END_PAZFRIA": State.CREDITS,
-	"END_APAGADA": State.CREDITS,
-	"END_ORGULLO": State.CREDITS,
+	"END_VERDADERO": State.EPILOGUE,
+	"END_PAZFRIA": State.EPILOGUE,
+	"END_APAGADA": State.EPILOGUE,
+	"END_ORGULLO": State.EPILOGUE,
+	"VALIO_LA_PENA": State.CREDITS,
 }
-const LOADING_TITLES := {State.INTRO: "CERRO DE PASCO", State.PARAGSHA: "PARAGSHA"}
+const LOADING_TITLES := {
+	State.INTRO: "CERRO DE PASCO",
+	State.PARAGSHA: "PARAGSHA",
+	State.EPILOGUE: "PASCO, 6:00 A.M.",
+}
 const UI_SCENES := [
 	"res://scenes/ui/Subtitles.tscn",
-	"res://scenes/ui/HUD.tscn",
+	"res://scenes/ui/PhoneCall.tscn",
+	"res://scenes/ui/ZoomView.tscn",
+	"res://scenes/ui/Stakes.tscn",
 	"res://scenes/ui/Choices.tscn",
+	"res://scenes/ui/HUD.tscn",
+	"res://scenes/ui/WorthIt.tscn",
 ]
 
 var state: int = State.INTRO
 var objective := ""
 var loading_seconds := 3.0
+## La Visión de Equilibrio está activa (la pone EquilibriumVision).
+var vision_active := false
 ## Bloqueos del jugador: cinemática (intro) y opciones en pantalla.
 var cinematic_lock := false
 var choice_lock := false
@@ -99,6 +112,12 @@ func set_hud_visible(value: bool) -> void:
 		_hud.visible = value
 
 
+func set_vision_active(value: bool) -> void:
+	if vision_active != value:
+		vision_active = value
+		vision_changed.emit(value)
+
+
 # ---------- Flujo ----------
 
 func start_new_game() -> void:
@@ -126,7 +145,7 @@ func set_state(new_state: int) -> void:
 
 ## Lo llama cada nivel en su _ready. Aplica el estado pendiente de una transición,
 ## o el estado por defecto del nivel (para ejecutar la escena sola desde el editor).
-func level_loaded(default_state: int) -> void:
+func level_loaded(default_state: int, show_hud := true) -> void:
 	var target := default_state
 	if _pending_state >= 0:
 		target = _pending_state
@@ -134,12 +153,20 @@ func level_loaded(default_state: int) -> void:
 	var test_node := _get_test_node()
 	if test_node != "":
 		target = State.TERMINAL
-	set_hud_visible(true)
+	set_vision_active(false)
+	set_hud_visible(show_hud)
 	_enter_state(target, test_node == "")
 	if test_node != "":
 		await get_tree().create_timer(0.5).timeout
 		print("GameFlow: prueba de nodo '%s'" % test_node)
 		DialogueManager.play_node(test_node)
+
+
+func _entry_node_for(new_state: int) -> String:
+	if new_state == State.EPILOGUE:
+		# "END_APAGADA" -> "PASCO_APAGADA": cada final tiene su propia cinemática
+		return "PASCO_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_")
+	return ENTRY_NODES.get(new_state, "")
 
 
 func _enter_state(new_state: int, play_entry: bool) -> void:
@@ -148,8 +175,9 @@ func _enter_state(new_state: int, play_entry: bool) -> void:
 	cinematic_lock = (new_state == State.INTRO)
 	set_objective(OBJECTIVES.get(new_state, ""))
 	state_changed.emit(new_state, old)
-	if play_entry and ENTRY_NODES.has(new_state):
-		DialogueManager.play_node(ENTRY_NODES[new_state])
+	var entry := _entry_node_for(new_state)
+	if play_entry and entry != "":
+		DialogueManager.play_node(entry)
 
 
 func _on_node_finished(node_id: String) -> void:
@@ -223,12 +251,14 @@ func _setup_loading_layer() -> void:
 
 func _setup_input() -> void:
 	var keys := {
-		"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D,
-		"interact": KEY_E, "vision": KEY_Q, "qte_press": KEY_SPACE,
+		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"interact": [KEY_E], "vision": [KEY_Q], "qte_press": [KEY_SPACE],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		var ev := InputEventKey.new()
-		ev.physical_keycode = keys[action]
-		InputMap.action_add_event(action, ev)
+		for keycode: int in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keycode as Key
+			InputMap.action_add_event(action, ev)

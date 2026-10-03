@@ -1,6 +1,8 @@
 extends Node
 ## Visión de Equilibrio (tecla Q): pantalla desaturada azul, lluvia en cámara lenta y
 ## pagos flotantes sobre los nodos del grupo "payoffs" (meta "payoff_text").
+## Los nodos de diálogo con "vision": true la activan solos mientras duran; mientras está activa,
+## los subtítulos muestran la línea de traducción en lenguaje simple (campo "translation").
 
 const SHADER_CODE := """
 shader_type canvas_item;
@@ -17,6 +19,11 @@ void fragment() {
 const RAIN_SLOW := 0.3
 
 var active := false
+## Intensidad del efecto (0-1). Se anima con un Tween y se pasa al shader.
+var amount := 0.0:
+	set(v):
+		amount = v
+		_material.set_shader_parameter("amount", v)
 
 var _layer := CanvasLayer.new()
 var _rect := ColorRect.new()
@@ -34,6 +41,7 @@ func _ready() -> void:
 	_layer.add_child(_rect)
 	add_child(_layer)
 	_layer.visible = false
+	DialogueManager.vision_requested.connect(func(active: bool, _node_id: String) -> void: set_active(active))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -42,11 +50,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func set_active(value: bool) -> void:
+	if value == active:
+		return
 	active = value
+	GameFlow.set_vision_active(value)
 	if value:
 		_layer.visible = true
 	var tween := create_tween()
-	tween.tween_property(_material, "shader_parameter/amount", 1.0 if value else 0.0, 0.4)
+	tween.tween_property(self, "amount", 1.0 if value else 0.0, 0.4)
 	if not value:
 		tween.tween_callback(func() -> void: _layer.visible = false)
 	for rain: GPUParticles3D in get_tree().get_nodes_in_group("rain"):

@@ -10,20 +10,20 @@ gradient = SubResource("Gradient_0ykhv")
 width = 2
 height = 26
 
-[node name="MainMenu" type="Control" unique_id=1017600160]
+[node name="MainMenu" type="Control" unique_id=2071003721]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_yqorp")
 
-[node name="Background" type="ColorRect" parent="." unique_id=382033665]
+[node name="Background" type="ColorRect" parent="." unique_id=253342089]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.03, 0.05, 0.07, 1)
 
-[node name="Rain" type="CPUParticles2D" parent="." unique_id=1694372716]
+[node name="Rain" type="CPUParticles2D" parent="." unique_id=400622422]
 position = Vector2(640, -20)
 amount = 220
 texture = SubResource("GradientTexture2D_2wh52")
@@ -38,7 +38,7 @@ initial_velocity_min = 750.0
 initial_velocity_max = 950.0
 color = Color(0.6, 0.75, 0.95, 0.45)
 
-[node name="Title" type="Label" parent="." unique_id=347510321]
+[node name="Title" type="Label" parent="." unique_id=910180910]
 layout_mode = 0
 anchor_right = 1.0
 offset_top = 110.0
@@ -50,7 +50,7 @@ theme_override_constants/outline_size = 12
 text = "GRAND THEORY AUTO"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="." unique_id=849756409]
+[node name="Subtitle" type="Label" parent="." unique_id=1456238052]
 layout_mode = 0
 anchor_right = 1.0
 offset_top = 200.0
@@ -62,7 +62,7 @@ theme_override_constants/outline_size = 10
 text = "CERRO DE PASCO"
 horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="." unique_id=259145429]
+[node name="Tagline" type="Label" parent="." unique_id=1278527919]
 layout_mode = 0
 anchor_right = 1.0
 offset_top = 275.0
@@ -74,7 +74,7 @@ theme_override_constants/outline_size = 4
 text = "Misión única: Equilibrio a 4,338 metros"
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="." unique_id=164709110]
+[node name="Buttons" type="VBoxContainer" parent="." unique_id=1387437242]
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
@@ -86,21 +86,21 @@ offset_right = 130.0
 offset_bottom = 170.0
 theme_override_constants/separation = 14
 
-[node name="PlayButton" type="Button" parent="Buttons" unique_id=151961563]
+[node name="PlayButton" type="Button" parent="Buttons" unique_id=2090518238]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "JUGAR"
 
-[node name="QuitButton" type="Button" parent="Buttons" unique_id=24933767]
+[node name="QuitButton" type="Button" parent="Buttons" unique_id=774719427]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "SALIR"
 
-[node name="Credit" type="Label" parent="." unique_id=1186969977]
+[node name="Credit" type="Label" parent="." unique_id=1018372189]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0

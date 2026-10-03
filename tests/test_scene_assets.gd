@@ -1,0 +1,75 @@
+extends Node
+## Texturas placeholder en el terminal (afiche de Lucía en la pared, portada con su foto en el quiosco),
+## retratos de cada hablante y relleno de MultiMesh en tiempo de ejecución (calzada del taxi, multitud de Paragsha).
+## Ejecutar:  Godot --headless --path . res://tests/TestSceneAssets.tscn
+## Código de salida: 0 = PASS, 1 = FAIL.
+
+const RouteDressing := preload("res://scripts/route_dressing.gd")
+const CrowdFill := preload("res://scripts/crowd_fill.gd")
+
+
+func _ready() -> void:
+	# --- Terminal: afiche y portada con textura
+	var terminal: Node = (load("res://scenes/Terminal.tscn") as PackedScene).instantiate()
+	add_child(terminal)
+	for quad_name in ["PosterLucia", "KioskCover"]:
+		var quad := terminal.get_node_or_null(quad_name) as MeshInstance3D
+		if quad == null:
+			return _fail("el terminal no tiene %s" % quad_name)
+		var material := quad.material_override as StandardMaterial3D
+		if material == null or material.albedo_texture == null:
+			return _fail("%s no tiene textura" % quad_name)
+	if terminal.get_node_or_null("PosterWall") == null:
+		return _fail("falta la pared del afiche")
+	var poster_z: float = terminal.get_node("PosterLucia").position.z
+	var wall_z: float = terminal.get_node("PosterWall").position.z
+	if poster_z <= wall_z:
+		return _fail("el afiche debe ir delante de la pared (hacia +Z, donde mira el jugador)")
+	var quiosco: Dictionary = DialogueManager.nodes["TERM_QUIOSCO"]
+	if str(quiosco["zoom"]["texture"]) != "res://assets/newspapers/FRONT_KIOSCO.png":
+		return _fail("el quiosco debe ampliar la portada FRONT_KIOSCO.png")
+	terminal.queue_free()
+
+	# --- Todas las imágenes referenciadas por el JSON existen
+	for node_id: String in DialogueManager.nodes:
+		var zoom: Dictionary = DialogueManager.nodes[node_id].get("zoom", {})
+		if not zoom.is_empty() and not ResourceLoader.exists(str(zoom["texture"])):
+			return _fail("%s apunta a una textura inexistente: %s" % [node_id, zoom["texture"]])
+
+	# --- Calzada del taxi: transformaciones de las losas, rieles y rayas
+	var taxi: Node = (load("res://scenes/Taxi.tscn") as PackedScene).instantiate()
+	var curve: Curve3D = taxi.get_node("TaxiPath").curve
+	var roads := RouteDressing.road_transforms(curve, 6.0)
+	var rails := RouteDressing.rail_transforms(curve, 6.0, 4.2)
+	var dashes := RouteDressing.dash_transforms(curve, 9.0)
+	if roads.size() < 200 or rails.size() != roads.size() * 2 or dashes.size() < 100:
+		return _fail("calzada incompleta: %d losas, %d rieles, %d rayas" % [roads.size(), rails.size(), dashes.size()])
+	if absf(roads[0].origin.z) > 3.0 or roads[50].origin.z > -250.0:
+		return _fail("las losas no siguen el spline (z0=%.1f, z50=%.1f)" % [roads[0].origin.z, roads[50].origin.z])
+	var gap := absf(rails[0].origin.x - rails[1].origin.x)
+	if absf(gap - 8.4) > 0.1:
+		return _fail("los rieles deben quedar a +-4.2 m del centro (separación %.2f)" % gap)
+	if taxi.get_node_or_null("RouteDressing/Road") == null or taxi.get_node("RouteDressing").path == null:
+		return _fail("falta RouteDressing con su Path3D")
+	taxi.free()
+
+	# --- Multitud de Paragsha: 48 mineros, dentro del rectángulo y sin tapar el pasillo central
+	var crowd := CrowdFill.crowd_transforms(48, Vector2(-15, 15), Vector2(15, 30), 4338, 2.0, 0.85)
+	if crowd.size() != 48:
+		return _fail("la multitud debía tener 48 mineros")
+	for pose in crowd:
+		if absf(pose.origin.x) < 2.0 or pose.origin.z < 15.0 or pose.origin.z > 30.0:
+			return _fail("minero fuera de lugar: %s" % [pose.origin])
+	var paragsha: Node = (load("res://scenes/Paragsha.tscn") as PackedScene).instantiate()
+	var crowd_node := paragsha.get_node_or_null("Exterior/MinersCrowd") as MultiMeshInstance3D
+	if crowd_node == null or crowd_node.get_script() != CrowdFill:
+		return _fail("la multitud de Paragsha debe rellenarse con crowd_fill.gd")
+	paragsha.free()
+
+	print("PASS  assets: afiche y portada con textura, imágenes del JSON, calzada (%d losas) y multitud de Paragsha" % roads.size())
+	get_tree().quit(0)
+
+
+func _fail(reason: String) -> void:
+	print("FAIL  assets: ", reason)
+	get_tree().quit(1)

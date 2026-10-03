@@ -17,12 +17,21 @@ var ending := ""
 func _ready() -> void:
 	DialogueManager.choice_made.connect(_on_choice_made)
 	DialogueManager.node_started.connect(_on_node_started)
+	# Para probar un epílogo suelto:  Godot --path . res://scenes/Dawn.tscn -- --ending=END_APAGADA
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ending="):
+			ending = arg.get_slice("=", 1)
 
 
 func reset() -> void:
 	flags.clear()
 	ending = ""
 	_set_thermometer(START_THERMOMETER)
+
+
+## Final alcanzado; si todavía no hay ninguno (escena ejecutada sola), el final verdadero.
+func get_ending_or_default() -> String:
+	return ending if DialogueManager.endings.has(ending) else "END_VERDADERO"
 
 
 func has_flag(flag: String) -> bool:

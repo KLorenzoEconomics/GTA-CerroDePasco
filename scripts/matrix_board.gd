@@ -39,6 +39,12 @@ func _ready() -> void:
 	reset()
 
 
+func _process(_delta: float) -> void:
+	# El contorno de un Label3D no sigue a `modulate`: se iguala su transparencia para que no queden contornos sueltos.
+	for label: Label3D in cells.values() + _headers + [_pareto]:
+		label.outline_modulate.a = label.modulate.a
+
+
 func reset() -> void:
 	for label: Label3D in cells.values() + _headers + [_pareto]:
 		label.modulate = Color(1, 1, 1, 0)
