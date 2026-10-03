@@ -1,0 +1,5 @@
+# Normaliza finales de linea (recomendado para Godot)
+* text=auto eol=lf
+*.png binary
+*.wav binary
+*.ogg binary

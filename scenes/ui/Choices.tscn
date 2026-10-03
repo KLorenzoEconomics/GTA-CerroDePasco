@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/choices.gd" id="1_opu5d"]
+
+[node name="Choices" type="CanvasLayer" unique_id=416441661]
+layer = 20
+script = ExtResource("1_opu5d")
+
+[node name="Root" type="Control" parent="." unique_id=203905837]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="ChoicesPanel" type="PanelContainer" parent="Root" unique_id=771102622]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -450.0
+offset_top = -360.0
+offset_right = 450.0
+offset_bottom = -150.0
+grow_vertical = 0
+
+[node name="Inner" type="VBoxContainer" parent="Root/ChoicesPanel" unique_id=200891893]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TimeBar" type="ProgressBar" parent="Root/ChoicesPanel/Inner" unique_id=446069115]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+show_percentage = false
+
+[node name="ButtonBox" type="VBoxContainer" parent="Root/ChoicesPanel/Inner" unique_id=1893993540]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8

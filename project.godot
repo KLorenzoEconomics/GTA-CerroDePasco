@@ -1,0 +1,39 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+
+config_version=5
+
+[application]
+
+config/name="Grand Theory Auto: Cerro de Pasco"
+config/description="Misión única: Equilibrio a 4,338 metros. Un juego de Kevin Adolfo Lorenzo Condor - Lateralus Project."
+run/main_scene="res://scenes/MainMenu.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+DialogueManager="*res://scripts/autoload/dialogue_manager.gd"
+ConsequenceManager="*res://scripts/autoload/consequence_manager.gd"
+GameFlow="*res://scripts/autoload/game_flow.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+; Presupuesto bajo para GPU integrada (Vega 11): ver CLAUDE.md sección 0.1
+renderer/rendering_method="forward_plus"
+scaling_3d/mode=1
+scaling_3d/scale=0.75
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/screen_space_aa=0
+lights_and_shadows/directional_shadow/size=1024
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
+lights_and_shadows/positional_shadow/atlas_size=1024
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=0
+environment/defaults/default_clear_color=Color(0.02, 0.03, 0.04, 1)

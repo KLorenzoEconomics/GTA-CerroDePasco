@@ -1,0 +1,48 @@
+extends CanvasLayer
+## QTE "¡MÁS RÁPIDO!": machacar Espacio durante 1.5 s. Éxito o fallo continúan.
+
+signal finished(success: bool)
+
+@export var duration := 1.5
+@export var presses_needed := 8
+
+var _presses := 0
+var _active := false
+var _elapsed := 0.0
+
+@onready var _bar: ProgressBar = %QteBar
+
+
+func _ready() -> void:
+	visible = false
+	_bar.max_value = presses_needed
+
+
+func start() -> void:
+	_presses = 0
+	_elapsed = 0.0
+	_bar.value = 0
+	_active = true
+	visible = true
+
+
+func _process(delta: float) -> void:
+	if not _active:
+		return
+	_elapsed += delta
+	if _elapsed >= duration:
+		_finish(_presses >= presses_needed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _active and event.is_action_pressed("qte_press"):
+		_presses += 1
+		_bar.value = _presses
+		if _presses >= presses_needed:
+			_finish(true)
+
+
+func _finish(success: bool) -> void:
+	_active = false
+	visible = false
+	finished.emit(success)

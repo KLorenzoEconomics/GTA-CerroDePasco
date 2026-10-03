@@ -1,0 +1,21 @@
+# Godot 4
+.godot/
+*.translation
+.mono/
+data_*/
+mono_crash.*.json
+
+# Exportaciones y credenciales de export
+/build/
+/export/
+export_credentials.cfg
+
+# Voces generadas con ElevenLabs (regenerables con Tools/generate_voices.py; contienen audio pesado)
+Tools/out/
+
+# Archivos de editores / sistema
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.tmp

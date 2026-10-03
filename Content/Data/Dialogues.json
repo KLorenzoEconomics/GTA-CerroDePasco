@@ -1,0 +1,451 @@
+{
+  "speakers": {
+    "NASH": "Jon Nash",
+    "WILMER": "Don Wilmer",
+    "LUCIA": "Lucía Quispe",
+    "VALDIVIA": "Ing. Valdivia",
+    "LOURDES": "Lourdes Ccanto",
+    "LOCUTOR": "Locutor",
+    "ANTICUCHERA": "Anticuchera",
+    "JALADOR_1": "Jalador",
+    "JALADOR_2": "Jalador",
+    "JALADOR_3": "Jalador",
+    "MINERO_VE": "Minero",
+    "MINERO_PE": "Minero"
+  },
+  "nodes": {
+    "INTRO_00": {
+      "screenText": [
+        "CERRO DE PASCO – 23:47",
+        "A las 6:00 a.m. empieza la huelga minera.",
+        "A menos que alguien logre un acuerdo esta noche."
+      ],
+      "duration": 5,
+      "next": "INTRO_01"
+    },
+    "INTRO_01": {
+      "lines": [
+        {
+          "id": "INTRO_01_01",
+          "speaker": "LOCUTOR",
+          "text": "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo."
+        }
+      ]
+    },
+    "TERM_ANTICUCHERA": {
+      "lines": [
+        {
+          "id": "TERM_ANTICUCHERA_01",
+          "speaker": "ANTICUCHERA",
+          "text": "¡Anticuchos, papay, calientitos! ¡Con su papita, con su ají!"
+        }
+      ]
+    },
+    "TERM_QUIOSCO": {
+      "lines": [
+        {
+          "id": "TERM_QUIOSCO_01",
+          "speaker": "NASH",
+          "text": "Todos saben cómo empieza mañana. Nadie sabe cómo termina."
+        }
+      ]
+    },
+    "TERM_JALADORES": {
+      "lines": [
+        {
+          "id": "TERM_JALADORES_01",
+          "speaker": "JALADOR_1",
+          "text": "¡Lima, Lima, Lima! ¡Sale ya!"
+        },
+        {
+          "id": "TERM_JALADORES_02",
+          "speaker": "JALADOR_2",
+          "text": "¡Huancayo, Huancayo!"
+        },
+        {
+          "id": "TERM_JALADORES_03",
+          "speaker": "JALADOR_3",
+          "text": "¡Yanahuanca, sube, sube, sube!"
+        },
+        {
+          "id": "TERM_JALADORES_04",
+          "speaker": "NASH",
+          "text": "Si todos persiguen al mismo pasajero, ninguno lo sube. Si cada uno va por el suyo… todos ganan. Esta ciudad ya está jugando. Solo no lo sabe."
+        }
+      ]
+    },
+    "TERM_TAXI": {
+      "lines": [
+        {
+          "id": "TERM_TAXI_01",
+          "speaker": "NASH",
+          "text": "Paragsha. Minera Cráter."
+        },
+        {
+          "id": "TERM_TAXI_02",
+          "speaker": "WILMER",
+          "thought": true,
+          "text": "Uy… gabardina, maletín, cara de no ser de acá. Este tiene plata. Paragsha es acá nomás, cinco minutos… pero sus veinte soles le saco facilito."
+        },
+        {
+          "id": "TERM_TAXI_03",
+          "speaker": "WILMER",
+          "text": "Veinte soles, joven. Es lejitos, ah. Y con esta lluvia…"
+        },
+        {
+          "id": "TERM_TAXI_04",
+          "speaker": "NASH",
+          "text": "Léveme como si el mundo se acabara a las seis."
+        },
+        {
+          "id": "TERM_TAXI_05",
+          "speaker": "WILMER",
+          "text": "¿Así es la cosa? Ya pe… agárrese."
+        }
+      ]
+    },
+    "TAXI_COMBI": {
+      "lines": [
+        {
+          "id": "TAXI_COMBI_01",
+          "speaker": "WILMER",
+          "text": "¡Muévete, pe, compadre!"
+        }
+      ]
+    },
+    "TAXI_LOURDES": {
+      "lines": [
+        {
+          "id": "TAXI_LOURDES_01",
+          "speaker": "NASH",
+          "text": "Esta ciudad construyó castillos con plata del subsuelo. La pregunta es quién se queda con la próxima."
+        }
+      ]
+    },
+    "TAXI_QTE_OK": {
+      "lines": [
+        {
+          "id": "TAXI_QTE_OK_01",
+          "speaker": "WILMER",
+          "text": "¡Ahí vamos, carajo!"
+        }
+      ]
+    },
+    "TAXI_QTE_FAIL": {
+      "lines": [
+        {
+          "id": "TAXI_QTE_FAIL_01",
+          "speaker": "WILMER",
+          "text": "¡Ya, ya, tranquilo, joven, que este carro tiene sus años!"
+        }
+      ]
+    },
+    "TAXI_VOLQUETE": {
+      "lines": [
+        {
+          "id": "TAXI_VOLQUETE_01",
+          "speaker": "WILMER",
+          "text": "¡Ahí está, pe! ¡Veinte años manejando en Pasco, carajo! ¿Vio, joven? Por eso le cobro veinte… el susto viene incluido."
+        },
+        {
+          "id": "TAXI_VOLQUETE_02",
+          "speaker": "NASH",
+          "text": "Siga."
+        }
+      ]
+    },
+    "TAXI_LLEGADA": {
+      "lines": [
+        {
+          "id": "TAXI_LLEGADA_01",
+          "speaker": "WILMER",
+          "text": "Llegamos, joven. Veinte, como quedamos."
+        },
+        {
+          "id": "TAXI_LLEGADA_02",
+          "speaker": "WILMER",
+          "text": "Oiga… no tengo vuelto pa' esto."
+        },
+        {
+          "id": "TAXI_LLEGADA_03",
+          "speaker": "NASH",
+          "text": "No lo necesito. Espéreme."
+        },
+        {
+          "id": "TAXI_LLEGADA_04",
+          "speaker": "WILMER",
+          "thought": true,
+          "text": "…Ya decía yo que tenía plata."
+        }
+      ]
+    },
+    "PAR_MINEROS": {
+      "lines": [
+        {
+          "id": "PAR_MINEROS_01",
+          "speaker": "MINERO_VE",
+          "text": "¡Pana, de aquí nadie se mueve hasta que firmen, ¿oíste?!"
+        },
+        {
+          "id": "PAR_MINEROS_02",
+          "speaker": "MINERO_PE",
+          "text": "¡Así es, causa! ¡Hasta las seis!"
+        }
+      ]
+    },
+    "PAR_LOURDES": {
+      "lines": [
+        {
+          "id": "PAR_LOURDES_01",
+          "speaker": "LOURDES",
+          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las seis para que firmen."
+        },
+        {
+          "id": "PAR_LOURDES_02",
+          "speaker": "NASH",
+          "text": "Entonces tenemos tiempo de sobra."
+        },
+        {
+          "id": "PAR_LOURDES_03",
+          "speaker": "LOURDES",
+          "text": "Eso dicen todos."
+        }
+      ]
+    },
+    "SALA_01": {
+      "lines": [
+        {
+          "id": "SALA_01_01",
+          "speaker": "VALDIVIA",
+          "text": "…sí, señor. Cuatro por ciento, ni un sol más. Entendido."
+        },
+        {
+          "id": "SALA_01_02",
+          "speaker": "VALDIVIA",
+          "text": "Usted debe ser el inversionista. Llega en la peor noche del año."
+        },
+        {
+          "id": "SALA_01_03",
+          "speaker": "NASH",
+          "text": "Llego en la única que importa."
+        }
+      ]
+    },
+    "SALA_LUCIA": {
+      "lines": [
+        {
+          "id": "SALA_LUCIA_01",
+          "speaker": "LUCIA",
+          "text": "Buenas noches, ingeniero. No vine a tomar café."
+        },
+        {
+          "id": "SALA_LUCIA_02",
+          "speaker": "VALDIVIA",
+          "text": "Señorita Quispe, no estamos en la feria para regatear."
+        },
+        {
+          "id": "SALA_LUCIA_03",
+          "speaker": "LUCIA",
+          "text": "No, pues. En la feria por lo menos te dan la yapa. Mi viejo se dejó los pulmones treinta años en ese tajo pa' que ustedes vengan a ofrecernos cuatro por ciento como si fuera limosna."
+        },
+        {
+          "id": "SALA_LUCIA_04",
+          "speaker": "LOURDES",
+          "text": "A ver, calma. Aquí se viene a conciliar, no a pelear. Señor Nash, usted tiene la palabra."
+        }
+      ]
+    },
+    "SALA_VISION": {
+      "lines": [
+        {
+          "id": "SALA_VISION_01",
+          "speaker": "NASH",
+          "text": "Ella amenaza con huelga. Y lo hace bien: casi le creo. Pero si le ofrecen cuatro, la huelga le cuesta quince. No va a parar. Su amenaza no es creíble."
+        }
+      ]
+    },
+    "SALA_VISION_B": {
+      "lines": [
+        {
+          "id": "SALA_VISION_B_01",
+          "speaker": "LUCIA",
+          "text": "¿Y eso qué es? ¿Brujería?"
+        },
+        {
+          "id": "SALA_VISION_B_02",
+          "speaker": "NASH",
+          "text": "No. Es lo que van a hacer los dos… antes de que lo hagan."
+        }
+      ],
+      "next": "SALA_D1"
+    },
+    "SALA_D1": {
+      "choices": [
+        {
+          "text": "Lucía, tu huelga es un farol.",
+          "effects": {
+            "thermometer": 8,
+            "flags": [
+              "LuciaOfendida"
+            ],
+            "memory": "Lucía recordará esto."
+          },
+          "next": "END_APAGADA"
+        },
+        {
+          "text": "Ingeniero, ofrezca 4 %. Ella no va a parar.",
+          "effects": {
+            "thermometer": -4
+          },
+          "next": "END_PAZFRIA"
+        },
+        {
+          "text": "Hay un acuerdo donde los dos ganan más.",
+          "effects": {
+            "thermometer": -10
+          },
+          "next": "SALA_PROPUESTA"
+        }
+      ],
+      "timeLimit": 6.0,
+      "timeoutChoice": 1
+    },
+    "SALA_PROPUESTA": {
+      "lines": [
+        {
+          "id": "SALA_PROPUESTA_01",
+          "speaker": "NASH",
+          "text": "Ocho por ciento. Pero no como regalo. A cambio, el sindicato firma una cláusula de productividad y dos años de paz laboral. Ante el MTPE. Y SUNAFIL fiscaliza que se cumpla."
+        },
+        {
+          "id": "SALA_PROPUESTA_02",
+          "speaker": "VALDIVIA",
+          "text": "…Gano más que con el cuatro."
+        },
+        {
+          "id": "SALA_PROPUESTA_03",
+          "speaker": "LUCIA",
+          "text": "Y nosotros más que parando. Pero si ustedes no cumplen…"
+        },
+        {
+          "id": "SALA_PROPUESTA_04",
+          "speaker": "LOURDES",
+          "text": "Si no cumplen, SUNAFIL les cae, señorita. Para eso estamos."
+        }
+      ],
+      "next": "SALA_D2"
+    },
+    "SALA_D2": {
+      "choices": [
+        {
+          "text": "Firmar",
+          "effects": {},
+          "next": "END_VERDADERO"
+        },
+        {
+          "text": "Esperar",
+          "effects": {},
+          "next": "END_ORGULLO"
+        }
+      ],
+      "timeLimit": 5.0,
+      "timeoutChoice": 1
+    },
+    "END_VERDADERO": {
+      "lines": [
+        {
+          "id": "END_VERDADERO_01",
+          "speaker": "LUCIA",
+          "text": "Oiga, señor Nash. ¿Usted siempre sabe cómo termina el juego?"
+        },
+        {
+          "id": "END_VERDADERO_02",
+          "speaker": "NASH",
+          "text": "No. Solo sé dónde nadie quiere moverse… y cómo hacer que valga la pena moverse."
+        },
+        {
+          "id": "END_VERDADERO_03",
+          "speaker": "LUCIA",
+          "text": "Si vuelve a Pasco, búsqueme. Pero no pa' negociar."
+        },
+        {
+          "id": "END_VERDADERO_04",
+          "speaker": "WILMER",
+          "text": "¿Y, joven? ¿Firmaron?"
+        },
+        {
+          "id": "END_VERDADERO_05",
+          "speaker": "NASH",
+          "text": "Firmaron."
+        },
+        {
+          "id": "END_VERDADERO_06",
+          "speaker": "WILMER",
+          "text": "Bacán. ¿Al terminal?"
+        },
+        {
+          "id": "END_VERDADERO_07",
+          "speaker": "NASH",
+          "text": "No. Todavía no."
+        }
+      ],
+      "screenText": [
+        "EQUILIBRIO ALCANZADO",
+        "Mejora de Pareto: 122 / 73 · +5 de valor social"
+      ],
+      "duration": 6,
+      "next": "CREDITS"
+    },
+    "END_PAZFRIA": {
+      "lines": [
+        {
+          "id": "END_PAZFRIA_01",
+          "speaker": "LUCIA",
+          "text": "Firmamos. Pero no se olvide de esta noche, ingeniero."
+        }
+      ],
+      "screenText": [
+        "EQUILIBRIO DE NASH",
+        "Estable, pero se perdieron 5 de valor social."
+      ],
+      "duration": 6,
+      "next": "CREDITS"
+    },
+    "END_APAGADA": {
+      "lines": [
+        {
+          "id": "END_APAGADA_01",
+          "speaker": "LUCIA",
+          "text": "Usted vino a contar plata, no gente."
+        }
+      ],
+      "screenText": [
+        "HUMILLAR AL RIVAL VOLVIÓ CREÍBLE UNA AMENAZA QUE NO LO ERA."
+      ],
+      "duration": 6,
+      "next": "CREDITS"
+    },
+    "END_ORGULLO": {
+      "lines": [
+        {
+          "id": "END_ORGULLO_01",
+          "speaker": "LOURDES",
+          "text": "Se nos acabó el tiempo, señores."
+        }
+      ],
+      "screenText": [
+        "LLEGAR TARDE TAMBIÉN TIENE UN PRECIO."
+      ],
+      "duration": 6,
+      "next": "CREDITS"
+    },
+    "CREDITS": {
+      "screenText": [
+        "GRAND THEORY AUTO: CERRO DE PASCO",
+        "Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4",
+        "Fuente de datos: MTPE y SUNAFIL"
+      ],
+      "duration": 10
+    }
+  }
+}

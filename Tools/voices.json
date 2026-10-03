@@ -1,0 +1,20 @@
+{
+  "_help": "Pega en cada voice_id el ID de una voz de tu cuenta de ElevenLabs (Voices > Copy Voice ID). Los speakers con voice_id vacio se saltan. Esto NO es un secreto; la API key va en la variable de entorno ELEVENLABS_API_KEY.",
+  "model_id": "eleven_multilingual_v2",
+  "default_settings": { "stability": 0.5, "similarity_boost": 0.75, "style": 0.2, "use_speaker_boost": true },
+  "thought_settings": { "stability": 0.8, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true },
+  "voices": {
+    "NASH":        { "voice_id": "", "note": "Jon Nash. Voz baja, pausada, grave." },
+    "WILMER":      { "voice_id": "", "note": "Taxista ~55, peruano, campechano." },
+    "LUCIA":       { "voice_id": "", "note": "Lucia Quispe ~27, firme, acento andino/peruano." },
+    "VALDIVIA":    { "voice_id": "", "note": "Gerente gordito, formal, algo nervioso." },
+    "LOURDES":     { "voice_id": "", "note": "Conciliadora ~45, elegante y seria." },
+    "LOCUTOR":     { "voice_id": "", "note": "Radio, energico." },
+    "ANTICUCHERA": { "voice_id": "", "note": "Vendedora ambulante, voz fuerte." },
+    "JALADOR_1":   { "voice_id": "", "note": "Grita 'Lima'." },
+    "JALADOR_2":   { "voice_id": "", "note": "Grita 'Huancayo'." },
+    "JALADOR_3":   { "voice_id": "", "note": "Grita 'Yanahuanca'." },
+    "MINERO_VE":   { "voice_id": "", "note": "Venezolano." },
+    "MINERO_PE":   { "voice_id": "", "note": "Peruano." }
+  }
+}
