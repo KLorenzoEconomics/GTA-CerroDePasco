@@ -48,6 +48,9 @@ const FAST_FORWARD_FACTOR := 40.0
 ## Si ninguna UI avisa que el panel de apuestas apareció, las opciones salen igual pasado este tiempo (s).
 const STAKES_APPEAR_FALLBACK := 3.0
 
+## Con `-- --no-voice` no se carga ningún .wav de voz: los diálogos duran lo estimado por texto. Lo usan las pruebas, para que
+## no dependan de las voces generadas (que no se versionan).
+var voice_enabled := not OS.get_cmdline_user_args().has("--no-voice")
 ## Multiplicador de velocidad (las pruebas automáticas lo suben para no esperar).
 var speed_scale := 1.0
 var nodes: Dictionary = {}
@@ -378,7 +381,7 @@ func _play_line(line: Dictionary) -> void:
 
 
 func _load_voice(line_id: String) -> AudioStream:
-	if line_id == "":
+	if line_id == "" or not voice_enabled:
 		return null
 	for pattern in VO_PATHS:
 		var path: String = pattern % line_id

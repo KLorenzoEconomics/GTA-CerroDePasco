@@ -48,7 +48,7 @@ $failed = 0
 foreach ($t in $tests) {
   $out = Join-Path $env:TEMP ("gtest_" + [guid]::NewGuid().ToString("N") + ".txt")
   $err = $out + ".err"
-  $args = @("--headless", "--path", "`"$project`"") + $t.Extra + @($t.Scene)
+  $args = @("--headless", "--path", "`"$project`"") + $t.Extra + @($t.Scene, "--", "--no-voice")
   $p = Start-Process -FilePath $Godot -ArgumentList $args -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -PassThru
   $null = $p.Handle  # en PowerShell 5.1 hay que tocar el Handle para que ExitCode no quede vacío
   $timedOut = -not $p.WaitForExit($TimeoutSeconds * 1000)

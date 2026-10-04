@@ -5,17 +5,17 @@
   "thought_settings": { "stability": 0.8, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true },
   "shout_settings": { "stability": 0.3, "similarity_boost": 0.75, "style": 0.6, "use_speaker_boost": true },
   "voices": {
-    "NASH":        { "voice_id": "", "stability": 0.75, "note": "Jon Nash. Voz baja, pausada, grave." },
-    "WILMER":      { "voice_id": "", "stability": 0.4, "note": "Taxista ~55, peruano, campechano." },
-    "LUCIA":       { "voice_id": "", "stability": 0.4, "note": "Lucia Quispe ~27, firme, acento andino/peruano." },
-    "VALDIVIA":    { "voice_id": "", "stability": 0.4, "note": "Gerente gordito, formal, algo nervioso." },
-    "LOURDES":     { "voice_id": "", "stability": 0.75, "note": "Conciliadora ~45, elegante y seria." },
-    "LOCUTOR":     { "voice_id": "", "note": "Radio, energico." },
-    "ANTICUCHERA": { "voice_id": "", "note": "Vendedora ambulante, voz fuerte." },
-    "JALADOR_1":   { "voice_id": "", "note": "Grita 'Lima'." },
-    "JALADOR_2":   { "voice_id": "", "note": "Grita 'Huancayo'." },
+    "NASH":        { "voice_id": "VfICkw7uKlJ86wlxsqmS", "stability": 0.75, "note": "Jon Nash. Voz baja, pausada, grave." },
+    "WILMER":      { "voice_id": "fYzOukEkaGoYd1nTL2PW", "stability": 0.4, "note": "Taxista ~55, peruano, campechano." },
+    "LUCIA":       { "voice_id": "GVPoCZw1GK4GixwLALVd", "stability": 0.4, "note": "Lucia Quispe ~27, firme, acento andino/peruano." },
+    "VALDIVIA":    { "voice_id": "CwFKW30AEdlHfgjBZcVV", "stability": 0.4, "note": "Gerente gordito, formal, algo nervioso." },
+    "LOURDES":     { "voice_id": "ugPpmyvkgyBJblKPFQPk", "stability": 0.75, "note": "Conciliadora ~45, elegante y seria." },
+    "LOCUTOR":     { "voice_id": "DZWYQuUW00DA3MivGr56", "note": "Radio, energico." },
+    "ANTICUCHERA": { "voice_id": "KPJX4iItalABvVjzXSLc", "note": "Vendedora ambulante, voz fuerte." },
+    "JALADOR_1":   { "voice_id": "fdzQRxr856fVjL8m9qQy", "note": "Grita 'Lima'." },
+    "JALADOR_2":   { "voice_id": "BStzLkG6gUlS4Yg1aGsm", "note": "Grita 'Huancayo'." },
     "JALADOR_3":   { "voice_id": "", "note": "Grita 'Yanahuanca'." },
-    "MINERO_VE":   { "voice_id": "", "note": "Venezolano." },
+    "MINERO_VE":   { "voice_id": "sEVQHGbAYiKNg5x7kPXC", "note": "Venezolano." },
     "MINERO_PE":   { "voice_id": "", "note": "Peruano." }
   }
 }
