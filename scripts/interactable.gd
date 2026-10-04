@@ -7,7 +7,7 @@ extends Area3D
 signal interacted(player: Node3D)
 
 @export var dialogue_node := ""
-@export var prompt_text := "E – Interactuar"
+@export var prompt_text := "Interactuar"
 ## Dispara solo al entrar al volumen (jaladores). Siempre es de un solo uso.
 @export var auto_trigger := false
 @export var single_use := false

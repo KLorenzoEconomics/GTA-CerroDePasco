@@ -1,6 +1,7 @@
 # GRAND THEORY AUTO: CERRO DE PASCO
 > **Cambio de motor (2026-10-03):** el proyecto migró de Unreal Engine 5 a **Godot 4 + GDScript** porque el equipo de desarrollo (Ryzen 5 2400G / Vega 11 integrada / 16 GB RAM / HDD) no aguanta Unreal. El modelo económico (§1) y el guion base (§6) siguen siendo la fuente de verdad.
 > **Iteración 2 (2026-10-03):** retratos junto a los subtítulos, interfaz de llamada estilo GTA (`INTRO_LLAMADA_LUCIA`), afiche y portada de Lucía (placeholders), tramo manejable de 20 s en el taxi (`TAXI_LLAMADA_WILMER`), panel "LO QUE ESTÁ EN JUEGO", traducción en lenguaje simple durante la Visión, "¿VALIÓ LA PENA?" y epílogo "PASCO, 6:00 A.M." distinto por final. Ver §2, §4, §5, §6 y §9.
+> **Iteración 3 (2026-10-04):** intro estilo *Arkham Knight* (negro → 4 textos → bus bajo la lluvia → locutor → llamada de Lucía → llegada al terminal → título), controles sin tutoriales (SHIFT corre, ESPACIO avanza el diálogo o salta, ESPACIO mantenido 1 s salta la cinemática con un anillo), el jugador **maneja a Wilmer** ("Agárrese, causa."), encuadre de la sala hacia la protesta del ventanal, pantallas de carga y créditos con imágenes de `assets/ui/`, sistema de música por escena (sin archivos: silencio) y `Tools/trim_audio.py`. **El audio final (intro y soundtrack) va después, cuando estén las voces: por ahora no hay música integrada.** Ver §0.3, §2, §3, §4 y §6.
 ### Misión única: "Equilibrio a 4,338 metros"
 Un juego de **Kevin Adolfo Lorenzo Condor** · Lateralus Project
 Proyecto académico — Grupo 4: Negociación salarial en minería (MTPE – SUNAFIL)
@@ -11,15 +12,15 @@ Proyecto académico — Grupo 4: Negociación salarial en minería (MTPE – SUN
 
 - **Motor:** Godot 4.x (probado con 4.7.2 en `E:\Godot`), **GDScript**. Proyecto en `E:\Proyectos\CerroDePasco_Godot`.
 - **Renderer:** Forward+ (Vulkan) con **presupuesto bajo para GPU integrada (Vega 11)**: ver sección 0.1. Si en el equipo de Kevin va lento, arrancar con `--rendering-method gl_compatibility`.
-- **Plazo:** 48 horas. **Duración de la misión:** 3 minutos máximo en la ruta dorada. ⚠ **La estimación actual es 5:07** (ver §2 y `dev/estimate_runtime.py`): hay que recortar.
+- **Plazo:** 48 horas. **Duración de la misión:** 3 minutos máximo en la ruta dorada. ⚠ **La estimación actual es 5:45 hasta la decisión final** (6:28 con epílogo y créditos; ver §2 y `dev/estimate_runtime.py`): hay que recortar.
 - **Kevin** maneja el editor de Godot (escenografía, luces, modelos, animaciones). **Claude Code** escribe GDScript, JSON, scripts de Python y construye las escenas base por script (`dev/build_scenes.gd`).
 - Las escenas `.tscn` se generan con `dev/build_scenes.gd`; **si Kevin las edita a mano en el editor, no volver a ejecutar el builder sin avisar** (sobrescribe).
 - Código y nombres en inglés; comentarios y textos del juego en español peruano.
 - **Prioridad absoluta: que la ruta dorada funcione de inicio a fin.** Nada de features extra hasta que eso esté completo y exportado.
 - Todo diálogo y lógica de decisiones vive en **`Content/Data/Dialogues.json`** (data-driven). No hardcodear líneas en GDScript.
 - Al exportar, añadir `*.json` (y `*.wav`) en *Export → Resources → Filters to export non-resource files*.
-- **Pruebas:** `powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1` corre las 10 pruebas headless (cualquier `ERROR` de script las hace fallar). `dev/shots.gd` saca capturas con ventana real (ver `README.md`).
-- **Texto provisional:** lo marcado `_placeholder` en `Dialogues.json` (llamada de Lucía, llamada de Wilmer, epílogos, veredictos, traducciones, subtítulos del panel de apuestas) es borrador; Kevin lo reemplaza. Las texturas de `assets/` son placeholders generados por `Tools/make_placeholders.py` (llevan la marca PLACEHOLDER).
+- **Pruebas:** `powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1` corre las 17 pruebas (16 de Godot en headless y las de las herramientas en Python; cualquier `ERROR` de script las hace fallar). `dev/shots.gd` saca capturas con ventana real (ver `README.md`).
+- **Texto provisional:** lo marcado `_placeholder` en `Dialogues.json` (llamada de Lucía, epílogos, veredictos, traducciones, subtítulos del panel de apuestas) es borrador; Kevin lo reemplaza. Las texturas de `assets/` son placeholders generados por `Tools/make_placeholders.py` (llevan la marca PLACEHOLDER).
 
 ### 0.1 Presupuesto gráfico (Vega 11 + 16 GB + HDD)
 - Resolución 3D al 75 % con FSR 1.0 (`rendering/scaling_3d`), MSAA/SSAA desactivados.
@@ -27,7 +28,7 @@ Proyecto académico — Grupo 4: Negociación salarial en minería (MTPE – SUN
 - Sombras: solo la luz direccional puede tener sombras, atlas 1024. Farolas sin sombra.
 - Lluvia: un `GPUParticles3D` (~800 partículas) que sigue al jugador, no volumétrico.
 - Multitudes con `MultiMeshInstance3D`. Geometría = blockout de cajas; nada de texturas 4K.
-- Texturas ≤ 1024 px, audio en WAV/OGG, nada se carga en caliente desde disco durante la misión (HDD mecánico).
+- Texturas ≤ 1024 px, audio en OGG/WAV, nada se carga en caliente desde disco durante la misión (HDD mecánico).
 
 ### 0.2 Reglas técnicas aprendidas (no repetir los errores)
 - **Los `MultiMesh` se rellenan en `_ready`** (`route_dressing.gd`, `crowd_fill.gd`): un MultiMesh guardado desde Godot en modo `--headless` pierde sus instancias (el servidor de render "dummy" no las conserva) y la escena queda vacía. Nunca rellenarlos en `dev/build_scenes.gd`.
@@ -36,6 +37,23 @@ Proyecto académico — Grupo 4: Negociación salarial en minería (MTPE – SUN
 - El contorno de un `Label3D` no sigue a `modulate`: igualar `outline_modulate.a`.
 - El parámetro de un shader no se puede animar con `shader_parameter/x` en headless: usar una propiedad propia con `set_shader_parameter` (ver `equilibrium_vision.gd`).
 - Los scripts de UI buscan nodos por nombre único (`%PortraitFrame`, `%CallPanel`...). Si Kevin renombra uno en el editor, se rompe la UI.
+- Las cinemáticas se escriben con **bucles por fotograma** (`await get_tree().process_frame` acumulando `get_process_delta_time()`), no con `Tween`: así se pueden cancelar al saltarlas, aceleran con el avance rápido y respetan `--fixed-fps` en las pruebas.
+- Las pruebas con tiempos se corren con `--fixed-fps 60` (el tiempo simulado no depende de la máquina). Un cambio de escena de `GameFlow` libera la escena actual: las pruebas ponen un nodo suelto como `current_scene` para sobrevivir.
+- En headless el viewport **no es 16:9** (≈1280×1280): las pruebas que miden pantalla fijan `get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP`. Tampoco se puede leer un `MultiMesh` (el render "dummy" no guarda instancias): `ProtestCrowd.body_position(i)` expone las posiciones.
+- Para que el QTE funcione a toda velocidad no puede esperar a que termine un comentario: el QTE tiene prioridad sobre las líneas de Wilmer en el tramo manejable.
+
+### 0.3 Assets que se llenan después (el juego funciona sin ellos)
+Todo es opcional: si falta el archivo o la carpeta, el juego sigue sin errores (silencio, pantalla negra con título o solo la tarjeta de texto). Después de copiar archivos abre el proyecto en Godot (o `Godot --headless --path . --import`).
+
+| Dónde | Qué | Si falta |
+|---|---|---|
+| `assets/audio/intro.ogg` (o `.wav`/`.mp3`) | Tema de la intro; empieza en el negro y la radio del bus lo corta con un fundido | Intro en silencio |
+| `assets/audio/music/<clave>.ogg` | Música por escena con fundido cruzado y bucle: `menu`, `terminal`, `taxi`, `paragsha`, `sala` (si falta, `paragsha`), `epilogue_<final>` (si falta, `epilogue`), `credits`. La intro no usa esta carpeta | Silencio |
+| `assets/ui/loading/` | Imágenes de las pantallas de carga (`taxi*`, `paragsha*`, `epilogue*`, `default*`; se alternan) | Negro con el título del nivel |
+| `assets/ui/credits/` | Imágenes de los créditos (orden alfabético) antes de la tarjeta de texto | Solo la tarjeta |
+| `Audio/VO/<LineId>.wav` o `Tools/out/VO/<LineId>.wav` | Voces (`Tools/generate_voices.py`); su duración manda sobre la estimada | Duración estimada por palabras |
+
+`python Tools/trim_audio.py tema.mp3 --start 0:30 --end 1:20 --fade-in 1 --fade-out 3 -o assets/audio/intro.ogg` recorta con fundidos y deja el `.ogg` (necesita ffmpeg; ver §7). Volumen y fundidos: `Content/Data/music_settings.tres` (música) e `intro_timings.tres` (intro).
 
 ---
 
@@ -56,47 +74,61 @@ Pagos (Empresa, Sindicato):
 
 ---
 
-## 2. Estructura de la misión (ruta dorada ≤ 3:00)
+## 2. Estructura de la misión (ruta dorada)
 
-| # | Beat | Nivel | Tiempo | Tipo |
+| # | Beat | Escena (`GameFlow`) | Estimado | Tipo |
 |---|---|---|---|---|
-| 1 | Texto de apertura + bus llega + **llamada de Lucía** (`INTRO_LLAMADA_LUCIA`, interfaz estilo GTA) | L_Terminal | 0:00–0:15 | Cinemática |
-| 2 | Nash camina por el terminal, interacciones opcionales, escena de jaladores | L_Terminal | 0:15–0:50 | Jugable (3ra persona) |
-| 3 | Llama al taxi, diálogo con Wilmer | L_Terminal | 0:50–1:00 | Cinemática |
-| 4 | Viaje: **llamada de Wilmer → 20 s al volante con tráfico → Wilmer recupera el volante**, Castillo de Lourdes, QTE, volquete | L_Taxi | 1:00–1:40 | Spline + tramo manejable + 1 QTE |
-| 5 | Pantalla de carga "PARAGSHA" | — | 1:40–1:45 | Imagen |
-| 6 | Lobby, Lourdes, ascensor de vidrio | L_Paragsha | 1:45–2:00 | Jugable corto + cinemática |
-| 7 | Sala: entrada de Lucía, Visión de Equilibrio, matriz en el vidrio | L_Paragsha | 2:00–2:35 | Diálogo + mecánica |
-| 8 | Panel **LO QUE ESTÁ EN JUEGO** + decisiones con tiempo + final | L_Paragsha | 2:35–3:00 | Elección + cinemática |
-| 9 | Epílogo **PASCO, 6:00 A.M.** (uno por final, con portada de periódico) + **¿VALIÓ LA PENA?** + créditos | L_Dawn | después de 3:00 | Cinemática + UI |
+| 1 | **Intro:** negro → 4 textos → fundido lento al interior de un bus bajo la lluvia → locutor (`INTRO_01`) → **llamada de Lucía** (`INTRO_LLAMADA_LUCIA`) → el bus llega y frena | `Intro.tscn` | 0:50 | Cinemática (saltable) |
+| 2 | Nash baja del bus y aparece el título **GRAND THEORY AUTO: CERRO DE PASCO**; camina por el terminal, escena de jaladores (automática), taxi | `Terminal.tscn` | 1:09 | Cinemática + jugable (3ra persona) |
+| 3 | Taxi: Wilmer dice "Agárrese, causa." → **el jugador maneja a Wilmer** ~17–20 s con tráfico (combi, Castillo de Lourdes, QTE) → cinemática del volquete → llegada | `Taxi.tscn` | 1:12 | Jugable + cinemática |
+| 4 | Pantalla de carga "PARAGSHA", mineros, Lourdes, ascensor de vidrio | `Paragsha.tscn` | 0:37 | Jugable corto |
+| 5 | Sala: Lucía, Visión de Equilibrio, matriz en el vidrio, **LO QUE ESTÁ EN JUEGO** + 2 decisiones con tiempo + final | `Paragsha.tscn` (NEGOTIATION / ENDING) | 1:56 | Diálogo + mecánica + elección |
+| 6 | Epílogo **PASCO, 6:00 A.M.** (uno por final, con portada de periódico) + **¿VALIÓ LA PENA?** | `Dawn.tscn` | 0:35 | Cinemática + UI |
+| 7 | Créditos (imágenes de `assets/ui/credits/` + tarjeta de texto) | `Dawn.tscn` | 0:08 (+0:06 por imagen) | Cinemática |
 
-Regla de producción: **solo se construye lo que la cámara ve.** El taxi se mueve sobre un spline; la **única** parte manejable es el tramo de 20 s de la llamada de Wilmer, con un auto arcade cinemático (sin `VehicleBody3D`, sin bugs de física) y el spline como "vía de recuperación".
+Regla de producción: **solo se construye lo que la cámara ve.** El taxi se mueve sobre un spline; la **única** parte manejable es el tramo de ~20 s donde el jugador es Wilmer, con un auto arcade (sin `VehicleBody3D`, sin bugs de física) y el spline como "vía de recuperación" para la cinemática.
 
-### Presupuesto de tiempo (medido con `dev/estimate_runtime.py`)
+### Controles (sin tutoriales ni carteles en pantalla)
 
-| Beat | Presupuesto | Estimado |
-|---|---|---|
-| 1 Intro + llamada de Lucía | 0:15 | 0:30 |
-| 2 Terminal jugable | 0:35 | 0:58 |
-| 3 Taxi: llamada de Wilmer | 0:10 | 0:11 |
-| 4 Taxi: volante 20 s, castillo, QTE, volquete | 0:40 | 0:57 |
-| 5 Carga PARAGSHA | 0:05 | 0:03 |
-| 6 Exterior, Lourdes, ascensor | 0:15 | 0:33 |
-| 7 Sala (Lucía, Visión) | 0:35 | 0:56 |
-| 8 Decisiones y final de la sala | 0:25 | 1:00 |
-| **Ruta dorada** | **3:00** | **5:07** |
-| 9 Epílogo + ¿VALIÓ LA PENA? (después de las 3:00) | — | 0:33 |
+| Tecla | Hace |
+|---|---|
+| WASD / flechas | Mover (en el tramo manejable: W/S acelerar y frenar, A/D girar) |
+| **SHIFT** | Correr (×1.75; el campo de visión se abre un poco) |
+| **ESPACIO** | Pasa a la siguiente línea del diálogo; sin diálogo, **salta**; en el QTE del taxi se machaca |
+| **ESPACIO mantenido 1 s** en una cinemática | La salta entera, con un anillo circular que se va llenando (aparece a los 0.2 s). Intro y llegada: directo al terminal con control; volquete: directo a Paragsha; nodos `"cinematic": true` y créditos: avance rápido hasta el siguiente momento jugable |
+| E / Q | Interactuar (el prompt solo dice "Interactuar") / Visión de Equilibrio |
+| 1–3 o clic | Elegir opción |
 
-Antes de la iteración 2 el guion ya estimaba ~4:08; la llamada de Lucía, la llamada de Wilmer, los 20 s al volante y los dos paneles de apuestas suman ~1:00. Para volver a 3:00 hay que recortar texto (los nodos que más pesan son `END_VERDADERO`, `SALA_LUCIA`, `SALA_PROPUESTA`, `TERM_TAXI` y `SALA_VISION`) o mover beats opcionales fuera de la ruta dorada. Los supuestos de caminata están al inicio de `dev/estimate_runtime.py`.
+### Duración estimada (medida con `dev/estimate_runtime.py`)
+
+```
+python dev/estimate_runtime.py              # tabla por escena + detalle de cada una
+python dev/estimate_runtime.py --verbose    # además, cada línea con su duración y su origen (wav / est.)
+```
+
+Por escena suma **voz** (la duración real del `.wav` en `Audio/VO/<id>.wav` o `Tools/out/VO/<id>.wav` si existe; si no, `max(2.0, palabras × 0.38)` s como `DialogueManager`), **cine** (tarjetas, fundidos, timbre de la llamada, pausas, panel de apuestas; los tiempos de la intro salen de `intro_timings.tres`), **juego** (supuestos de caminata, tramo manejable y decisiones, editables al inicio del script) y **carga**. Con las voces aún sin generar (0 de 51 líneas con `.wav`):
+
+| Escena | voz | cine | juego | carga | total | acumulado |
+|---|---|---|---|---|---|---|
+| 1 Intro | 21 s | 29 s | — | — | 0:50 | 0:50 |
+| 2 Terminal | 38 s | 9 s | 20 s | 2 s | 1:09 | 1:59 |
+| 3 Taxi | 20 s | 27 s | 20 s | 5.5 s | 1:12 | 3:12 |
+| 4 Paragsha | 20 s | 2 s | 10 s | 5.5 s | 0:37 | 3:49 |
+| 5 Sala (hasta la decisión final) | 99 s | 12 s | 6 s | — | 1:56 | **5:45** |
+| 6 Epílogo + ¿VALIÓ LA PENA? | 11 s | 19 s | — | 5.5 s | 0:35 | 6:20 |
+| 7 Créditos (sin imágenes) | — | 8 s | — | — | 0:08 | 6:28 |
+
+**La ruta dorada estima 5:45 contra el tope de 3:00.** La intro nueva (0:50) y el tramo manejable de Wilmer se sumaron a un guion que ya pasaba el tope. Para volver a 3:00 hay que recortar ~2:45 de texto (los nodos que más pesan son `SALA_LUCIA` 27 s, `TERM_TAXI` 22 s, `SALA_PROPUESTA` 22 s, `END_VERDADERO` 21 s + 6 s de pausa, `PAR_LOURDES` 14 s y `SALA_VISION` 11 s) o mover beats opcionales fuera de la ruta dorada; las voces reales cambiarán estas cifras.
 
 ---
 
 ## 3. Niveles
 
-- **L_MainMenu** — logo (fuente Pricedown), botón "JUGAR", lluvia de fondo, crédito "Un juego de Kevin Adolfo Lorenzo Condor".
-- **L_Terminal** — área jugable ~60×80 m: andén con 2 buses, carpas amarillas de comida, puesto de anticuchos, quiosco de periódicos, 3 jaladores, salida a la calle donde espera el taxi. **Afiche de Lucía en una pared y portada del periódico con su foto en el quiosco** (placeholders en `assets/`). Noche, lluvia, neblina.
-- **L_Taxi** — ruta lineal de 1314 m construida solo a lo largo del spline: una **recta de 700 m con tráfico de combis y taxis en bucle** (tramo manejable), luego curvas con el Castillo de Lourdes, el cruce del volquete y la garita de Cráter.
-- **L_Paragsha** — exterior de la garita con decenas de mineros, lobby de mármol con logo de Compañía Minera Cráter S.A.A. y maqueta del tajo, ascensor de vidrio, sala de directorio con ventanal hacia la protesta y el tajo.
+- **L_MainMenu** — logo (fuente Pricedown), botón "JUGAR", lluvia de fondo, crédito "Un juego de Kevin Adolfo Lorenzo Condor". Su música es la clave `menu`.
+- **L_Intro** (`Intro.tscn`, `scripts/intro_level.gd`) — interior de un bus de noche visto desde un asiento: cristal con gotas de lluvia (`rain_glass.gd`), limpiaparabrisas (`wipers.gd`), luces de la ciudad, postes y faros que pasan (`bus_scroller.gd`: el bus "avanza" sin moverse) y vibración de cámara. Empieza en negro total. Todos los tiempos están en `Content/Data/intro_timings.tres` (Inspector de Godot).
+- **L_Terminal** — área jugable ~60×80 m: andén con 2 buses, carpas amarillas de comida, puesto de anticuchos, quiosco de periódicos, 3 jaladores, salida a la calle donde espera el taxi. **Afiche de Lucía en una pared y portada del periódico con su foto en el quiosco** (placeholders en `assets/`). Noche, lluvia, neblina. Si se llega desde la intro sin saltarla, el bus del andén sur (letrero PASCO) abre la puerta, Nash baja, camina al andén y aparece el título del juego antes de dar el control (`terminal_level.gd`).
+- **L_Taxi** — ruta de ~825 m: una **recta de 560 m con tráfico de combis y taxis en bucle** (tramo manejable), el Castillo de Lourdes a un lado de la recta, el **paso elevado con el volquete a 520 m** (la cinemática arranca a 470 m, con un corte de cámara a ras de calle) y las curvas hasta la garita de Cráter.
+- **L_Paragsha** — exterior de la garita con decenas de mineros, lobby de mármol con logo de Compañía Minera Cráter S.A.A. y maqueta del tajo, ascensor de vidrio y la **sala de directorio elevada (piso a 4.5 m) con un ventanal al norte**. Abajo, a 48–80 m del ventanal, la **protesta**: 70 mineros NPC con linternas frontales encendidas, puños y la banderola "8 % O PARAMOS". La cámara de la sala (`sala_camera.gd`) tiene un **plano abierto** (diálogos, Visión y matriz; ve la mesa, a Nash junto al ventanal y la banderola por encima de la cabeza de Lourdes) y un **plano del ventanal** (decisiones: la banderola y las linternas quedan en la franja libre entre el panel de apuestas, arriba, y las opciones, abajo, y los mineros se agitan). Todo el encuadre es exportado (Inspector).
 - **L_Dawn** — epílogo "PASCO, 6:00 A.M.": plaza con multitud, ciudad a los lados y el tajo (pared de 7 terrazas con focos). Una escena, cuatro cinemáticas (cielo, luces del tajo, camiones, multitud y cámara cambian según el final; ver §6).
 
 ---
@@ -105,29 +137,41 @@ Antes de la iteración 2 el guion ya estimaba ~4:08; la llamada de Lucía, la ll
 
 | Equivalente Godot | Tipo | Responsabilidad |
 |---|---|---|
-| `DialogueManager` (`scripts/autoload/dialogue_manager.gd`) | Autoload | Carga `Dialogues.json`. `play_node(id)`: audio (`res://Audio/VO/<LineId>.wav` o `res://Tools/out/VO/<LineId>.wav`) y señales `node_started`, `line_started(speaker, text, duration, thought)`, `choices_presented`, `choice_made`, `screen_text`, `node_finished`, `dialogue_stopped`. Extras de presentación (todo desde el JSON): `call_started/call_connected`, `stakes_presented`, `translation_changed`, `vision_requested`, `zoom_requested`, `worth_it_requested`, `node_event` (`onStart`/`onFinish`). Retratos: `get_portrait(speaker)` (`res://assets/portraits/<SPEAKER>.png`), nombre y cargo: `get_speaker_name/role`. |
+| `DialogueManager` (`scripts/autoload/dialogue_manager.gd`) | Autoload | Carga `Dialogues.json` (`game_title`). `play_node(id)`: audio (`res://Audio/VO/<LineId>.wav` o `res://Tools/out/VO/<LineId>.wav`) y señales `node_started`, `line_started(speaker, text, duration, thought)`, `choices_presented`, `choice_made`, `screen_text`, `node_finished`, `dialogue_stopped`. Extras de presentación (todo desde el JSON): `call_started/call_connected`, `stakes_presented`, `translation_changed`, `vision_requested`, `zoom_requested`, `worth_it_requested`, `credits_requested`, `node_event` (`onStart`/`onFinish`). Control del jugador: `can_advance()` / `skip_line()` (ESPACIO pasa de línea), `fast_forward_cinematic()` (los temporizadores corren ×40 por los nodos `"cinematic": true`), `get_cards(id)` (tarjetas de la intro), `external_done(id)` (un nodo que dirige una UI, como los créditos, avisa que terminó). Retratos: `get_portrait(speaker)` (`res://assets/portraits/<SPEAKER>.png`), nombre y cargo: `get_speaker_name/role`. |
 | `ConsequenceManager` (`scripts/autoload/consequence_manager.gd`) | Autoload | Termómetro Social (0–100, inicia en 78; `END_VERDADERO` lo fija en 12), flags (`LuciaOfendida`), `thermometer_changed`, `memory_notice(text)`, guarda el final alcanzado (`ending`; para probar: `-- --ending=END_APAGADA`). |
-| `GameFlow` (`scripts/autoload/game_flow.gd`) | Autoload | Estados `INTRO → TERMINAL → TAXI → PARAGSHA → NEGOTIATION → ENDING → EPILOGUE → CREDITS`; transiciones de escena con pantalla de carga (el título del estado: "PARAGSHA", "PASCO, 6:00 A.M."); objetivo y prompt del HUD; bloqueos del jugador; `vision_active`; instancia las 7 UI; mapa de input (WASD/flechas, E, Q, Espacio); `--test-node=ID`. |
-| `Interactable` (`scripts/interactable.gd`) | `Area3D` | Prompt "E – Interactuar", dispara un nodo de diálogo; `auto_trigger` para triggers (TERM_JALADORES). |
+| `GameFlow` (`scripts/autoload/game_flow.gd`) | Autoload | Estados `INTRO → TERMINAL → TAXI → PARAGSHA → NEGOTIATION → ENDING → EPILOGUE → CREDITS`; transiciones de escena: fundido a negro y, **solo al entrar a TAXI, PARAGSHA y EPILOGUE, pantalla de carga** con una imagen de `assets/ui/loading/` (si no hay, negro con el título del nivel). Objetivo y prompt del HUD; bloqueos del jugador; `vision_active`; mapa de input (WASD/flechas, SHIFT, E, Q, ESPACIO); **ESPACIO**: `_input` pasa de línea y `_process` mide el ESPACIO mantenido (`skip_progress` → anillo) y salta la cinemática activa (`begin_cinematic(callable)` / `end_cinematic()`); instancia las 10 UI; `--test-node=ID`. |
+| `MusicManager` (`scripts/autoload/music_manager.gd`) | Autoload | Música por escena según `GameFlow.state_changed`: lee `assets/audio/music/<clave>.ogg` (también `.wav`/`.mp3`) con fundido cruzado y bucle; sin archivo no hace nada. Fundidos y volumen en `Content/Data/music_settings.tres`. |
+| `AssetFolder` (`scripts/asset_folder.gd`) | Helper estático | Lista y carga archivos de carpetas opcionales (imágenes y audio) tolerando que la carpeta o el archivo no existan y los sidecars `.import`; también lee `.ogg/.wav/.mp3` sin importar. |
+| `Interactable` (`scripts/interactable.gd`) | `Area3D` | Prompt "Interactuar" (sin nombre de tecla), dispara un nodo de diálogo con E; `auto_trigger` para triggers (TERM_JALADORES). |
 | `EquilibriumVision` (`scripts/equilibrium_vision.gd`) | `Node` hijo del jugador | **Q** (o un nodo con `"vision": true`): shader de pantalla azul desaturado, lluvia en cámara lenta, pagos sobre nodos del grupo `payoffs` (meta `payoff_text`). |
 | `MatrixBoard` (`scripts/matrix_board.gd`) | `Node3D` | Matriz 2×2 con `Label3D`: `play_write_sequence()`, `play_backward_induction()`, `show_pareto_deal()`. |
-| Taxi (`scripts/taxi_mover.gd`, `taxi_level.gd`) | `Path3D` + `PathFollow3D` | Taxi sobre el spline con curva de velocidad y eventos por **distancia en metros** (`llamada`, `castillo`, `qte`, `volquete`, `arrived`). `taxi_level.gd` entrega y recupera el volante según `node_event` (`give_control` / `take_control`) y mueve una única cámara de persecución. |
-| `ArcadeCar` (`scripts/arcade_car.gd`) | `CharacterBody3D` | Auto arcade del tramo manejable (W/S acelerar y frenar, A/D girar; rieles sólidos; choques con el tráfico por `Area3D`); piloto automático que lo reincorpora al spline. |
+| `IntroLevel` (`scripts/intro_level.gd`, `intro_timings.gd`) | Nivel | La intro: negro → `INTRO_00.cards` → bus → `INTRO_01` → llamada de Lucía → llegada. Lee `intro_timings.tres` (`IntroTimings`, un `Resource`) y reproduce `assets/audio/intro.ogg` si existe. Es saltable (ESPACIO 1 s). |
+| `TerminalLevel` (`scripts/terminal_level.gd`) | Nivel | La llegada: Nash baja del bus (`ArrivalCam`) y aparece el título (`GameFlow.title_cards`). Saltable. |
+| `TitleCards` (`scripts/ui/title_cards.gd`) | `CanvasLayer` | Tarjetas de texto sobre negro con estilos `title`, `sub`, `clock`, `body` y `game_title`; `play_card()` es una corrutina cancelable. |
+| `TaxiLevel` (`scripts/taxi_level.gd`) y `TaxiMover` (`taxi_mover.gd`) | Nivel + `PathFollow3D` | Modos `WAIT → DRIVE → MERGE → CINEMATIC`. `TAXI_AGARRESE` (`onFinish: start_drive`) suelta el volante: el jugador maneja el `ArcadeCar` `drive_seconds` (20 s) o `drive_distance` (430 m); suenan la combi (a los 5 s), el Castillo (`castle_trigger_z`) y el QTE (`qte_trigger_z`, con prioridad). Al terminar, el piloto automático reincorpora el auto al spline y el `TaxiMover` (eventos por distancia: `volquete`, `arrived`, `override_speed`) lleva la cinemática del volquete (corte a `VolqueteCam`, el volquete cruza el paso elevado) y la llegada. Una sola cámara de persecución para todo el viaje. |
+| `ArcadeCar` (`scripts/arcade_car.gd`) | `CharacterBody3D` | Auto arcade del tramo manejable (W/S acelerar y frenar, A/D girar; rieles sólidos; choques con el tráfico por `Area3D`; `boost()` del QTE); piloto automático que lo reincorpora al spline. |
 | `TrafficCar` (`scripts/traffic_car.gd`) | `PathFollow3D` | Combis y taxis en un `Path3D` **cerrado** (carril de ida, retorno en U, carril de vuelta). Misma velocidad para todos: no se atraviesan. |
 | `RouteDressing`, `CrowdFill` | `Node3D`, `MultiMeshInstance3D` | Rellenan los `MultiMesh` de la calzada y de la multitud en `_ready` (ver §0.2). |
+| `ParagshaLevel` (`scripts/paragsha_level.gd`) | Nivel | Ascensor, encadena los nodos de la sala, dirige la matriz y, en las decisiones, acerca la cámara al ventanal, agita la protesta y oculta la matriz. |
+| `SalaCamera` (`scripts/sala_camera.gd`) | `Camera3D` | Plano abierto ↔ plano del ventanal (`set_window_shot()`), todo exportado. |
+| `ProtestCrowd` (`scripts/protest_crowd.gd`) | `Node3D` | 70 mineros en 3 `MultiMesh` (cuerpos, puños, linternas con halo aditivo); `set_intensity()` (0–1): en calma se mecen, en las decisiones se balancean fuerte, saltan y levantan los puños. |
 | `Dawn` (`scripts/dawn.gd`) | `Node3D` | Epílogo: cielo, luces del tajo (cascada al encender/apagar), camiones, multitud y cámara distintos por final. |
-| `Qte` (`scripts/qte.gd`) | `CanvasLayer` | QTE "¡MÁS RÁPIDO!" (Espacio, 1.5 s). Éxito o fallo cambian la línea de Wilmer. |
-| `Player` (`scenes/Player.tscn`) | `CharacterBody3D` | Tercera persona, WASD, ratón para la cámara, E interactuar, Q visión, Esc suelta el ratón. |
+| `Qte` (`scripts/qte.gd`) | `CanvasLayer` | QTE "¡MÁS RÁPIDO!" (ESPACIO, 8 pulsaciones en 1.5 s, sin carteles). Éxito = empujón de velocidad y línea de Wilmer; fallo = otra línea. |
+| `Player` (`scenes/Player.tscn`) | `CharacterBody3D` | Tercera persona, WASD, **SHIFT corre**, **ESPACIO salta** (solo sin diálogo), ratón para la cámara, E interactuar, Q visión, Esc suelta el ratón. |
 
 UI (escenas en `scenes/ui/`, instanciadas por `GameFlow`; `layer` entre paréntesis):
 - `HUD.tscn` (5): objetivo, Termómetro Social, prompt de interacción, aviso de memoria.
+- `ZoomView.tscn` (9): imagen ampliada (portada del quiosco, portada del periódico del epílogo).
 - `Subtitles.tscn` (10): **retrato del hablante** junto al nombre y el texto (cursiva para pensamientos), **línea de traducción** (solo con la Visión activa) y texto de pantalla.
 - `PhoneCall.tscn` (12): **tarjeta de llamada estilo GTA** (retrato, nombre, cargo, "LLAMADA ENTRANTE… / EN LLAMADA 00:07 / LLAMADA FINALIZADA").
-- `ZoomView.tscn` (9): imagen ampliada (portada del quiosco, portada del periódico del epílogo).
-- `Stakes.tscn` (18): panel **LO QUE ESTÁ EN JUEGO** con barras Empresa / Trabajadores / Pasco y marca roja (el valor "si sale mal").
-- `Choices.tscn` (20): 2–3 opciones con barra de tiempo (clic o teclas 1–3).
+- `Stakes.tscn` (18): panel **LO QUE ESTÁ EN JUEGO** compacto, pegado arriba, con barras Empresa / Trabajadores / Pasco y marca roja (el valor "si sale mal").
+- `Choices.tscn` (20): 2–3 opciones con barra de tiempo (clic o teclas 1–3). Con el panel de apuestas en pantalla se pegan al borde inferior para dejar libre la franja del medio (el ventanal de la sala).
+- `TitleCards.tscn` (25): tarjetas de la intro y título del juego.
 - `WorthIt.tscn` (30): pantalla **¿VALIÓ LA PENA?** (tu final frente a las otras tres alternativas, con diferencias y veredicto).
-- Pendiente: sonido del timbre de la llamada, música, pantalla `MissionComplete` estilo GTA con la fuente Pricedown (F7).
+- `Credits.tscn` (35): imágenes de `assets/ui/credits/` con fundido y zoom lento y luego la tarjeta de texto (`credits` del nodo `CREDITS`); saltable; al terminar el juego vuelve al menú.
+- `SkipIndicator.tscn` (40): anillo que se llena mientras se mantiene ESPACIO durante una cinemática (sin texto).
+- La pantalla de carga (capa 100) la crea `GameFlow`.
+- Pendiente: sonido del timbre de la llamada, música y voces (audio final), pantalla `MissionComplete` estilo GTA con la fuente Pricedown (F7).
 
 ---
 
@@ -137,6 +181,7 @@ Estructura de primer nivel:
 
 ```json
 {
+  "gameTitle":   "GRAND THEORY AUTO: CERRO DE PASCO",
   "speakers":    { "WILMER": { "name": "Don Wilmer", "role": "Taxista" } },
   "payoffScale": { "company": 130, "workers": 100, "pasco": 200 },
   "endings": {
@@ -166,7 +211,10 @@ Campos de un nodo (todos opcionales):
 | `worthIt` | `true` → pantalla ¿VALIÓ LA PENA? |
 | `screenText` | Texto en pantalla (se muestra tras las líneas). |
 | `duration` | Pausa (s) tras las líneas antes de terminar el nodo. |
-| `onStart`, `onFinish` | Emiten `DialogueManager.node_event(nombre)`. Ejemplo: `TAXI_LLAMADA_WILMER` → `"onFinish": "give_control"`; `TAXI_LLAMADA_WILMER_FIN` → `"onStart": "take_control"`. |
+| `onStart`, `onFinish` | Emiten `DialogueManager.node_event(nombre)`. Ejemplo: `TAXI_AGARRESE` → `"onFinish": "start_drive"` (el jugador toma el volante). |
+| `cards` | `[{ "text", "style": "title" \| "sub" \| "clock" \| "body" }]` → tarjetas de texto sobre negro (solo `INTRO_00`; las reproduce `intro_level.gd`, no el flujo de líneas). |
+| `cinematic` | `true` → mantener ESPACIO 1 s acelera el nodo (y los siguientes con `cinematic`) hasta el siguiente momento jugable; las opciones nunca se saltan. |
+| `credits` | `{ "lines": [...], "secondsPerImage", "fade", "endCard" }` → el nodo `CREDITS` entrega el control a la UI de créditos. |
 | `_placeholder` | Marca el texto provisional (se ignora al reproducir). |
 
 Ejemplo:
@@ -199,11 +247,13 @@ Ejemplo:
 - **LOURDES** — Lourdes Ccanto, conciliadora del MTPE, ~45, traje sastre gris, elegante y seria.
 - **LOCUTOR**, **ANTICUCHERA**, **JALADOR_1/2/3**, **MINERO_VE** (venezolano), **MINERO_PE**.
 
-### INTRO (cinemática)
-- Texto en pantalla: "CERRO DE PASCO – 23:47" / "A las 6:00 a.m. empieza la huelga minera." / "A menos que alguien logre un acuerdo esta noche."
+### INTRO (cinemática, `Intro.tscn`)
+Secuencia (tiempos en `Content/Data/intro_timings.tres`): pantalla negra → las 4 tarjetas de `INTRO_00.cards` aparecen y se desvanecen sobre negro → fundido lento al interior del bus (lluvia en el cristal, limpiaparabrisas, luces de la ciudad que pasan) → radio (`INTRO_01`) → `INTRO_LLAMADA_LUCIA` → el bus frena y se funde a negro → terminal: Nash baja del bus, camina al andén y aparece el título **GRAND THEORY AUTO: CERRO DE PASCO** → el jugador recibe el control.
+- `INTRO_00` (solo `cards`): "CERRO DE PASCO" · "4,338 m.s.n.m." · "23:47" · "A las 6:00 a.m. empieza la huelga minera. A menos que alguien logre un acuerdo esta noche."
 - `INTRO_01` LOCUTOR: "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo."
 - `INTRO_LLAMADA_LUCIA` — *(PROVISIONAL, a reemplazar por el texto de Kevin)* llamada de Lucía en el bus, con la interfaz estilo GTA (retrato, nombre, cargo):
   - LUCIA: "¿Señor Nash? Lucía Quispe, del sindicato. A las seis, si no hay ocho por ciento, paramos." / NASH: "Entendido. Voy en camino." / LUCIA: "No es amenaza, es fecha. Aquí lo espero."
+- Audio: `assets/audio/intro.ogg` si existe (si no, silencio); la radio lo corta con un fundido. Mantener ESPACIO 1 s salta toda la intro y la llegada.
 
 ### TERMINAL (jugable)
 - Objetivo HUD: "Toma un taxi a Paragsha".
@@ -224,16 +274,16 @@ Ejemplo:
   - NASH: "Lléveme como si el mundo se acabara a las seis."
   - WILMER: "¿Así es la cosa? Ya pe… agárrese."
 
-### TAXI (spline + QTE)
-- Música: chicha a todo volumen.
-- `TAXI_COMBI` WILMER: "¡Muévete, pe, compadre!"
-- `TAXI_LLAMADA_WILMER` — *(PROVISIONAL)* Wilmer atiende la base y le **entrega el volante a Nash**: WILMER: "¡Uy, la base me llama! Joven, agárreme el timón un ratito." / NASH: "¿Yo?" / WILMER: "Dos manos y sin estrellarse, pe. ¡Todo recto!" → al terminar (`onFinish: give_control`) empieza el **tramo manejable de 20 s** en una recta con combis y taxis.
-- `TAXI_LLAMADA_WILMER_FIN` — *(PROVISIONAL)* a los 20 s (o al llegar al final de la recta) **Wilmer recupera el volante antes del volquete** (`onStart: take_control`): WILMER: "¡Ya, ya, deme, deme! Gracias, joven, ahora sí me toca a mí." / "Más adelante viene el volquete, y ahí no se juega."
-- `TAXI_LOURDES` (Castillo de Lourdes, relámpago, cámara lenta) NASH (VO): "Esta ciudad construyó castillos con plata del subsuelo. La pregunta es quién se queda con la próxima."
-- QTE "¡MÁS RÁPIDO!":
-  - Éxito `TAXI_QTE_OK` WILMER: "¡Ahí vamos, carajo!"
+### TAXI (el jugador es Wilmer)
+- Música: clave `taxi` (chicha a todo volumen, cuando haya audio).
+- `TAXI_AGARRESE` WILMER: "Agárrese, causa." → al terminar (`onFinish: start_drive`) **el jugador toma el volante** y maneja la recta con combis y taxis (HUD del tramo: barra de tiempo y km/h). Ya no existen `TAXI_LLAMADA_WILMER` ni `TAXI_LLAMADA_WILMER_FIN`: Nash va de pasajero.
+- `TAXI_COMBI` WILMER: "¡Muévete, pe, compadre!" (a los 5 s del tramo)
+- `TAXI_LOURDES` (Castillo de Lourdes) NASH (VO): "Esta ciudad construyó castillos con plata del subsuelo. La pregunta es quién se queda con la próxima."
+- QTE "¡MÁS RÁPIDO!" (a 320 m; tiene prioridad sobre las líneas):
+  - Éxito `TAXI_QTE_OK` WILMER: "¡Ahí vamos, carajo!" (y un empujón de velocidad)
   - Fallo `TAXI_QTE_FAIL` WILMER: "¡Ya, ya, tranquilo, joven, que este carro tiene sus años!"
-- `TAXI_VOLQUETE` (pasan bajo el volquete) WILMER: "¡Ahí está, pe! ¡Veinte años manejando en Pasco, carajo! ¿Vio, joven? Por eso le cobro veinte… el susto viene incluido."
+- Fin del tramo (20 s o 430 m): el piloto automático reincorpora el auto al spline y arranca la cinemática (saltable: va directo a Paragsha).
+- `TAXI_VOLQUETE` (corte a ras de calle: el volquete cruza el paso elevado mientras el taxi pasa por debajo) WILMER: "¡Ahí está, pe! ¡Veinte años manejando en Pasco, carajo! ¿Vio, joven? Por eso le cobro veinte… el susto viene incluido."
   - NASH: "Siga."
 - `TAXI_LLEGADA`:
   - WILMER: "Llegamos, joven. Veinte, como quedamos."
@@ -249,7 +299,7 @@ Ejemplo:
   - LOURDES: "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las seis para que firmen."
   - NASH: "Entonces tenemos tiempo de sobra."
   - LOURDES: "Eso dicen todos."
-- Ascensor de vidrio: se ve la protesta abajo. Termómetro Social inicia en 78.
+- Ascensor de vidrio: se ve la protesta abajo. Termómetro Social inicia en 78. Carga de PARAGSHA con imagen de `assets/ui/loading/` (`paragsha*`).
 
 ### SALA DE NEGOCIACIÓN
 - `SALA_01`:
@@ -306,8 +356,8 @@ Tras la pantalla de cada final se carga el título "PASCO, 6:00 A.M." y arranca 
 - `PASCO_ORGULLO` — cielo encapotado; plaza llena y apretada bajo la banderola "8 % O PARAMOS"; el tajo, detenido. Portada: "SE ACABÓ EL TIEMPO: PARO TOTAL EN PASCO".
 - `VALIO_LA_PENA` — pantalla **¿VALIÓ LA PENA?**: tu final y las otras tres alternativas con Empresa / Trabajadores / Pasco, la diferencia contra tu resultado (verde si mejora, rojo si empeora) y el veredicto del final (`endings[...].verdict`). Después, créditos.
 
-### CRÉDITOS
-"GRAND THEORY AUTO: CERRO DE PASCO — Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4 · Fuente de datos: MTPE y SUNAFIL"
+### CRÉDITOS (`CREDITS`, tras `VALIO_LA_PENA`)
+Las imágenes de `assets/ui/credits/` (orden alfabético, `secondsPerImage` 4 s con fundido de 1 s y zoom lento) y después la tarjeta: "GRAND THEORY AUTO: CERRO DE PASCO — Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4 · Fuente de datos: MTPE y SUNAFIL". Sin imágenes solo se ve la tarjeta. Al terminar el juego vuelve al menú.
 
 ---
 
@@ -315,14 +365,17 @@ Tras la pantalla de cada final se carga el título "PASCO, 6:00 A.M." y arranca 
 
 Carpeta `/Tools` (Python, solo librería estándar salvo Pillow):
 - `Tools/generate_voices.py` — lee `Dialogues.json`, genera un `.wav` por línea con la API de ElevenLabs (voice_id por speaker en `Tools/voices.json`), guarda en `Tools/out/VO/<LineId>.wav`. **Godot los importa en el sitio** (`res://Tools/out/VO/`) y `DialogueManager` los encuentra solo; no hace falta copiarlos. Salta líneas ya generadas. API key en `ELEVENLABS_API_KEY` (nunca en el repo). Las líneas nuevas (llamadas, epílogo) ya entran en el lote.
-- `Tools/make_placeholders.py` — con Pillow genera las texturas **PLACEHOLDER**: retratos de cada hablante (`assets/portraits/`), afiche de Lucía (`assets/posters/`), portada del quiosco y portadas de los 4 finales (`assets/newspapers/`). Lee nombres, cargos y titulares de `Dialogues.json`. Cubre lo que antes se llamaba `make_headlines.py`. Para poner arte real basta reemplazar el PNG con el mismo nombre.
+- `Tools/trim_audio.py` — recorta un audio con **ffmpeg** (inicio, fin o duración, fundido de entrada y de salida) y lo guarda como `.ogg`: `python Tools/trim_audio.py tema.mp3 --start 0:30 --end 1:20 --fade-in 1 --fade-out 3 -o assets/audio/intro.ogg` (sin `-o`: `assets/audio/<nombre>.ogg`). Opciones: `--duration`, `--gain-db`, `--quality`, `--mono`, `--sample-rate`, `--dry-run` (muestra el comando sin ejecutarlo), `--force`. Sin `--end` usa hasta el final (con `ffprobe`). Busca ffmpeg en `--ffmpeg`, la variable `FFMPEG`, el PATH o `Tools/ffmpeg/`. **ffmpeg no viene con el proyecto** (`winget install Gyan.FFmpeg`).
+- `Tools/make_placeholders.py` — con Pillow genera las texturas **PLACEHOLDER**: retratos de cada hablante (`assets/portraits/`), afiche de Lucía (`assets/posters/`), portada del quiosco y portadas de los 4 finales (`assets/newspapers/`). Lee nombres, cargos y titulares de `Dialogues.json`. Para poner arte real basta reemplazar el PNG con el mismo nombre.
 - `Tools/export_subtitles.py` — *(pendiente)* exporta `.srt` del guion para el video de respaldo.
 
 Carpeta `/dev` (herramientas del proyecto):
-- `dev/build_scenes.gd` (`res://dev/Builder.tscn`) — genera las escenas base; sobrescribe `scenes/*.tscn`.
-- `dev/run_tests.ps1` — corre las pruebas headless; `dev/Validate.tscn` compila todos los `.gd`.
-- `dev/estimate_runtime.py` — estima la duración de la ruta dorada desde el JSON.
-- `dev/shots.gd` (`res://dev/Shots.tscn`) — capturas con ventana real (terminal, subtítulos, llamada, apuestas, taxi, amaneceres...).
+- `dev/build_scenes.gd` (`res://dev/Builder.tscn`) — genera las escenas base; sobrescribe `scenes/*.tscn`. Se apoya en `build_intro.gd`, `build_taxi.gd`, `build_paragsha.gd` y `build_ui_extra.gd` (cada uno arma una escena o un grupo de UI).
+- `dev/run_tests.ps1` — corre las 17 pruebas (16 de Godot en headless + `tests/test_tools.py`); `dev/Validate.tscn` compila todos los `.gd`.
+- `dev/estimate_runtime.py` — duración por escena de la ruta dorada desde el JSON, `intro_timings.tres` y los `.wav` de voces que existan (ver §2).
+- `dev/shots.gd` (`res://dev/Shots.tscn`) — capturas con ventana real: `terminal`, `subtitles`, `call`, `zoom`, `intro`, `arrival`, `drive`, `volquete`, `paragsha`, `sala`, `loading`, `credits`, `dawn_<FINAL>`, `worth`.
+
+Pruebas (`tests/`): `TestDialogueData` (JSON), `TestJaladores`/`TestJaladoresTrigger`, `TestIntroFlow` (intro completa y llegada), `TestIntroSkip` (ESPACIO 1 s), `TestControls` (SHIFT, ESPACIO, sin tutoriales), `TestChoices`, `TestUiFlow`, `TestSceneAssets`, `TestSala` (encuadre del ventanal), `TestLoadingCredits`, `TestMusic` (audio opcional), `TestEndings`, `TestDrive`, `TestTaxiRide` y `test_tools.py` (`trim_audio.py` con un ffmpeg falso y `estimate_runtime.py`).
 
 ---
 
@@ -342,18 +395,19 @@ Carpeta `/dev` (herramientas del proyecto):
 
 - [x] F1 — Proyecto Godot abre; `GameFlow` con máquina de estados; `DialogueManager` lee JSON y muestra subtítulos.
 - [x] F2 — `Interactable` + HUD + objetivo; terminal jugable con interacciones y trigger de jaladores (`--test-node=TERM_JALADORES`).
-- [x] F3 — Taxi (`Path3D`/`PathFollow3D`) + QTE + eventos por distancia + **tramo manejable de 20 s con tráfico** (probado: `TestTaxiRide`, `TestDrive`).
+- [x] F3 — Taxi (`Path3D`/`PathFollow3D`) + QTE + eventos por distancia + **tramo manejable con tráfico, ahora con el jugador como Wilmer** (probado: `TestTaxiRide`, `TestDrive`).
 - [x] F4 — `ConsequenceManager`, `Choices` con tiempo, **panel LO QUE ESTÁ EN JUEGO**, resolución de finales (probado: `TestChoices`). Falta ver el aviso de memoria en pantalla.
 - [ ] F5 — `EquilibriumVision` (hecha, probada) + `MatrixBoard` con sus tres animaciones (base escrita, falta pulir y revisar visualmente).
-- [ ] F6 — Voces generadas (`Tools/generate_voices.py`), duración por audio, música, timbre de la llamada.
-- [ ] F7 — Menú y créditos hechos; falta la pantalla `MissionComplete` estilo GTA, la fuente Pricedown y pulir las pantallas de carga.
+- [ ] F6 — Voces generadas (`Tools/generate_voices.py`), duración por audio, **audio final de la intro y soundtrack** (los sistemas ya existen y esperan los archivos), timbre de la llamada.
+- [ ] F7 — Menú y créditos hechos; falta la pantalla `MissionComplete` estilo GTA, la fuente Pricedown y las imágenes reales de carga y créditos.
 - [ ] F8 — Exportar Windows, prueba completa en otra PC si es posible, video de respaldo grabado.
 - [x] F2b — Iteración 2: retratos, llamada GTA, afiche y portada de Lucía, traducción en la Visión, ¿VALIÓ LA PENA?, epílogo por final (probado: `TestUiFlow`, `TestSceneAssets`, `TestEndings`).
+- [x] F2c — Iteración 3: intro Arkham Knight, controles sin tutoriales, saltar cinemáticas, Wilmer al volante, encuadre de la sala, cargas y créditos con imágenes, música por escena (sistema), `trim_audio.py`, estimador por escena (probado: `TestIntroFlow`, `TestIntroSkip`, `TestControls`, `TestSala`, `TestLoadingCredits`, `TestMusic`, `TestDialogueData`, `test_tools.py`).
 
 ### Pendientes y decisiones abiertas
-1. **Duración:** la ruta dorada estima 5:07 contra el tope de 3:00 (§2). Decidir qué recortar.
-2. **Texto provisional** (`_placeholder` en el JSON): llamada de Lucía, llamada de Wilmer (+ FIN), epílogos `PASCO_*`, veredictos, titulares, traducciones y subtítulos del panel de apuestas.
+1. **Duración:** la ruta dorada estima 5:45 (6:28 con epílogo y créditos) contra el tope de 3:00 (§2). Decidir qué recortar; `python dev/estimate_runtime.py` muestra cada escena y se afina solo cuando existan los `.wav`.
+2. **Texto provisional** (`_placeholder` en el JSON): llamada de Lucía, epílogos `PASCO_*`, veredictos, titulares, traducciones y subtítulos del panel de apuestas.
 3. **Dato del modelo a revisar:** en `END_ORGULLO` (8 %, huelga) los Trabajadores obtienen **80**, más que los **73** del final verdadero. Por eso en el panel de `SALA_D2` la marca roja de Trabajadores queda por encima de la barra, y en "¿VALIÓ LA PENA?" ese final muestra Trabajadores en verde. Es lo que dice la tabla del §1 (que no se toca); conviene que el guion lo explique ("el sindicato gana más parando, pero Pasco pierde 45").
 4. Texturas de `assets/` son placeholders; los retratos son siluetas.
-5. Sin audio de timbre ni música; sin sonido de motor/choque en el tramo manejable.
+5. **Audio:** el audio final (intro y soundtrack) va después, con las voces. Por ahora no hay timbre, música ni sonido de motor/choque; `assets/audio/` y `assets/ui/` están vacías a propósito (con README) y el juego funciona sin ellas.
 6. `TaxiVisual` / personajes son blockout; los modelos reales los pone Kevin en el editor (sin volver a correr `dev/build_scenes.gd`).

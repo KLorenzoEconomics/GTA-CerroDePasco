@@ -34,18 +34,18 @@ corner_radius_top_right = 54
 corner_radius_bottom_right = 54
 corner_radius_bottom_left = 54
 
-[node name="PhoneCall" type="CanvasLayer" unique_id=1678160596]
+[node name="PhoneCall" type="CanvasLayer" unique_id=1998695064]
 layer = 12
 script = ExtResource("1_211fa")
 
-[node name="Root" type="Control" parent="." unique_id=1771763337]
+[node name="Root" type="Control" parent="." unique_id=1411890166]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="CallPanel" type="PanelContainer" parent="Root" unique_id=2089914518]
+[node name="CallPanel" type="PanelContainer" parent="Root" unique_id=1381472944]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_top = 1.0
@@ -57,30 +57,30 @@ offset_bottom = -216.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_211fa")
 
-[node name="@HBoxContainer@12" type="HBoxContainer" parent="Root/CallPanel" unique_id=2136959999]
+[node name="@HBoxContainer@15" type="HBoxContainer" parent="Root/CallPanel" unique_id=1859731981]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="CallPortraitFrame" type="PanelContainer" parent="Root/CallPanel/@HBoxContainer@12" unique_id=1960160989]
+[node name="CallPortraitFrame" type="PanelContainer" parent="Root/CallPanel/@HBoxContainer@15" unique_id=2121036089]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_scf3i")
 
-[node name="CallPortrait" type="TextureRect" parent="Root/CallPanel/@HBoxContainer@12/CallPortraitFrame" unique_id=415090656]
+[node name="CallPortrait" type="TextureRect" parent="Root/CallPanel/@HBoxContainer@15/CallPortraitFrame" unique_id=1051516668]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 92)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="@VBoxContainer@13" type="VBoxContainer" parent="Root/CallPanel/@HBoxContainer@12" unique_id=1762576603]
+[node name="@VBoxContainer@16" type="VBoxContainer" parent="Root/CallPanel/@HBoxContainer@15" unique_id=528536459]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="CallStatus" type="Label" parent="Root/CallPanel/@HBoxContainer@12/@VBoxContainer@13" unique_id=1092625104]
+[node name="CallStatus" type="Label" parent="Root/CallPanel/@HBoxContainer@15/@VBoxContainer@16" unique_id=1904329906]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
@@ -88,7 +88,7 @@ theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 
-[node name="CallName" type="Label" parent="Root/CallPanel/@HBoxContainer@12/@VBoxContainer@13" unique_id=1372383916]
+[node name="CallName" type="Label" parent="Root/CallPanel/@HBoxContainer@15/@VBoxContainer@16" unique_id=634924481]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
@@ -96,7 +96,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 
-[node name="CallRole" type="Label" parent="Root/CallPanel/@HBoxContainer@12/@VBoxContainer@13" unique_id=123347283]
+[node name="CallRole" type="Label" parent="Root/CallPanel/@HBoxContainer@15/@VBoxContainer@16" unique_id=163321136]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
@@ -105,7 +105,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 autowrap_mode = 3
 
-[node name="CallTimer" type="Label" parent="Root/CallPanel/@HBoxContainer@12/@VBoxContainer@13" unique_id=1076056540]
+[node name="CallTimer" type="Label" parent="Root/CallPanel/@HBoxContainer@15/@VBoxContainer@16" unique_id=228873862]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 17

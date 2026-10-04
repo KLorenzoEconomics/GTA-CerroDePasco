@@ -22,3 +22,7 @@ Thumbs.db
 
 # Capturas de dev/shots.gd
 _shots/
+
+# Python
+__pycache__/
+*.pyc

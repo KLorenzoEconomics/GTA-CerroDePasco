@@ -2,18 +2,18 @@
 
 [ext_resource type="Script" path="res://scripts/ui/choices.gd" id="1_opu5d"]
 
-[node name="Choices" type="CanvasLayer" unique_id=1965779227]
+[node name="Choices" type="CanvasLayer" unique_id=888933369]
 layer = 20
 script = ExtResource("1_opu5d")
 
-[node name="Root" type="Control" parent="." unique_id=1800771564]
+[node name="Root" type="Control" parent="." unique_id=1134659018]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="ChoicesPanel" type="PanelContainer" parent="Root" unique_id=518484063]
+[node name="ChoicesPanel" type="PanelContainer" parent="Root" unique_id=1904506611]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5
@@ -26,17 +26,17 @@ offset_right = 450.0
 offset_bottom = -150.0
 grow_vertical = 0
 
-[node name="Inner" type="VBoxContainer" parent="Root/ChoicesPanel" unique_id=1591428048]
+[node name="Inner" type="VBoxContainer" parent="Root/ChoicesPanel" unique_id=148340256]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TimeBar" type="ProgressBar" parent="Root/ChoicesPanel/Inner" unique_id=1941982955]
+[node name="TimeBar" type="ProgressBar" parent="Root/ChoicesPanel/Inner" unique_id=986211515]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 show_percentage = false
 
-[node name="ButtonBox" type="VBoxContainer" parent="Root/ChoicesPanel/Inner" unique_id=754033707]
+[node name="ButtonBox" type="VBoxContainer" parent="Root/ChoicesPanel/Inner" unique_id=818974776]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8

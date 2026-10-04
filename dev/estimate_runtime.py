@@ -1,76 +1,430 @@
 #!/usr/bin/env python3
-"""Estima cuánto dura la ruta dorada leyendo Content/Data/Dialogues.json.
+"""Estima cuánto dura la partida, escena por escena, leyendo los mismos datos que usa el juego.
 
-Cuenta, por beat, el tiempo "fijo" que dura el guion: líneas habladas (max(2.0, palabras x 0.38) s, igual que
-DialogueManager), timbre de la llamada, pausas ("duration"), panel de apuestas y tiempo máximo de cada decisión,
-más los tiempos de juego que se asumen (caminar, tramo manejable, pantallas de carga). Las cifras de "supuestos"
-están arriba para que las ajustes.  Uso:  python dev/estimate_runtime.py
+Para cada escena suma cuatro cosas:
+  voz    líneas habladas. Si existe el .wav de la línea (Audio/VO/<id>.wav o Tools/out/VO/<id>.wav, o --vo-dir)
+         se usa su duración REAL; si no, la misma estimación que DialogueManager: max(2.0, palabras x 0.38) s.
+  cine   tarjetas de la intro, timbre de la llamada, pausas ("duration"), panel de apuestas, fundidos, créditos...
+         (los tiempos de la intro salen de Content/Data/intro_timings.tres).
+  juego  lo que el jugador tarda caminando, manejando o decidiendo (supuestos al inicio de este archivo).
+  carga  fundidos a negro y pantallas de carga entre escenas (GameFlow.fade_seconds y loading_seconds).
+
+Uso:
+    python dev/estimate_runtime.py                  # tabla por escena y detalle de cada una
+    python dev/estimate_runtime.py --verbose        # además, cada línea con su duración y su origen (wav / est.)
+    python dev/estimate_runtime.py --vo-dir D:\\VO   # buscar también .wav en otra carpeta
+    python dev/estimate_runtime.py --ending PAZFRIA # epílogo de otro final (VERDADERO, PAZFRIA, APAGADA, ORGULLO)
+
+La ruta es la "dorada": END_VERDADERO. Solo usa la librería estándar.
 """
+from __future__ import annotations
+
+import argparse
 import json
+import re
+import struct
+import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-nodes = json.loads((ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))["nodes"]
 
-# --- supuestos de juego (segundos) ---
-WALK_TERMINAL = 20     # caminar del bus a los jaladores y al taxi
-DRIVE = 20             # tramo manejable
-QTE = 1.5
-LOADING = 3            # pantalla de carga entre escenas
-WALK_PARAGSHA = 10     # exterior -> lobby -> ascensor
-ELEVATOR = 3
-MATRIX = 0             # la animación de la matriz corre mientras habla Nash (SALA_VISION)
-DECISION_AVG = 3       # lo que tarda en decidir un jugador (el máximo es el timeLimit del JSON)
+# --- supuestos de juego (segundos): ajústalos aquí ---
+WALK_TERMINAL = 20.0       # caminar del andén a los jaladores y de ahí al taxi
+WALK_PARAGSHA = 10.0       # exterior -> lobby -> ascensor
+ELEVATOR = 2.2             # fundido a negro, subida y fundido de vuelta (paragsha_level.gd)
+MERGE = 2.0                # el auto del jugador se reincorpora al spline (piloto automático)
+DECISION_AVG = 3.0         # lo que tarda un jugador en decidir (el máximo es el timeLimit del JSON)
+LOADING_FADE_IN = 0.5      # fundidos de la pantalla de carga (GameFlow._show_loading)
+LOADING_FADE_OUT = 0.4
+ROUTE_CURVES = 265.0       # metros de curvas tras la recta del taxi (polilínea de dev/build_taxi.gd)
+PARALLEL_NODES_TAXI = ["TAXI_COMBI", "TAXI_LOURDES", "TAXI_QTE_OK"]  # suenan mientras se maneja
 
-# (nombre del beat, presupuesto de CLAUDE.md §2 en s, nodos, segundos extra de juego)
-BEATS = [
-    ("1  Intro + llamada de Lucía (bus)", 15, ["INTRO_00", "INTRO_01", "INTRO_LLAMADA_LUCIA"], 0),
-    ("2  Terminal jugable", 35, ["TERM_JALADORES", "TERM_TAXI"], WALK_TERMINAL),
-    ("3  Taxi: llamada de Wilmer", 10, ["TAXI_COMBI", "TAXI_LLAMADA_WILMER"], 0),
-    ("4  Taxi: volante 20 s + castillo + QTE + volquete", 40,
-     ["TAXI_LLAMADA_WILMER_FIN", "TAXI_LOURDES", "TAXI_QTE_OK", "TAXI_VOLQUETE", "TAXI_LLEGADA"], DRIVE + QTE),
-    ("5  Pantalla de carga PARAGSHA", 5, [], LOADING),
-    ("6  Exterior, Lourdes y ascensor", 15, ["PAR_MINEROS", "PAR_LOURDES"], WALK_PARAGSHA + ELEVATOR),
-    ("7  Sala: Lucía, Visión de Equilibrio", 35, ["SALA_01", "SALA_LUCIA", "SALA_VISION", "SALA_VISION_B"], MATRIX),
-    ("8  Decisiones y final de la sala", 25, ["SALA_D1", "SALA_PROPUESTA", "SALA_D2", "END_VERDADERO"], 2 * DECISION_AVG),
-]
-AFTER = [  # después de las 3:00 según el diseño original
-    ("9  Epílogo PASCO, 6:00 A.M. + ¿VALIÓ LA PENA?", ["PASCO_VERDADERO", "VALIO_LA_PENA"], LOADING),
-]
+VO_DIRS = [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]  # mismas rutas que DialogueManager.VO_PATHS
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}  # como AssetFolder.IMAGE_EXTS
+GOLDEN_ENDING = "VERDADERO"
+KINDS = ("voz", "cine", "juego", "carga")
 
 
-def line_seconds(text: str) -> float:
-    return max(2.0, len(text.split()) * 0.38)
+# ---------------------------------------------------------------- lectura de datos
+
+def wav_seconds(path: Path) -> float | None:
+    """Duración de un .wav leyendo su cabecera RIFF (vale para PCM, float y otros formatos). None si no se puede."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return None
+    byte_rate = None
+    pos = 12
+    while pos + 8 <= len(data):
+        chunk_id = data[pos:pos + 4]
+        size = struct.unpack("<I", data[pos + 4:pos + 8])[0]
+        body = pos + 8
+        if chunk_id == b"fmt " and size >= 12:
+            byte_rate = struct.unpack("<I", data[body + 8:body + 12])[0]
+        elif chunk_id == b"data":
+            if not byte_rate:
+                return None
+            available = len(data) - body
+            if size == 0xFFFFFFFF or size > available:  # cabecera de un WAV cortado o en streaming
+                size = available
+            return size / byte_rate
+        pos = body + size + (size & 1)
+    return None
 
 
-def node_seconds(node_id: str) -> float:
-    n = nodes[node_id]
-    total = float(n.get("call", {}).get("ring", 0))
-    total += sum(line_seconds(line["text"]) for line in n.get("lines", []))
-    total += float(n.get("duration", 0))
-    if "choices" in n:
-        total += float(n.get("stakes", {}).get("seconds", 0))  # el panel va antes y no gasta el tiempo de la decisión
-    return total
+def estimate_words(text: str) -> float:
+    """Igual que DialogueManager.compute_line_duration cuando no hay audio."""
+    words = len([w for w in text.split(" ") if w])
+    return max(2.0, words * 0.38)
 
+
+def read_tres(path: Path) -> dict[str, float]:
+    """Valores numéricos de la sección [resource] de un .tres."""
+    values: dict[str, float] = {}
+    if not path.exists():
+        return values
+    in_resource = False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line == "[resource]":
+            in_resource = True
+        elif in_resource and " = " in line:
+            key, value = line.split(" = ", 1)
+            try:
+                values[key.strip()] = float(value)
+            except ValueError:
+                pass
+    return values
+
+
+def read_gd_number(path: Path, name: str, default: float) -> float:
+    """Valor de `var name := 1.5` / `@export var name := 1.5` / `const NAME := 1.5` en un .gd."""
+    if not path.exists():
+        return default
+    match = re.search(rf"^(?:@export\s+)?(?:var|const)\s+{re.escape(name)}\s*:?=\s*(-?[0-9.]+)", path.read_text(encoding="utf-8"), re.M)
+    return float(match.group(1)) if match else default
+
+
+# ---------------------------------------------------------------- modelo
+
+@dataclass
+class Item:
+    label: str
+    seconds: float
+    kind: str
+    counted: bool = True   # False: ocurre en paralelo a otra cosa y no suma
+    note: str = ""
+
+
+@dataclass
+class SceneEstimate:
+    key: str
+    title: str
+    scene_file: str
+    items: list[Item] = field(default_factory=list)
+    lines_total: int = 0
+    lines_real: int = 0
+
+    def add(self, label: str, seconds: float, kind: str, counted: bool = True, note: str = "") -> None:
+        self.items.append(Item(label, seconds, kind, counted, note))
+
+    def by_kind(self, kind: str) -> float:
+        return sum(i.seconds for i in self.items if i.counted and i.kind == kind)
+
+    @property
+    def total(self) -> float:
+        return sum(self.by_kind(k) for k in KINDS)
+
+
+class Project:
+    """Datos del proyecto que intervienen en el cálculo (se pueden apuntar a otra carpeta para las pruebas)."""
+
+    def __init__(self, root: Path = ROOT, vo_dirs: list[Path] | None = None):
+        self.root = root
+        data = json.loads((root / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))
+        self.nodes: dict = data["nodes"]
+        self.vo_dirs = list(vo_dirs) if vo_dirs is not None else [root / "Audio" / "VO", root / "Tools" / "out" / "VO"]
+        self.timings = read_tres(root / "Content" / "Data" / "intro_timings.tres")
+        flow = root / "scripts" / "autoload" / "game_flow.gd"
+        self.loading_seconds = read_gd_number(flow, "loading_seconds", 3.0)
+        self.fade_seconds = read_gd_number(flow, "fade_seconds", 0.8)
+        taxi = root / "scripts" / "taxi_level.gd"
+        self.drive_seconds = read_gd_number(taxi, "drive_seconds", 20.0)
+        self.intro_wait = read_gd_number(taxi, "intro_wait", 0.8)
+        self.catchup_seconds = read_gd_number(taxi, "catchup_seconds", 4.0)
+        self.cinematic_speed = read_gd_number(taxi, "cinematic_speed", 12.0)
+        builder = root / "dev" / "build_taxi.gd"
+        straight = read_gd_number(builder, "STRAIGHT", 560.0)
+        self.volquete_event = read_gd_number(builder, "VOLQUETE_EVENT", 470.0)
+        self.route_length = straight + ROUTE_CURVES
+        self.credit_images = self._count_images(root / "assets" / "ui" / "credits")
+
+    @staticmethod
+    def _count_images(folder: Path) -> int:
+        if not folder.is_dir():
+            return 0
+        names = {f.name.removesuffix(".import") for f in folder.iterdir() if f.is_file()}
+        return len([n for n in names if Path(n).suffix.lower() in IMAGE_EXTS])
+
+    def t(self, key: str, default: float = 0.0) -> float:
+        return float(self.timings.get(key, default))
+
+    def find_wav(self, line_id: str) -> Path | None:
+        for folder in self.vo_dirs:
+            candidate = folder / f"{line_id}.wav"
+            if candidate.is_file():
+                return candidate
+        return None
+
+    def line_seconds(self, line: dict) -> tuple[float, str]:
+        """(segundos, origen) de una línea: 'wav' con el audio real o 'est.' con la estimación por palabras."""
+        wav = self.find_wav(str(line.get("id", "")))
+        if wav is not None:
+            real = wav_seconds(wav)
+            if real is not None and real > 0.0:
+                return real, "wav"
+        return estimate_words(str(line.get("text", ""))), "est."
+
+
+class Estimator:
+    def __init__(self, project: Project, ending: str = GOLDEN_ENDING, verbose: bool = False):
+        self.p = project
+        self.ending = ending
+        self.verbose = verbose
+        self.scene: SceneEstimate | None = None
+        self.detail: list[str] = []
+
+    # ---- piezas
+    def lines(self, node_id: str, counted: bool = True, note: str = "") -> float:
+        """Voz de un nodo (y su cobertura de .wav)."""
+        node = self.p.nodes[node_id]
+        total = 0.0
+        real = 0
+        count = 0
+        for line in node.get("lines", []):
+            seconds, source = self.p.line_seconds(line)
+            total += seconds
+            count += 1
+            real += source == "wav"
+            self.detail.append(f"      {line.get('id', '?'):<28} {seconds:5.2f} s  {source}")
+        if self.scene is not None:  # la cobertura cuenta todo lo que se oye, también lo que suena en paralelo
+            self.scene.lines_total += count
+            self.scene.lines_real += real
+        if count and self.scene is not None:
+            tag = f"{count} línea{'s' if count != 1 else ''}, {real} con .wav"
+            self.scene.add(f"{node_id} ({tag})", total, "voz", counted, note)
+        return total
+
+    def node(self, node_id: str, counted: bool = True, note: str = "") -> float:
+        """Un nodo completo: timbre de la llamada, voz y pausa final. Devuelve los segundos."""
+        spec = self.p.nodes[node_id]
+        total = 0.0
+        ring = float(spec.get("call", {}).get("ring", 0.0))
+        if ring:
+            self.scene.add(f"{node_id}: timbre de la llamada", ring, "cine", counted)
+            total += ring
+        total += self.lines(node_id, counted, note)
+        hold = float(spec.get("duration", 0.0))
+        if hold:
+            self.scene.add(f"{node_id}: pausa final", hold, "cine", counted)
+            total += hold
+        return total
+
+    def decision(self, node_id: str) -> None:
+        """Nodo de decisión: voz, panel 'LO QUE ESTÁ EN JUEGO' y lo que el jugador tarda en elegir."""
+        spec = self.p.nodes[node_id]
+        self.node(node_id)
+        panel = float(spec.get("stakes", {}).get("seconds", 0.0))
+        if panel:
+            self.scene.add(f"{node_id}: panel de apuestas", panel, "cine")
+        limit = float(spec.get("timeLimit", 0.0))
+        self.scene.add(f"{node_id}: decidir (tope {limit:.0f} s)", min(DECISION_AVG, limit) if limit else DECISION_AVG, "juego")
+
+    def transition(self, with_loading: bool, fade_in: float | None = None) -> float:
+        """Fundido a negro, pantalla de carga (si la hay) y fundido de vuelta. Devuelve los segundos."""
+        fade_in = self.p.fade_seconds if fade_in is None else fade_in
+        seconds = self.p.fade_seconds + fade_in
+        label = "fundido a negro"
+        if with_loading:
+            seconds += LOADING_FADE_IN + self.p.loading_seconds + LOADING_FADE_OUT
+            label = "pantalla de carga con fundidos"
+        self.scene.add(label, seconds, "carga")
+        return seconds
+
+    # ---- escenas
+    def intro(self) -> SceneEstimate:
+        self.scene = SceneEstimate("intro", "Intro (bus bajo la lluvia)", "Intro.tscn")
+        s = self.scene
+        t = self.p.t
+        s.add("negro inicial", t("black_hold", 1.0), "cine")
+        cards = self.p.nodes["INTRO_00"].get("cards", [])
+        card_total = 0.0
+        for card in cards:
+            hold = t("long_card_hold", 3.6) if card.get("style") == "body" else t("card_hold", 1.2)
+            card_total += t("card_fade_in", 0.8) + hold + t("card_fade_out", 0.8) + t("card_gap", 0.3)
+        s.add(f"tarjetas de texto ({len(cards)})", card_total, "cine")
+        s.add("negro tras las tarjetas", t("after_cards_black", 0.8), "cine")
+        s.add("fundido lento al bus", t("bus_fade_in", 3.5) + t("bus_settle", 1.0), "cine")
+        self.node("INTRO_01")
+        self.node("INTRO_LLAMADA_LUCIA")
+        s.add("el bus frena y llega", t("arrival_brake", 3.0) + t("arrival_hold", 0.5) + t("arrival_fade_out", 1.2), "cine")
+        return s
+
+    def terminal(self) -> SceneEstimate:
+        self.scene = SceneEstimate("terminal", "Terminal (andén y jaladores)", "Terminal.tscn")
+        s = self.scene
+        t = self.p.t
+        self.transition(False, t("terminal_fade_in", 1.2))
+        s.add("Nash baja del bus y aparece el título",
+              t("nash_exit_seconds", 3.0) + t("title_delay", 0.6) + t("title_fade_in", 1.4) + t("title_hold", 2.6)
+              + t("title_fade_out", 1.4), "cine")
+        s.add("caminar del andén a los jaladores y al taxi", WALK_TERMINAL, "juego")
+        self.node("TERM_JALADORES")
+        self.node("TERM_TAXI")
+        return s
+
+    def taxi(self) -> SceneEstimate:
+        self.scene = SceneEstimate("taxi", "Taxi (Wilmer al volante)", "Taxi.tscn")
+        s = self.scene
+        p = self.p
+        self.transition(True)
+        s.add("espera inicial", p.intro_wait, "cine")
+        self.node("TAXI_AGARRESE")
+        parallel = sum(self.lines(n, counted=False, note="suena mientras se maneja") for n in PARALLEL_NODES_TAXI)
+        drive = max(p.drive_seconds, parallel)
+        s.add("tramo manejable (el jugador maneja)", drive, "juego")
+        s.add("el auto se reincorpora y alcanza el paso elevado", MERGE + p.catchup_seconds, "cine")
+        volquete = self.lines("TAXI_VOLQUETE")
+        travel = (p.route_length - p.volquete_event) / max(p.cinematic_speed, 1.0)
+        s.add("recorrido hasta la garita (la voz del volquete suena durante el viaje)", max(travel - volquete, 0.0), "cine")
+        self.node("TAXI_LLEGADA")
+        return s
+
+    def paragsha(self) -> SceneEstimate:
+        self.scene = SceneEstimate("paragsha", "Paragsha (exterior, lobby y ascensor)", "Paragsha.tscn")
+        s = self.scene
+        self.transition(True)
+        self.node("PAR_MINEROS")
+        self.node("PAR_LOURDES")
+        s.add("caminar de los mineros al lobby y al ascensor", WALK_PARAGSHA, "juego")
+        s.add("el ascensor sube", ELEVATOR, "cine")
+        return s
+
+    def sala(self) -> SceneEstimate:
+        self.scene = SceneEstimate("sala", "Sala de negociación (hasta la decisión final)", "Paragsha.tscn")
+        for node_id in ("SALA_01", "SALA_LUCIA", "SALA_VISION", "SALA_VISION_B"):
+            self.node(node_id)
+        self.decision("SALA_D1")
+        self.node("SALA_PROPUESTA")
+        self.decision("SALA_D2")
+        self.node("END_" + GOLDEN_ENDING)
+        return self.scene
+
+    def epilogue(self) -> SceneEstimate:
+        self.scene = SceneEstimate("epilogo", f"Amanecer en Pasco (final {self.ending})", "Dawn.tscn")
+        self.transition(True)
+        self.node("PASCO_" + self.ending)
+        self.node("VALIO_LA_PENA")
+        return self.scene
+
+    def credits(self) -> SceneEstimate:
+        self.scene = SceneEstimate("creditos", "Créditos", "Dawn.tscn")
+        spec = self.p.nodes["CREDITS"].get("credits", {})
+        per_image = float(spec.get("secondsPerImage", 4.0))
+        fade = float(spec.get("fade", 1.0))
+        images = self.p.credit_images
+        if images:
+            self.scene.add(f"{images} imágenes de assets/ui/credits", images * (per_image + 2.0 * fade), "cine")
+        self.scene.add("tarjeta final con los créditos", float(spec.get("endCard", 6.0)) + 2.0 * fade, "cine",
+                       note="" if images else "sin imágenes en assets/ui/credits")
+        return self.scene
+
+    def run(self) -> list[SceneEstimate]:
+        scenes = []
+        for build in (self.intro, self.terminal, self.taxi, self.paragsha, self.sala, self.epilogue, self.credits):
+            self.detail.append(f"  -- {build.__name__}")
+            scenes.append(build())
+        return scenes
+
+
+# ---------------------------------------------------------------- salida
 
 def mmss(seconds: float) -> str:
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
-print(f"{'beat':56} {'guion':>6} {'extra':>6} {'total':>6} {'presup.':>8}")
-grand = 0.0
-budget_total = 0
-for name, budget, ids, extra in BEATS:
-    script = sum(node_seconds(i) for i in ids)
-    total = script + extra
-    grand += total
-    budget_total += budget
-    flag = "  <-- excede" if total > budget * 1.15 else ""
-    print(f"{name:56} {script:6.1f} {extra:6.1f} {total:6.1f} {budget:8d}{flag}")
-print(f"{'RUTA DORADA (hasta la decisión final)':56} {'':>6} {'':>6} {grand:6.1f} {budget_total:8d}")
-print(f"=> {mmss(grand)} frente a un objetivo de {mmss(budget_total)} (tope de 3:00)\n")
-for name, ids, extra in AFTER:
-    t = sum(node_seconds(i) for i in ids) + extra
-    print(f"{name:56} {t:6.1f} s  (después de las 3:00)")
-longest = max(nodes, key=lambda i: node_seconds(i))
-print(f"\nNodo más largo: {longest} ({node_seconds(longest):.1f} s)")
+def render(scenes: list[SceneEstimate], project: Project, ending: str, verbose_detail: list[str] | None = None) -> str:
+    out: list[str] = []
+    head = f"{'ESCENA':<46}{'voz':>7}{'cine':>7}{'juego':>7}{'carga':>7}{'total':>8}{'acum.':>8}   voces .wav"
+    out.append(head)
+    out.append("-" * len(head))
+    acc = 0.0
+    golden = 0.0
+    lines_total = lines_real = 0
+    for i, s in enumerate(scenes, 1):
+        acc += s.total
+        if s.key not in ("epilogo", "creditos"):
+            golden = acc
+        lines_total += s.lines_total
+        lines_real += s.lines_real
+        cover = f"{s.lines_real}/{s.lines_total}" if s.lines_total else "-"
+        out.append(f"{i} {s.title:<44}{s.by_kind('voz'):7.1f}{s.by_kind('cine'):7.1f}{s.by_kind('juego'):7.1f}"
+                   f"{s.by_kind('carga'):7.1f}{s.total:8.1f}{mmss(acc):>8}   {cover}")
+        if s.key == "sala":
+            out.append(f"{'':2}{'= HASTA LA DECISIÓN FINAL':<44}{'':28}{golden:8.1f}{mmss(golden):>8}")
+    out.append("-" * len(head))
+    out.append(f"Partida completa (con epílogo y créditos): {mmss(acc)}   |   hasta la decisión final: {mmss(golden)} "
+               f"(referencia del diseño original: 3:00)")
+    if lines_total:
+        if lines_real == lines_total:
+            out.append(f"Voces: las {lines_total} líneas usan la duración real de su .wav.")
+        else:
+            out.append(f"Voces: {lines_real} de {lines_total} líneas con .wav real; el resto estimado (palabras x 0.38 s, mínimo 2 s).")
+    out.append("Cada .wav va en Audio/VO/<id>.wav o Tools/out/VO/<id>.wav (lo que deja Tools/generate_voices.py).")
+    out.append("")
+    for i, s in enumerate(scenes, 1):
+        out.append(f"{i} {s.title}  [{s.scene_file}]  {s.total:.1f} s")
+        for item in s.items:
+            mark = "  " if item.counted else "~ "
+            note = f"  ({item.note})" if item.note else ""
+            out.append(f"   {mark}{item.label:<66}{item.seconds:7.1f} s  {item.kind}{note}")
+        out.append("")
+    out.append("Supuestos de juego (editables al inicio de dev/estimate_runtime.py): "
+               f"caminar terminal {WALK_TERMINAL:.0f} s, Paragsha {WALK_PARAGSHA:.0f} s, decidir {DECISION_AVG:.0f} s, "
+               f"tramo manejable {project.drive_seconds:.0f} s, carga {project.loading_seconds:.1f} s.")
+    out.append("Las líneas marcadas con ~ suenan en paralelo a otra cosa y no suman. El menú principal no cuenta.")
+    if verbose_detail:
+        out.append("")
+        out.append("Detalle de líneas (id, segundos, origen):")
+        out.extend(verbose_detail)
+    return "\n".join(out)
+
+
+def estimate(root: Path = ROOT, vo_dirs: list[Path] | None = None, ending: str = GOLDEN_ENDING,
+             verbose: bool = False) -> tuple[list[SceneEstimate], Project, Estimator]:
+    project = Project(root, vo_dirs)
+    estimator = Estimator(project, ending, verbose)
+    return estimator.run(), project, estimator
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Duración estimada de la partida, escena por escena.")
+    parser.add_argument("--verbose", action="store_true", help="lista cada línea con su duración y su origen")
+    parser.add_argument("--vo-dir", action="append", default=[], help="carpeta extra con .wav de voces (se puede repetir)")
+    parser.add_argument("--ending", default=GOLDEN_ENDING, choices=["VERDADERO", "PAZFRIA", "APAGADA", "ORGULLO"],
+                        help="epílogo que se cuenta (la decisión final sigue siendo la dorada)")
+    args = parser.parse_args(argv)
+    vo_dirs = [Path(d) for d in args.vo_dir] + [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]
+    scenes, project, estimator = estimate(ROOT, vo_dirs, args.ending, args.verbose)
+    text = render(scenes, project, args.ending, estimator.detail if args.verbose else None)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")  # una consola sin esos caracteres no debe tumbar el informe
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

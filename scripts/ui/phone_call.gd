@@ -41,6 +41,8 @@ func _process(delta: float) -> void:
 
 
 func _on_call_started(caller: String, node_id: String) -> void:
+	if DialogueManager.fast_forward:
+		return
 	_node_id = node_id
 	_connected = false
 	_elapsed = 0.0

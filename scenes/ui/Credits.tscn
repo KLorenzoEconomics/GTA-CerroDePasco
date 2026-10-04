@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/credits.gd" id="1_123la"]
+
+[node name="Credits" type="CanvasLayer" unique_id=1531153783]
+layer = 35
+script = ExtResource("1_123la")
+
+[node name="CreditsRoot" type="Control" parent="." unique_id=1844493831]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Bg" type="ColorRect" parent="CreditsRoot" unique_id=1280397898]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="CreditsImage" type="TextureRect" parent="CreditsRoot" unique_id=1545093539]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="CreditsRoot" unique_id=192061600]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.25)
+
+[node name="CreditsCard" type="VBoxContainer" parent="CreditsRoot" unique_id=188225310]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -220.0
+offset_right = 560.0
+offset_bottom = 220.0
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 1

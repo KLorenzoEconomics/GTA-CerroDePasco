@@ -1,5 +1,6 @@
 extends CanvasLayer
-## QTE "¡MÁS RÁPIDO!": machacar Espacio durante 1.5 s. Éxito o fallo continúan.
+## QTE "¡MÁS RÁPIDO!": machacar ESPACIO durante 1.5 s (sin carteles de controles). Éxito o fallo continúan.
+## Mientras está activo ESPACIO es solo del QTE (GameFlow.qte_active): no pasa de línea ni salta.
 
 signal finished(success: bool)
 
@@ -24,6 +25,15 @@ func start() -> void:
 	_bar.value = 0
 	_active = true
 	visible = true
+	GameFlow.qte_active = true
+
+
+## Corta el QTE sin resultado (el tramo manejable terminó).
+func cancel() -> void:
+	if _active:
+		_active = false
+		visible = false
+		GameFlow.qte_active = false
 
 
 func _process(delta: float) -> void:
@@ -45,4 +55,5 @@ func _unhandled_input(event: InputEvent) -> void:
 func _finish(success: bool) -> void:
 	_active = false
 	visible = false
+	GameFlow.qte_active = false
 	finished.emit(success)

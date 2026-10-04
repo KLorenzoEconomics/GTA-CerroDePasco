@@ -1,0 +1,171 @@
+extends Node
+## Pantallas de carga y créditos con las imágenes de assets/ui/ (aquí con carpetas de prueba en user://):
+##  - la imagen de carga se elige por clave (taxi*, paragsha*, epilogue*), si no "default*", si no cualquiera;
+##    las imágenes de una misma clave se alternan; sin imágenes (o sin carpeta) es negro con el título;
+##  - solo TAXI, PARAGSHA y EPILOGUE llevan pantalla de carga (la intro y el terminal solo hacen fundido);
+##  - los créditos pasan las imágenes en orden alfabético y luego muestran la tarjeta; ESPACIO mantenido los salta;
+##    sin imágenes solo se ve la tarjeta. Al terminar el juego vuelve al menú.
+## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestLoadingCredits.tscn
+## Código de salida: 0 = PASS, 1 = FAIL.
+
+const LOADING_DIR := "user://test_loading"
+const CREDITS_DIR := "user://test_credits"
+const EMPTY_DIR := "user://test_empty"
+const RED := Color(1, 0, 0)
+const GREEN := Color(0, 1, 0)
+const BLUE := Color(0, 0, 1)
+const WHITE := Color(1, 1, 1)
+
+var _transitions: Array = []
+var _finished: Array = []
+var _sim_time := 0.0
+var _done := false
+
+
+func _ready() -> void:
+	GameFlow.fade_seconds = 0.1
+	GameFlow.loading_seconds = 0.4
+	GameFlow.transition_started.connect(func(path: String, _s: int) -> void: _transitions.append(path))
+	DialogueManager.node_finished.connect(func(id: String) -> void: _finished.append(id))
+	# Así la prueba sobrevive a los cambios de escena de GameFlow (un nodo suelto hace de "escena actual").
+	var stage := Node.new()
+	get_tree().root.add_child.call_deferred(stage)
+	await get_tree().process_frame
+	get_tree().current_scene = stage
+
+	# --- Qué niveles llevan pantalla de carga
+	var states: Array = GameFlow.LOADING_STATES
+	if states != [GameFlow.State.TAXI, GameFlow.State.PARAGSHA, GameFlow.State.EPILOGUE]:
+		return _fail("solo TAXI, PARAGSHA y EPILOGUE debían llevar pantalla de carga (%s)" % [states])
+
+	# --- Elegir la imagen de carga
+	_make_images(LOADING_DIR, {"taxi.png": RED, "taxi_2.png": GREEN, "paragsha.png": BLUE, "default.png": WHITE})
+	DirAccess.make_dir_recursive_absolute(EMPTY_DIR)
+	GameFlow.loading_dir = LOADING_DIR
+	GameFlow._loading_counter.clear()
+	var picks := [GameFlow.State.TAXI, GameFlow.State.TAXI, GameFlow.State.TAXI, GameFlow.State.PARAGSHA, GameFlow.State.EPILOGUE]
+	var expected := [RED, GREEN, RED, BLUE, WHITE]  # taxi se alterna; epilogue no tiene imagen propia: usa default
+	for i in picks.size():
+		var tex: Texture2D = GameFlow._pick_loading_image(picks[i])
+		if tex == null or not tex.get_image().get_pixel(0, 0).is_equal_approx(expected[i]):
+			return _fail("imagen de carga #%d: se esperaba %s" % [i, expected[i]])
+	GameFlow.loading_dir = EMPTY_DIR
+	if GameFlow._pick_loading_image(GameFlow.State.TAXI) != null:
+		return _fail("con la carpeta vacía no debía haber imagen (pantalla negra con título)")
+	GameFlow.loading_dir = "user://no_existe_esta_carpeta"
+	if GameFlow._pick_loading_image(GameFlow.State.PARAGSHA) != null:
+		return _fail("con la carpeta inexistente tampoco debía haber imagen ni errores")
+
+	# --- Mostrar la pantalla de carga: con imagen, y sin imagen (título sobre negro)
+	GameFlow.loading_dir = LOADING_DIR
+	var image: Texture2D = GameFlow._pick_loading_image(GameFlow.State.PARAGSHA)
+	GameFlow._show_loading(image, "PARAGSHA")  # corrutina: se deja correr
+	await _wait(0.9)
+	if not GameFlow._loading_image.visible or GameFlow._loading_image.texture != image or GameFlow._loading_image.modulate.a < 0.99:
+		return _fail("la imagen de carga debía verse a pantalla completa")
+	if GameFlow._loading_label.text != "":
+		return _fail("con imagen no debía escribirse el título encima")
+	await _wait(0.8)
+	if GameFlow._loading_image.visible:
+		return _fail("la imagen de carga debía ocultarse al terminar")
+	GameFlow._show_loading(null, "PASCO, 6:00 A.M.")
+	await _wait(0.9)
+	if GameFlow._loading_image.visible or GameFlow._loading_label.text != "PASCO, 6:00 A.M." or GameFlow._loading_label.modulate.a < 0.99:
+		return _fail("sin imagen debía verse el título sobre negro")
+	await _wait(0.8)
+
+	# --- Créditos con imágenes: se aceleran los tiempos del nodo CREDITS para la prueba
+	var spec: Dictionary = DialogueManager.nodes["CREDITS"]["credits"]
+	spec["secondsPerImage"] = 0.3
+	spec["fade"] = 0.1
+	spec["endCard"] = 0.4
+	_make_images(CREDITS_DIR, {"01_a.png": RED, "02_b.png": GREEN, "03_c.png": BLUE})
+	var credits: Node = GameFlow.get_node("Credits")
+	credits.images_dir = CREDITS_DIR
+	_finished.clear()
+	DialogueManager.play_node("CREDITS")
+	await _wait(0.45)
+	if not credits.visible or not credits._image.texture.get_image().get_pixel(0, 0).is_equal_approx(RED):
+		return _fail("los créditos debían empezar con la primera imagen en orden alfabético")
+	await _wait(0.5)
+	if not credits._image.texture.get_image().get_pixel(0, 0).is_equal_approx(GREEN):
+		return _fail("la segunda imagen de los créditos debía ser 02_b")
+	if not await _until(func() -> bool: return _finished.has("CREDITS"), 6.0):
+		return _fail("los créditos no terminaron")
+	if credits.images_shown != 3 or credits.visible:
+		return _fail("debían mostrarse las 3 imágenes y luego ocultarse (se mostraron %d)" % credits.images_shown)
+	if credits._card.get_child_count() != 3:
+		return _fail("la tarjeta final debía tener las 3 líneas de créditos del JSON")
+	if _transitions.back() != "res://scenes/MainMenu.tscn":
+		return _fail("al terminar los créditos debía volver al menú (%s)" % [_transitions])
+	await _idle()
+
+	# --- Saltar los créditos manteniendo ESPACIO 1 s
+	spec["secondsPerImage"] = 5.0
+	spec["endCard"] = 5.0
+	_finished.clear()
+	DialogueManager.play_node("CREDITS")
+	await _wait(0.5)
+	if not GameFlow.is_cinematic():
+		return _fail("los créditos debían poder saltarse")
+	Input.action_press("advance")
+	await _wait(1.3)
+	Input.action_release("advance")
+	if not _finished.has("CREDITS") or credits.visible:
+		return _fail("mantener ESPACIO 1 s debía saltar los créditos")
+	await _idle()
+
+	# --- Sin imágenes: solo la tarjeta
+	credits.images_dir = EMPTY_DIR
+	spec["endCard"] = 0.3
+	_finished.clear()
+	DialogueManager.play_node("CREDITS")
+	if not await _until(func() -> bool: return _finished.has("CREDITS"), 4.0):
+		return _fail("los créditos sin imágenes no terminaron")
+	if credits.images_shown != 0:
+		return _fail("sin imágenes solo debía verse la tarjeta (se mostraron %d)" % credits.images_shown)
+
+	print("PASS  carga y créditos: imagen por clave con alternancia, negro con título sin imágenes, créditos en orden, saltables y vuelta al menú")
+	get_tree().quit(0)
+
+
+func _make_images(dir: String, colors: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	for file: String in colors:
+		var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		image.fill(colors[file])
+		image.save_png("%s/%s" % [dir, file])
+
+
+func _idle() -> void:
+	# espera a que termine la transición al menú que dispara el fin de los créditos
+	await _until(func() -> bool: return not GameFlow._transitioning, 6.0)
+	await _wait(0.2)
+
+
+func _until(condition: Callable, timeout: float) -> bool:
+	var waited := 0.0
+	while not condition.call() and waited < timeout:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return condition.call()
+
+
+func _wait(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+func _process(delta: float) -> void:
+	_sim_time += delta
+	if _sim_time > 120.0 and not _done:
+		_fail("timeout")
+
+
+func _fail(reason: String) -> void:
+	_done = true
+	Input.action_release("advance")
+	print("FAIL  carga y créditos: ", reason)
+	get_tree().quit(1)

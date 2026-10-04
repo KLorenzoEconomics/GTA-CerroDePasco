@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Pruebas de las herramientas en Python: Tools/trim_audio.py y dev/estimate_runtime.py.
+
+No necesitan ffmpeg ni Godot: el ejecutor de ffmpeg se reemplaza por uno falso que anota el comando.
+Ejecutar:  python -m unittest discover -s tests -p "test_*.py"
+"""
+import contextlib
+import importlib.util
+import io
+import struct
+import sys
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_module(name: str, relative: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # los dataclasses del módulo lo necesitan registrado
+    spec.loader.exec_module(module)
+    return module
+
+
+trim = load_module("trim_audio", "Tools/trim_audio.py")
+est = load_module("estimate_runtime", "dev/estimate_runtime.py")
+
+
+def write_pcm_wav(path: Path, seconds: float, rate: int = 16000) -> None:
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"\x00\x00" * int(rate * seconds))
+
+
+class FakeResult:
+    def __init__(self, returncode=0, stdout="", stderr=""):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+class TrimAudioTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT)
+        self.tmp = Path(self._tmp.name)
+        self.source = self.tmp / "tema.mp3"
+        self.source.write_bytes(b"audio")
+        self.ffmpeg = self.tmp / "ffmpeg.exe"
+        self.ffmpeg.write_bytes(b"")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    # ---- tiempos
+    def test_parse_time_formats(self):
+        self.assertEqual(trim.parse_time("12.5"), 12.5)
+        self.assertEqual(trim.parse_time("1:05.5"), 65.5)
+        self.assertEqual(trim.parse_time("01:02:03"), 3723.0)
+        for bad in ("", "abc", "1:xx"):
+            with self.assertRaises(trim.TrimError):
+                trim.parse_time(bad)
+
+    def test_plan_validations(self):
+        ok = trim.plan(10, 40, None, 2, 3, None)
+        self.assertEqual((ok["start"], ok["end"], ok["length"]), (10, 40, 30))
+        self.assertEqual(trim.plan(10, None, 25, 0, 0, None)["end"], 35)  # --duration
+        self.assertEqual(trim.plan(5, None, None, 0, 0, 60)["end"], 60)    # hasta el final del archivo
+        self.assertEqual(trim.plan(5, 90, None, 0, 0, 60)["end"], 60)      # pasarse del final se recorta
+        for args in [(-1, 10, None, 0, 0, None), (10, 10, None, 0, 0, None), (10, 5, None, 0, 0, None),
+                     (0, 10, None, 6, 6, None), (0, 10, 5, 0, 0, None), (0, None, None, 0, 0, None),
+                     (70, None, None, 0, 0, 60), (0, 10, None, -1, 0, None)]:
+            with self.assertRaises(trim.TrimError, msg=str(args)):
+                trim.plan(*args)
+
+    # ---- comando de ffmpeg
+    def test_build_command_has_trim_fades_and_ogg(self):
+        tramo = trim.plan(12.5, 48.0, None, 1.0, 3.0, None)
+        cmd = trim.build_command("ffmpeg", Path("in.mp3"), Path("out.ogg"), tramo)
+        joined = " ".join(cmd)
+        self.assertIn("-ss 12.500 -t 35.500 -i in.mp3", joined)  # búsqueda rápida: -ss y -t antes de -i
+        self.assertIn("afade=t=in:st=0:d=1.000", joined)
+        self.assertIn("afade=t=out:st=32.500:d=3.000", joined)  # empieza 3 s antes del final del tramo
+        self.assertIn("-c:a libvorbis -q:a 5", joined)
+        self.assertEqual(cmd[-1], "out.ogg")
+        self.assertIn("-vn", cmd)
+
+    def test_build_command_options(self):
+        tramo = trim.plan(0, 10, None, 0, 0, None)
+        plain = trim.build_command("ffmpeg", Path("a.wav"), Path("b.ogg"), tramo)
+        self.assertNotIn("-af", plain)
+        tuned = trim.build_command("ffmpeg", Path("a.wav"), Path("b.ogg"), tramo, quality=7, gain_db=-3,
+                                   sample_rate=44100, mono=True)
+        self.assertIn("volume=-3dB", tuned[tuned.index("-af") + 1])
+        self.assertEqual(tuned[tuned.index("-ar") + 1], "44100")
+        self.assertEqual(tuned[tuned.index("-ac") + 1], "1")
+        self.assertEqual(tuned[tuned.index("-q:a") + 1], "7")
+
+    # ---- línea de comandos con un ffmpeg falso
+    def run_main(self, args):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            if Path(cmd[0]).name.startswith("ffprobe"):
+                return FakeResult(stdout="30.0\n")
+            Path(cmd[-1]).write_bytes(b"ogg")  # ffmpeg "crea" la salida
+            return FakeResult()
+
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = trim.main(args, run=fake_run)
+        return code, calls, out.getvalue(), err.getvalue()
+
+    def test_main_trims_to_ogg(self):
+        dest = self.tmp / "salida" / "intro.ogg"
+        code, calls, out, _ = self.run_main([str(self.source), "--start", "0:10", "--end", "0:20", "--fade-in", "1",
+                                             "--fade-out", "2", "-o", str(dest), "--ffmpeg", str(self.ffmpeg)])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][calls[0].index("-t") + 1], "10.000")
+        self.assertTrue(dest.exists())
+        self.assertIn("listo", out)
+
+    def test_main_refuses_to_overwrite_without_force(self):
+        dest = self.tmp / "ya.ogg"
+        dest.write_bytes(b"x")
+        args = [str(self.source), "--end", "5", "-o", str(dest), "--ffmpeg", str(self.ffmpeg)]
+        code, calls, _, err = self.run_main(args)
+        self.assertEqual(code, 2)
+        self.assertEqual(calls, [])
+        self.assertIn("--force", err)
+        self.assertEqual(self.run_main(args + ["--force"])[0], 0)
+
+    def test_main_dry_run_runs_nothing(self):
+        dest = self.tmp / "no_debe_existir.ogg"
+        code, calls, out, _ = self.run_main([str(self.source), "--end", "5", "-o", str(dest), "--dry-run",
+                                             "--ffmpeg", str(self.ffmpeg)])
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+        self.assertFalse(dest.exists())
+        self.assertIn("libvorbis", out)
+
+    def test_main_uses_ffprobe_when_no_end(self):
+        probe = self.tmp / "ffprobe.exe"
+        probe.write_bytes(b"")
+        dest = self.tmp / "hasta_el_final.ogg"
+        code, calls, _, _ = self.run_main([str(self.source), "--start", "10", "--fade-out", "4", "-o", str(dest),
+                                           "--ffmpeg", str(self.ffmpeg)])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 2)  # ffprobe para la duración y ffmpeg para recortar
+        cmd = calls[1]
+        self.assertEqual(cmd[cmd.index("-t") + 1], "20.000")  # 30 s de archivo - 10 s de inicio
+        self.assertIn("afade=t=out:st=16.000:d=4.000", cmd[cmd.index("-af") + 1])
+
+    def test_main_errors_are_reported_not_raised(self):
+        base = ["--ffmpeg", str(self.ffmpeg)]
+        cases = [
+            [str(self.tmp / "no_existe.mp3"), "--end", "5"] + base,                       # entrada inexistente
+            [str(self.source), "--end", "5", "-o", str(self.tmp / "x.mp3")] + base,       # la salida debe ser .ogg
+            [str(self.source), "--end", "5", "--start", "9"] + base,                      # final antes del inicio
+            [str(self.source), "--end", "5", "--ffmpeg", str(self.tmp / "no_hay_ffmpeg")],  # ffmpeg inexistente
+            [str(self.source), "--end", "5", "--quality", "99"] + base,
+        ]
+        for args in cases:
+            code, calls, _, err = self.run_main(args + ["-o", str(self.tmp / "s.ogg")] if "-o" not in args else args)
+            self.assertEqual(code, 2, msg=str(args))
+            self.assertEqual(calls, [], msg=str(args))
+            self.assertIn("error", err)
+
+
+class EstimateRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT)
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def scene(self, scenes, key):
+        return next(s for s in scenes if s.key == key)
+
+    # ---- duración de los .wav
+    def test_wav_seconds_reads_pcm(self):
+        path = self.tmp / "a.wav"
+        write_pcm_wav(path, 2.5)
+        self.assertAlmostEqual(est.wav_seconds(path), 2.5, places=3)
+
+    def test_wav_seconds_reads_float_and_truncated_files(self):
+        rate, frames = 24000, 24000 * 3
+        data = b"\x00\x00\x00\x00" * frames
+        header = b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVE"
+        fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 3, 1, rate, rate * 4, 4, 32)  # float de 32 bits
+        path = self.tmp / "f.wav"
+        path.write_bytes(header + fmt + b"data" + struct.pack("<I", len(data)) + data)
+        self.assertAlmostEqual(est.wav_seconds(path), 3.0, places=3)
+        cut = self.tmp / "cut.wav"  # la cabecera dice más de lo que hay (descarga cortada)
+        cut.write_bytes(header + fmt + b"data" + struct.pack("<I", len(data) * 2) + data)
+        self.assertAlmostEqual(est.wav_seconds(cut), 3.0, places=3)
+
+    def test_wav_seconds_rejects_garbage(self):
+        bad = self.tmp / "bad.wav"
+        bad.write_bytes(b"esto no es un wav")
+        self.assertIsNone(est.wav_seconds(bad))
+        self.assertIsNone(est.wav_seconds(self.tmp / "no_existe.wav"))
+
+    def test_estimate_words_matches_the_game(self):
+        self.assertEqual(est.estimate_words("uno dos tres"), 2.0)            # mínimo 2 s
+        self.assertAlmostEqual(est.estimate_words("a b c d e f g h i j"), 3.8)  # 10 palabras x 0.38
+
+    # ---- por escena
+    def test_scenes_are_listed_in_play_order(self):
+        scenes, _, _ = est.estimate(ROOT, vo_dirs=[])
+        self.assertEqual([s.key for s in scenes], ["intro", "terminal", "taxi", "paragsha", "sala", "epilogo", "creditos"])
+        for s in scenes:
+            self.assertGreater(s.total, 0.0, msg=s.key)
+            self.assertAlmostEqual(s.total, sum(s.by_kind(k) for k in est.KINDS))
+        labels = " ".join(i.label for s in scenes for i in s.items)
+        self.assertNotIn("TAXI_LLAMADA_WILMER", labels)   # ese nodo ya no existe
+        self.assertIn("TAXI_AGARRESE", labels)
+
+    def test_real_wav_replaces_the_estimate(self):
+        base, _, _ = est.estimate(ROOT, vo_dirs=[])
+        write_pcm_wav(self.tmp / "TAXI_AGARRESE_01.wav", 9.0)
+        real, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
+        taxi_base, taxi_real = self.scene(base, "taxi"), self.scene(real, "taxi")
+        # "Agárrese, causa." son 2 palabras: se estiman 2.0 s y el audio dura 9.0 s
+        self.assertAlmostEqual(taxi_real.by_kind("voz") - taxi_base.by_kind("voz"), 7.0, places=2)
+        self.assertEqual((taxi_base.lines_real, taxi_real.lines_real), (0, 1))
+        self.assertAlmostEqual(taxi_real.total - taxi_base.total, 7.0, places=2)
+        for key in ("intro", "terminal", "sala"):  # las demás escenas no cambian
+            self.assertAlmostEqual(self.scene(real, key).total, self.scene(base, key).total)
+
+    def test_intro_follows_intro_timings(self):
+        project = est.Project(ROOT, vo_dirs=[])
+        before = self.scene(est.Estimator(project).run(), "intro").total
+        project.timings["black_hold"] = project.t("black_hold", 1.0) + 10.0
+        after = self.scene(est.Estimator(project).run(), "intro").total
+        self.assertAlmostEqual(after - before, 10.0, places=3)
+
+    def test_overlapping_voice_in_the_drive_is_not_double_counted(self):
+        scenes, _, _ = est.estimate(ROOT, vo_dirs=[])
+        taxi = self.scene(scenes, "taxi")
+        parallel = [i for i in taxi.items if not i.counted]
+        self.assertGreaterEqual(len(parallel), 3)  # combi, castillo y QTE suenan mientras se maneja
+        self.assertTrue(all(i.kind == "voz" for i in parallel))
+
+    def test_cli_prints_every_scene(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(est.main(["--verbose"]), 0)
+        text = out.getvalue()
+        for name in ("Intro", "Terminal", "Taxi", "Paragsha", "Sala", "Amanecer", "Créditos", "acum."):
+            self.assertIn(name, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

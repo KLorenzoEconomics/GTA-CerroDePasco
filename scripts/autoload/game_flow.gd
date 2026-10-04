@@ -1,7 +1,9 @@
 extends Node
 ## Flujo de la misión: INTRO -> TERMINAL -> TAXI -> PARAGSHA -> NEGOTIATION -> ENDING -> EPILOGUE -> CREDITS.
-## Sobrevive a los cambios de escena. Mantiene objetivo, prompt, bloqueos del jugador,
-## mapa de input y la pantalla de carga.
+## Sobrevive a los cambios de escena. Mantiene objetivo, prompt, bloqueos del jugador, mapa de input,
+## las cinemáticas saltables (ESPACIO mantenido 1 s) y las transiciones con pantalla de carga.
+
+const AssetFolder := preload("res://scripts/asset_folder.gd")
 
 enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, EPILOGUE, CREDITS }
 
@@ -10,11 +12,14 @@ signal objective_changed(text: String)
 signal prompt_changed(is_shown: bool, text: String)
 signal transition_started(scene_path: String, target_state: int)
 signal vision_changed(active: bool)
+## Avance (0-1) del ESPACIO mantenido durante una cinemática; 0 = no se está manteniendo. Lo dibuja SkipIndicator.
+signal skip_progress(progress: float)
+signal cinematic_changed(active: bool)
 
 const MAIN_MENU := "res://scenes/MainMenu.tscn"
 ## Escena donde vive cada estado. CREDITS se queda donde esté.
 const STATE_SCENES := {
-	State.INTRO: "res://scenes/Terminal.tscn",
+	State.INTRO: "res://scenes/Intro.tscn",
 	State.TERMINAL: "res://scenes/Terminal.tscn",
 	State.TAXI: "res://scenes/Taxi.tscn",
 	State.PARAGSHA: "res://scenes/Paragsha.tscn",
@@ -24,14 +29,12 @@ const STATE_SCENES := {
 }
 const OBJECTIVES := {
 	State.TERMINAL: "Toma un taxi a Paragsha",
+	State.TAXI: "Lleva al pasajero a Paragsha",
 	State.PARAGSHA: "Reúnete con Lourdes Ccanto",
 	State.NEGOTIATION: "Logra un acuerdo antes de las 6:00 a.m.",
 }
-## Nodo que arranca al entrar a un estado. El del epílogo depende del final (ver _entry_node_for).
-const ENTRY_NODES := {State.INTRO: "INTRO_00"}
-## Al terminar el nodo (clave) se pasa al estado (valor).
+## Al terminar el nodo (clave) se pasa al estado (valor). La intro la maneja su propio nivel.
 const NODE_TRANSITIONS := {
-	"INTRO_LLAMADA_LUCIA": State.TERMINAL,
 	"TERM_TAXI": State.TAXI,
 	"TAXI_LLEGADA": State.PARAGSHA,
 	"PAR_LOURDES": State.NEGOTIATION,
@@ -41,11 +44,11 @@ const NODE_TRANSITIONS := {
 	"END_ORGULLO": State.EPILOGUE,
 	"VALIO_LA_PENA": State.CREDITS,
 }
-const LOADING_TITLES := {
-	State.INTRO: "CERRO DE PASCO",
-	State.PARAGSHA: "PARAGSHA",
-	State.EPILOGUE: "PASCO, 6:00 A.M.",
-}
+## Niveles con pantalla de carga (imágenes de assets/ui/loading/). Los demás solo hacen fundido a negro,
+## para no cortar la cinemática (menú -> intro -> terminal).
+const LOADING_STATES := [State.TAXI, State.PARAGSHA, State.EPILOGUE]
+const LOADING_TITLES := {State.PARAGSHA: "PARAGSHA", State.EPILOGUE: "PASCO, 6:00 A.M."}
+const LOADING_KEYS := {State.TAXI: "taxi", State.PARAGSHA: "paragsha", State.EPILOGUE: "epilogue"}
 const UI_SCENES := [
 	"res://scenes/ui/Subtitles.tscn",
 	"res://scenes/ui/PhoneCall.tscn",
@@ -53,23 +56,44 @@ const UI_SCENES := [
 	"res://scenes/ui/Stakes.tscn",
 	"res://scenes/ui/Choices.tscn",
 	"res://scenes/ui/HUD.tscn",
+	"res://scenes/ui/TitleCards.tscn",
 	"res://scenes/ui/WorthIt.tscn",
+	"res://scenes/ui/Credits.tscn",
+	"res://scenes/ui/SkipIndicator.tscn",
 ]
+## ESPACIO mantenido: segundos para saltar la cinemática y desde cuándo se ve el anillo.
+const SKIP_HOLD_SECONDS := 1.0
+const SKIP_SHOW_AFTER := 0.2
 
 var state: int = State.INTRO
 var objective := ""
 var loading_seconds := 3.0
+## Duración del fundido a negro y de vuelta entre escenas.
+var fade_seconds := 0.8
+var loading_dir := "res://assets/ui/loading"
+## Si es >= 0, el próximo fundido de vuelta (de negro a la escena) dura esto (lo fija la intro).
+var next_fade_in_seconds := -1.0
+## La intro terminó sin saltarse: el terminal reproduce "Nash baja del bus" y el título.
+var arrival_pending := false
 ## La Visión de Equilibrio está activa (la pone EquilibriumVision).
 var vision_active := false
-## Bloqueos del jugador: cinemática (intro) y opciones en pantalla.
+## El QTE usa ESPACIO: mientras está activo no se avanza el diálogo ni se salta.
+var qte_active := false
+## Bloqueos del jugador: cinemática y opciones en pantalla.
 var cinematic_lock := false
 var choice_lock := false
+var title_cards: Node
 
 var _pending_state := -1
 var _transitioning := false
 var _hud: Node
 var _fade: ColorRect
+var _loading_image: TextureRect
 var _loading_label: Label
+var _cinematic_skip := Callable()
+var _hold := 0.0
+var _hold_spent := false
+var _loading_counter: Dictionary = {}
 
 
 func _ready() -> void:
@@ -81,6 +105,8 @@ func _ready() -> void:
 			add_child(ui)
 			if path.ends_with("HUD.tscn"):
 				_hud = ui
+			elif path.ends_with("TitleCards.tscn"):
+				title_cards = ui
 	DialogueManager.node_finished.connect(_on_node_finished)
 	DialogueManager.choice_made.connect(_on_choice_made)
 	DialogueManager.choices_presented.connect(func(_c: Array, _t: float) -> void: choice_lock = true)
@@ -90,6 +116,67 @@ func _ready() -> void:
 
 func is_player_locked() -> bool:
 	return cinematic_lock or choice_lock or _transitioning
+
+
+# ---------- ESPACIO y cinemáticas ----------
+
+## ESPACIO: pasa a la siguiente línea del diálogo (si el diálogo no lo usa, el jugador salta; ver player.gd).
+func _input(event: InputEvent) -> void:
+	if _transitioning or qte_active:
+		return
+	if event.is_action_pressed("advance") and DialogueManager.can_advance():
+		DialogueManager.skip_line()
+		get_viewport().set_input_as_handled()
+
+
+## ESPACIO mantenido 1 s durante una cinemática la salta completa (con un anillo que se va llenando).
+func _process(delta: float) -> void:
+	if not Input.is_action_pressed("advance"):
+		if _hold > 0.0 or _hold_spent:
+			skip_progress.emit(0.0)
+		_hold = 0.0
+		_hold_spent = false
+		return
+	if _hold_spent or _transitioning or qte_active or not is_cinematic():
+		if _hold > 0.0:
+			_hold = 0.0
+			skip_progress.emit(0.0)
+		return
+	_hold += delta
+	if _hold >= SKIP_SHOW_AFTER:
+		skip_progress.emit(clampf(_hold / SKIP_HOLD_SECONDS, 0.0, 1.0))
+	if _hold >= SKIP_HOLD_SECONDS:
+		_hold_spent = true  # hasta que se suelte la tecla
+		_hold = 0.0
+		skip_progress.emit(0.0)
+		skip_cinematic()
+
+
+## Un nivel con una cinemática propia (intro, llegada al terminal, volquete) registra aquí cómo saltarla.
+func begin_cinematic(skip_callable: Callable) -> void:
+	_cinematic_skip = skip_callable
+	cinematic_changed.emit(true)
+
+
+func end_cinematic() -> void:
+	_cinematic_skip = Callable()
+	_hold = 0.0
+	skip_progress.emit(0.0)
+	cinematic_changed.emit(is_cinematic())
+
+
+## ¿Hay una cinemática saltable? (un nivel la registró, o el nodo de diálogo actual es "cinematic").
+func is_cinematic() -> bool:
+	return _cinematic_skip.is_valid() or DialogueManager.current_node_is_cinematic()
+
+
+func skip_cinematic() -> void:
+	if _transitioning:
+		return
+	if _cinematic_skip.is_valid():
+		_cinematic_skip.call()  # el nivel decide qué significa saltar y llama a end_cinematic()
+	elif DialogueManager.current_node_is_cinematic():
+		DialogueManager.fast_forward_cinematic()
 
 
 # ---------- HUD ----------
@@ -122,6 +209,7 @@ func set_vision_active(value: bool) -> void:
 
 func start_new_game() -> void:
 	ConsequenceManager.reset()
+	arrival_pending = false
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
 
 
@@ -130,7 +218,14 @@ func go_main_menu() -> void:
 	_transition(MAIN_MENU, State.INTRO)
 
 
-## Cambia de estado. Si el estado vive en otra escena, hace la transición con pantalla de carga.
+## true una sola vez tras una intro que no se saltó: el terminal muestra la llegada del bus.
+func consume_arrival() -> bool:
+	var pending := arrival_pending
+	arrival_pending = false
+	return pending
+
+
+## Cambia de estado. Si el estado vive en otra escena, hace la transición (con pantalla de carga si corresponde).
 func set_state(new_state: int) -> void:
 	if new_state == state:
 		return
@@ -140,7 +235,7 @@ func set_state(new_state: int) -> void:
 	if path != "" and path != current_path:
 		_transition(path, new_state)
 	else:
-		_enter_state(new_state, true)
+		_enter_state(new_state)
 
 
 ## Lo llama cada nivel en su _ready. Aplica el estado pendiente de una transición,
@@ -155,29 +250,22 @@ func level_loaded(default_state: int, show_hud := true) -> void:
 		target = State.TERMINAL
 	set_vision_active(false)
 	set_hud_visible(show_hud)
-	_enter_state(target, test_node == "")
+	_enter_state(target)
 	if test_node != "":
 		await get_tree().create_timer(0.5).timeout
 		print("GameFlow: prueba de nodo '%s'" % test_node)
 		DialogueManager.play_node(test_node)
 
 
-func _entry_node_for(new_state: int) -> String:
-	if new_state == State.EPILOGUE:
-		# "END_APAGADA" -> "PASCO_APAGADA": cada final tiene su propia cinemática
-		return "PASCO_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_")
-	return ENTRY_NODES.get(new_state, "")
-
-
-func _enter_state(new_state: int, play_entry: bool) -> void:
+func _enter_state(new_state: int) -> void:
 	var old := state
 	state = new_state
-	cinematic_lock = (new_state == State.INTRO)
+	cinematic_lock = false
 	set_objective(OBJECTIVES.get(new_state, ""))
 	state_changed.emit(new_state, old)
-	var entry := _entry_node_for(new_state)
-	if play_entry and entry != "":
-		DialogueManager.play_node(entry)
+	# El epílogo arranca el nodo de su final: "END_APAGADA" -> "PASCO_APAGADA".
+	if new_state == State.EPILOGUE:
+		DialogueManager.play_node("PASCO_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_"))
 
 
 func _on_node_finished(node_id: String) -> void:
@@ -199,26 +287,72 @@ func _transition(scene_path: String, target_state: int) -> void:
 	_transitioning = true
 	transition_started.emit(scene_path, target_state)
 	DialogueManager.stop_dialogue()
+	end_cinematic()
 	hide_prompt()
-	_loading_label.text = LOADING_TITLES.get(target_state, "") if scene_path != MAIN_MENU else ""
+	var to_menu := scene_path == MAIN_MENU
+	var with_loading := (not to_menu) and LOADING_STATES.has(target_state)
+	var image: Texture2D = null
+	if with_loading:
+		image = _pick_loading_image(target_state)
+	MusicManager.fade_out(fade_seconds)
 
-	var fade_in := create_tween().set_parallel(true)
-	fade_in.tween_property(_fade, "color:a", 1.0, 0.5)
-	fade_in.tween_property(_loading_label, "modulate:a", 1.0, 0.5)
-	await fade_in.finished
-	await get_tree().create_timer(loading_seconds).timeout
+	await _fade_black(1.0, fade_seconds)
+	if with_loading:
+		await _show_loading(image, LOADING_TITLES.get(target_state, ""))
 
-	_pending_state = target_state if scene_path != MAIN_MENU else -1
+	_pending_state = -1 if to_menu else target_state
 	choice_lock = false
 	get_tree().change_scene_to_file(scene_path)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var fade_out := create_tween().set_parallel(true)
-	fade_out.tween_property(_fade, "color:a", 0.0, 0.6)
-	fade_out.tween_property(_loading_label, "modulate:a", 0.0, 0.6)
-	await fade_out.finished
+	var fade_in := next_fade_in_seconds if next_fade_in_seconds >= 0.0 else fade_seconds
+	next_fade_in_seconds = -1.0
+	await _fade_black(0.0, fade_in)
 	_transitioning = false
+
+
+func _fade_black(alpha: float, seconds: float) -> void:
+	if seconds <= 0.0:
+		_fade.color.a = alpha
+		return
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", alpha, seconds)
+	await tween.finished
+
+
+## Pantalla de carga: la imagen de assets/ui/loading/ (si hay) o el título del nivel sobre negro.
+func _show_loading(image: Texture2D, title: String) -> void:
+	_loading_image.texture = image
+	_loading_image.visible = image != null
+	_loading_label.text = title if image == null else ""
+	var fade_in := create_tween().set_parallel(true)
+	fade_in.tween_property(_loading_image, "modulate:a", 1.0, 0.5)
+	fade_in.tween_property(_loading_label, "modulate:a", 1.0, 0.5)
+	await fade_in.finished
+	await get_tree().create_timer(loading_seconds).timeout
+	var fade_out := create_tween().set_parallel(true)
+	fade_out.tween_property(_loading_image, "modulate:a", 0.0, 0.4)
+	fade_out.tween_property(_loading_label, "modulate:a", 0.0, 0.4)
+	await fade_out.finished
+	_loading_image.visible = false
+
+
+## Imagen de carga para un estado: archivo que empiece con su clave (taxi*, paragsha*, epilogue*), si no
+## "default*", si no cualquiera; se alternan en orden. null = pantalla negra con título.
+func _pick_loading_image(target_state: int) -> Texture2D:
+	var key: String = LOADING_KEYS.get(target_state, "")
+	var candidates := AssetFolder.find_prefixed(loading_dir, key, AssetFolder.IMAGE_EXTS)
+	if candidates.is_empty():
+		candidates = AssetFolder.find_prefixed(loading_dir, "default", AssetFolder.IMAGE_EXTS)
+	if candidates.is_empty():
+		for file in AssetFolder.list_files(loading_dir, AssetFolder.IMAGE_EXTS):
+			candidates.append(loading_dir.path_join(file))
+	if candidates.is_empty():
+		return null
+	var shown: int = _loading_counter.get(key, 0)
+	_loading_counter[key] = shown + 1
+	return AssetFolder.load_texture(candidates[shown % candidates.size()])
 
 
 func _get_test_node() -> String:
@@ -239,6 +373,14 @@ func _setup_loading_layer() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
+	_loading_image = TextureRect.new()
+	_loading_image.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_loading_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_loading_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_image.modulate.a = 0.0
+	_loading_image.visible = false
+	layer.add_child(_loading_image)
 	_loading_label = Label.new()
 	_loading_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -253,7 +395,9 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_E], "vision": [KEY_Q], "qte_press": [KEY_SPACE],
+		"interact": [KEY_E], "vision": [KEY_Q], "run": [KEY_SHIFT],
+		# ESPACIO tiene tres lecturas según el contexto: avanzar el diálogo, saltar, o machacarlo en el QTE.
+		"advance": [KEY_SPACE], "jump": [KEY_SPACE], "qte_press": [KEY_SPACE],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):

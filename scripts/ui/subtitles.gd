@@ -32,6 +32,7 @@ func _ready() -> void:
 	DialogueManager.screen_text.connect(_on_screen_text)
 	DialogueManager.translation_changed.connect(func(text: String, _id: String) -> void: _set_translation(text))
 	GameFlow.vision_changed.connect(func(_active: bool) -> void: _refresh_translation())
+	DialogueManager.fast_forward_changed.connect(_on_fast_forward)
 
 
 func _on_node_started(_node_id: String) -> void:
@@ -44,7 +45,16 @@ func _on_dialogue_stopped() -> void:
 	_set_translation("")
 
 
+func _on_fast_forward(active: bool) -> void:
+	if active:  # saltando una cinemática: nada de subtítulos parpadeando
+		_box.hide()
+		_screen.hide()
+		_set_translation("")
+
+
 func _on_line_started(speaker: String, text: String, duration: float, thought: bool) -> void:
+	if DialogueManager.fast_forward:
+		return
 	_speaker.text = DialogueManager.get_speaker_name(speaker)
 	_line.text = text
 	if thought:

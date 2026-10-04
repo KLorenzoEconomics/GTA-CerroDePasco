@@ -30,7 +30,7 @@ albedo_color = Color(0.08, 0.1, 0.11, 1)
 roughness = 0.3
 
 [sub_resource type="BoxMesh" id="BoxMesh_1whtf"]
-size = Vector3(90, 0.2, 900)
+size = Vector3(90, 0.2, 720)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4oh4w"]
 albedo_color = Color(0.17, 0.18, 0.21, 1)
@@ -53,10 +53,10 @@ size = Vector3(0.3, 0.9, 110)
 size = Vector3(0.3, 0.9, 110)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_t0vi0"]
-size = Vector3(0.5, 1.4, 805)
+size = Vector3(0.5, 1.4, 665)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j21u7"]
-size = Vector3(0.5, 1.4, 805)
+size = Vector3(0.5, 1.4, 665)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j35c7"]
 albedo_color = Color(0.22, 0.2, 0.2, 1)
@@ -127,339 +127,303 @@ size = Vector3(12, 1.4, 0.3)
 
 [sub_resource type="Curve3D" id="Curve3D_kx13s"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 60, 0, 0, -60, 0, 0, -700, 30, -2.25, 40, -30, 2.25, -40, -45, 3, -790, 32.5, -3, 40, -32.5, 3, -40, -120, 9, -860, 10, -2.5, 47.5, -10, 2.5, -47.5, -175, 15, -950, -18.75, -0.5, 47.5, 18.75, 0.5, -47.5, -160, 19, -1050, -30, 1.25, 37.5, 30, -1.25, -37.5, -100, 17, -1140, -15, 0.75, 15, 15, -0.75, -15, -40, 14, -1200),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, -60, 0, 0, 0, 0, 0, 60, 0, 0, -60, 0, 0, -560, 25, -1.5, 35, -25, 1.5, -35, -40, 3, -630, 20, -1.25, 40, -20, 1.25, -40, -100, 6, -700, 5, -0.5, 22.5, -5, 0.5, -22.5, -120, 8, -790),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
-point_count = 8
+point_count = 5
 
-[sub_resource type="Curve" id="Curve_tcat6"]
-_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(0.08, 0.9), 0.0, 0.0, 0, 0, Vector2(0.55, 0.9), 0.0, 0.0, 0, 0, Vector2(0.7, 0.75), 0.0, 0.0, 0, 0, Vector2(0.9, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0.4), 0.0, 0.0, 0, 0]
-point_count = 6
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1y2n2"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tcat6"]
 albedo_color = Color(0.92, 0.92, 0.94, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_nnebd"]
+[sub_resource type="BoxMesh" id="BoxMesh_1y2n2"]
 size = Vector3(1.9, 0.9, 4.4)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eokge"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ein5d"]
 albedo_color = Color(0.85, 0.88, 0.9, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_xc2dr"]
+[sub_resource type="BoxMesh" id="BoxMesh_nnebd"]
 size = Vector3(1.7, 0.8, 2.4)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0cmgn"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jmn8m"]
 albedo_color = Color(1, 0.85, 0.2, 1)
 roughness = 0.7
 emission_enabled = true
 emission = Color(1, 0.85, 0.2, 1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_ttv73"]
+[sub_resource type="BoxMesh" id="BoxMesh_xc2dr"]
 size = Vector3(0.7, 0.25, 0.3)
 
-[sub_resource type="BoxMesh" id="BoxMesh_eewkm"]
+[sub_resource type="BoxMesh" id="BoxMesh_ttv73"]
 size = Vector3(8, 0.3, 6.4)
 
-[sub_resource type="MultiMesh" id="MultiMesh_vq8k4"]
+[sub_resource type="MultiMesh" id="MultiMesh_eewkm"]
 transform_format = 1
 custom_aabb = AABB(-500, -30, -1600, 1000, 100, 1800)
-mesh = SubResource("BoxMesh_eewkm")
+mesh = SubResource("BoxMesh_ttv73")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wb4mk"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vq8k4"]
 albedo_color = Color(0.55, 0.57, 0.62, 1)
 roughness = 0.7
 emission_enabled = true
 emission = Color(0.55, 0.57, 0.62, 1)
 emission_energy_multiplier = 0.25
 
-[sub_resource type="BoxMesh" id="BoxMesh_o0leg"]
+[sub_resource type="BoxMesh" id="BoxMesh_wb4mk"]
 size = Vector3(0.3, 0.9, 6)
 
-[sub_resource type="MultiMesh" id="MultiMesh_3tgg2"]
+[sub_resource type="MultiMesh" id="MultiMesh_o0leg"]
 transform_format = 1
 custom_aabb = AABB(-500, -30, -1600, 1000, 100, 1800)
-mesh = SubResource("BoxMesh_o0leg")
+mesh = SubResource("BoxMesh_wb4mk")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yt2ks"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3tgg2"]
 albedo_color = Color(1, 0.85, 0.3, 1)
 roughness = 0.7
 emission_enabled = true
 emission = Color(1, 0.85, 0.3, 1)
 emission_energy_multiplier = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_yjjjf"]
+[sub_resource type="BoxMesh" id="BoxMesh_yt2ks"]
 size = Vector3(0.18, 0.02, 3.2)
 
-[sub_resource type="MultiMesh" id="MultiMesh_1cpbl"]
+[sub_resource type="MultiMesh" id="MultiMesh_yjjjf"]
 transform_format = 1
 custom_aabb = AABB(-500, -30, -1600, 1000, 100, 1800)
-mesh = SubResource("BoxMesh_yjjjf")
+mesh = SubResource("BoxMesh_yt2ks")
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_b0vaf"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_1cpbl"]
 size = Vector3(1.9, 1.4, 4.4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_v2041"]
+[sub_resource type="BoxMesh" id="BoxMesh_b0vaf"]
 size = Vector3(1.9, 0.9, 4.4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_tfgjc"]
+[sub_resource type="BoxMesh" id="BoxMesh_v2041"]
 size = Vector3(1.7, 0.8, 2.4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_h0ix5"]
+[sub_resource type="BoxMesh" id="BoxMesh_tfgjc"]
 size = Vector3(0.7, 0.25, 0.3)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rxspp"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_h0ix5"]
 size = Vector3(1.95, 1.6, 4.8)
 
-[sub_resource type="Curve3D" id="Curve3D_2g1ma"]
+[sub_resource type="Curve3D" id="Curve3D_rxspp"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, -60, 2.3, 0, 100, 0, 0, 60, 0, 0, -1.27029, 2.3, 0, -760, 1.27029, 0, 0, -1.27029, 0, 0, 0, 0, -762.3, 0, 0, -1.27029, 0, 0, 60, -2.3, 0, -760, 0, 0, -60, 0, 0, 1.27029, -2.3, 0, 100, -1.27029, 0, 0, 1.27029, 0, 0, 0, 0, 102.3, 0, 0, 1.27029, 0, 0, -60, 2.3, 0, 100),
+"points": PackedVector3Array(0, 0, 0, 0, 0, -60, 2.3, 0, 100, 0, 0, 60, 0, 0, -1.27029, 2.3, 0, -620, 1.27029, 0, 0, -1.27029, 0, 0, 0, 0, -622.3, 0, 0, -1.27029, 0, 0, 60, -2.3, 0, -620, 0, 0, -60, 0, 0, 1.27029, -2.3, 0, 100, -1.27029, 0, 0, 1.27029, 0, 0, 0, 0, 102.3, 0, 0, 1.27029, 0, 0, -60, 2.3, 0, 100),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 7
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_24pbj"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blvmc"]
 albedo_color = Color(0.9, 0.9, 0.92, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_5hugy"]
+[sub_resource type="BoxMesh" id="BoxMesh_2g1ma"]
 size = Vector3(2, 2, 5.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d1ona"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5hugy"]
 albedo_color = Color(0.08, 0.1, 0.13, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_1ue30"]
+[sub_resource type="BoxMesh" id="BoxMesh_d1ona"]
 size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hjbk3"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1ue30"]
 albedo_color = Color(0.9, 0.7, 0.1, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_qikcn"]
+[sub_resource type="BoxMesh" id="BoxMesh_hjbk3"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_wks5t"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_qikcn"]
 size = Vector3(2.1, 1.8, 5.8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fvcey"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wks5t"]
 albedo_color = Color(0.8, 0.2, 0.2, 1)
 roughness = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_rmrpt"]
+[sub_resource type="BoxMesh" id="BoxMesh_fvcey"]
 size = Vector3(2, 2, 5.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rmrpt"]
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_8ulqg"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_yojd3"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_pbeu8"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_yojd3"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pbeu8"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tdbeq"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_wucoc"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_iyer4"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_4u2g3"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_iyer4"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4u2g3"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_1shju"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_wimt4"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_wrwlg"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_64s6u"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_wrwlg"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_64s6u"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_psxok"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_va0c6"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_uitc5"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_c2ogj"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_uitc5"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c2ogj"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_87pdn"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_qk40h"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_2d7vx"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_tm0y8"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_2d7vx"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tm0y8"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_pny8p"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3kyv3"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_r32wq"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_fbt6f"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_r32wq"]
 size = Vector3(2.1, 1.8, 5.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fbt6f"]
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_gdany"]
-size = Vector3(2, 2, 5.6)
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_2fmnd"]
-size = Vector3(2.04, 0.7, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_sbkoh"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_krqt3"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_sbkoh"]
 size = Vector3(2.1, 1.8, 5.8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_ndka5"]
+[sub_resource type="BoxMesh" id="BoxMesh_krqt3"]
 size = Vector3(2, 2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_jjy8e"]
+[sub_resource type="BoxMesh" id="BoxMesh_ndka5"]
 size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_4o66f"]
+[sub_resource type="BoxMesh" id="BoxMesh_jjy8e"]
 size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_e3pi5"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_4o66f"]
 size = Vector3(2.1, 1.8, 5.8)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k8wet"]
-albedo_color = Color(0.95, 0.8, 0.15, 1)
-roughness = 0.7
+[sub_resource type="BoxMesh" id="BoxMesh_e3pi5"]
+size = Vector3(2, 2, 5.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k8wet"]
+size = Vector3(2.04, 0.7, 4.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_l086k"]
-size = Vector3(1.9, 0.9, 4.4)
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d2tw0"]
-albedo_color = Color(0.8, 0.84, 0.88, 1)
-roughness = 0.7
+[sub_resource type="BoxShape3D" id="BoxShape3D_d2tw0"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_syvpq"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_aeo0v"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_31yqq"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_31yqq"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_qhmei"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_qhmei"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_buj0o"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_wn2n8"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_c0qmc"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_c0qmc"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_7b5uw"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_7b5uw"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_4q8c7"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ebt6k"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ubaky"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_ubaky"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_r26d0"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_r26d0"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rqssh"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_nsgvl"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ck3q0"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_ck3q0"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_3dbie"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_3dbie"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_raukn"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tmbst"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_75aky"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_75aky"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_t3g2c"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_t3g2c"]
+size = Vector3(2.1, 1.8, 5.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_jvwr8"]
-size = Vector3(1.7, 0.8, 2.4)
+size = Vector3(2, 2, 5.6)
 
 [sub_resource type="BoxMesh" id="BoxMesh_2seht"]
-size = Vector3(0.7, 0.25, 0.3)
+size = Vector3(2.04, 0.7, 4.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_vw6k4"]
-size = Vector3(2, 1.6, 4.6)
+[sub_resource type="BoxMesh" id="BoxMesh_vw6k4"]
+size = Vector3(2.04, 0.2, 5.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_owhwh"]
-size = Vector3(1.9, 0.9, 4.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_owhwh"]
+size = Vector3(2.1, 1.8, 5.8)
 
-[sub_resource type="BoxMesh" id="BoxMesh_omusp"]
-size = Vector3(1.7, 0.8, 2.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_3pyhn"]
-size = Vector3(0.7, 0.25, 0.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_66fa8"]
-size = Vector3(2, 1.6, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_vj12g"]
-size = Vector3(1.9, 0.9, 4.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_tyw67"]
-size = Vector3(1.7, 0.8, 2.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_y6oys"]
-size = Vector3(0.7, 0.25, 0.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_csapi"]
-size = Vector3(2, 1.6, 4.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ubpm8"]
-size = Vector3(1.9, 0.9, 4.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_11554"]
-size = Vector3(1.7, 0.8, 2.4)
-
-[sub_resource type="BoxMesh" id="BoxMesh_fs8dp"]
-size = Vector3(0.7, 0.25, 0.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_86byi"]
-size = Vector3(2, 1.6, 4.6)
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_00fvx"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_omusp"]
 emission_shape = 3
 emission_box_extents = Vector3(18, 0.5, 18)
 direction = Vector3(0, -1, 0)
@@ -468,1138 +432,1038 @@ initial_velocity_min = 16.0
 initial_velocity_max = 20.0
 gravity = Vector3(0, -6, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qpxby"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3pyhn"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.7, 0.8, 0.95, 0.45)
 
-[sub_resource type="BoxMesh" id="BoxMesh_63q4o"]
-material = SubResource("StandardMaterial3D_qpxby")
+[sub_resource type="BoxMesh" id="BoxMesh_66fa8"]
+material = SubResource("StandardMaterial3D_3pyhn")
 size = Vector3(0.015, 0.5, 0.015)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xpmx8"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vyso3"]
 albedo_color = Color(0.12, 0.12, 0.13, 1)
 roughness = 0.7
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_xnxrw"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_vj12g"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_f6psl"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_tyw67"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_o6txb"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_y6oys"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_eqlna"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_csapi"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_8lr85"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_ubpm8"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_pcq5q"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_11554"]
 top_radius = 0.08
 bottom_radius = 0.1
 height = 6.0
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_2l62c"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_fs8dp"]
 top_radius = 0.08
 bottom_radius = 0.1
-height = 6.0
+height = 7.767591
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_4ybig"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_86byi"]
 top_radius = 0.08
 bottom_radius = 0.1
-height = 12.300821
+height = 12.018225
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_q8b0n"]
-top_radius = 0.08
-bottom_radius = 0.1
-height = 22.031101
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_58k0m"]
-top_radius = 0.08
-bottom_radius = 0.1
-height = 23.692074
-
-[node name="Taxi" type="Node3D" unique_id=1692757882]
+[node name="Taxi" type="Node3D" unique_id=574164050]
 script = ExtResource("1_n5act")
 default_state = 2
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2041408167]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=220925878]
 environment = SubResource("Environment_dbwds")
 
-[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1845661287]
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1278206319]
 transform = Transform3D(0.8660254, -0.40957603, 0.28678823, 0, 0.57357645, 0.81915206, -0.5, -0.7094065, 0.49673176, 0, 0, 0)
 light_color = Color(0.45, 0.6, 0.9, 1)
 light_energy = 0.25
 shadow_enabled = true
 
-[node name="Ground" type="Node3D" parent="." unique_id=1896940436]
+[node name="Ground" type="Node3D" parent="." unique_id=2047754484]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -14, -600)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=319723983]
+[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1226648401]
 material_override = SubResource("StandardMaterial3D_gxk4k")
 mesh = SubResource("BoxMesh_rp683")
 
-[node name="StraightGround" type="Node3D" parent="." unique_id=308266175]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, -330)
+[node name="StraightGround" type="Node3D" parent="." unique_id=1722407489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, -230)
 
-[node name="Mesh" type="MeshInstance3D" parent="StraightGround" unique_id=1786193600]
+[node name="Mesh" type="MeshInstance3D" parent="StraightGround" unique_id=283206110]
 material_override = SubResource("StandardMaterial3D_qv3mr")
 mesh = SubResource("BoxMesh_1whtf")
 
-[node name="RoadBehind" type="Node3D" parent="." unique_id=1874077925]
+[node name="RoadBehind" type="Node3D" parent="." unique_id=260339012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 55)
 
-[node name="Mesh" type="MeshInstance3D" parent="RoadBehind" unique_id=1632708246]
+[node name="Mesh" type="MeshInstance3D" parent="RoadBehind" unique_id=161873800]
 material_override = SubResource("StandardMaterial3D_4oh4w")
 mesh = SubResource("BoxMesh_ls5fo")
 
-[node name="RailBehindL" type="Node3D" parent="." unique_id=2146872498]
+[node name="RailBehindL" type="Node3D" parent="." unique_id=317383422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.45, 55)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailBehindL" unique_id=306447736]
+[node name="Mesh" type="MeshInstance3D" parent="RailBehindL" unique_id=500178678]
 material_override = SubResource("StandardMaterial3D_sj7fv")
 mesh = SubResource("BoxMesh_1acww")
 
-[node name="RailBehindR" type="Node3D" parent="." unique_id=1657839883]
+[node name="RailBehindR" type="Node3D" parent="." unique_id=1338332114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.45, 55)
 
-[node name="Mesh" type="MeshInstance3D" parent="RailBehindR" unique_id=1196776457]
+[node name="Mesh" type="MeshInstance3D" parent="RailBehindR" unique_id=230409434]
 material_override = SubResource("StandardMaterial3D_sj7fv")
 mesh = SubResource("BoxMesh_fhgwm")
 
-[node name="RailColliderL" type="StaticBody3D" parent="." unique_id=685516130]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.45, 0.7, -297.5)
+[node name="RailColliderL" type="StaticBody3D" parent="." unique_id=605607191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.45, 0.7, -227.5)
 
-[node name="@CollisionShape3D@39" type="CollisionShape3D" parent="RailColliderL" unique_id=1880028856]
+[node name="@CollisionShape3D@43" type="CollisionShape3D" parent="RailColliderL" unique_id=597502872]
 shape = SubResource("BoxShape3D_t0vi0")
 
-[node name="RailColliderR" type="StaticBody3D" parent="." unique_id=1813662716]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.45, 0.7, -297.5)
+[node name="RailColliderR" type="StaticBody3D" parent="." unique_id=275613226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.45, 0.7, -227.5)
 
-[node name="@CollisionShape3D@40" type="CollisionShape3D" parent="RailColliderR" unique_id=329594641]
+[node name="@CollisionShape3D@44" type="CollisionShape3D" parent="RailColliderR" unique_id=1305984762]
 shape = SubResource("BoxShape3D_j21u7")
 
-[node name="CastilloDeLourdes" type="Node3D" parent="." unique_id=2122201270]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.511433, 3.4608753, -828.8237)
+[node name="CastilloDeLourdes" type="Node3D" parent="." unique_id=1835194543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0, -250)
 
-[node name="Keep" type="Node3D" parent="CastilloDeLourdes" unique_id=1640574810]
+[node name="Keep" type="Node3D" parent="CastilloDeLourdes" unique_id=1564846888]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/Keep" unique_id=1528329360]
+[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/Keep" unique_id=445286079]
 material_override = SubResource("StandardMaterial3D_j35c7")
 mesh = SubResource("BoxMesh_o8iw5")
 
-[node name="TowerA" type="Node3D" parent="CastilloDeLourdes" unique_id=374606327]
+[node name="TowerA" type="Node3D" parent="CastilloDeLourdes" unique_id=1864353933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 17, -6)
 
-[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/TowerA" unique_id=68714376]
+[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/TowerA" unique_id=203116735]
 material_override = SubResource("StandardMaterial3D_lwwa4")
 mesh = SubResource("BoxMesh_nbh3t")
 
-[node name="TowerB" type="Node3D" parent="CastilloDeLourdes" unique_id=131907108]
+[node name="TowerB" type="Node3D" parent="CastilloDeLourdes" unique_id=8269141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 15, 5)
 
-[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/TowerB" unique_id=562731858]
+[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/TowerB" unique_id=1371709800]
 material_override = SubResource("StandardMaterial3D_lwwa4")
 mesh = SubResource("BoxMesh_5gf5c")
 
-[node name="Windows" type="Node3D" parent="CastilloDeLourdes" unique_id=491936575]
+[node name="Windows" type="Node3D" parent="CastilloDeLourdes" unique_id=586461840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 8.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/Windows" unique_id=1752359871]
+[node name="Mesh" type="MeshInstance3D" parent="CastilloDeLourdes/Windows" unique_id=1222621675]
 material_override = SubResource("StandardMaterial3D_h6ipv")
 mesh = SubResource("BoxMesh_1rstr")
 
-[node name="CastleLabel" type="Label3D" parent="CastilloDeLourdes" unique_id=1101902343]
+[node name="CastleLabel" type="Label3D" parent="CastilloDeLourdes" unique_id=239902743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 36, 0)
 pixel_size = 0.01
 modulate = Color(1, 0.8, 0.4, 1)
 text = "CASTILLO DE LOURDES"
 font_size = 90
 
-[node name="VolquetePass" type="Node3D" parent="." unique_id=3877533]
-transform = Transform3D(0.9260918, -0.0058842334, -0.3772523, 0, 0.9998784, -0.015595712, 0.37729818, 0.01444306, 0.92597926, -167.05469, 18.761105, -1032.5)
+[node name="VolquetePass" type="Node3D" parent="." unique_id=2032931645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -520)
 
-[node name="PillarL" type="Node3D" parent="VolquetePass" unique_id=1988971651]
+[node name="PillarL" type="Node3D" parent="VolquetePass" unique_id=601949796]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 4.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/PillarL" unique_id=1156937268]
+[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/PillarL" unique_id=1124543414]
 material_override = SubResource("StandardMaterial3D_72d0n")
 mesh = SubResource("BoxMesh_exont")
 
-[node name="PillarR" type="Node3D" parent="VolquetePass" unique_id=2146303871]
+[node name="PillarR" type="Node3D" parent="VolquetePass" unique_id=1014928350]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 4.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/PillarR" unique_id=1604004501]
+[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/PillarR" unique_id=315158702]
 material_override = SubResource("StandardMaterial3D_72d0n")
 mesh = SubResource("BoxMesh_nj8a8")
 
-[node name="Deck" type="Node3D" parent="VolquetePass" unique_id=699896759]
+[node name="Deck" type="Node3D" parent="VolquetePass" unique_id=1003394112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/Deck" unique_id=1567974954]
+[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/Deck" unique_id=1213196382]
 material_override = SubResource("StandardMaterial3D_72d0n")
 mesh = SubResource("BoxMesh_iuy1d")
 
-[node name="Volquete" type="Node3D" parent="VolquetePass" unique_id=497602009]
+[node name="Volquete" type="Node3D" parent="VolquetePass" unique_id=946867216]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 11.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/Volquete" unique_id=935154735]
+[node name="Mesh" type="MeshInstance3D" parent="VolquetePass/Volquete" unique_id=1900474002]
 material_override = SubResource("StandardMaterial3D_iaiyf")
 mesh = SubResource("BoxMesh_0uyms")
 
-[node name="Garita" type="Node3D" parent="." unique_id=175840159]
-transform = Transform3D(0.69895244, 0.02594266, -0.7146975, 0, 0.99934185, 0.036274914, 0.7151681, -0.02535444, 0.69849247, -29.994236, 13.492151, -1209.7789)
+[node name="VolqueteCam" type="Camera3D" parent="." unique_id=2057422284]
+transform = Transform3D(0.99245644, 0.026218629, 0.119761206, 0, 0.9768645, -0.21385932, -0.12259755, 0.21224606, 0.96949553, 4.2, 1.1, -486)
+fov = 55.0
 
-[node name="Building" type="Node3D" parent="Garita" unique_id=1821128175]
+[node name="Garita" type="Node3D" parent="." unique_id=237502542]
+transform = Transform3D(0.98019457, 0.0041854116, 0.1979926, 0, 0.9997767, -0.021134514, -0.1980368, 0.020715937, 0.9799757, -122.7719, 8.295883, -803.71967)
+
+[node name="Building" type="Node3D" parent="Garita" unique_id=1573412410]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Garita/Building" unique_id=49275750]
+[node name="Mesh" type="MeshInstance3D" parent="Garita/Building" unique_id=109239653]
 material_override = SubResource("StandardMaterial3D_mkawf")
 mesh = SubResource("BoxMesh_tjj5f")
 
-[node name="SignBoard" type="Node3D" parent="Garita" unique_id=1654664063]
+[node name="SignBoard" type="Node3D" parent="Garita" unique_id=603259095]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.8, 4.2)
 
-[node name="Mesh" type="MeshInstance3D" parent="Garita/SignBoard" unique_id=1190575164]
+[node name="Mesh" type="MeshInstance3D" parent="Garita/SignBoard" unique_id=2014239396]
 material_override = SubResource("StandardMaterial3D_3dtt8")
 mesh = SubResource("BoxMesh_21n8r")
 
-[node name="GaritaSign" type="Label3D" parent="Garita" unique_id=1626493619]
+[node name="GaritaSign" type="Label3D" parent="Garita" unique_id=1206298332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.8, 4.5)
 pixel_size = 0.01
 modulate = Color(1, 0.85, 0.3, 1)
 text = "CÍA. MINERA CRÁTER S.A.A."
 font_size = 60
 
-[node name="TaxiPath" type="Path3D" parent="." unique_id=416637014]
+[node name="TaxiPath" type="Path3D" parent="." unique_id=363390455]
 curve = SubResource("Curve3D_kx13s")
 
-[node name="TaxiFollow" type="PathFollow3D" parent="TaxiPath" unique_id=1605402073]
+[node name="TaxiFollow" type="PathFollow3D" parent="TaxiPath" unique_id=793419334]
 loop = false
 script = ExtResource("2_nqsf0")
-speed_curve = SubResource("Curve_tcat6")
 events = {
-"castillo": 815.2229,
-"llamada": 45.0,
-"qte": 938.51794,
-"volquete": 1056.0194
+"volquete": 470.0
 }
 
-[node name="TaxiVisual" type="Node3D" parent="TaxiPath/TaxiFollow" unique_id=1448042279]
+[node name="TaxiVisual" type="Node3D" parent="TaxiPath/TaxiFollow" unique_id=1965917349]
 
-[node name="TaxiBody" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=2122744763]
+[node name="TaxiBody" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=1420632640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiBody" unique_id=657129947]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_nnebd")
+[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiBody" unique_id=1024248528]
+material_override = SubResource("StandardMaterial3D_tcat6")
+mesh = SubResource("BoxMesh_1y2n2")
 
-[node name="TaxiCabin" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=1321185612]
+[node name="TaxiCabin" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=680779659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
 
-[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiCabin" unique_id=1166822900]
-material_override = SubResource("StandardMaterial3D_eokge")
-mesh = SubResource("BoxMesh_xc2dr")
+[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiCabin" unique_id=1721585629]
+material_override = SubResource("StandardMaterial3D_ein5d")
+mesh = SubResource("BoxMesh_nnebd")
 
-[node name="TaxiSign" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=2139887773]
+[node name="TaxiSign" type="Node3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=975557651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
 
-[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiSign" unique_id=1921758474]
-material_override = SubResource("StandardMaterial3D_0cmgn")
-mesh = SubResource("BoxMesh_ttv73")
+[node name="Mesh" type="MeshInstance3D" parent="TaxiPath/TaxiFollow/TaxiVisual/TaxiSign" unique_id=730529276]
+material_override = SubResource("StandardMaterial3D_jmn8m")
+mesh = SubResource("BoxMesh_xc2dr")
 
-[node name="Headlights" type="SpotLight3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=780976952]
+[node name="Headlights" type="SpotLight3D" parent="TaxiPath/TaxiFollow/TaxiVisual" unique_id=499773196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -2.3)
 light_color = Color(1, 0.95, 0.8, 1)
 light_energy = 3.0
 spot_range = 35.0
 spot_angle = 35.0
 
-[node name="RouteDressing" type="Node3D" parent="." unique_id=1092837871 node_paths=PackedStringArray("path")]
+[node name="RouteDressing" type="Node3D" parent="." unique_id=266189465 node_paths=PackedStringArray("path")]
 script = ExtResource("3_ix2nb")
 path = NodePath("../TaxiPath")
 
-[node name="Road" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=967198264]
+[node name="Road" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=2020351207]
 material_override = SubResource("StandardMaterial3D_4oh4w")
-multimesh = SubResource("MultiMesh_vq8k4")
+multimesh = SubResource("MultiMesh_eewkm")
 
-[node name="Rails" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=708090631]
-material_override = SubResource("StandardMaterial3D_wb4mk")
-multimesh = SubResource("MultiMesh_3tgg2")
+[node name="Rails" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=1490135318]
+material_override = SubResource("StandardMaterial3D_vq8k4")
+multimesh = SubResource("MultiMesh_o0leg")
 
-[node name="CenterDashes" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=1600701905]
-material_override = SubResource("StandardMaterial3D_yt2ks")
-multimesh = SubResource("MultiMesh_1cpbl")
+[node name="CenterDashes" type="MultiMeshInstance3D" parent="RouteDressing" unique_id=1172139521]
+material_override = SubResource("StandardMaterial3D_3tgg2")
+multimesh = SubResource("MultiMesh_yjjjf")
 
-[node name="DriveTaxi" type="CharacterBody3D" parent="." unique_id=1797277464]
+[node name="DriveTaxi" type="CharacterBody3D" parent="." unique_id=1043630274]
 visible = false
 collision_layer = 4
 script = ExtResource("4_bvnml")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DriveTaxi" unique_id=415008427]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DriveTaxi" unique_id=37436474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-shape = SubResource("BoxShape3D_b0vaf")
+shape = SubResource("BoxShape3D_1cpbl")
 
-[node name="Visual" type="Node3D" parent="DriveTaxi" unique_id=614569597]
+[node name="Visual" type="Node3D" parent="DriveTaxi" unique_id=813738383]
 
-[node name="TaxiBody" type="Node3D" parent="DriveTaxi/Visual" unique_id=717969085]
+[node name="TaxiBody" type="Node3D" parent="DriveTaxi/Visual" unique_id=1826611736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiBody" unique_id=568517132]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_v2041")
+[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiBody" unique_id=607080332]
+material_override = SubResource("StandardMaterial3D_tcat6")
+mesh = SubResource("BoxMesh_b0vaf")
 
-[node name="TaxiCabin" type="Node3D" parent="DriveTaxi/Visual" unique_id=320398837]
+[node name="TaxiCabin" type="Node3D" parent="DriveTaxi/Visual" unique_id=1937605077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
 
-[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiCabin" unique_id=1338646928]
-material_override = SubResource("StandardMaterial3D_eokge")
-mesh = SubResource("BoxMesh_tfgjc")
+[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiCabin" unique_id=1425609153]
+material_override = SubResource("StandardMaterial3D_ein5d")
+mesh = SubResource("BoxMesh_v2041")
 
-[node name="TaxiSign" type="Node3D" parent="DriveTaxi/Visual" unique_id=515291345]
+[node name="TaxiSign" type="Node3D" parent="DriveTaxi/Visual" unique_id=1318651228]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
 
-[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiSign" unique_id=496487042]
-material_override = SubResource("StandardMaterial3D_0cmgn")
-mesh = SubResource("BoxMesh_h0ix5")
+[node name="Mesh" type="MeshInstance3D" parent="DriveTaxi/Visual/TaxiSign" unique_id=1886395426]
+material_override = SubResource("StandardMaterial3D_jmn8m")
+mesh = SubResource("BoxMesh_tfgjc")
 
-[node name="Headlights" type="SpotLight3D" parent="DriveTaxi/Visual" unique_id=985171174]
+[node name="Headlights" type="SpotLight3D" parent="DriveTaxi/Visual" unique_id=94739144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -2.3)
 light_color = Color(1, 0.95, 0.8, 1)
 light_energy = 3.0
 spot_range = 35.0
 spot_angle = 35.0
 
-[node name="Hitbox" type="Area3D" parent="DriveTaxi" unique_id=149564955]
+[node name="Hitbox" type="Area3D" parent="DriveTaxi" unique_id=1871845633]
 collision_layer = 0
 collision_mask = 16
 
-[node name="@CollisionShape3D@41" type="CollisionShape3D" parent="DriveTaxi/Hitbox" unique_id=247261765]
+[node name="@CollisionShape3D@45" type="CollisionShape3D" parent="DriveTaxi/Hitbox" unique_id=1292664077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("BoxShape3D_rxspp")
+shape = SubResource("BoxShape3D_h0ix5")
 
-[node name="TrafficPath" type="Path3D" parent="." unique_id=555874960]
-curve = SubResource("Curve3D_2g1ma")
+[node name="TrafficPath" type="Path3D" parent="." unique_id=194815971]
+curve = SubResource("Curve3D_rxspp")
 
-[node name="Traffic00" type="PathFollow3D" parent="TrafficPath" unique_id=1920002469]
-progress = 40.0
+[node name="Traffic00" type="PathFollow3D" parent="TrafficPath" unique_id=460909739]
+progress = 30.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic00" unique_id=857951223]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic00" unique_id=741106722]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=1642927584]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=341488480]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Shell" unique_id=512587308]
-material_override = SubResource("StandardMaterial3D_24pbj")
-mesh = SubResource("BoxMesh_5hugy")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Shell" unique_id=801212472]
+material_override = SubResource("StandardMaterial3D_blvmc")
+mesh = SubResource("BoxMesh_2g1ma")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=1270312519]
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=1555999301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Windows" unique_id=1444623304]
-material_override = SubResource("StandardMaterial3D_d1ona")
-mesh = SubResource("BoxMesh_1ue30")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Windows" unique_id=370533447]
+material_override = SubResource("StandardMaterial3D_5hugy")
+mesh = SubResource("BoxMesh_d1ona")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=1437831751]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic00/Body" unique_id=445613586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Stripe" unique_id=323989247]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_qikcn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic00/Body/Stripe" unique_id=1926721028]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_hjbk3")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic00" unique_id=631267014 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic00" unique_id=1176519121 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@42" type="CollisionShape3D" parent="TrafficPath/Traffic00/Bump" unique_id=1681037739]
+[node name="@CollisionShape3D@46" type="CollisionShape3D" parent="TrafficPath/Traffic00/Bump" unique_id=1376449432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_wks5t")
+shape = SubResource("BoxShape3D_qikcn")
 
-[node name="Traffic01" type="PathFollow3D" parent="TrafficPath" unique_id=869414042]
-progress = 130.0
+[node name="Traffic01" type="PathFollow3D" parent="TrafficPath" unique_id=701948858]
+progress = 115.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic01" unique_id=1853876115]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic01" unique_id=328936342]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=884498706]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=2112305316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Shell" unique_id=1523770858]
-material_override = SubResource("StandardMaterial3D_fvcey")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Shell" unique_id=556760117]
+material_override = SubResource("StandardMaterial3D_wks5t")
+mesh = SubResource("BoxMesh_fvcey")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=1327781060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Windows" unique_id=1546649310]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_rmrpt")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=490871346]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=1188511543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Windows" unique_id=1828193766]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Stripe" unique_id=659444781]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_8ulqg")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic01/Body" unique_id=980679538]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic01/Body/Stripe" unique_id=2079967981]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_yojd3")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic01" unique_id=1859513191 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic01" unique_id=1386856215 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@43" type="CollisionShape3D" parent="TrafficPath/Traffic01/Bump" unique_id=1958938878]
+[node name="@CollisionShape3D@47" type="CollisionShape3D" parent="TrafficPath/Traffic01/Bump" unique_id=1308420898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_pbeu8")
+shape = SubResource("BoxShape3D_yojd3")
 
-[node name="Traffic02" type="PathFollow3D" parent="TrafficPath" unique_id=418324137]
-progress = 220.0
+[node name="Traffic02" type="PathFollow3D" parent="TrafficPath" unique_id=1845872963]
+progress = 200.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic02" unique_id=1000455676]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic02" unique_id=1893886978]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=626895416]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=446540257]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Shell" unique_id=1411924672]
-material_override = SubResource("StandardMaterial3D_24pbj")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Shell" unique_id=759716035]
+material_override = SubResource("StandardMaterial3D_blvmc")
+mesh = SubResource("BoxMesh_pbeu8")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=1979232478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Windows" unique_id=1130419801]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_tdbeq")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=1527401673]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=711156413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Windows" unique_id=154375459]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Stripe" unique_id=332558334]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_wucoc")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic02/Body" unique_id=250920154]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic02/Body/Stripe" unique_id=1017745360]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_iyer4")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic02" unique_id=1021654150 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic02" unique_id=483204422 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@44" type="CollisionShape3D" parent="TrafficPath/Traffic02/Bump" unique_id=2010191834]
+[node name="@CollisionShape3D@48" type="CollisionShape3D" parent="TrafficPath/Traffic02/Bump" unique_id=2080106035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_4u2g3")
+shape = SubResource("BoxShape3D_iyer4")
 
-[node name="Traffic03" type="PathFollow3D" parent="TrafficPath" unique_id=441726826]
-progress = 310.0
+[node name="Traffic03" type="PathFollow3D" parent="TrafficPath" unique_id=1607120095]
+progress = 285.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic03" unique_id=979582779]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic03" unique_id=1856512526]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=2078715994]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=1739979888]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Shell" unique_id=198476763]
-material_override = SubResource("StandardMaterial3D_fvcey")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Shell" unique_id=115330767]
+material_override = SubResource("StandardMaterial3D_wks5t")
+mesh = SubResource("BoxMesh_4u2g3")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=1978091597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Windows" unique_id=1466734207]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_1shju")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=331495582]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=1339979186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Windows" unique_id=1528254891]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Stripe" unique_id=13263646]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_wimt4")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic03/Body" unique_id=409581341]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic03/Body/Stripe" unique_id=992228638]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_wrwlg")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic03" unique_id=1068048917 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic03" unique_id=1220867762 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@45" type="CollisionShape3D" parent="TrafficPath/Traffic03/Bump" unique_id=736253624]
+[node name="@CollisionShape3D@49" type="CollisionShape3D" parent="TrafficPath/Traffic03/Bump" unique_id=1569441472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_64s6u")
+shape = SubResource("BoxShape3D_wrwlg")
 
-[node name="Traffic04" type="PathFollow3D" parent="TrafficPath" unique_id=1943742708]
-progress = 400.0
+[node name="Traffic04" type="PathFollow3D" parent="TrafficPath" unique_id=1855812302]
+progress = 370.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic04" unique_id=512706911]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic04" unique_id=1946454884]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=1637501015]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=1049299761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Shell" unique_id=1751336445]
-material_override = SubResource("StandardMaterial3D_24pbj")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Shell" unique_id=97653749]
+material_override = SubResource("StandardMaterial3D_blvmc")
+mesh = SubResource("BoxMesh_64s6u")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=1577756835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Windows" unique_id=1095053306]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_psxok")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=1776948755]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=642659440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Windows" unique_id=947835738]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Stripe" unique_id=1162768135]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_va0c6")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic04/Body" unique_id=941414125]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic04/Body/Stripe" unique_id=376297035]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_uitc5")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic04" unique_id=1782911790 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic04" unique_id=346443124 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@46" type="CollisionShape3D" parent="TrafficPath/Traffic04/Bump" unique_id=522152504]
+[node name="@CollisionShape3D@50" type="CollisionShape3D" parent="TrafficPath/Traffic04/Bump" unique_id=1169900341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_c2ogj")
+shape = SubResource("BoxShape3D_uitc5")
 
-[node name="Traffic05" type="PathFollow3D" parent="TrafficPath" unique_id=646320176]
-progress = 490.0
+[node name="Traffic05" type="PathFollow3D" parent="TrafficPath" unique_id=367564401]
+progress = 455.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic05" unique_id=190546952]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic05" unique_id=1015622696]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=1365746038]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=1365828938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Shell" unique_id=326569061]
-material_override = SubResource("StandardMaterial3D_fvcey")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Shell" unique_id=579506293]
+material_override = SubResource("StandardMaterial3D_wks5t")
+mesh = SubResource("BoxMesh_c2ogj")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=1125657179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Windows" unique_id=400080855]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_87pdn")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=2121723073]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=353679837]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Windows" unique_id=715743393]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Stripe" unique_id=205657701]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_qk40h")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic05/Body" unique_id=888667663]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic05/Body/Stripe" unique_id=92400474]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_2d7vx")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic05" unique_id=172891124 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic05" unique_id=1758473861 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@47" type="CollisionShape3D" parent="TrafficPath/Traffic05/Bump" unique_id=1934612710]
+[node name="@CollisionShape3D@51" type="CollisionShape3D" parent="TrafficPath/Traffic05/Bump" unique_id=16906691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_tm0y8")
+shape = SubResource("BoxShape3D_2d7vx")
 
-[node name="Traffic06" type="PathFollow3D" parent="TrafficPath" unique_id=432003172]
-progress = 580.0
+[node name="Traffic06" type="PathFollow3D" parent="TrafficPath" unique_id=1313924089]
+progress = 540.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic06" unique_id=1654343291]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic06" unique_id=929057923]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=1139993804]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=375290472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Shell" unique_id=2006881596]
-material_override = SubResource("StandardMaterial3D_24pbj")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Shell" unique_id=1506870808]
+material_override = SubResource("StandardMaterial3D_blvmc")
+mesh = SubResource("BoxMesh_tm0y8")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=311743542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Windows" unique_id=27375997]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_pny8p")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=2096400489]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=1068761899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Windows" unique_id=1240469075]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Stripe" unique_id=93518161]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_3kyv3")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic06/Body" unique_id=1336352220]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic06/Body/Stripe" unique_id=1001688638]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_r32wq")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic06" unique_id=1590747113 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic06" unique_id=1608871575 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@48" type="CollisionShape3D" parent="TrafficPath/Traffic06/Bump" unique_id=403655133]
+[node name="@CollisionShape3D@52" type="CollisionShape3D" parent="TrafficPath/Traffic06/Bump" unique_id=1562249377]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_fbt6f")
+shape = SubResource("BoxShape3D_r32wq")
 
-[node name="Traffic07" type="PathFollow3D" parent="TrafficPath" unique_id=1155249362]
-progress = 670.0
+[node name="Traffic07" type="PathFollow3D" parent="TrafficPath" unique_id=7663477]
+progress = 625.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic07" unique_id=2132310231]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic07" unique_id=972183087]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=1522203720]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=876235122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Shell" unique_id=829744837]
-material_override = SubResource("StandardMaterial3D_fvcey")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Shell" unique_id=1881315051]
+material_override = SubResource("StandardMaterial3D_wks5t")
+mesh = SubResource("BoxMesh_fbt6f")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=1985088619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Windows" unique_id=2111709882]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_gdany")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=821417702]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=2092080216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Windows" unique_id=544064789]
-material_override = SubResource("StandardMaterial3D_d1ona")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Stripe" unique_id=99460375]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_2fmnd")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic07/Body" unique_id=857108978]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic07/Body/Stripe" unique_id=1401357671]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_sbkoh")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic07" unique_id=1250983360 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic07" unique_id=1110172932 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@49" type="CollisionShape3D" parent="TrafficPath/Traffic07/Bump" unique_id=1813660680]
+[node name="@CollisionShape3D@53" type="CollisionShape3D" parent="TrafficPath/Traffic07/Bump" unique_id=973054658]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_krqt3")
+shape = SubResource("BoxShape3D_sbkoh")
 
-[node name="Traffic08" type="PathFollow3D" parent="TrafficPath" unique_id=56036814]
-progress = 760.0
+[node name="Traffic08" type="PathFollow3D" parent="TrafficPath" unique_id=1798741896]
+progress = 740.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic08" unique_id=2060412983]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic08" unique_id=32507738]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=970355939]
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=591780906]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Shell" unique_id=1655260290]
-material_override = SubResource("StandardMaterial3D_24pbj")
-mesh = SubResource("BoxMesh_ndka5")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Shell" unique_id=1838989733]
+material_override = SubResource("StandardMaterial3D_blvmc")
+mesh = SubResource("BoxMesh_krqt3")
 
-[node name="Windows" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=1214476646]
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=1013848887]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Windows" unique_id=1138489941]
-material_override = SubResource("StandardMaterial3D_d1ona")
-mesh = SubResource("BoxMesh_jjy8e")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Windows" unique_id=1015017686]
+material_override = SubResource("StandardMaterial3D_5hugy")
+mesh = SubResource("BoxMesh_ndka5")
 
-[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=1177500705]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic08/Body" unique_id=2114835555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Stripe" unique_id=2082830402]
-material_override = SubResource("StandardMaterial3D_hjbk3")
-mesh = SubResource("BoxMesh_4o66f")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic08/Body/Stripe" unique_id=1132293933]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_jjy8e")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic08" unique_id=916127059 groups=["traffic_bump"]]
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic08" unique_id=1557489018 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@50" type="CollisionShape3D" parent="TrafficPath/Traffic08/Bump" unique_id=2075117845]
+[node name="@CollisionShape3D@54" type="CollisionShape3D" parent="TrafficPath/Traffic08/Bump" unique_id=801979601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_e3pi5")
+shape = SubResource("BoxShape3D_4o66f")
 
-[node name="Traffic09" type="PathFollow3D" parent="TrafficPath" unique_id=1465133623]
-progress = 910.0
+[node name="Traffic09" type="PathFollow3D" parent="TrafficPath" unique_id=1337212697]
+progress = 825.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic09" unique_id=518873868]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic09" unique_id=1145329741]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=1344630734]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=1133876738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Shell" unique_id=1596649194]
-material_override = SubResource("StandardMaterial3D_k8wet")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Shell" unique_id=1371609327]
+material_override = SubResource("StandardMaterial3D_wks5t")
+mesh = SubResource("BoxMesh_e3pi5")
+
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=2030343923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Windows" unique_id=970342216]
+material_override = SubResource("StandardMaterial3D_5hugy")
+mesh = SubResource("BoxMesh_k8wet")
+
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=146011514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Stripe" unique_id=631947376]
+material_override = SubResource("StandardMaterial3D_1ue30")
 mesh = SubResource("BoxMesh_l086k")
 
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=1275066127]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic09" unique_id=922147316 groups=["traffic_bump"]]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Cabin" unique_id=2098087342]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="@CollisionShape3D@55" type="CollisionShape3D" parent="TrafficPath/Traffic09/Bump" unique_id=192441865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_d2tw0")
+
+[node name="Traffic10" type="PathFollow3D" parent="TrafficPath" unique_id=1590299478]
+progress = 910.0
+script = ExtResource("5_u2st6")
+visible_z_min = -580.0
+
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic10" unique_id=276328978]
+
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=332358177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Shell" unique_id=589770721]
+material_override = SubResource("StandardMaterial3D_blvmc")
 mesh = SubResource("BoxMesh_syvpq")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic09/Body" unique_id=1596351574]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=117984943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic09/Body/Sign" unique_id=1337038504]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Windows" unique_id=794520788]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_aeo0v")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic09" unique_id=793663779 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=1854762280]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Stripe" unique_id=1030963891]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_31yqq")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic10" unique_id=892884873 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@51" type="CollisionShape3D" parent="TrafficPath/Traffic09/Bump" unique_id=1936858862]
+[node name="@CollisionShape3D@56" type="CollisionShape3D" parent="TrafficPath/Traffic10/Bump" unique_id=692692360]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_31yqq")
+shape = SubResource("BoxShape3D_qhmei")
 
-[node name="Traffic10" type="PathFollow3D" parent="TrafficPath" unique_id=1762912665]
-progress = 1000.0
+[node name="Traffic11" type="PathFollow3D" parent="TrafficPath" unique_id=930975115]
+progress = 995.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic10" unique_id=663842136]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic11" unique_id=2009586952]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=824040683]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=65926752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Shell" unique_id=2094327744]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_qhmei")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=1728260314]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Cabin" unique_id=726912983]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Shell" unique_id=869847052]
+material_override = SubResource("StandardMaterial3D_wks5t")
 mesh = SubResource("BoxMesh_buj0o")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic10/Body" unique_id=1221437324]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=908601660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic10/Body/Sign" unique_id=81736702]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Windows" unique_id=633998056]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_wn2n8")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic10" unique_id=1015602964 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=1122121563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Stripe" unique_id=826865967]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_c0qmc")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic11" unique_id=1264871177 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@52" type="CollisionShape3D" parent="TrafficPath/Traffic10/Bump" unique_id=1257682145]
+[node name="@CollisionShape3D@57" type="CollisionShape3D" parent="TrafficPath/Traffic11/Bump" unique_id=1788232186]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_c0qmc")
+shape = SubResource("BoxShape3D_7b5uw")
 
-[node name="Traffic11" type="PathFollow3D" parent="TrafficPath" unique_id=1812611156]
-progress = 1090.0
+[node name="Traffic12" type="PathFollow3D" parent="TrafficPath" unique_id=99365220]
+progress = 1080.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic11" unique_id=1425806291]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic12" unique_id=982926329]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=640903441]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=631899546]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Shell" unique_id=1505855801]
-material_override = SubResource("StandardMaterial3D_k8wet")
-mesh = SubResource("BoxMesh_7b5uw")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=562887567]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Cabin" unique_id=289248859]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Shell" unique_id=2070133945]
+material_override = SubResource("StandardMaterial3D_blvmc")
 mesh = SubResource("BoxMesh_4q8c7")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic11/Body" unique_id=339125896]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=1315290597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic11/Body/Sign" unique_id=451418177]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Windows" unique_id=1965614235]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_ebt6k")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic11" unique_id=653507049 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=1157965023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Stripe" unique_id=1945582786]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_ubaky")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic12" unique_id=408784264 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@53" type="CollisionShape3D" parent="TrafficPath/Traffic11/Bump" unique_id=305790074]
+[node name="@CollisionShape3D@58" type="CollisionShape3D" parent="TrafficPath/Traffic12/Bump" unique_id=414024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_ubaky")
+shape = SubResource("BoxShape3D_r26d0")
 
-[node name="Traffic12" type="PathFollow3D" parent="TrafficPath" unique_id=245042211]
-progress = 1180.0
+[node name="Traffic13" type="PathFollow3D" parent="TrafficPath" unique_id=898096237]
+progress = 1165.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic12" unique_id=1897568241]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic13" unique_id=1477032603]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=473217579]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=99991754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Shell" unique_id=1040120033]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_r26d0")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=932875605]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Cabin" unique_id=1291029696]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Shell" unique_id=205193483]
+material_override = SubResource("StandardMaterial3D_wks5t")
 mesh = SubResource("BoxMesh_rqssh")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic12/Body" unique_id=1599338181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=1834707793]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic12/Body/Sign" unique_id=1762342673]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Windows" unique_id=1109740554]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_nsgvl")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic12" unique_id=1265254784 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=2113210273]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Stripe" unique_id=1789664023]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_ck3q0")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic13" unique_id=571577120 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@54" type="CollisionShape3D" parent="TrafficPath/Traffic12/Bump" unique_id=1326750787]
+[node name="@CollisionShape3D@59" type="CollisionShape3D" parent="TrafficPath/Traffic13/Bump" unique_id=1187275839]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_ck3q0")
+shape = SubResource("BoxShape3D_3dbie")
 
-[node name="Traffic13" type="PathFollow3D" parent="TrafficPath" unique_id=624016782]
-progress = 1270.0
+[node name="Traffic14" type="PathFollow3D" parent="TrafficPath" unique_id=338133596]
+progress = 1250.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic13" unique_id=391724405]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic14" unique_id=975357145]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=1557576637]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=30757189]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Shell" unique_id=2144485230]
-material_override = SubResource("StandardMaterial3D_k8wet")
-mesh = SubResource("BoxMesh_3dbie")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=63569218]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Cabin" unique_id=189448616]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Shell" unique_id=349014133]
+material_override = SubResource("StandardMaterial3D_blvmc")
 mesh = SubResource("BoxMesh_raukn")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic13/Body" unique_id=354144149]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=1640564453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic13/Body/Sign" unique_id=443748446]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Windows" unique_id=1045600540]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_tmbst")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic13" unique_id=1725546746 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=366090586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Stripe" unique_id=559349418]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_75aky")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic14" unique_id=184190993 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@55" type="CollisionShape3D" parent="TrafficPath/Traffic13/Bump" unique_id=1162847359]
+[node name="@CollisionShape3D@60" type="CollisionShape3D" parent="TrafficPath/Traffic14/Bump" unique_id=86702042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_75aky")
+shape = SubResource("BoxShape3D_t3g2c")
 
-[node name="Traffic14" type="PathFollow3D" parent="TrafficPath" unique_id=1697553609]
-progress = 1360.0
+[node name="Traffic15" type="PathFollow3D" parent="TrafficPath" unique_id=1891148012]
+progress = 1335.0
 script = ExtResource("5_u2st6")
+visible_z_min = -580.0
 
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic14" unique_id=1878683222]
+[node name="Body" type="Node3D" parent="TrafficPath/Traffic15" unique_id=1610763951]
 
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=360073692]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+[node name="Shell" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=945825230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Shell" unique_id=1249824751]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_t3g2c")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=1465772215]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Cabin" unique_id=1531007434]
-material_override = SubResource("StandardMaterial3D_d2tw0")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Shell" unique_id=166226274]
+material_override = SubResource("StandardMaterial3D_wks5t")
 mesh = SubResource("BoxMesh_jvwr8")
 
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic14/Body" unique_id=1300424202]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
+[node name="Windows" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=1843666699]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.1)
 
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic14/Body/Sign" unique_id=1254316601]
-material_override = SubResource("StandardMaterial3D_0cmgn")
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Windows" unique_id=723192564]
+material_override = SubResource("StandardMaterial3D_5hugy")
 mesh = SubResource("BoxMesh_2seht")
 
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic14" unique_id=2114113141 groups=["traffic_bump"]]
+[node name="Stripe" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=1019887655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Stripe" unique_id=259340344]
+material_override = SubResource("StandardMaterial3D_1ue30")
+mesh = SubResource("BoxMesh_vw6k4")
+
+[node name="Bump" type="Area3D" parent="TrafficPath/Traffic15" unique_id=469489657 groups=["traffic_bump"]]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
 
-[node name="@CollisionShape3D@56" type="CollisionShape3D" parent="TrafficPath/Traffic14/Bump" unique_id=1614286947]
+[node name="@CollisionShape3D@61" type="CollisionShape3D" parent="TrafficPath/Traffic15/Bump" unique_id=1915711868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_vw6k4")
+shape = SubResource("BoxShape3D_owhwh")
 
-[node name="Traffic15" type="PathFollow3D" parent="TrafficPath" unique_id=252365275]
-progress = 1450.0
-script = ExtResource("5_u2st6")
-
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic15" unique_id=1318009161]
-
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=829525029]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Shell" unique_id=816915674]
-material_override = SubResource("StandardMaterial3D_k8wet")
-mesh = SubResource("BoxMesh_owhwh")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=51900483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Cabin" unique_id=890956929]
-material_override = SubResource("StandardMaterial3D_d2tw0")
-mesh = SubResource("BoxMesh_omusp")
-
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic15/Body" unique_id=886206017]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic15/Body/Sign" unique_id=2054358874]
-material_override = SubResource("StandardMaterial3D_0cmgn")
-mesh = SubResource("BoxMesh_3pyhn")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic15" unique_id=2076114320 groups=["traffic_bump"]]
-collision_layer = 16
-collision_mask = 0
-monitoring = false
-
-[node name="@CollisionShape3D@57" type="CollisionShape3D" parent="TrafficPath/Traffic15/Bump" unique_id=1166279365]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_66fa8")
-
-[node name="Traffic16" type="PathFollow3D" parent="TrafficPath" unique_id=180485055]
-progress = 1540.0
-script = ExtResource("5_u2st6")
-
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic16" unique_id=1682289057]
-
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic16/Body" unique_id=1148313711]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic16/Body/Shell" unique_id=610396527]
-material_override = SubResource("StandardMaterial3D_1y2n2")
-mesh = SubResource("BoxMesh_vj12g")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic16/Body" unique_id=327449607]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic16/Body/Cabin" unique_id=1488776510]
-material_override = SubResource("StandardMaterial3D_d2tw0")
-mesh = SubResource("BoxMesh_tyw67")
-
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic16/Body" unique_id=1530135029]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic16/Body/Sign" unique_id=423500453]
-material_override = SubResource("StandardMaterial3D_0cmgn")
-mesh = SubResource("BoxMesh_y6oys")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic16" unique_id=1677241791 groups=["traffic_bump"]]
-collision_layer = 16
-collision_mask = 0
-monitoring = false
-
-[node name="@CollisionShape3D@58" type="CollisionShape3D" parent="TrafficPath/Traffic16/Bump" unique_id=939876736]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_csapi")
-
-[node name="Traffic17" type="PathFollow3D" parent="TrafficPath" unique_id=944567772]
-progress = 1630.0
-script = ExtResource("5_u2st6")
-
-[node name="Body" type="Node3D" parent="TrafficPath/Traffic17" unique_id=609683932]
-
-[node name="Shell" type="Node3D" parent="TrafficPath/Traffic17/Body" unique_id=1041392642]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic17/Body/Shell" unique_id=1527680368]
-material_override = SubResource("StandardMaterial3D_k8wet")
-mesh = SubResource("BoxMesh_ubpm8")
-
-[node name="Cabin" type="Node3D" parent="TrafficPath/Traffic17/Body" unique_id=583678741]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic17/Body/Cabin" unique_id=517778870]
-material_override = SubResource("StandardMaterial3D_d2tw0")
-mesh = SubResource("BoxMesh_11554")
-
-[node name="Sign" type="Node3D" parent="TrafficPath/Traffic17/Body" unique_id=586836698]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.3)
-
-[node name="Mesh" type="MeshInstance3D" parent="TrafficPath/Traffic17/Body/Sign" unique_id=22156127]
-material_override = SubResource("StandardMaterial3D_0cmgn")
-mesh = SubResource("BoxMesh_fs8dp")
-
-[node name="Bump" type="Area3D" parent="TrafficPath/Traffic17" unique_id=88578220 groups=["traffic_bump"]]
-collision_layer = 16
-collision_mask = 0
-monitoring = false
-
-[node name="@CollisionShape3D@59" type="CollisionShape3D" parent="TrafficPath/Traffic17/Bump" unique_id=1193428976]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-shape = SubResource("BoxShape3D_86byi")
-
-[node name="ChaseCamera" type="Camera3D" parent="." unique_id=1375218982]
+[node name="ChaseCamera" type="Camera3D" parent="." unique_id=645473831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 9)
 current = true
 
-[node name="Rain" type="GPUParticles3D" parent="." unique_id=834742932 groups=["rain"]]
+[node name="Rain" type="GPUParticles3D" parent="." unique_id=2125949624 groups=["rain"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 amount = 800
 preprocess = 1.0
 visibility_aabb = AABB(-22, -30, -22, 44, 34, 44)
-process_material = SubResource("ParticleProcessMaterial_00fvx")
-draw_pass_1 = SubResource("BoxMesh_63q4o")
+process_material = SubResource("ParticleProcessMaterial_omusp")
+draw_pass_1 = SubResource("BoxMesh_66fa8")
 
-[node name="StraightLamp1Post" type="MeshInstance3D" parent="." unique_id=1473742037]
+[node name="StraightLamp1Post" type="MeshInstance3D" parent="." unique_id=1059051713]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -40)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_xnxrw")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_vj12g")
 
-[node name="StraightLamp1" type="OmniLight3D" parent="." unique_id=335818684]
+[node name="StraightLamp1" type="OmniLight3D" parent="." unique_id=1993276983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -40)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp2Post" type="MeshInstance3D" parent="." unique_id=1881454371]
+[node name="StraightLamp2Post" type="MeshInstance3D" parent="." unique_id=520301209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -140)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_f6psl")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_tyw67")
 
-[node name="StraightLamp2" type="OmniLight3D" parent="." unique_id=1233422403]
+[node name="StraightLamp2" type="OmniLight3D" parent="." unique_id=1856334365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -140)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp3Post" type="MeshInstance3D" parent="." unique_id=1111478990]
+[node name="StraightLamp3Post" type="MeshInstance3D" parent="." unique_id=281937226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -240)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_o6txb")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_y6oys")
 
-[node name="StraightLamp3" type="OmniLight3D" parent="." unique_id=1273572093]
+[node name="StraightLamp3" type="OmniLight3D" parent="." unique_id=29359488]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -240)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp4Post" type="MeshInstance3D" parent="." unique_id=417556741]
+[node name="StraightLamp4Post" type="MeshInstance3D" parent="." unique_id=2004999237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -340)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_eqlna")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_csapi")
 
-[node name="StraightLamp4" type="OmniLight3D" parent="." unique_id=1345250053]
+[node name="StraightLamp4" type="OmniLight3D" parent="." unique_id=973235792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -340)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp5Post" type="MeshInstance3D" parent="." unique_id=235798141]
+[node name="StraightLamp5Post" type="MeshInstance3D" parent="." unique_id=1265662446]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -440)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_8lr85")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_ubpm8")
 
-[node name="StraightLamp5" type="OmniLight3D" parent="." unique_id=232124197]
+[node name="StraightLamp5" type="OmniLight3D" parent="." unique_id=862183170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -440)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp6Post" type="MeshInstance3D" parent="." unique_id=316069268]
+[node name="StraightLamp6Post" type="MeshInstance3D" parent="." unique_id=1262897371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -540)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_pcq5q")
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_11554")
 
-[node name="StraightLamp6" type="OmniLight3D" parent="." unique_id=2097838184]
+[node name="StraightLamp6" type="OmniLight3D" parent="." unique_id=1613872550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -540)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 30.0
 
-[node name="StraightLamp7Post" type="MeshInstance3D" parent="." unique_id=1765283993]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 3, -640)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_2l62c")
+[node name="CurveLamp1Post" type="MeshInstance3D" parent="." unique_id=769162271]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.388407, 3.8837955, -611.4798)
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_fs8dp")
 
-[node name="StraightLamp7" type="OmniLight3D" parent="." unique_id=918762778]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 6, -640)
-light_color = Color(1, 0.62, 0.25, 1)
-light_energy = 2.5
-omni_range = 30.0
-
-[node name="CurveLamp1Post" type="MeshInstance3D" parent="." unique_id=1867409297]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -83.95861, 6.1504107, -830.14197)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_4ybig")
-
-[node name="CurveLamp1" type="OmniLight3D" parent="." unique_id=668226325]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -83.95861, 12.300821, -830.14197)
+[node name="CurveLamp1" type="OmniLight3D" parent="." unique_id=916655901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.388407, 7.767591, -611.4798)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 28.0
 
-[node name="CurveLamp2Post" type="MeshInstance3D" parent="." unique_id=1701860740]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -173.42577, 11.015551, -968.86346)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_q8b0n")
+[node name="CurveLamp2Post" type="MeshInstance3D" parent="." unique_id=1161647798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.29097, 6.0091124, -700.58466)
+material_override = SubResource("StandardMaterial3D_vyso3")
+mesh = SubResource("CylinderMesh_86byi")
 
-[node name="CurveLamp2" type="OmniLight3D" parent="." unique_id=767916688]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -173.42577, 22.031101, -968.86346)
+[node name="CurveLamp2" type="OmniLight3D" parent="." unique_id=419557680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.29097, 12.018225, -700.58466)
 light_color = Color(1, 0.62, 0.25, 1)
 light_energy = 2.5
 omni_range = 28.0
 
-[node name="CurveLamp3Post" type="MeshInstance3D" parent="." unique_id=672199802]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110.08025, 11.846037, -1121.8282)
-material_override = SubResource("StandardMaterial3D_xpmx8")
-mesh = SubResource("CylinderMesh_58k0m")
-
-[node name="CurveLamp3" type="OmniLight3D" parent="." unique_id=913492533]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110.08025, 23.692074, -1121.8282)
-light_color = Color(1, 0.62, 0.25, 1)
-light_energy = 2.5
-omni_range = 28.0
-
-[node name="DriveHud" type="CanvasLayer" parent="." unique_id=33075160]
+[node name="DriveHud" type="CanvasLayer" parent="." unique_id=1168886766]
 layer = 14
 
-[node name="Root" type="Control" parent="DriveHud" unique_id=1106178158]
+[node name="Root" type="Control" parent="DriveHud" unique_id=1329343872]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="DriveBanner" type="Label" parent="DriveHud/Root" unique_id=2069206871]
-layout_mode = 0
-anchor_right = 1.0
-offset_top = 70.0
-offset_bottom = 120.0
-theme_override_font_sizes/font_size = 40
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-text = "¡MANEJAS TÚ!"
-horizontal_alignment = 1
-
-[node name="DriveTimeBar" type="ProgressBar" parent="DriveHud/Root" unique_id=1420255393]
+[node name="DriveTimeBar" type="ProgressBar" parent="DriveHud/Root" unique_id=307206932]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -180.0
-offset_top = 124.0
+offset_top = 40.0
 offset_right = 180.0
-offset_bottom = 142.0
+offset_bottom = 58.0
 max_value = 20.0
 value = 20.0
 show_percentage = false
 
-[node name="DriveSpeedLabel" type="Label" parent="DriveHud/Root" unique_id=1509005765]
+[node name="DriveSpeedLabel" type="Label" parent="DriveHud/Root" unique_id=2049664023]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 1.0
@@ -1616,18 +1480,18 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 2
 
-[node name="Qte" type="CanvasLayer" parent="." unique_id=647290341]
+[node name="Qte" type="CanvasLayer" parent="." unique_id=646426696]
 layer = 15
 script = ExtResource("6_5lck3")
 
-[node name="Root" type="Control" parent="Qte" unique_id=340032835]
+[node name="Root" type="Control" parent="Qte" unique_id=1182724493]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="QteLabel" type="Label" parent="Qte/Root" unique_id=891858985]
+[node name="QteLabel" type="Label" parent="Qte/Root" unique_id=514679588]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -1636,12 +1500,11 @@ theme_override_font_sizes/font_size = 56
 theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 10
-text = "¡MÁS RÁPIDO!
-[ ESPACIO ]"
+text = "¡MÁS RÁPIDO!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="QteBar" type="ProgressBar" parent="Qte/Root" unique_id=1011589306]
+[node name="QteBar" type="ProgressBar" parent="Qte/Root" unique_id=1539305160]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5

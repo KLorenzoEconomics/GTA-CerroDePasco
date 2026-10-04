@@ -1,18 +1,26 @@
 extends CharacterBody3D
-## Jon Nash en tercera persona: WASD, ratón para la cámara, Esc suelta el ratón.
+## Jon Nash en tercera persona: WASD, SHIFT corre, ESPACIO salta, ratón para la cámara, Esc suelta el ratón.
 ## E (interactuar) lo maneja cada Interactable; Q (visión) lo maneja EquilibriumVision.
+## ESPACIO solo salta si no hay diálogo en curso: con un diálogo, GameFlow lo usa para pasar de línea.
 
 @export var speed := 4.5
+@export var run_multiplier := 1.75
+@export var jump_velocity := 6.5
 @export var mouse_sensitivity := 0.003
 @export var gravity := 20.0
 
 @onready var _yaw: Node3D = $CameraYaw
 @onready var _pitch: Node3D = $CameraYaw/CameraPitch
 @onready var _visual: Node3D = $Visual
+@onready var _camera: Camera3D = $CameraYaw/CameraPitch/Arm/Camera3D
+
+var _base_fov := 70.0
+var is_running := false
 
 
 func _ready() -> void:
 	add_to_group("player")
+	_base_fov = _camera.fov
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -22,6 +30,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_yaw.rotate_y(-event.relative.x * mouse_sensitivity)
 		_pitch.rotation.x = clampf(_pitch.rotation.x - event.relative.y * mouse_sensitivity, -1.2, 0.35)
+	elif event.is_action_pressed("jump"):
+		if is_on_floor() and not GameFlow.is_player_locked() and not DialogueManager.is_playing():
+			velocity.y = jump_velocity
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE \
@@ -30,10 +41,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_on_floor():
-		velocity.y = 0.0
-	else:
+	if not is_on_floor():
 		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
 
 	var direction := Vector3.ZERO
 	if not GameFlow.is_player_locked():
@@ -42,9 +53,13 @@ func _physics_process(delta: float) -> void:
 		direction.y = 0.0
 		direction = direction.normalized()
 
-	velocity.x = direction.x * speed
-	velocity.z = direction.z * speed
+	is_running = direction.length() > 0.1 and Input.is_action_pressed("run")
+	var current_speed := speed * (run_multiplier if is_running else 1.0)
+	velocity.x = direction.x * current_speed
+	velocity.z = direction.z * current_speed
 	move_and_slide()
 
 	if direction.length() > 0.1:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+	# Al correr el campo de visión se abre un poco (sensación de velocidad, sin carteles)
+	_camera.fov = lerpf(_camera.fov, _base_fov + (6.0 if is_running else 0.0), 1.0 - exp(-6.0 * delta))

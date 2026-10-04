@@ -14,7 +14,14 @@ var _stakes_nodes: Array = []
 
 func _ready() -> void:
 	DialogueManager.speed_scale = 50.0
-	GameFlow.loading_seconds = 100.0  # elegir un final dispara el estado ENDING; no queremos cambiar de escena
+	GameFlow.loading_seconds = 100.0
+	# Elegir un final dispara el estado ENDING, que en el juego vive en la escena de Paragsha. La prueba finge ser
+	# esa escena para que GameFlow no la cambie (y la libere) a mitad de la prueba.
+	var stage := Node.new()
+	stage.scene_file_path = "res://scenes/Paragsha.tscn"
+	get_tree().root.add_child.call_deferred(stage)
+	await get_tree().process_frame
+	get_tree().current_scene = stage
 	ConsequenceManager.reset()
 	DialogueManager.node_started.connect(_on_node_started)
 	DialogueManager.stakes_presented.connect(_on_stakes_presented)

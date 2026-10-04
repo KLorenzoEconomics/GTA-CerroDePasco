@@ -4,6 +4,10 @@ extends Node
 ## ADVERTENCIA: sobrescribe scenes/*.tscn. Si editaste una escena a mano en el editor, no lo corras.
 
 const SCRIPT_DIR := "res://scripts/"
+const BuildIntro := preload("res://dev/build_intro.gd")
+const BuildTaxi := preload("res://dev/build_taxi.gd")
+const BuildParagsha := preload("res://dev/build_paragsha.gd")
+const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
 
 var _mats: Dictionary = {}
 
@@ -17,11 +21,13 @@ func _ready() -> void:
 	_build_ui_hud()
 	_build_ui_choices()
 	_build_ui_worth_it()
+	BuildUiExtra.build(self)
 	_build_player()
 	_build_main_menu()
+	BuildIntro.build(self)
 	_build_terminal()
-	_build_taxi()
-	_build_paragsha()
+	BuildTaxi.build(self)
+	BuildParagsha.build(self)
 	_build_dawn()
 	print("build_scenes: listo")
 	get_tree().quit()
@@ -156,7 +162,7 @@ func _label3d(parent: Node, node_name: String, text: String, pos: Vector3, size 
 
 
 func _interactable(parent: Node, node_name: String, node_id: String, pos: Vector3, size: Vector3,
-		prompt := "E – Interactuar", auto := false, single := false) -> Area3D:
+		prompt := "Interactuar", auto := false, single := false) -> Area3D:
 	var area := Area3D.new()
 	area.name = node_name
 	area.set_script(load(SCRIPT_DIR + "interactable.gd"))
@@ -218,7 +224,7 @@ func _world(parent: Node) -> void:
 	parent.add_child(moon)
 
 
-func _rain(parent: Node, pos: Vector3) -> void:
+func _rain(parent: Node, pos: Vector3) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = "Rain"
 	p.amount = 800
@@ -246,6 +252,7 @@ func _rain(parent: Node, pos: Vector3) -> void:
 	p.draw_pass_1 = streak
 	p.add_to_group("rain", true)
 	parent.add_child(p)
+	return p
 
 
 func _ctl_full(c: Control) -> void:
@@ -274,6 +281,84 @@ func _style_label(l: Label, size: int, color := Color.WHITE, outline := 6) -> vo
 
 func _unique(n: Node) -> void:
 	n.unique_name_in_owner = true
+
+
+## Material de "halo" aditivo con textura radial (farolas, faros, luces lejanas, linternas). Siempre mira a la cámara.
+func _glow_material(color: Color) -> StandardMaterial3D:
+	var key := "glow|%s" % color
+	if _mats.has(key):
+		return _mats[key]
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradient
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = tex
+	m.albedo_color = color
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[key] = m
+	return m
+
+
+## Reflejo alargado sobre el asfalto mojado (tira aditiva tumbada en el suelo, más brillante al centro).
+func _streak(parent: Node, node_name: String, pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
+	var key := "streak|%s" % color
+	var m: StandardMaterial3D
+	if _mats.has(key):
+		m = _mats[key]
+	else:
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
+		gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		var tex := GradientTexture2D.new()
+		tex.gradient = gradient
+		tex.fill = GradientTexture2D.FILL_LINEAR
+		tex.fill_from = Vector2(0.5, 0.0)
+		tex.fill_to = Vector2(0.5, 1.0)
+		tex.width = 32
+		tex.height = 128
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_texture = tex
+		m.albedo_color = Color(color.r, color.g, color.b, 0.55)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	var quad := QuadMesh.new()
+	quad.size = size
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = quad
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation_degrees = Vector3(-90, 0, 0)  # tumbado sobre la calle, el lado largo a lo largo de Z
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _glow(parent: Node, node_name: String, pos: Vector3, size: float, color: Color) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = quad
+	mi.material_override = _glow_material(color)
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
 
 
 func _panel_style(bg: Color, border: Color, border_width := 2, radius := 6) -> StyleBoxFlat:
@@ -716,33 +801,34 @@ func _build_ui_stakes() -> void:
 	_unique(panel)
 	panel.anchor_left = 0.5
 	panel.anchor_right = 0.5
-	panel.offset_left = -400.0
-	panel.offset_right = 400.0
-	panel.offset_top = 100.0
-	panel.offset_bottom = 100.0
+	# compacto y pegado arriba: debajo queda libre la franja del ventanal (protesta y banderola de la sala)
+	panel.offset_left = -390.0
+	panel.offset_right = 390.0
+	panel.offset_top = 84.0
+	panel.offset_bottom = 84.0
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.05, 0.06, 0.09, 0.94), Color(1.0, 0.85, 0.3), 3, 8))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.05, 0.06, 0.09, 0.92), Color(1.0, 0.85, 0.3), 3, 8))
 	ctl.add_child(panel)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 6)
 	panel.add_child(vbox)
 	var title := Label.new()
 	title.name = "StakesTitle"
 	title.text = "LO QUE ESTÁ EN JUEGO"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(title, 34, Color(1.0, 0.85, 0.3), 6)
+	_style_label(title, 27, Color(1.0, 0.85, 0.3), 5)
 	vbox.add_child(title)
 	var subtitle := Label.new()
 	subtitle.name = "StakesSubtitle"
 	_unique(subtitle)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(subtitle, 19, Color(0.75, 0.78, 0.84), 3)
+	_style_label(subtitle, 16, Color(0.75, 0.78, 0.84), 3)
 	vbox.add_child(subtitle)
 	var rows := VBoxContainer.new()
 	rows.name = "StakesRows"
 	_unique(rows)
-	rows.add_theme_constant_override("separation", 10)
+	rows.add_theme_constant_override("separation", 6)
 	vbox.add_child(rows)
 	_save(root, "res://scenes/ui/Stakes.tscn")
 
@@ -1006,13 +1092,13 @@ func _build_main_menu() -> void:
 func _build_terminal() -> void:
 	var root := Node3D.new()
 	root.name = "Terminal"
-	root.set_script(load(SCRIPT_DIR + "level.gd"))
-	root.set("default_state", 0)  # INTRO
+	root.set_script(load(SCRIPT_DIR + "terminal_level.gd"))
+	root.set("default_state", 1)  # TERMINAL (la intro ahora vive en su propia escena)
 	_world(root)
 
 	var asphalt := Color(0.07, 0.09, 0.11)
 	_box(root, "Ground", Vector3(60, 0.4, 80), Vector3(0, -0.2, 0), asphalt, true, 0.0, 0.25)
-	_box(root, "Platform", Vector3(14, 0.3, 50), Vector3(-17, 0.15, 0), Color(0.18, 0.2, 0.22))
+	_box(root, "Platform", Vector3(14, 0.3, 64), Vector3(-17, 0.15, 7), Color(0.18, 0.2, 0.22))
 	# Límites invisibles del área jugable (~60 x 80 m)
 	_wall(root, "WallN", Vector3(60, 6, 1), Vector3(0, 3, -40.5))
 	_wall(root, "WallS", Vector3(60, 6, 1), Vector3(0, 3, 40.5))
@@ -1024,6 +1110,24 @@ func _build_terminal() -> void:
 	_box(root, "Bus2", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, 10), Color(0.6, 0.15, 0.12))
 	_label3d(root, "Bus1Sign", "LIMA", Vector3(-15.3, 3.0, -12), 60, Color.WHITE, PI / 2.0)
 	_label3d(root, "Bus2Sign", "HUANCAYO", Vector3(-15.3, 3.0, 10), 60, Color.WHITE, PI / 2.0)
+	# Bus de llegada (andén sur): de aquí baja Nash al terminar la intro
+	_box(root, "ArrivalBus", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, 32), Color(0.2, 0.28, 0.2))
+	_label3d(root, "ArrivalBusSign", "PASCO", Vector3(-15.3, 3.0, 32), 60, Color.WHITE, PI / 2.0)
+	_box(root, "ArrivalBusDoor", Vector3(0.06, 2.1, 1.1), Vector3(-15.38, 1.35, 29.5), Color(1.0, 0.82, 0.5), false, 2.2)
+	_box(root, "ArrivalBusWindows", Vector3(0.06, 0.7, 9.0), Vector3(-15.38, 2.3, 33.0), Color(1.0, 0.85, 0.55), false, 1.0)
+	var door_light := OmniLight3D.new()
+	door_light.name = "ArrivalDoorLight"
+	door_light.position = Vector3(-14.2, 1.8, 29.5)
+	door_light.light_color = Color(1.0, 0.82, 0.55)
+	door_light.light_energy = 1.4
+	door_light.omni_range = 5.5
+	root.add_child(door_light)
+	var arrival_cam := Camera3D.new()
+	arrival_cam.name = "ArrivalCam"
+	arrival_cam.position = Vector3(-7.4, 1.5, 36.2)
+	arrival_cam.basis = Basis.looking_at((Vector3(-13.6, 1.3, 30.4) - arrival_cam.position).normalized(), Vector3.UP)
+	arrival_cam.fov = 58.0
+	root.add_child(arrival_cam)
 
 	# Carpas amarillas de comida
 	var tents := [Vector3(10, 1.5, 18), Vector3(10, 1.5, 10), Vector3(10, 1.5, 2), Vector3(18, 1.5, 14)]
@@ -1033,7 +1137,7 @@ func _build_terminal() -> void:
 	# Puesto de anticuchos + anticuchera
 	_box(root, "AnticuchoStand", Vector3(2.4, 1.0, 1.0), Vector3(5.5, 0.5, 26), Color(0.35, 0.2, 0.12), true, 0.1)
 	_npc(root, "Anticuchera", Vector3(5.5, 0, 27.4), Color(0.8, 0.3, 0.3))
-	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(5.5, 1.5, 26), Vector3(5, 3, 5), "E – Hablar")
+	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(5.5, 1.5, 26), Vector3(5, 3, 5), "Hablar")
 
 	# Quiosco de periódicos
 	_box(root, "Kiosk", Vector3(2.5, 2.5, 2.0), Vector3(-3, 1.25, 22), Color(0.2, 0.45, 0.35))
@@ -1044,7 +1148,7 @@ func _build_terminal() -> void:
 	_box(root, "PosterWall", Vector3(8, 5, 0.5), Vector3(-8, 2.5, 17), Color(0.28, 0.27, 0.26))
 	_textured_quad(root, "PosterLucia", "res://assets/posters/POSTER_LUCIA.png", Vector2(2.7, 3.6),
 		Vector3(-8, 2.4, 17.27))
-	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-3, 1.5, 21), Vector3(5, 3, 5), "E – Mirar")
+	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-3, 1.5, 21), Vector3(5, 3, 5), "Mirar")
 
 	# Tres jaladores + trigger automático
 	_npc(root, "Jalador1", Vector3(-2, 0, 6), Color(0.85, 0.5, 0.1), "Mismo: 0\nSuyo: 1")
@@ -1058,7 +1162,7 @@ func _build_terminal() -> void:
 	_box(root, "TaxiCabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, -34.3), Color(0.85, 0.88, 0.9), false)
 	_box(root, "TaxiSign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, -34.3), Color(1.0, 0.85, 0.2), false, 1.0)
 	_label3d(root, "TaxiLabel", "TAXI", Vector3(0, 2.7, -34.3), 50, Color(1.0, 0.85, 0.2))
-	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(0, 1.5, -31), Vector3(6, 3, 5), "E – Tomar el taxi", false, true)
+	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(0, 1.5, -31), Vector3(6, 3, 5), "Tomar el taxi", false, true)
 
 	# Farolas sodio
 	_lamp(root, "Lamp1", Vector3(-5, 5, 24))
@@ -1074,381 +1178,9 @@ func _build_terminal() -> void:
 # L_Taxi
 # ======================================================================
 
-func _build_taxi() -> void:
-	var root := Node3D.new()
-	root.name = "Taxi"
-	root.set_script(load(SCRIPT_DIR + "taxi_level.gd"))
-	root.set("default_state", 2)  # TAXI
-	_world(root)
-
-	# Ruta: recta de 700 m (aquí está el tramo manejable) y luego curvas hasta la garita.
-	var pts: Array[Vector3] = [
-		Vector3(0, 0, 0), Vector3(0, 0, -700), Vector3(-45, 3, -790), Vector3(-120, 9, -860),
-		Vector3(-175, 15, -950), Vector3(-160, 19, -1050), Vector3(-100, 17, -1140), Vector3(-40, 14, -1200),
-	]
-	var curve := Curve3D.new()
-	for i in pts.size():
-		var tangent: Vector3
-		if i == 0:
-			curve.add_point(pts[i], Vector3.ZERO, Vector3(0, 0, -60))  # la recta sale derecha
-		elif i == 1:
-			curve.add_point(pts[i], Vector3(0, 0, 60), Vector3(0, 0, -60))  # y llega derecha
-		else:
-			tangent = (pts[mini(i + 1, pts.size() - 1)] - pts[i - 1]) * 0.25
-			curve.add_point(pts[i], -tangent, tangent)
-	var length := curve.get_baked_length()
-	var off_s2 := curve.get_closest_offset(pts[2])
-	var off_s3 := curve.get_closest_offset(pts[3])
-	var off_s4 := curve.get_closest_offset(pts[4])
-	# Eventos por distancia (m) sobre el spline. La "llamada de Wilmer" abre el tramo manejable.
-	var events := {"llamada": 45.0, "castillo": off_s2 + 10.0, "qte": off_s3 + 30.0, "volquete": off_s4 + 40.0}
-	print("  taxi: ruta %.0f m, eventos %s" % [length, events])
-
-	_box(root, "Ground", Vector3(900, 1, 1500), Vector3(0, -14, -600), Color(0.04, 0.05, 0.06), false)
-	_box(root, "StraightGround", Vector3(90, 0.2, 900), Vector3(0, -0.4, -330), Color(0.08, 0.1, 0.11), false, 0.0, 0.3)
-
-	# Calle detrás del inicio (por ahí pasa el tráfico antes de dar la vuelta)
-	_box(root, "RoadBehind", Vector3(8, 0.3, 110), Vector3(0, -0.15, 55), Color(0.17, 0.18, 0.21), false, 0.0, 0.4)
-	_box(root, "RailBehindL", Vector3(0.3, 0.9, 110), Vector3(-4.2, 0.45, 55), Color(0.8, 0.8, 0.82), false, 0.1)
-	_box(root, "RailBehindR", Vector3(0.3, 0.9, 110), Vector3(4.2, 0.45, 55), Color(0.8, 0.8, 0.82), false, 0.1)
-	# Rieles sólidos de la recta: contienen al auto manejable (z de +105 a -700)
-	_wall(root, "RailColliderL", Vector3(0.5, 1.4, 805), Vector3(-4.45, 0.7, -297.5))  # solo colisión
-	_wall(root, "RailColliderR", Vector3(0.5, 1.4, 805), Vector3(4.45, 0.7, -297.5))
-
-	# Castillo de Lourdes (junto al primer tramo de curva)
-	var castle_at := off_s2 + 10.0
-	var cp := curve.sample_baked(castle_at)
-	var cdir := (curve.sample_baked(castle_at + 3.0) - cp).normalized()
-	var cright := cdir.cross(Vector3.UP).normalized()
-	var castle := Node3D.new()
-	castle.name = "CastilloDeLourdes"
-	castle.position = cp + cright * 48.0
-	root.add_child(castle)
-	_box(castle, "Keep", Vector3(16, 26, 16), Vector3(0, 13, 0), Color(0.22, 0.2, 0.2), false, 0.0)
-	_box(castle, "TowerA", Vector3(7, 34, 7), Vector3(-11, 17, -6), Color(0.25, 0.22, 0.22), false)
-	_box(castle, "TowerB", Vector3(7, 30, 7), Vector3(11, 15, 5), Color(0.25, 0.22, 0.22), false)
-	_box(castle, "Windows", Vector3(10, 3, 0.2), Vector3(0, 14, 8.1), Color(1.0, 0.7, 0.3), false, 1.2)
-	_label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 36, 0), 90, Color(1, 0.8, 0.4))
-
-	# Paso elevado con el volquete (justo después del evento "volquete")
-	var over_at := off_s4 + 85.0
-	var op := curve.sample_baked(over_at)
-	var odir := (curve.sample_baked(over_at + 3.0) - op).normalized()
-	var over := Node3D.new()
-	over.name = "VolquetePass"
-	over.transform = Transform3D(Basis.looking_at(odir, Vector3.UP), op)
-	root.add_child(over)
-	_box(over, "PillarL", Vector3(1.6, 9, 1.6), Vector3(-8, 4.5, 0), Color(0.3, 0.3, 0.32), false)
-	_box(over, "PillarR", Vector3(1.6, 9, 1.6), Vector3(8, 4.5, 0), Color(0.3, 0.3, 0.32), false)
-	_box(over, "Deck", Vector3(20, 0.8, 12), Vector3(0, 9.4, 0), Color(0.3, 0.3, 0.32), false)
-	var truck := _box(over, "Volquete", Vector3(3.6, 3.4, 9), Vector3(0, 11.5, 0), Color(0.9, 0.5, 0.1), false, 0.3)
-	truck.rotation.y = PI / 2.0
-
-	# Garita de Cráter (final del recorrido)
-	var ep := curve.sample_baked(length)
-	var edir := (ep - curve.sample_baked(length - 3.0)).normalized()
-	var gate := Node3D.new()
-	gate.name = "Garita"
-	gate.transform = Transform3D(Basis.looking_at(edir, Vector3.UP), ep + edir * 14.0)
-	root.add_child(gate)
-	_box(gate, "Building", Vector3(14, 5, 8), Vector3(0, 2.5, 0), Color(0.25, 0.3, 0.32), false, 0.05)
-	_box(gate, "SignBoard", Vector3(12, 1.4, 0.3), Vector3(0, 5.8, 4.2), Color(0.1, 0.1, 0.12), false)
-	_label3d(gate, "GaritaSign", "CÍA. MINERA CRÁTER S.A.A.", Vector3(0, 5.8, 4.5), 60, Color(1, 0.85, 0.3))
-
-	# Taxi automático sobre el spline
-	var path := Path3D.new()
-	path.name = "TaxiPath"
-	path.curve = curve
-	root.add_child(path)
-
-	# Calzada, rieles y rayas centrales: los MultiMesh se rellenan al arrancar (route_dressing.gd)
-	var dressing := Node3D.new()
-	dressing.name = "RouteDressing"
-	dressing.set_script(load(SCRIPT_DIR + "route_dressing.gd"))
-	root.add_child(dressing)
-	dressing.set("path", path)
-	var route_box := AABB(Vector3(-500, -30, -1600), Vector3(1000, 100, 1800))
-	var parts := [
-		["Road", Vector3(8, 0.3, 6.4), _mat(Color(0.17, 0.18, 0.21), 0.0, 0.4)],
-		["Rails", Vector3(0.3, 0.9, 6.0), _mat(Color(0.55, 0.57, 0.62), 0.25)],
-		["CenterDashes", Vector3(0.18, 0.02, 3.2), _mat(Color(1.0, 0.85, 0.3), 0.9)],
-	]
-	for part: Array in parts:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var part_mesh := BoxMesh.new()
-		part_mesh.size = part[1]
-		mm.mesh = part_mesh
-		mm.custom_aabb = route_box
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = part[0]
-		mmi.multimesh = mm
-		mmi.material_override = part[2]
-		dressing.add_child(mmi)
-	var follow := PathFollow3D.new()
-	follow.name = "TaxiFollow"
-	follow.set_script(load(SCRIPT_DIR + "taxi_mover.gd"))
-	follow.loop = false
-	follow.set("events", events)
-	var speed_curve := Curve.new()
-	speed_curve.add_point(Vector2(0.0, 0.5))
-	speed_curve.add_point(Vector2(0.08, 0.9))
-	speed_curve.add_point(Vector2(0.55, 0.9))
-	speed_curve.add_point(Vector2(0.7, 0.75))
-	speed_curve.add_point(Vector2(0.9, 0.9))
-	speed_curve.add_point(Vector2(1.0, 0.4))
-	follow.set("speed_curve", speed_curve)
-	path.add_child(follow)
-	_taxi_visual(follow, "TaxiVisual")
-
-	# Auto arcade manejable (oculto hasta que Wilmer entrega el volante)
-	var car := CharacterBody3D.new()
-	car.name = "DriveTaxi"
-	car.set_script(load(SCRIPT_DIR + "arcade_car.gd"))
-	car.collision_layer = 4
-	car.collision_mask = 1
-	car.visible = false
-	root.add_child(car)
-	var car_shape := CollisionShape3D.new()
-	car_shape.name = "CollisionShape3D"
-	var box_shape := BoxShape3D.new()
-	box_shape.size = Vector3(1.9, 1.4, 4.4)
-	car_shape.shape = box_shape
-	car_shape.position.y = 0.8
-	car.add_child(car_shape)
-	_taxi_visual(car, "Visual")
-	var hitbox := Area3D.new()
-	hitbox.name = "Hitbox"
-	hitbox.collision_layer = 0
-	hitbox.collision_mask = 16  # detecta las zonas de choque del tráfico
-	var hit_shape := CollisionShape3D.new()
-	var hit_box := BoxShape3D.new()
-	hit_box.size = Vector3(1.95, 1.6, 4.8)
-	hit_shape.shape = hit_box
-	hit_shape.position.y = 0.9
-	hitbox.add_child(hit_shape)
-	car.add_child(hitbox)
-
-	# Tráfico de combis y taxis en bucle cerrado sobre la recta (todos a la misma velocidad: no se atraviesan)
-	var traffic := _traffic_loop(root, 0.0, 0.0, 100.0, -760.0)
-	var combi_colors := [Color(0.9, 0.9, 0.92), Color(0.2, 0.45, 0.8), Color(0.8, 0.2, 0.2), Color(0.2, 0.6, 0.35)]
-	var taxi_colors := [Color(0.95, 0.8, 0.15), Color(0.92, 0.92, 0.94)]
-	var n := 0
-	for lane_start in [40.0, 910.0]:  # carril de ida y carril de vuelta
-		for k in 9:
-			var is_combi := (k + n) % 2 == 0
-			var color: Color = combi_colors[(k + n) % combi_colors.size()] if is_combi else taxi_colors[k % taxi_colors.size()]
-			_add_traffic_car(traffic, "Traffic%02d" % n, is_combi, color, lane_start + k * 90.0, 12.0)
-			n += 1
-
-	# Cámara de persecución única (la mueve taxi_level.gd) y lluvia que la acompaña
-	var cam := Camera3D.new()
-	cam.name = "ChaseCamera"
-	cam.position = Vector3(0, 3.0, 9.0)
-	cam.current = true
-	root.add_child(cam)
-	_rain(root, Vector3(0, 12, 0))
-
-	# Farolas: recta (cada 90 m) y curvas
-	for i in 7:
-		_lamp(root, "StraightLamp%d" % (i + 1), Vector3(6.5, 6, -40.0 - i * 100.0), 2.5, 30.0)
-	for i in 3:
-		var lp := curve.sample_baked(off_s2 + 60.0 + i * 170.0)
-		_lamp(root, "CurveLamp%d" % (i + 1), lp + Vector3(5, 6, 0), 2.5, 28.0)
-
-	# Tiempo restante y velocímetro del tramo manejable
-	var hud := CanvasLayer.new()
-	hud.name = "DriveHud"
-	hud.layer = 14
-	var hctl := Control.new()
-	hctl.name = "Root"
-	_ctl_full(hctl)
-	hctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(hctl)
-	var banner := Label.new()
-	banner.name = "DriveBanner"
-	banner.text = "¡MANEJAS TÚ!"
-	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner.anchor_left = 0.0
-	banner.anchor_right = 1.0
-	banner.offset_top = 70.0
-	banner.offset_bottom = 120.0
-	_style_label(banner, 40, Color(1.0, 0.85, 0.2), 8)
-	hctl.add_child(banner)
-	var time_bar := ProgressBar.new()
-	time_bar.name = "DriveTimeBar"
-	_unique(time_bar)
-	time_bar.show_percentage = false
-	time_bar.max_value = 20.0
-	time_bar.value = 20.0
-	time_bar.anchor_left = 0.5
-	time_bar.anchor_right = 0.5
-	time_bar.offset_left = -180.0
-	time_bar.offset_right = 180.0
-	time_bar.offset_top = 124.0
-	time_bar.offset_bottom = 142.0
-	hctl.add_child(time_bar)
-	var speed_label := Label.new()
-	speed_label.name = "DriveSpeedLabel"
-	_unique(speed_label)
-	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	speed_label.anchor_left = 1.0
-	speed_label.anchor_right = 1.0
-	speed_label.anchor_top = 1.0
-	speed_label.anchor_bottom = 1.0
-	speed_label.offset_left = -260.0
-	speed_label.offset_right = -30.0
-	speed_label.offset_top = -100.0
-	speed_label.offset_bottom = -40.0
-	_style_label(speed_label, 44, Color.WHITE, 8)
-	hctl.add_child(speed_label)
-	root.add_child(hud)
-
-	# QTE "¡MÁS RÁPIDO!"
-	var qte := CanvasLayer.new()
-	qte.name = "Qte"
-	qte.layer = 15
-	qte.set_script(load(SCRIPT_DIR + "qte.gd"))
-	var qctl := Control.new()
-	qctl.name = "Root"
-	_ctl_full(qctl)
-	qctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	qte.add_child(qctl)
-	var qlabel := Label.new()
-	qlabel.name = "QteLabel"
-	qlabel.text = "¡MÁS RÁPIDO!\n[ ESPACIO ]"
-	qlabel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ctl_full(qlabel)
-	qlabel.offset_bottom = -80.0
-	qlabel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_label(qlabel, 56, Color(1.0, 0.85, 0.2), 10)
-	qctl.add_child(qlabel)
-	var qbar := ProgressBar.new()
-	qbar.name = "QteBar"
-	_unique(qbar)
-	qbar.show_percentage = false
-	qbar.anchor_left = 0.5
-	qbar.anchor_right = 0.5
-	qbar.anchor_top = 0.5
-	qbar.anchor_bottom = 0.5
-	qbar.offset_left = -250.0
-	qbar.offset_right = 250.0
-	qbar.offset_top = 90.0
-	qbar.offset_bottom = 120.0
-	qctl.add_child(qbar)
-	root.add_child(qte)
-	_save(root, "res://scenes/Taxi.tscn")
-
-
 # ======================================================================
 # L_Paragsha
 # ======================================================================
-
-func _build_paragsha() -> void:
-	var root := Node3D.new()
-	root.name = "Paragsha"
-	root.set_script(load(SCRIPT_DIR + "paragsha_level.gd"))
-	root.set("default_state", 3)  # PARAGSHA
-	_world(root)
-
-	_box(root, "Ground", Vector3(80, 0.4, 100), Vector3(0, -0.2, -10), Color(0.07, 0.09, 0.11), true, 0.0, 0.25)
-	_wall(root, "WallS", Vector3(80, 6, 1), Vector3(0, 3, 40.5))
-	_wall(root, "WallE", Vector3(1, 6, 100), Vector3(40.5, 3, -10))
-	_wall(root, "WallW", Vector3(1, 6, 100), Vector3(-40.5, 3, -10))
-	_wall(root, "WallN", Vector3(80, 6, 1), Vector3(0, 3, -40.5))
-
-	# --- Exterior: garita, banderola y decenas de mineros ---
-	var ext := Node3D.new()
-	ext.name = "Exterior"
-	root.add_child(ext)
-	_box(ext, "GatePillarL", Vector3(1.5, 6, 1.5), Vector3(-7, 3, 10), Color(0.2, 0.22, 0.25))
-	_box(ext, "GatePillarR", Vector3(1.5, 6, 1.5), Vector3(7, 3, 10), Color(0.2, 0.22, 0.25))
-	_box(ext, "GateSign", Vector3(16, 1.4, 0.5), Vector3(0, 6.3, 10), Color(0.08, 0.08, 0.1), false)
-	_label3d(ext, "GateLabel", "CÍA. MINERA CRÁTER S.A.A.", Vector3(0, 6.3, 10.4), 64, Color(1.0, 0.85, 0.3))
-	_box(ext, "Banner", Vector3(9, 1.8, 0.15), Vector3(0, 3.4, 27), Color(0.75, 0.12, 0.1), false, 0.2)
-	_label3d(ext, "BannerLabel", "8 % O PARAMOS", Vector3(0, 3.4, 27.15), 90, Color.WHITE)
-	_wall(ext, "GateBarrier", Vector3(6, 3, 0.5), Vector3(-4.5, 1.5, 9.5))
-	_wall(ext, "GateBarrier2", Vector3(6, 3, 0.5), Vector3(4.5, 1.5, 9.5))
-
-	# Multitud de mineros: crowd_fill.gd reparte las instancias al arrancar (ver nota en el script)
-	var crowd := MultiMesh.new()
-	crowd.transform_format = MultiMesh.TRANSFORM_3D
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.7
-	crowd.mesh = cap
-	crowd.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
-	var crowd_node := MultiMeshInstance3D.new()
-	crowd_node.name = "MinersCrowd"
-	crowd_node.set_script(load(SCRIPT_DIR + "crowd_fill.gd"))
-	crowd_node.multimesh = crowd
-	crowd_node.material_override = _mat(Color(0.95, 0.5, 0.1), 0.35)  # chalecos reflectivos
-	crowd_node.set("count", 48)
-	crowd_node.set("x_range", Vector2(-15, 15))
-	crowd_node.set("z_range", Vector2(15, 30))
-	crowd_node.set("seed_value", 4338)
-	ext.add_child(crowd_node)
-	_interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 24), Vector3(16, 3, 6), "", true, true)
-	_npc(ext, "Lourdes", Vector3(3, 0, 6), Color(0.5, 0.52, 0.56))
-	_interactable(ext, "InteractLourdes", "PAR_LOURDES", Vector3(3, 1.5, 6), Vector3(5, 3, 5), "E – Hablar", false, true)
-
-	# --- Lobby de mármol ---
-	var lobby := Node3D.new()
-	lobby.name = "Lobby"
-	root.add_child(lobby)
-	_box(lobby, "Floor", Vector3(22, 0.1, 24), Vector3(0, 0.05, -4), Color(0.85, 0.85, 0.88), true, 0.0, 0.15)
-	_box(lobby, "WallL", Vector3(0.5, 6, 24), Vector3(-11, 3, -4), Color(0.55, 0.55, 0.6))
-	_box(lobby, "WallR", Vector3(0.5, 6, 24), Vector3(11, 3, -4), Color(0.55, 0.55, 0.6))
-	_box(lobby, "WallBack", Vector3(22, 6, 0.5), Vector3(0, 3, -16), Color(0.55, 0.55, 0.6))
-	_label3d(lobby, "LobbyLogo", "COMPAÑÍA MINERA CRÁTER S.A.A.", Vector3(-6, 4.5, -15.6), 70, Color(1.0, 0.85, 0.3))
-	_box(lobby, "ModelBase", Vector3(5, 0.8, 5), Vector3(-6, 0.4, -2), Color(0.3, 0.25, 0.2))
-	_box(lobby, "ModelPitL1", Vector3(3.6, 0.3, 3.6), Vector3(-6, 0.9, -2), Color(0.4, 0.33, 0.27), false)
-	_box(lobby, "ModelPitL2", Vector3(2.2, 0.3, 2.2), Vector3(-6, 1.2, -2), Color(0.5, 0.42, 0.34), false)
-	_box(lobby, "ElevatorGlass", Vector3(3.2, 3.4, 3.2), Vector3(5, 1.7, -12), Color(0.5, 0.75, 0.9, 0.25), false, 0.1)
-	_interactable(lobby, "ElevatorTrigger", "", Vector3(5, 1.5, -9.5), Vector3(4, 3, 3), "E – Subir", false, true)
-	_box(lobby, "Ceiling", Vector3(22, 0.3, 24), Vector3(0, 6.15, -4), Color(0.3, 0.3, 0.34), false)
-	var lobby_light := OmniLight3D.new()
-	lobby_light.name = "LobbyLight"
-	lobby_light.position = Vector3(0, 5, -4)
-	lobby_light.light_color = Color(1.0, 0.9, 0.75)
-	lobby_light.light_energy = 1.6
-	lobby_light.omni_range = 22.0
-	lobby.add_child(lobby_light)
-
-	# --- Sala de directorio (piso alto, ventanal hacia la protesta y el tajo) ---
-	var sala := Node3D.new()
-	sala.name = "Sala"
-	root.add_child(sala)
-	_box(sala, "Floor", Vector3(18, 0.4, 12), Vector3(0, 11.8, -32), Color(0.3, 0.22, 0.16))
-	_box(sala, "WallL", Vector3(0.4, 5, 12), Vector3(-9, 14.5, -32), Color(0.5, 0.5, 0.55))
-	_box(sala, "WallR", Vector3(0.4, 5, 12), Vector3(9, 14.5, -32), Color(0.5, 0.5, 0.55))
-	_box(sala, "WallEntry", Vector3(18, 5, 0.4), Vector3(0, 14.5, -26), Color(0.5, 0.5, 0.55))
-	_box(sala, "WindowGlass", Vector3(18, 5, 0.2), Vector3(0, 14.5, -38), Color(0.4, 0.6, 0.8, 0.18))
-	_wall(sala, "WindowCollision", Vector3(18, 5, 0.4), Vector3(0, 14.5, -38.3))
-	_box(sala, "Ceiling", Vector3(18, 0.3, 12), Vector3(0, 17.15, -32), Color(0.3, 0.3, 0.34), false)
-	_box(sala, "Table", Vector3(6, 0.8, 2.2), Vector3(0, 12.4, -32), Color(0.35, 0.2, 0.1))
-	_npc(sala, "Valdivia", Vector3(-4, 12, -32), Color(0.08, 0.08, 0.1), "4 % = 120 · 8 % = 100")
-	_npc(sala, "Lucia", Vector3(4, 12, -32), Color(0.95, 0.5, 0.1), "Huelga = 55 · Negociar = 70")
-	_npc(sala, "LourdesSala", Vector3(0, 12, -29.2), Color(0.5, 0.52, 0.56))
-	var board := Node3D.new()
-	board.name = "MatrixBoard"
-	board.set_script(load(SCRIPT_DIR + "matrix_board.gd"))
-	board.position = Vector3(0, 14.8, -37.8)
-	sala.add_child(board)
-	var sala_light := OmniLight3D.new()
-	sala_light.name = "SalaLight"
-	sala_light.position = Vector3(0, 16, -32)
-	sala_light.light_color = Color(1.0, 0.85, 0.6)
-	sala_light.light_energy = 1.5
-	sala_light.omni_range = 20.0
-	sala.add_child(sala_light)
-
-	_lamp(root, "Lamp1", Vector3(-8, 5, 22))
-	_lamp(root, "Lamp2", Vector3(8, 5, 14))
-
-	_spawn_player(root, Vector3(0, 0.1, 36))
-	_save(root, "res://scenes/Paragsha.tscn")
-
 
 # ======================================================================
 # Dawn: epílogo "PASCO, 6:00 A.M." (dawn.gd cambia cielo, luces, multitud y cámara por final)

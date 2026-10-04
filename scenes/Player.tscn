@@ -48,51 +48,51 @@ albedo_color = Color(0.7, 0.8, 0.95, 0.45)
 material = SubResource("StandardMaterial3D_o4126")
 size = Vector3(0.015, 0.5, 0.015)
 
-[node name="Player" type="CharacterBody3D" unique_id=1734715564]
+[node name="Player" type="CharacterBody3D" unique_id=77773789]
 collision_layer = 2
 script = ExtResource("1_v6fml")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=107957456]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1141166470]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_mdl7e")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1994956776]
+[node name="Visual" type="Node3D" parent="." unique_id=76572533]
 
-[node name="Coat" type="MeshInstance3D" parent="Visual" unique_id=763898725]
+[node name="Coat" type="MeshInstance3D" parent="Visual" unique_id=1237118645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 material_override = SubResource("StandardMaterial3D_qu4a1")
 mesh = SubResource("CapsuleMesh_70d11")
 
-[node name="Head" type="MeshInstance3D" parent="Visual" unique_id=779743255]
+[node name="Head" type="MeshInstance3D" parent="Visual" unique_id=911072496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
 material_override = SubResource("StandardMaterial3D_cw2d6")
 mesh = SubResource("SphereMesh_khinc")
 
-[node name="FacingMarker" type="Node3D" parent="Visual" unique_id=2002885895]
+[node name="FacingMarker" type="Node3D" parent="Visual" unique_id=441345379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, -0.22)
 
-[node name="Mesh" type="MeshInstance3D" parent="Visual/FacingMarker" unique_id=110496935]
+[node name="Mesh" type="MeshInstance3D" parent="Visual/FacingMarker" unique_id=1018803258]
 material_override = SubResource("StandardMaterial3D_bruh7")
 mesh = SubResource("BoxMesh_6eyey")
 
-[node name="CameraYaw" type="Node3D" parent="." unique_id=938418792]
+[node name="CameraYaw" type="Node3D" parent="." unique_id=839974842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=449107322]
+[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=672176935]
 transform = Transform3D(1, 0, 0, 0, 0.9689124, 0.24740396, 0, -0.24740396, 0.9689124, 0, 0, 0)
 
-[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=2109031772]
+[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=931684378]
 spring_length = 3.5
 margin = 0.2
 
-[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=2063501692]
+[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1660834853]
 current = true
 fov = 70.0
 
-[node name="EquilibriumVision" type="Node" parent="." unique_id=1401395998]
+[node name="EquilibriumVision" type="Node" parent="." unique_id=782491186]
 script = ExtResource("2_3li8b")
 
-[node name="Rain" type="GPUParticles3D" parent="." unique_id=948944041 groups=["rain"]]
+[node name="Rain" type="GPUParticles3D" parent="." unique_id=1493920399 groups=["rain"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 amount = 800
 preprocess = 1.0

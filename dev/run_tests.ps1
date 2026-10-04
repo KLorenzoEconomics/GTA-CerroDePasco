@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Corre todas las pruebas de Godot en modo headless y avisa de cualquier error de script.
+  Corre todas las pruebas de Godot en modo headless (y las de las herramientas en Python) y avisa de cualquier error.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
@@ -17,18 +17,26 @@ param(
 $project = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path $Godot)) { Write-Error "No encuentro Godot en $Godot (usa -Godot)"; exit 2 }
 
-# Nombre, escena, argumentos extra. TestDrive y TestTaxiRide necesitan --fixed-fps para simular rápido y con tiempos exactos.
+# Nombre, escena, argumentos extra. Las pruebas con tiempos (intro, controles, taxi, sala...) necesitan --fixed-fps
+# para simular rápido y con tiempos exactos.
+$fixed = @("--fixed-fps", "60")
 $tests = @(
   @{ Name = "Validar scripts";           Scene = "res://dev/Validate.tscn";                Extra = @() },
+  @{ Name = "Datos de los diálogos";     Scene = "res://tests/TestDialogueData.tscn";      Extra = @() },
   @{ Name = "TERM_JALADORES (diálogo)";  Scene = "res://tests/TestJaladores.tscn";         Extra = @() },
   @{ Name = "TERM_JALADORES (trigger)";  Scene = "res://tests/TestJaladoresTrigger.tscn";  Extra = @() },
-  @{ Name = "Intro (llamada de Lucía)"; Scene = "res://tests/TestIntroFlow.tscn";           Extra = @() },
+  @{ Name = "Intro completa y llegada";  Scene = "res://tests/TestIntroFlow.tscn";         Extra = $fixed },
+  @{ Name = "Saltar la intro (ESPACIO)"; Scene = "res://tests/TestIntroSkip.tscn";         Extra = $fixed },
+  @{ Name = "Controles (correr, saltar)"; Scene = "res://tests/TestControls.tscn";         Extra = $fixed },
   @{ Name = "Elecciones y apuestas";     Scene = "res://tests/TestChoices.tscn";           Extra = @() },
   @{ Name = "UI (retratos, llamada...)"; Scene = "res://tests/TestUiFlow.tscn";            Extra = @() },
   @{ Name = "Assets y MultiMesh";        Scene = "res://tests/TestSceneAssets.tscn";       Extra = @() },
+  @{ Name = "Sala: ventanal y protesta"; Scene = "res://tests/TestSala.tscn";              Extra = $fixed },
+  @{ Name = "Carga y créditos";          Scene = "res://tests/TestLoadingCredits.tscn";    Extra = $fixed },
+  @{ Name = "Audio opcional";            Scene = "res://tests/TestMusic.tscn";             Extra = $fixed },
   @{ Name = "Epílogos (4 finales)";      Scene = "res://tests/TestEndings.tscn";           Extra = @() },
-  @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = @("--fixed-fps", "60") },
-  @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = @("--fixed-fps", "60") }
+  @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = $fixed },
+  @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = $fixed }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 
@@ -56,7 +64,25 @@ foreach ($t in $tests) {
     $lines | Select-Object -First 12 | ForEach-Object { Write-Host "         $_" -ForegroundColor DarkYellow }
   }
 }
+# Herramientas en Python (trim_audio.py y estimate_runtime.py); no necesitan Godot ni ffmpeg.
+$python = Get-Command python -ErrorAction SilentlyContinue
+$pythonTests = 0
+if ($python) {
+  $pythonTests = 1
+  $out = & $python.Source -m unittest discover -s (Join-Path $project "tests") -p "test_*.py" 2>&1 | ForEach-Object { "$_" }
+  $code = $LASTEXITCODE
+  $summary = ($out | Where-Object { $_ -match '^(Ran \d+ tests?|OK|FAILED)' }) -join " "
+  if ($code -eq 0) { Write-Host ("[ OK ] {0,-28} {1}" -f "Herramientas Python", $summary) -ForegroundColor Green }
+  else {
+    $failed++
+    Write-Host ("[FAIL] {0,-28} exit={1}" -f "Herramientas Python", $code) -ForegroundColor Red
+    $out | Select-Object -Last 15 | ForEach-Object { Write-Host "         $_" -ForegroundColor DarkYellow }
+  }
+} else {
+  Write-Host "[SKIP] Herramientas Python        python no está en el PATH" -ForegroundColor Yellow
+}
 Write-Host ""
-if ($failed -eq 0) { Write-Host "Todas las pruebas pasaron ($($tests.Count))." -ForegroundColor Green; exit 0 }
+$total = $tests.Count + $pythonTests
+if ($failed -eq 0) { Write-Host "Todas las pruebas pasaron ($total)." -ForegroundColor Green; exit 0 }
 Write-Host "$failed prueba(s) fallaron." -ForegroundColor Red
 exit 1

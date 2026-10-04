@@ -760,7 +760,7 @@ custom_aabb = AABB(-120, -1, -40, 240, 6, 160)
 instance_count = 90
 mesh = SubResource("CapsuleMesh_8upvf")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x1mag"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7ec62"]
 albedo_color = Color(0.75, 0.12, 0.1, 1)
 roughness = 0.7
 emission_enabled = true
@@ -770,649 +770,649 @@ emission_energy_multiplier = 0.2
 [sub_resource type="BoxMesh" id="BoxMesh_ffotn"]
 size = Vector3(10, 2, 0.2)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vws8k"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_on6xe"]
 albedo_color = Color(0.2, 0.2, 0.22, 1)
 roughness = 0.7
+
+[sub_resource type="BoxMesh" id="BoxMesh_vws8k"]
+size = Vector3(0.2, 5, 0.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_roq77"]
 size = Vector3(0.2, 5, 0.2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_a58ai"]
-size = Vector3(0.2, 5, 0.2)
-
-[node name="Dawn" type="Node3D" unique_id=890705572]
+[node name="Dawn" type="Node3D" unique_id=1409156261]
 script = ExtResource("1_g70q2")
 default_state = 6
 show_hud = false
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1562788519]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=634220658]
 environment = SubResource("Environment_0vufh")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=994890754]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2039730466]
 transform = Transform3D(-1, 1.3675936e-08, -8.634646e-08, 0, 0.98768836, 0.15643448, 8.742278e-08, 0.15643448, -0.98768836, 0, 0, 0)
 
-[node name="Ground" type="Node3D" parent="." unique_id=144620238]
+[node name="Ground" type="Node3D" parent="." unique_id=870720108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 22.5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1213424444]
+[node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1068248973]
 material_override = SubResource("StandardMaterial3D_t6s74")
 mesh = SubResource("BoxMesh_5tqa4")
 
-[node name="Plaza" type="Node3D" parent="." unique_id=1836279829]
+[node name="Plaza" type="Node3D" parent="." unique_id=891931510]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 14)
 
-[node name="Mesh" type="MeshInstance3D" parent="Plaza" unique_id=1231236417]
+[node name="Mesh" type="MeshInstance3D" parent="Plaza" unique_id=666647663]
 material_override = SubResource("StandardMaterial3D_3gbes")
 mesh = SubResource("BoxMesh_soqx5")
 
-[node name="Tajo" type="Node3D" parent="." unique_id=1641761804]
+[node name="Tajo" type="Node3D" parent="." unique_id=1729509498]
 
-[node name="Floor" type="Node3D" parent="Tajo" unique_id=756558354]
+[node name="Floor" type="Node3D" parent="Tajo" unique_id=298716447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -18.5, -90)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Floor" unique_id=1880501483]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Floor" unique_id=1581572830]
 material_override = SubResource("StandardMaterial3D_d0ap1")
 mesh = SubResource("BoxMesh_6nupt")
 
-[node name="NearWall" type="Node3D" parent="Tajo" unique_id=41620010]
+[node name="NearWall" type="Node3D" parent="Tajo" unique_id=162899489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, -45.5)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/NearWall" unique_id=1395647633]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/NearWall" unique_id=1235333653]
 material_override = SubResource("StandardMaterial3D_bbaah")
 mesh = SubResource("BoxMesh_qj6ao")
 
-[node name="Step0" type="Node3D" parent="Tajo" unique_id=1923950813]
+[node name="Step0" type="Node3D" parent="Tajo" unique_id=655842217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -16, -141)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step0" unique_id=406954098]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step0" unique_id=501594615]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_vj4gq")
 
-[node name="Lamp0_0" type="MeshInstance3D" parent="Tajo" unique_id=1486215889 groups=["dawn_lamps"]]
+[node name="Lamp0_0" type="MeshInstance3D" parent="Tajo" unique_id=1239870694 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_a4vcu")
 mesh = SubResource("BoxMesh_t4sc1")
 metadata/level = 6
 
-[node name="Lamp0_1" type="MeshInstance3D" parent="Tajo" unique_id=2032617255 groups=["dawn_lamps"]]
+[node name="Lamp0_1" type="MeshInstance3D" parent="Tajo" unique_id=1963761398 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_ndlsi")
 mesh = SubResource("BoxMesh_knsui")
 metadata/level = 6
 
-[node name="Lamp0_2" type="MeshInstance3D" parent="Tajo" unique_id=52483877 groups=["dawn_lamps"]]
+[node name="Lamp0_2" type="MeshInstance3D" parent="Tajo" unique_id=248154168 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_a5mhk")
 mesh = SubResource("BoxMesh_5ccb3")
 metadata/level = 6
 
-[node name="Lamp0_3" type="MeshInstance3D" parent="Tajo" unique_id=286663939 groups=["dawn_lamps"]]
+[node name="Lamp0_3" type="MeshInstance3D" parent="Tajo" unique_id=994398648 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_3sxfm")
 mesh = SubResource("BoxMesh_e1pfl")
 metadata/level = 6
 
-[node name="Lamp0_4" type="MeshInstance3D" parent="Tajo" unique_id=321320627 groups=["dawn_lamps"]]
+[node name="Lamp0_4" type="MeshInstance3D" parent="Tajo" unique_id=1578522950 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_4gfh3")
 mesh = SubResource("BoxMesh_yru7g")
 metadata/level = 6
 
-[node name="Lamp0_5" type="MeshInstance3D" parent="Tajo" unique_id=265949968 groups=["dawn_lamps"]]
+[node name="Lamp0_5" type="MeshInstance3D" parent="Tajo" unique_id=1309476542 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_44gbw")
 mesh = SubResource("BoxMesh_yeyhu")
 metadata/level = 6
 
-[node name="Lamp0_6" type="MeshInstance3D" parent="Tajo" unique_id=810384202 groups=["dawn_lamps"]]
+[node name="Lamp0_6" type="MeshInstance3D" parent="Tajo" unique_id=580900311 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_pf3q4")
 mesh = SubResource("BoxMesh_qnnrw")
 metadata/level = 6
 
-[node name="Lamp0_7" type="MeshInstance3D" parent="Tajo" unique_id=421203803 groups=["dawn_lamps"]]
+[node name="Lamp0_7" type="MeshInstance3D" parent="Tajo" unique_id=798583437 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_exjbd")
 mesh = SubResource("BoxMesh_2kl1y")
 metadata/level = 6
 
-[node name="Lamp0_8" type="MeshInstance3D" parent="Tajo" unique_id=327720258 groups=["dawn_lamps"]]
+[node name="Lamp0_8" type="MeshInstance3D" parent="Tajo" unique_id=404682739 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, -13.6, -136)
 material_override = SubResource("StandardMaterial3D_4hasb")
 mesh = SubResource("BoxMesh_u5sqt")
 metadata/level = 6
 
-[node name="Step1" type="Node3D" parent="Tajo" unique_id=1120691564]
+[node name="Step1" type="Node3D" parent="Tajo" unique_id=1178405001]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -14.2, -153)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step1" unique_id=81184750]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step1" unique_id=1438548959]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_mijab")
 
-[node name="Lamp1_0" type="MeshInstance3D" parent="Tajo" unique_id=802630098 groups=["dawn_lamps"]]
+[node name="Lamp1_0" type="MeshInstance3D" parent="Tajo" unique_id=1193393273 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -10, -148)
 material_override = SubResource("StandardMaterial3D_vjb5k")
 mesh = SubResource("BoxMesh_5pft7")
 metadata/level = 5
 
-[node name="Lamp1_1" type="MeshInstance3D" parent="Tajo" unique_id=25877739 groups=["dawn_lamps"]]
+[node name="Lamp1_1" type="MeshInstance3D" parent="Tajo" unique_id=368426527 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, -10, -148)
 material_override = SubResource("StandardMaterial3D_e8c6t")
 mesh = SubResource("BoxMesh_mk776")
 metadata/level = 5
 
-[node name="Lamp1_2" type="MeshInstance3D" parent="Tajo" unique_id=1390088475 groups=["dawn_lamps"]]
+[node name="Lamp1_2" type="MeshInstance3D" parent="Tajo" unique_id=1351529651 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -10, -148)
 material_override = SubResource("StandardMaterial3D_p3hna")
 mesh = SubResource("BoxMesh_sckoq")
 metadata/level = 5
 
-[node name="Lamp1_3" type="MeshInstance3D" parent="Tajo" unique_id=167827136 groups=["dawn_lamps"]]
+[node name="Lamp1_3" type="MeshInstance3D" parent="Tajo" unique_id=1746211482 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -10, -148)
 material_override = SubResource("StandardMaterial3D_npjqw")
 mesh = SubResource("BoxMesh_hu8ig")
 metadata/level = 5
 
-[node name="Lamp1_4" type="MeshInstance3D" parent="Tajo" unique_id=411929915 groups=["dawn_lamps"]]
+[node name="Lamp1_4" type="MeshInstance3D" parent="Tajo" unique_id=676358387 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -148)
 material_override = SubResource("StandardMaterial3D_bhfuu")
 mesh = SubResource("BoxMesh_ghfny")
 metadata/level = 5
 
-[node name="Lamp1_5" type="MeshInstance3D" parent="Tajo" unique_id=658751624 groups=["dawn_lamps"]]
+[node name="Lamp1_5" type="MeshInstance3D" parent="Tajo" unique_id=91841568 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -10, -148)
 material_override = SubResource("StandardMaterial3D_3afwb")
 mesh = SubResource("BoxMesh_hsuv4")
 metadata/level = 5
 
-[node name="Lamp1_6" type="MeshInstance3D" parent="Tajo" unique_id=1117687774 groups=["dawn_lamps"]]
+[node name="Lamp1_6" type="MeshInstance3D" parent="Tajo" unique_id=774250018 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -10, -148)
 material_override = SubResource("StandardMaterial3D_3kirx")
 mesh = SubResource("BoxMesh_nobvg")
 metadata/level = 5
 
-[node name="Lamp1_7" type="MeshInstance3D" parent="Tajo" unique_id=1522241442 groups=["dawn_lamps"]]
+[node name="Lamp1_7" type="MeshInstance3D" parent="Tajo" unique_id=901906223 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -10, -148)
 material_override = SubResource("StandardMaterial3D_oln24")
 mesh = SubResource("BoxMesh_yp3ol")
 metadata/level = 5
 
-[node name="Lamp1_8" type="MeshInstance3D" parent="Tajo" unique_id=855241811 groups=["dawn_lamps"]]
+[node name="Lamp1_8" type="MeshInstance3D" parent="Tajo" unique_id=1386321980 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, -10, -148)
 material_override = SubResource("StandardMaterial3D_rpkne")
 mesh = SubResource("BoxMesh_dvf4p")
 metadata/level = 5
 
-[node name="Step2" type="Node3D" parent="Tajo" unique_id=570665027]
+[node name="Step2" type="Node3D" parent="Tajo" unique_id=856844291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12.4, -165)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step2" unique_id=661847354]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step2" unique_id=908188914]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_j47og")
 
-[node name="Lamp2_0" type="MeshInstance3D" parent="Tajo" unique_id=50954917 groups=["dawn_lamps"]]
+[node name="Lamp2_0" type="MeshInstance3D" parent="Tajo" unique_id=1710978192 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_i0h4n")
 mesh = SubResource("BoxMesh_hs6qw")
 metadata/level = 4
 
-[node name="Lamp2_1" type="MeshInstance3D" parent="Tajo" unique_id=369067736 groups=["dawn_lamps"]]
+[node name="Lamp2_1" type="MeshInstance3D" parent="Tajo" unique_id=336547357 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_xpl23")
 mesh = SubResource("BoxMesh_s6xkn")
 metadata/level = 4
 
-[node name="Lamp2_2" type="MeshInstance3D" parent="Tajo" unique_id=33388457 groups=["dawn_lamps"]]
+[node name="Lamp2_2" type="MeshInstance3D" parent="Tajo" unique_id=655286250 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_67yhf")
 mesh = SubResource("BoxMesh_letj4")
 metadata/level = 4
 
-[node name="Lamp2_3" type="MeshInstance3D" parent="Tajo" unique_id=1858097617 groups=["dawn_lamps"]]
+[node name="Lamp2_3" type="MeshInstance3D" parent="Tajo" unique_id=1746685701 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_1aow3")
 mesh = SubResource("BoxMesh_y5dd7")
 metadata/level = 4
 
-[node name="Lamp2_4" type="MeshInstance3D" parent="Tajo" unique_id=1547158509 groups=["dawn_lamps"]]
+[node name="Lamp2_4" type="MeshInstance3D" parent="Tajo" unique_id=344118094 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_qupt3")
 mesh = SubResource("BoxMesh_p2c2d")
 metadata/level = 4
 
-[node name="Lamp2_5" type="MeshInstance3D" parent="Tajo" unique_id=382419937 groups=["dawn_lamps"]]
+[node name="Lamp2_5" type="MeshInstance3D" parent="Tajo" unique_id=290527918 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_mnvmx")
 mesh = SubResource("BoxMesh_uwafd")
 metadata/level = 4
 
-[node name="Lamp2_6" type="MeshInstance3D" parent="Tajo" unique_id=294622570 groups=["dawn_lamps"]]
+[node name="Lamp2_6" type="MeshInstance3D" parent="Tajo" unique_id=1515319590 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_hb3fg")
 mesh = SubResource("BoxMesh_4kxe3")
 metadata/level = 4
 
-[node name="Lamp2_7" type="MeshInstance3D" parent="Tajo" unique_id=336048474 groups=["dawn_lamps"]]
+[node name="Lamp2_7" type="MeshInstance3D" parent="Tajo" unique_id=1712564850 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_x7y7n")
 mesh = SubResource("BoxMesh_h52cx")
 metadata/level = 4
 
-[node name="Lamp2_8" type="MeshInstance3D" parent="Tajo" unique_id=1964644151 groups=["dawn_lamps"]]
+[node name="Lamp2_8" type="MeshInstance3D" parent="Tajo" unique_id=2088469176 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, -6.4, -160)
 material_override = SubResource("StandardMaterial3D_ottpu")
 mesh = SubResource("BoxMesh_3f4e4")
 metadata/level = 4
 
-[node name="Step3" type="Node3D" parent="Tajo" unique_id=1752261237]
+[node name="Step3" type="Node3D" parent="Tajo" unique_id=1210010056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10.6, -177)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step3" unique_id=1557425338]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step3" unique_id=882166877]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_d2wv3")
 
-[node name="Lamp3_0" type="MeshInstance3D" parent="Tajo" unique_id=625692190 groups=["dawn_lamps"]]
+[node name="Lamp3_0" type="MeshInstance3D" parent="Tajo" unique_id=1609161194 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_pmytt")
 mesh = SubResource("BoxMesh_mxogr")
 metadata/level = 3
 
-[node name="Lamp3_1" type="MeshInstance3D" parent="Tajo" unique_id=701444846 groups=["dawn_lamps"]]
+[node name="Lamp3_1" type="MeshInstance3D" parent="Tajo" unique_id=497465459 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_5wd1p")
 mesh = SubResource("BoxMesh_4bb8o")
 metadata/level = 3
 
-[node name="Lamp3_2" type="MeshInstance3D" parent="Tajo" unique_id=339265574 groups=["dawn_lamps"]]
+[node name="Lamp3_2" type="MeshInstance3D" parent="Tajo" unique_id=835888488 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_ifwk8")
 mesh = SubResource("BoxMesh_dj6kr")
 metadata/level = 3
 
-[node name="Lamp3_3" type="MeshInstance3D" parent="Tajo" unique_id=1129962437 groups=["dawn_lamps"]]
+[node name="Lamp3_3" type="MeshInstance3D" parent="Tajo" unique_id=1066479478 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_l4r5l")
 mesh = SubResource("BoxMesh_vl0w1")
 metadata/level = 3
 
-[node name="Lamp3_4" type="MeshInstance3D" parent="Tajo" unique_id=2128184190 groups=["dawn_lamps"]]
+[node name="Lamp3_4" type="MeshInstance3D" parent="Tajo" unique_id=622705529 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_fl57a")
 mesh = SubResource("BoxMesh_iubjg")
 metadata/level = 3
 
-[node name="Lamp3_5" type="MeshInstance3D" parent="Tajo" unique_id=1977386375 groups=["dawn_lamps"]]
+[node name="Lamp3_5" type="MeshInstance3D" parent="Tajo" unique_id=800304300 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_6jtvu")
 mesh = SubResource("BoxMesh_vm151")
 metadata/level = 3
 
-[node name="Lamp3_6" type="MeshInstance3D" parent="Tajo" unique_id=638346898 groups=["dawn_lamps"]]
+[node name="Lamp3_6" type="MeshInstance3D" parent="Tajo" unique_id=1685538308 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_mpxeq")
 mesh = SubResource("BoxMesh_ag6f2")
 metadata/level = 3
 
-[node name="Lamp3_7" type="MeshInstance3D" parent="Tajo" unique_id=1927500422 groups=["dawn_lamps"]]
+[node name="Lamp3_7" type="MeshInstance3D" parent="Tajo" unique_id=1206567534 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_3n2rv")
 mesh = SubResource("BoxMesh_2gqns")
 metadata/level = 3
 
-[node name="Lamp3_8" type="MeshInstance3D" parent="Tajo" unique_id=1563417341 groups=["dawn_lamps"]]
+[node name="Lamp3_8" type="MeshInstance3D" parent="Tajo" unique_id=1286019099 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, -2.8, -172)
 material_override = SubResource("StandardMaterial3D_tgqxk")
 mesh = SubResource("BoxMesh_xfhny")
 metadata/level = 3
 
-[node name="Step4" type="Node3D" parent="Tajo" unique_id=1484608640]
+[node name="Step4" type="Node3D" parent="Tajo" unique_id=1281354547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.8, -189)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step4" unique_id=689903723]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step4" unique_id=1302579260]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_0j4h1")
 
-[node name="Lamp4_0" type="MeshInstance3D" parent="Tajo" unique_id=1199818711 groups=["dawn_lamps"]]
+[node name="Lamp4_0" type="MeshInstance3D" parent="Tajo" unique_id=1537630906 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_gxkh7")
 mesh = SubResource("BoxMesh_w4dqn")
 metadata/level = 2
 
-[node name="Lamp4_1" type="MeshInstance3D" parent="Tajo" unique_id=506916567 groups=["dawn_lamps"]]
+[node name="Lamp4_1" type="MeshInstance3D" parent="Tajo" unique_id=1518055152 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_hy3ad")
 mesh = SubResource("BoxMesh_o5j57")
 metadata/level = 2
 
-[node name="Lamp4_2" type="MeshInstance3D" parent="Tajo" unique_id=1973560646 groups=["dawn_lamps"]]
+[node name="Lamp4_2" type="MeshInstance3D" parent="Tajo" unique_id=1716364258 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_qx6a3")
 mesh = SubResource("BoxMesh_lgbmc")
 metadata/level = 2
 
-[node name="Lamp4_3" type="MeshInstance3D" parent="Tajo" unique_id=1685307696 groups=["dawn_lamps"]]
+[node name="Lamp4_3" type="MeshInstance3D" parent="Tajo" unique_id=1512959490 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_3u6io")
 mesh = SubResource("BoxMesh_b0gkc")
 metadata/level = 2
 
-[node name="Lamp4_4" type="MeshInstance3D" parent="Tajo" unique_id=1165887288 groups=["dawn_lamps"]]
+[node name="Lamp4_4" type="MeshInstance3D" parent="Tajo" unique_id=844071840 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_melxe")
 mesh = SubResource("BoxMesh_w7n2r")
 metadata/level = 2
 
-[node name="Lamp4_5" type="MeshInstance3D" parent="Tajo" unique_id=562577670 groups=["dawn_lamps"]]
+[node name="Lamp4_5" type="MeshInstance3D" parent="Tajo" unique_id=1265283488 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_ilx6p")
 mesh = SubResource("BoxMesh_nu5dv")
 metadata/level = 2
 
-[node name="Lamp4_6" type="MeshInstance3D" parent="Tajo" unique_id=982669134 groups=["dawn_lamps"]]
+[node name="Lamp4_6" type="MeshInstance3D" parent="Tajo" unique_id=349031256 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_t18v5")
 mesh = SubResource("BoxMesh_go324")
 metadata/level = 2
 
-[node name="Lamp4_7" type="MeshInstance3D" parent="Tajo" unique_id=424823023 groups=["dawn_lamps"]]
+[node name="Lamp4_7" type="MeshInstance3D" parent="Tajo" unique_id=887023938 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_7p0of")
 mesh = SubResource("BoxMesh_cf4r6")
 metadata/level = 2
 
-[node name="Lamp4_8" type="MeshInstance3D" parent="Tajo" unique_id=537759470 groups=["dawn_lamps"]]
+[node name="Lamp4_8" type="MeshInstance3D" parent="Tajo" unique_id=450695353 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.8, -184)
 material_override = SubResource("StandardMaterial3D_qtn6g")
 mesh = SubResource("BoxMesh_tyirt")
 metadata/level = 2
 
-[node name="Step5" type="Node3D" parent="Tajo" unique_id=436239150]
+[node name="Step5" type="Node3D" parent="Tajo" unique_id=475513953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, -201)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step5" unique_id=94846110]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step5" unique_id=602723048]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_w25u2")
 
-[node name="Lamp5_0" type="MeshInstance3D" parent="Tajo" unique_id=1677820974 groups=["dawn_lamps"]]
+[node name="Lamp5_0" type="MeshInstance3D" parent="Tajo" unique_id=307877098 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_at1rk")
 mesh = SubResource("BoxMesh_8awkj")
 metadata/level = 1
 
-[node name="Lamp5_1" type="MeshInstance3D" parent="Tajo" unique_id=1664531776 groups=["dawn_lamps"]]
+[node name="Lamp5_1" type="MeshInstance3D" parent="Tajo" unique_id=1383814575 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_auy37")
 mesh = SubResource("BoxMesh_heieh")
 metadata/level = 1
 
-[node name="Lamp5_2" type="MeshInstance3D" parent="Tajo" unique_id=1555595483 groups=["dawn_lamps"]]
+[node name="Lamp5_2" type="MeshInstance3D" parent="Tajo" unique_id=1921022033 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_vgiws")
 mesh = SubResource("BoxMesh_tbnbf")
 metadata/level = 1
 
-[node name="Lamp5_3" type="MeshInstance3D" parent="Tajo" unique_id=1041081422 groups=["dawn_lamps"]]
+[node name="Lamp5_3" type="MeshInstance3D" parent="Tajo" unique_id=743961176 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_sdy6x")
 mesh = SubResource("BoxMesh_6bn8r")
 metadata/level = 1
 
-[node name="Lamp5_4" type="MeshInstance3D" parent="Tajo" unique_id=603519681 groups=["dawn_lamps"]]
+[node name="Lamp5_4" type="MeshInstance3D" parent="Tajo" unique_id=670350648 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_jdmxv")
 mesh = SubResource("BoxMesh_v81pm")
 metadata/level = 1
 
-[node name="Lamp5_5" type="MeshInstance3D" parent="Tajo" unique_id=2147131280 groups=["dawn_lamps"]]
+[node name="Lamp5_5" type="MeshInstance3D" parent="Tajo" unique_id=1097979216 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_b2j0d")
 mesh = SubResource("BoxMesh_e772d")
 metadata/level = 1
 
-[node name="Lamp5_6" type="MeshInstance3D" parent="Tajo" unique_id=535456376 groups=["dawn_lamps"]]
+[node name="Lamp5_6" type="MeshInstance3D" parent="Tajo" unique_id=918476799 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_m66ed")
 mesh = SubResource("BoxMesh_imxt4")
 metadata/level = 1
 
-[node name="Lamp5_7" type="MeshInstance3D" parent="Tajo" unique_id=1479895315 groups=["dawn_lamps"]]
+[node name="Lamp5_7" type="MeshInstance3D" parent="Tajo" unique_id=785359886 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_2wpt4")
 mesh = SubResource("BoxMesh_dtunr")
 metadata/level = 1
 
-[node name="Lamp5_8" type="MeshInstance3D" parent="Tajo" unique_id=2135726807 groups=["dawn_lamps"]]
+[node name="Lamp5_8" type="MeshInstance3D" parent="Tajo" unique_id=1809564802 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 4.4, -196)
 material_override = SubResource("StandardMaterial3D_fb3lw")
 mesh = SubResource("BoxMesh_bj5ut")
 metadata/level = 1
 
-[node name="Step6" type="Node3D" parent="Tajo" unique_id=1963200807]
+[node name="Step6" type="Node3D" parent="Tajo" unique_id=594707077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.2, -213)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step6" unique_id=1106964329]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Step6" unique_id=544102944]
 material_override = SubResource("StandardMaterial3D_u5lr2")
 mesh = SubResource("BoxMesh_reuvp")
 
-[node name="Lamp6_0" type="MeshInstance3D" parent="Tajo" unique_id=583014922 groups=["dawn_lamps"]]
+[node name="Lamp6_0" type="MeshInstance3D" parent="Tajo" unique_id=356277628 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 8, -208)
 material_override = SubResource("StandardMaterial3D_j00i7")
 mesh = SubResource("BoxMesh_q0hn5")
 metadata/level = 0
 
-[node name="Lamp6_1" type="MeshInstance3D" parent="Tajo" unique_id=1093546847 groups=["dawn_lamps"]]
+[node name="Lamp6_1" type="MeshInstance3D" parent="Tajo" unique_id=1055980339 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 8, -208)
 material_override = SubResource("StandardMaterial3D_446d5")
 mesh = SubResource("BoxMesh_m3uwp")
 metadata/level = 0
 
-[node name="Lamp6_2" type="MeshInstance3D" parent="Tajo" unique_id=54693356 groups=["dawn_lamps"]]
+[node name="Lamp6_2" type="MeshInstance3D" parent="Tajo" unique_id=19215683 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 8, -208)
 material_override = SubResource("StandardMaterial3D_rgj7h")
 mesh = SubResource("BoxMesh_owi4l")
 metadata/level = 0
 
-[node name="Lamp6_3" type="MeshInstance3D" parent="Tajo" unique_id=1562270865 groups=["dawn_lamps"]]
+[node name="Lamp6_3" type="MeshInstance3D" parent="Tajo" unique_id=2034181221 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 8, -208)
 material_override = SubResource("StandardMaterial3D_np2gd")
 mesh = SubResource("BoxMesh_6ry0o")
 metadata/level = 0
 
-[node name="Lamp6_4" type="MeshInstance3D" parent="Tajo" unique_id=1513663291 groups=["dawn_lamps"]]
+[node name="Lamp6_4" type="MeshInstance3D" parent="Tajo" unique_id=106784795 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -208)
 material_override = SubResource("StandardMaterial3D_w4vcm")
 mesh = SubResource("BoxMesh_gmpo6")
 metadata/level = 0
 
-[node name="Lamp6_5" type="MeshInstance3D" parent="Tajo" unique_id=1436095363 groups=["dawn_lamps"]]
+[node name="Lamp6_5" type="MeshInstance3D" parent="Tajo" unique_id=713788401 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 8, -208)
 material_override = SubResource("StandardMaterial3D_j805l")
 mesh = SubResource("BoxMesh_2ms50")
 metadata/level = 0
 
-[node name="Lamp6_6" type="MeshInstance3D" parent="Tajo" unique_id=1560039446 groups=["dawn_lamps"]]
+[node name="Lamp6_6" type="MeshInstance3D" parent="Tajo" unique_id=290937347 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 8, -208)
 material_override = SubResource("StandardMaterial3D_5nq08")
 mesh = SubResource("BoxMesh_mq7bi")
 metadata/level = 0
 
-[node name="Lamp6_7" type="MeshInstance3D" parent="Tajo" unique_id=866300258 groups=["dawn_lamps"]]
+[node name="Lamp6_7" type="MeshInstance3D" parent="Tajo" unique_id=1085017439 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 8, -208)
 material_override = SubResource("StandardMaterial3D_37nry")
 mesh = SubResource("BoxMesh_jc2sg")
 metadata/level = 0
 
-[node name="Lamp6_8" type="MeshInstance3D" parent="Tajo" unique_id=1190424409 groups=["dawn_lamps"]]
+[node name="Lamp6_8" type="MeshInstance3D" parent="Tajo" unique_id=1170420008 groups=["dawn_lamps"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 8, -208)
 material_override = SubResource("StandardMaterial3D_4dhxg")
 mesh = SubResource("BoxMesh_wfoqr")
 metadata/level = 0
 
-[node name="Trucks" type="Node3D" parent="Tajo" unique_id=109660508]
+[node name="Trucks" type="Node3D" parent="Tajo" unique_id=434687110]
 
-[node name="TruckA" type="Node3D" parent="Tajo/Trucks" unique_id=2061290270]
+[node name="TruckA" type="Node3D" parent="Tajo/Trucks" unique_id=1431131786]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -5, -163)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckA" unique_id=1221826928]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckA" unique_id=1952665558]
 material_override = SubResource("StandardMaterial3D_3uhmd")
 mesh = SubResource("BoxMesh_8ydc5")
 
-[node name="TruckB" type="Node3D" parent="Tajo/Trucks" unique_id=1266636278]
+[node name="TruckB" type="Node3D" parent="Tajo/Trucks" unique_id=387721153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -1.4, -175)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckB" unique_id=697381972]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckB" unique_id=2077613909]
 material_override = SubResource("StandardMaterial3D_3uhmd")
 mesh = SubResource("BoxMesh_qsa6r")
 
-[node name="TruckC" type="Node3D" parent="Tajo/Trucks" unique_id=2112989118]
+[node name="TruckC" type="Node3D" parent="Tajo/Trucks" unique_id=1793063178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.2, -187)
 
-[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckC" unique_id=1570322948]
+[node name="Mesh" type="MeshInstance3D" parent="Tajo/Trucks/TruckC" unique_id=430155189]
 material_override = SubResource("StandardMaterial3D_3uhmd")
 mesh = SubResource("BoxMesh_28m72")
 
-[node name="Town" type="Node3D" parent="." unique_id=1134673030]
+[node name="Town" type="Node3D" parent="." unique_id=2061345068]
 
-[node name="Building00" type="Node3D" parent="Town" unique_id=1574685814]
+[node name="Building00" type="Node3D" parent="Town" unique_id=1375507312]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.72829, 7.604092, 11.99094)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building00" unique_id=1913135428]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building00" unique_id=1763375236]
 material_override = SubResource("StandardMaterial3D_fhvor")
 mesh = SubResource("BoxMesh_bdgy3")
 
-[node name="Building01" type="Node3D" parent="Town" unique_id=1774264586]
+[node name="Building01" type="Node3D" parent="Town" unique_id=1807556077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.6321, 9.150818, -9.088123)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building01" unique_id=1692621396]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building01" unique_id=746253946]
 material_override = SubResource("StandardMaterial3D_sf0xj")
 mesh = SubResource("BoxMesh_hwme3")
 
-[node name="Building02" type="Node3D" parent="Town" unique_id=1049082566]
+[node name="Building02" type="Node3D" parent="Town" unique_id=2012053782]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.40922, 5.4384093, 14.948475)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building02" unique_id=2095879235]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building02" unique_id=176157271]
 material_override = SubResource("StandardMaterial3D_arc4w")
 mesh = SubResource("BoxMesh_x6elc")
 
-[node name="Building03" type="Node3D" parent="Town" unique_id=1553224220]
+[node name="Building03" type="Node3D" parent="Town" unique_id=1879438918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.757137, 4.643084, 6.876644)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building03" unique_id=742912293]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building03" unique_id=1617344210]
 material_override = SubResource("StandardMaterial3D_836u6")
 mesh = SubResource("BoxMesh_2xji7")
 
-[node name="Building04" type="Node3D" parent="Town" unique_id=41158661]
+[node name="Building04" type="Node3D" parent="Town" unique_id=682561998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.32689, 6.4453535, 23.763939)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building04" unique_id=1350550696]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building04" unique_id=1755348324]
 material_override = SubResource("StandardMaterial3D_mj8m5")
 mesh = SubResource("BoxMesh_tbxsa")
 
-[node name="Building05" type="Node3D" parent="Town" unique_id=1708003173]
+[node name="Building05" type="Node3D" parent="Town" unique_id=434172325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.19184, 5.9378414, 35.0763)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building05" unique_id=1012131123]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building05" unique_id=1356419698]
 material_override = SubResource("StandardMaterial3D_v6vwu")
 mesh = SubResource("BoxMesh_ctxtc")
 
-[node name="Building06" type="Node3D" parent="Town" unique_id=1540198927]
+[node name="Building06" type="Node3D" parent="Town" unique_id=1300336968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.930584, 10.567997, -22.045414)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building06" unique_id=2144066567]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building06" unique_id=601325132]
 material_override = SubResource("StandardMaterial3D_6smiw")
 mesh = SubResource("BoxMesh_2466q")
 
-[node name="Building07" type="Node3D" parent="Town" unique_id=65193325]
+[node name="Building07" type="Node3D" parent="Town" unique_id=4154619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.912453, 9.21074, 37.55317)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building07" unique_id=1081919994]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building07" unique_id=1810099480]
 material_override = SubResource("StandardMaterial3D_2s57g")
 mesh = SubResource("BoxMesh_y4dro")
 
-[node name="Building08" type="Node3D" parent="Town" unique_id=171651057]
+[node name="Building08" type="Node3D" parent="Town" unique_id=1683085595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67.20009, 8.923095, 4.3563385)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building08" unique_id=1636019784]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building08" unique_id=678547634]
 material_override = SubResource("StandardMaterial3D_blsg8")
 mesh = SubResource("BoxMesh_5vvs6")
 
-[node name="Building09" type="Node3D" parent="Town" unique_id=1094697073]
+[node name="Building09" type="Node3D" parent="Town" unique_id=720601291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.311653, 10.027987, 29.91962)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building09" unique_id=1493220578]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building09" unique_id=861100101]
 material_override = SubResource("StandardMaterial3D_kkwl3")
 mesh = SubResource("BoxMesh_sc0xv")
 
-[node name="Building10" type="Node3D" parent="Town" unique_id=1235058451]
+[node name="Building10" type="Node3D" parent="Town" unique_id=1406596818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.07236, 8.988641, 28.054337)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building10" unique_id=612124999]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building10" unique_id=729792107]
 material_override = SubResource("StandardMaterial3D_icvtj")
 mesh = SubResource("BoxMesh_ad860")
 
-[node name="Building11" type="Node3D" parent="Town" unique_id=504341563]
+[node name="Building11" type="Node3D" parent="Town" unique_id=1138443510]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.55706, 4.298647, -0.26500893)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building11" unique_id=1313756188]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building11" unique_id=1568846049]
 material_override = SubResource("StandardMaterial3D_h8oy0")
 mesh = SubResource("BoxMesh_y7hht")
 
-[node name="Building12" type="Node3D" parent="Town" unique_id=1482178617]
+[node name="Building12" type="Node3D" parent="Town" unique_id=502415680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.750465, 7.7210875, -2.855301)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building12" unique_id=1354874989]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building12" unique_id=795650641]
 material_override = SubResource("StandardMaterial3D_gt6t1")
 mesh = SubResource("BoxMesh_apqs0")
 
-[node name="Building13" type="Node3D" parent="Town" unique_id=547594685]
+[node name="Building13" type="Node3D" parent="Town" unique_id=279328470]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.59674, 4.6084623, 29.931591)
 
-[node name="Mesh" type="MeshInstance3D" parent="Town/Building13" unique_id=1119143668]
+[node name="Mesh" type="MeshInstance3D" parent="Town/Building13" unique_id=328961346]
 material_override = SubResource("StandardMaterial3D_ctrkt")
 mesh = SubResource("BoxMesh_g5ksm")
 
-[node name="Crowd" type="MultiMeshInstance3D" parent="." unique_id=1726910122]
+[node name="Crowd" type="MultiMeshInstance3D" parent="." unique_id=220302051]
 material_override = SubResource("StandardMaterial3D_6kbne")
 multimesh = SubResource("MultiMesh_1oo5q")
 
-[node name="Banner" type="Node3D" parent="." unique_id=2121867951]
+[node name="Banner" type="Node3D" parent="." unique_id=1775177638]
 
-[node name="Cloth" type="Node3D" parent="Banner" unique_id=2056573785]
+[node name="Cloth" type="Node3D" parent="Banner" unique_id=128401058]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -4)
 
-[node name="Mesh" type="MeshInstance3D" parent="Banner/Cloth" unique_id=1236376742]
-material_override = SubResource("StandardMaterial3D_x1mag")
+[node name="Mesh" type="MeshInstance3D" parent="Banner/Cloth" unique_id=267644267]
+material_override = SubResource("StandardMaterial3D_7ec62")
 mesh = SubResource("BoxMesh_ffotn")
 
-[node name="PoleL" type="Node3D" parent="Banner" unique_id=642904324]
+[node name="PoleL" type="Node3D" parent="Banner" unique_id=2039376936]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 2.5, -4)
 
-[node name="Mesh" type="MeshInstance3D" parent="Banner/PoleL" unique_id=1080356740]
-material_override = SubResource("StandardMaterial3D_vws8k")
-mesh = SubResource("BoxMesh_roq77")
+[node name="Mesh" type="MeshInstance3D" parent="Banner/PoleL" unique_id=1004668440]
+material_override = SubResource("StandardMaterial3D_on6xe")
+mesh = SubResource("BoxMesh_vws8k")
 
-[node name="PoleR" type="Node3D" parent="Banner" unique_id=480786393]
+[node name="PoleR" type="Node3D" parent="Banner" unique_id=1820782539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 2.5, -4)
 
-[node name="Mesh" type="MeshInstance3D" parent="Banner/PoleR" unique_id=657650969]
-material_override = SubResource("StandardMaterial3D_vws8k")
-mesh = SubResource("BoxMesh_a58ai")
+[node name="Mesh" type="MeshInstance3D" parent="Banner/PoleR" unique_id=416345055]
+material_override = SubResource("StandardMaterial3D_on6xe")
+mesh = SubResource("BoxMesh_roq77")
 
-[node name="Text" type="Label3D" parent="Banner" unique_id=1677416920]
+[node name="Text" type="Label3D" parent="Banner" unique_id=579700812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -3.85)
 pixel_size = 0.01
 text = "8 % O PARAMOS"
 font_size = 90
 
-[node name="Cam" type="Camera3D" parent="." unique_id=824740096]
+[node name="Cam" type="Camera3D" parent="." unique_id=19936158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 42)
 current = true
 fov = 62.0
 
-[node name="Tag" type="CanvasLayer" parent="." unique_id=1836375100]
+[node name="Tag" type="CanvasLayer" parent="." unique_id=1973323163]
 layer = 8
 
-[node name="DawnTag" type="Label" parent="Tag" unique_id=1820960534]
+[node name="DawnTag" type="Label" parent="Tag" unique_id=96400085]
 unique_name_in_owner = true
 offset_left = 36.0
 offset_top = 28.0

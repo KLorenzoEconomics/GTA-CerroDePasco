@@ -42,7 +42,7 @@ func _ready() -> void:
 	var roads := RouteDressing.road_transforms(curve, 6.0)
 	var rails := RouteDressing.rail_transforms(curve, 6.0, 4.2)
 	var dashes := RouteDressing.dash_transforms(curve, 9.0)
-	if roads.size() < 200 or rails.size() != roads.size() * 2 or dashes.size() < 100:
+	if roads.size() < 120 or rails.size() != roads.size() * 2 or dashes.size() < 80:  # ruta de ~825 m: recta de 560 m + curvas
 		return _fail("calzada incompleta: %d losas, %d rieles, %d rayas" % [roads.size(), rails.size(), dashes.size()])
 	if absf(roads[0].origin.z) > 3.0 or roads[50].origin.z > -250.0:
 		return _fail("las losas no siguen el spline (z0=%.1f, z50=%.1f)" % [roads[0].origin.z, roads[50].origin.z])
@@ -64,7 +64,29 @@ func _ready() -> void:
 	var crowd_node := paragsha.get_node_or_null("Exterior/MinersCrowd") as MultiMeshInstance3D
 	if crowd_node == null or crowd_node.get_script() != CrowdFill:
 		return _fail("la multitud de Paragsha debe rellenarse con crowd_fill.gd")
+	# La protesta bajo el ventanal de la sala (mineros, puños, linternas) y la cámara de la sala
+	var protest := paragsha.get_node_or_null("Protest/ProtestCrowd")
+	if protest == null or protest.get_script().resource_path != "res://scripts/protest_crowd.gd":
+		return _fail("falta la protesta de la sala (Protest/ProtestCrowd con protest_crowd.gd)")
+	for part in ["Bodies", "Fists", "Lamps"]:
+		if protest.get_node_or_null(part) == null or not protest.get_node(part) is MultiMeshInstance3D:
+			return _fail("la protesta debe tener el MultiMesh %s" % part)
+	if paragsha.get_node_or_null("Sala/SalaCam") == null or paragsha.get_node_or_null("Protest/BannerCloth") == null:
+		return _fail("falta la cámara de la sala o la banderola")
 	paragsha.free()
+
+	# --- Escenas nuevas: la intro (bus) y la UI de tarjetas, anillo de salto y créditos
+	for ui_path in ["res://scenes/ui/TitleCards.tscn", "res://scenes/ui/SkipIndicator.tscn", "res://scenes/ui/Credits.tscn"]:
+		if not ResourceLoader.exists(ui_path):
+			return _fail("falta %s" % ui_path)
+	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()
+	for needed in ["BusCam", "Outside", "Black"]:
+		if intro.find_child(needed, true, false) == null:
+			return _fail("la intro no tiene %s" % needed)
+	intro.free()
+	for folder in ["res://assets/audio/music", "res://assets/ui/loading", "res://assets/ui/credits"]:
+		if not DirAccess.dir_exists_absolute(folder):
+			return _fail("falta la carpeta %s (se llena después y el juego funciona sin archivos)" % folder)
 
 	print("PASS  assets: afiche y portada con textura, imágenes del JSON, calzada (%d losas) y multitud de Paragsha" % roads.size())
 	get_tree().quit(0)

@@ -1,0 +1,120 @@
+extends Node
+## Música por escena. Lee assets/audio/music/<clave>.ogg (también .wav y .mp3), con fundidos al entrar y al salir
+## y bucle. Sin archivos no hace nada (silencio, sin errores): el audio final se agrega después.
+##
+## Claves: menu, terminal, taxi, paragsha, sala (si falta, paragsha), epilogue_verdadero / _pazfria / _apagada /
+## _orgullo (si falta, epilogue) y credits. La intro NO usa esta carpeta: usa assets/audio/intro.ogg (intro_level.gd).
+## Fundidos y volumen: Content/Data/music_settings.tres.
+
+const AssetFolder := preload("res://scripts/asset_folder.gd")
+const SETTINGS_PATH := "res://Content/Data/music_settings.tres"
+
+var music_dir := "res://assets/audio/music"
+var fade_in := 1.5
+var fade_out_seconds := 1.2
+var volume_db := -6.0
+## Clave pedida y archivo que realmente suena ("" = silencio).
+var current_key := ""
+var current_path := ""
+
+var _players: Array[AudioStreamPlayer] = []
+var _tweens: Array = [null, null]
+var _active := 0
+
+
+func _ready() -> void:
+	if ResourceLoader.exists(SETTINGS_PATH):
+		var settings: Resource = load(SETTINGS_PATH)
+		fade_in = settings.fade_in
+		fade_out_seconds = settings.fade_out
+		volume_db = settings.volume_db
+	for i in 2:
+		var player := AudioStreamPlayer.new()
+		player.volume_db = -80.0
+		add_child(player)
+		_players.append(player)
+	GameFlow.state_changed.connect(func(new_state: int, _old: int) -> void: play_for(key_for_state(new_state)))
+
+
+func key_for_state(state: int) -> String:
+	match state:
+		GameFlow.State.TERMINAL:
+			return "terminal"
+		GameFlow.State.TAXI:
+			return "taxi"
+		GameFlow.State.PARAGSHA:
+			return "paragsha"
+		GameFlow.State.NEGOTIATION, GameFlow.State.ENDING:
+			return "sala"
+		GameFlow.State.EPILOGUE:
+			return "epilogue_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_").to_lower()
+		GameFlow.State.CREDITS:
+			return "credits"
+	return ""  # INTRO: lleva su propio audio
+
+
+## Claves a probar, en orden, para una clave pedida.
+func candidates(key: String) -> Array[String]:
+	if key.begins_with("epilogue_"):
+		return [key, "epilogue"]
+	if key == "sala":
+		return ["sala", "paragsha"]
+	return [key] if key != "" else []
+
+
+## Ruta del primer archivo que exista para la clave (o sus alternativas); "" si no hay ninguno.
+func resolve(key: String) -> String:
+	for candidate in candidates(key):
+		var path := AssetFolder.find_file(music_dir, candidate, AssetFolder.AUDIO_EXTS)
+		if path != "":
+			return path
+	return ""
+
+
+## Pone la música de la clave con fundido cruzado. Si resuelve al mismo archivo que ya suena no lo reinicia.
+func play_for(key: String) -> void:
+	current_key = key
+	var path := resolve(key)
+	if path == current_path:
+		return
+	current_path = path
+	_fade(_active, -80.0, fade_out_seconds, true)
+	if path == "":
+		return
+	var stream := AssetFolder.looped(AssetFolder.load_audio(path))
+	if stream == null:
+		current_path = ""
+		return
+	var next := 1 - _active
+	_players[next].stream = stream
+	_players[next].volume_db = -80.0
+	_players[next].play()
+	_fade(next, volume_db, fade_in, false)
+	_active = next
+
+
+## Apaga la música actual con fundido (al cambiar de nivel); la escena nueva pide la suya al cargar.
+func fade_out(seconds := -1.0) -> void:
+	current_path = ""
+	_fade(_active, -80.0, fade_out_seconds if seconds < 0.0 else seconds, true)
+
+
+func is_playing() -> bool:
+	return _players.size() == 2 and _players[_active].playing
+
+
+func active_player() -> AudioStreamPlayer:
+	return _players[_active]
+
+
+func _fade(index: int, target_db: float, seconds: float, stop_when_done: bool) -> void:
+	if _tweens[index] != null:
+		(_tweens[index] as Tween).kill()
+	var player := _players[index]
+	if not player.playing:
+		return
+	var tween := create_tween()
+	_tweens[index] = tween
+	tween.tween_property(player, "volume_db", target_db, maxf(seconds, 0.01))
+	if stop_when_done:
+		tween.tween_callback(player.stop)

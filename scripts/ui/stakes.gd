@@ -47,14 +47,14 @@ func _on_stakes_presented(stakes: Dictionary, node_id: String) -> void:
 		bar.marker = _metric(marker_ending, key) if not marker_ending.is_empty() else -1.0
 
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 14)
+		hbox.add_theme_constant_override("separation", 12)
 		var name_label := Label.new()
 		name_label.text = row[1]
-		name_label.custom_minimum_size = Vector2(170, 0)
-		name_label.add_theme_font_size_override("font_size", 24)
+		name_label.custom_minimum_size = Vector2(160, 0)
+		name_label.add_theme_font_size_override("font_size", 21)
 		var value_label := Label.new()
 		value_label.custom_minimum_size = Vector2(190, 0)
-		value_label.add_theme_font_size_override("font_size", 24)
+		value_label.add_theme_font_size_override("font_size", 21)
 		var target := _metric(value_ending, key)
 		value_label.text = "%d" % target
 		if bar.marker >= 0.0:

@@ -7,7 +7,7 @@ content_margin_left = 8.0
 content_margin_top = 8.0
 content_margin_right = 8.0
 content_margin_bottom = 8.0
-bg_color = Color(0.05, 0.06, 0.09, 0.94)
+bg_color = Color(0.05, 0.06, 0.09, 0.92)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -18,53 +18,53 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="Stakes" type="CanvasLayer" unique_id=1677318180]
+[node name="Stakes" type="CanvasLayer" unique_id=694528558]
 layer = 18
 script = ExtResource("1_b2tff")
 
-[node name="Root" type="Control" parent="." unique_id=809136801]
+[node name="Root" type="Control" parent="." unique_id=613904354]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="StakesPanel" type="PanelContainer" parent="Root" unique_id=184358200]
+[node name="StakesPanel" type="PanelContainer" parent="Root" unique_id=254642497]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -400.0
-offset_top = 100.0
-offset_right = 400.0
-offset_bottom = 100.0
+offset_left = -390.0
+offset_top = 84.0
+offset_right = 390.0
+offset_bottom = 84.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_b2tff")
 
-[node name="@VBoxContainer@14" type="VBoxContainer" parent="Root/StakesPanel" unique_id=1438431505]
+[node name="@VBoxContainer@17" type="VBoxContainer" parent="Root/StakesPanel" unique_id=1636489282]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
-[node name="StakesTitle" type="Label" parent="Root/StakesPanel/@VBoxContainer@14" unique_id=253874622]
+[node name="StakesTitle" type="Label" parent="Root/StakesPanel/@VBoxContainer@17" unique_id=779569160]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 27
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
+theme_override_constants/outline_size = 5
 text = "LO QUE ESTÁ EN JUEGO"
 horizontal_alignment = 1
 
-[node name="StakesSubtitle" type="Label" parent="Root/StakesPanel/@VBoxContainer@14" unique_id=1912374601]
+[node name="StakesSubtitle" type="Label" parent="Root/StakesPanel/@VBoxContainer@17" unique_id=1928706268]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.75, 0.78, 0.84, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="StakesRows" type="VBoxContainer" parent="Root/StakesPanel/@VBoxContainer@14" unique_id=1811187739]
+[node name="StakesRows" type="VBoxContainer" parent="Root/StakesPanel/@VBoxContainer@17" unique_id=770314916]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/intro_timings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+black_hold = 1.0
+card_fade_in = 0.8
+card_hold = 1.2
+card_fade_out = 0.8
+card_gap = 0.3
+long_card_hold = 3.6
+after_cards_black = 0.8
+bus_fade_in = 3.5
+bus_settle = 1.0
+bus_speed = 11.0
+arrival_brake = 3.0
+arrival_hold = 0.5
+arrival_fade_out = 1.2
+terminal_fade_in = 1.2
+nash_exit_seconds = 3.0
+title_delay = 0.6
+title_fade_in = 1.4
+title_hold = 2.6
+title_fade_out = 1.4
+intro_audio_fade_out = 1.5
+intro_audio_volume_db = -3.0

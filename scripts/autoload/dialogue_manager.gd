@@ -10,7 +10,13 @@ extends Node
 ##   vision                activa la Visión de Equilibrio mientras dura el nodo
 ##   zoom {texture, caption, at}   muestra una imagen ampliada (at: "start" | "end")
 ##   worthIt               muestra la pantalla "¿VALIÓ LA PENA?"
+##   cinematic             el nodo es una cinemática: se puede saltar manteniendo ESPACIO 1 s
+##   credits {lines, secondsPerImage, fade, endCard}   créditos (la UI avisa cuando terminan)
+##   cards [{text, style}] tarjetas de texto sobre negro (las reproduce el nivel de la intro)
 ##   onStart / onFinish    emiten node_event(nombre) al empezar / terminar el nodo
+##
+## ESPACIO (lo lee GameFlow): skip_line() pasa a la siguiente línea; fast_forward_cinematic() salta
+## la cinemática completa acelerando los temporizadores hasta que aparece un nodo que no es cinemática.
 
 signal node_started(node_id: String)
 signal line_started(speaker: String, text: String, duration: float, thought: bool)
@@ -26,12 +32,16 @@ signal translation_changed(text: String, node_id: String)
 signal vision_requested(active: bool, node_id: String)
 signal zoom_requested(texture_path: String, caption: String, node_id: String)
 signal worth_it_requested(node_id: String)
+signal credits_requested(credits: Dictionary, node_id: String)
 signal node_event(event_name: String, node_id: String)
+signal fast_forward_changed(active: bool)
 
 const DIALOGUES_PATH := "res://Content/Data/Dialogues.json"
 const PORTRAIT_PATH := "res://assets/portraits/%s.png"
 ## Audio opcional por línea. Se busca en orden; si no existe, se usa la duración por texto.
 const VO_PATHS := ["res://Audio/VO/%s.wav", "res://Tools/out/VO/%s.wav"]
+## Cuánto se aceleran los temporizadores al saltar una cinemática.
+const FAST_FORWARD_FACTOR := 40.0
 
 ## Multiplicador de velocidad (las pruebas automáticas lo suben para no esperar).
 var speed_scale := 1.0
@@ -40,12 +50,16 @@ var speakers: Dictionary = {}
 ## Pagos por final: fuente única para el panel de apuestas y "¿VALIÓ LA PENA?".
 var endings: Dictionary = {}
 var payoff_scale := {"company": 130, "workers": 100, "pasco": 200}
+var game_title := "GRAND THEORY AUTO: CERRO DE PASCO"
 var current_node_id := ""
 ## Con quién se habla por teléfono mientras dura un nodo con "call" (vacío si no hay llamada).
 var current_call_caller := ""
+## true mientras se salta una cinemática (la UI se oculta y los temporizadores van acelerados).
+var fast_forward := false
 
 var _line_index := -1
 var _awaiting_choice := false
+var _waiting_external := false
 var _portraits: Dictionary = {}
 var _line_timer := Timer.new()
 var _hold_timer := Timer.new()
@@ -86,6 +100,7 @@ func load_dialogues() -> bool:
 	speakers = data.get("speakers", {})
 	endings = data.get("endings", {})
 	payoff_scale = data.get("payoffScale", payoff_scale)
+	game_title = str(data.get("gameTitle", game_title))
 	return true
 
 
@@ -95,6 +110,11 @@ func has_node_id(node_id: String) -> bool:
 
 func is_playing() -> bool:
 	return current_node_id != ""
+
+
+## Tarjetas de texto de un nodo (la intro: "CERRO DE PASCO", "4,338 m.s.n.m."...).
+func get_cards(node_id: String) -> Array:
+	return nodes.get(node_id, {}).get("cards", [])
 
 
 # ---------- Hablantes, retratos y finales ----------
@@ -155,16 +175,20 @@ func play_node(node_id: String) -> bool:
 	if current_node_id != "":
 		_end_node_effects(current_node_id)  # un nodo nuevo reemplaza al que estaba en curso
 	_stop_timers()
+	_waiting_external = false
+	var node: Dictionary = nodes[node_id]
+	# El avance rápido solo atraviesa cinemáticas: al llegar a otra cosa, se detiene.
+	if fast_forward and not bool(node.get("cinematic", false)):
+		_set_fast_forward(false)
 	current_node_id = node_id
 	_line_index = -1
 	_awaiting_choice = false
-	var node: Dictionary = nodes[node_id]
 	node_started.emit(node_id)
 	var ring := _start_node_effects(node, node_id)
 	if current_node_id != node_id:
 		return true  # un listener arrancó otro nodo
 	if ring > 0.0:
-		_ring_timer.start(ring / speed_scale)
+		_ring_timer.start(maxf(_scaled(ring), 0.01))
 	else:
 		_begin_lines()
 	return true
@@ -175,10 +199,64 @@ func stop_dialogue() -> void:
 		_end_node_effects(current_node_id)
 	_stop_timers()
 	_voice.stop()
+	_set_fast_forward(false)
+	_waiting_external = false
 	current_node_id = ""
 	_line_index = -1
 	_awaiting_choice = false
 	dialogue_stopped.emit()
+
+
+## ¿Puede ESPACIO pasar a la siguiente línea? (no durante el panel de apuestas ni las opciones).
+func can_advance() -> bool:
+	return current_node_id != "" and not _awaiting_choice and not _waiting_external \
+		and _stakes_timer.is_stopped() \
+		and (not _line_timer.is_stopped() or not _hold_timer.is_stopped() or not _ring_timer.is_stopped())
+
+
+## Pasa a la siguiente línea ya (corta la voz). Si el nodo está en su pausa final, lo termina.
+func skip_line() -> void:
+	if not can_advance():
+		return
+	_voice.stop()
+	if not _ring_timer.is_stopped():
+		_ring_timer.stop()
+		_begin_lines()
+	elif not _line_timer.is_stopped():
+		_line_timer.stop()
+		_advance_line()
+	elif not _hold_timer.is_stopped():
+		_hold_timer.stop()
+		_finish_current_node()
+
+
+func current_node_is_cinematic() -> bool:
+	return current_node_id != "" and bool(nodes.get(current_node_id, {}).get("cinematic", false))
+
+
+## Salta la cinemática en curso: acelera los temporizadores hasta llegar a un nodo que no es cinemática
+## (las opciones nunca se saltan). Los efectos de cada nodo (eventos, cambios de estado) se ejecutan igual.
+func fast_forward_cinematic() -> void:
+	if not current_node_is_cinematic():
+		return
+	_set_fast_forward(true)
+	_voice.stop()
+	if not _ring_timer.is_stopped():
+		_ring_timer.stop()
+		_begin_lines()
+	elif not _line_timer.is_stopped():
+		_line_timer.stop()
+		_advance_line()
+	elif not _hold_timer.is_stopped():
+		_hold_timer.stop()
+		_finish_current_node()
+
+
+## La UI que tenía en espera al nodo (créditos) avisa que terminó.
+func external_done(node_id := "") -> void:
+	if _waiting_external and (node_id == "" or node_id == current_node_id):
+		_waiting_external = false
+		_finish_current_node()
 
 
 ## Llamado por la UI de opciones (base 0).
@@ -202,6 +280,17 @@ func choose(index: int) -> void:
 	var next := str(choice.get("next", ""))
 	if current_node_id == "" and next != "":
 		play_node(next)
+
+
+func _set_fast_forward(value: bool) -> void:
+	if fast_forward != value:
+		fast_forward = value
+		fast_forward_changed.emit(value)
+
+
+## Segundos reales para una duración del guion (velocidad de pruebas y avance rápido).
+func _scaled(seconds: float) -> float:
+	return seconds / (speed_scale * (FAST_FORWARD_FACTOR if fast_forward else 1.0))
 
 
 func _stop_timers() -> void:
@@ -265,13 +354,13 @@ func _play_line(line: Dictionary) -> void:
 	var stream := _load_voice(str(line.get("id", "")))
 	var text := str(line.get("text", ""))
 	var duration := compute_line_duration(text, stream)
-	if stream != null:
+	if stream != null and not fast_forward:
 		_voice.stream = stream
 		_voice.play()
 	else:
 		_voice.stop()
 	line_started.emit(str(line.get("speaker", "")), text, duration, bool(line.get("thought", false)))
-	_line_timer.start(maxf(duration / speed_scale, 0.01))
+	_line_timer.start(maxf(_scaled(duration), 0.01))
 
 
 func _load_voice(line_id: String) -> AudioStream:
@@ -293,6 +382,12 @@ func _finish_lines(node: Dictionary) -> void:
 	if not zoom.is_empty() and str(zoom.get("at", "end")) == "end":
 		_emit_zoom(zoom, node_id)
 
+	# Los créditos los dirige su UI (imágenes + tarjeta de texto): aquí solo se espera a que avise.
+	if node.has("credits"):
+		_waiting_external = true
+		credits_requested.emit(node["credits"], node_id)
+		return
+
 	var choices: Array = node.get("choices", [])
 	if not choices.is_empty():
 		# El panel "LO QUE ESTÁ EN JUEGO" va antes de las opciones y no gasta el tiempo de la decisión.
@@ -307,7 +402,7 @@ func _finish_lines(node: Dictionary) -> void:
 
 	var hold := float(node.get("duration", 0.0))
 	if hold > 0.0:
-		_hold_timer.start(hold / speed_scale)
+		_hold_timer.start(maxf(_scaled(hold), 0.01))
 	else:
 		_finish_current_node()
 
@@ -336,6 +431,8 @@ func _finish_current_node() -> void:
 	# Si un listener ya arrancó otro nodo, no pisarlo con el encadenado.
 	if current_node_id == "" and next != "":
 		play_node(next)
+	elif current_node_id == "":
+		_set_fast_forward(false)  # fin de la cadena: ya no hay nada que saltar
 
 
 func _on_choice_timeout() -> void:
