@@ -8,7 +8,8 @@ Misión única "Equilibrio a 4,338 metros" · Godot 4 (GDScript) · ver `CLAUDE.
   - WASD / flechas mover · **SHIFT corre** · ratón cámara · E interactuar · Q Visión de Equilibrio · Esc suelta el ratón.
   - **ESPACIO**: pasa a la siguiente línea del diálogo; sin diálogo, salta; en el QTE del taxi se machaca.
   - **ESPACIO mantenido 1 s** durante una cinemática la salta entera (se llena un anillo circular).
-  - 1-3 o clic para elegir. Manejando el taxi (eres Wilmer): W/S acelerar y frenar, A/D girar.
+  - 1-3 o clic para elegir. En las decisiones de la sala, **Q oculta o muestra el panel LO QUE ESTÁ EN JUEGO**.
+  - **El taxi se maneja entero** (eres Wilmer): W/S acelerar y frenar, A/D girar. Hay horquillas: baja la velocidad. En la garita el taxi frena solo.
 - Si va lento en la GPU integrada: `Godot --path . --rendering-method gl_compatibility`.
 - Probar un nodo de diálogo suelto en el terminal: `Godot --path . res://scenes/Terminal.tscn -- --test-node=TERM_JALADORES`.
 - Ver una escena suelta: `res://scenes/Intro.tscn` (la intro), `res://scenes/Taxi.tscn`, `res://scenes/Paragsha.tscn`.
@@ -21,8 +22,9 @@ El juego funciona sin estos archivos (silencio, pantalla negra con título, solo
 |---|---|
 | `assets/audio/intro.ogg` | Tema de la intro (opcional; la radio del bus lo corta) |
 | `assets/audio/music/<clave>.ogg` | Música por escena (`menu`, `terminal`, `taxi`, `paragsha`, `sala`, `epilogue_<final>`, `credits`) |
-| `assets/ui/loading/` | Imágenes de las pantallas de carga (`taxi*`, `paragsha*`, `epilogue*`, `default*`) |
+| `assets/ui/loading/` | Imágenes de las pantallas de carga (`taxi*`, `paragsha*`, `epilogue*`, `default*`). Sin imágenes, la carga es negra con el cartel (al llegar a la empresa: "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.") |
 | `assets/ui/credits/` | Imágenes de los créditos (orden alfabético) |
+| `assets/signs/SIGN_<ID>[_WET].png` | Carteles hechos a mano de las protestas (los genera `Tools/make_signs.py`; se pueden reemplazar por arte real con el mismo nombre) |
 | `Audio/VO/<LineId>.wav` | Voces (las genera `Tools/generate_voices.py`) |
 
 Para recortar un tema con fundidos y dejarlo en `.ogg` (necesita ffmpeg: `winget install Gyan.FFmpeg`):
@@ -33,7 +35,7 @@ Añade `--dry-run` para ver el comando de ffmpeg sin ejecutarlo. Los tiempos de 
 y la música en `Content/Data/music_settings.tres` (se editan en el Inspector de Godot).
 
 ## Pruebas
-Todas de una vez (17 pruebas: 16 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
+Todas de una vez (21 pruebas: 20 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
 ```
 powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
 ```
@@ -48,26 +50,32 @@ res://tests/TestIntroSkip.tscn *         ESPACIO: un toque no salta; 1 s salta l
 res://tests/TestControls.tscn *          SHIFT corre, ESPACIO pasa línea o salta, ESPACIO 1 s acelera la cinemática, sin tutoriales
 res://tests/TestChoices.tscn             elecciones con tiempo y panel LO QUE ESTÁ EN JUEGO
 res://tests/TestUiFlow.tscn              retratos, llamada GTA, zoom del quiosco, traducción en la Visión
-res://tests/TestSceneAssets.tscn         afiche/portada con textura, calzada del taxi, multitud y protesta
+res://tests/TestSceneAssets.tscn         afiche/portada con textura, calle del taxi, multitud y protesta
 res://tests/TestSala.tscn *              ventanal: banderola y linternas visibles entre los paneles, mineros en movimiento
-res://tests/TestLoadingCredits.tscn *    imagen de carga por clave, créditos con imágenes, saltar, volver al menú
+res://tests/TestStakesPanel.tscn *       panel de la Visión: aparece, el tiempo de la decisión corre después, dura >= 8 s, Q lo oculta/muestra
+res://tests/TestSigns.tscn               carteles hechos a mano: 5 textos, secos y mojados, en alto y no en todos
+res://tests/TestEndingWalk.tscn *        final verdadero sin Wilmer: Nash se aleja bajo la lluvia entre los mineros
+res://tests/TestRoute.tscn               ruta del taxi: curvas cerradas y abiertas, cuestas, <= 20 s, castillo visible, sin paso elevado
+res://tests/TestLoadingCredits.tscn *    imagen de carga por clave, cartel de la empresa, créditos con imágenes, saltar, volver al menú
 res://tests/TestMusic.tscn *             música y audio de la intro opcionales (sin archivos = silencio)
 res://tests/TestEndings.tscn             los 4 epílogos, portada de periódico, ¿VALIÓ LA PENA?, créditos
-res://tests/TestDrive.tscn *             tramo manejable: controles, rieles, choques, tráfico en bucle, reincorporación
-res://tests/TestTaxiRide.tscn *          recorrido completo: "Agárrese, causa." -> volante -> castillo -> QTE -> volquete -> llegada
-python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffmpeg falso) y estimate_runtime.py
+res://tests/TestDrive.tscn *             manejar el taxi: controles, rieles, cuestas, choques, tráfico en bucle, frenado en la garita
+res://tests/TestTaxiRide.tscn *          un piloto automático hace la ruta entera: "Agárrese, causa." -> castillo -> QTE -> garita -> llegada
+python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffmpeg falso), estimate_runtime.py y make_signs.py
 ```
 
 ## Herramientas
 - `Tools/generate_voices.py` — voces con ElevenLabs (`Tools/voices.json` para los voice_id).
 - `Tools/trim_audio.py` — recorta un audio con ffmpeg (inicio, fin, fundidos) y lo guarda como `.ogg`.
-- `Tools/make_placeholders.py` — retratos, afiche de Lucía y portadas de periódico **placeholder** (Pillow). Después: `Godot --headless --path . --import`.
+- `Tools/make_placeholders.py` — retratos, afiche de Lucía, portadas de periódico y carteles de la protesta **placeholder** (Pillow). Después: `Godot --headless --path . --import`.
+- `Tools/make_signs.py` — solo los carteles de la protesta (textos en `protestSigns` de `Dialogues.json`).
 - `python dev/estimate_runtime.py` — duración por escena de la ruta dorada, usando la duración real de los `.wav` de voces cuando existen (`--verbose` lista cada línea).
 - `Godot --path . res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>` — capturas con ventana real
-  (`terminal`, `subtitles`, `call`, `zoom`, `intro`, `arrival`, `drive`, `volquete`, `paragsha`, `sala`, `loading`, `credits`,
+  (`terminal`, `subtitles`, `call`, `zoom`, `intro`, `arrival`, `drive` (un piloto automático maneja la ruta), `route` (vista de pájaro), `paragsha`, `signs`, `sala`, `walk` (final verdadero), `loading`, `cartel`, `credits`,
   `dawn_VERDADERO|PAZFRIA|APAGADA|ORGULLO`, `worth`).
 
 ## Escenas
-`dev/build_scenes.gd` genera las escenas base (`Godot --headless --path . res://dev/Builder.tscn`).
-Sobrescribe `scenes/*.tscn`: no ejecutarlo después de editar escenas a mano en el editor.
-Los `MultiMesh` se rellenan al arrancar (`route_dressing.gd`, `crowd_fill.gd`, `protest_crowd.gd`), no al construir: ver `CLAUDE.md` §0.2.
+`dev/build_scenes.gd` genera las escenas base (`Godot --headless --path . res://dev/Builder.tscn`; solo algunas: `-- --only=Taxi,Paragsha`).
+Sobrescribe `scenes/*.tscn`: no regenerar las que editaste a mano en el editor (usa `--only` con las demás).
+Los `MultiMesh` se rellenan al arrancar (`route_dressing.gd`, `route_scenery.gd`, `crowd_fill.gd`, `protest_crowd.gd`), no al construir: ver `CLAUDE.md` §0.2.
+La ruta del taxi se cambia en `scripts/route_builder.gd` (tramos y alturas) y se vuelve a correr el builder; `TestRoute` avisa si deja de cumplir los 20 s o las curvas.

@@ -56,6 +56,28 @@
     "workers": 100,
     "pasco": 200
   },
+  "protestSigns": [
+    {
+      "id": "PARAMOS",
+      "text": "8 % O PARAMOS"
+    },
+    {
+      "id": "SIN_MINEROS",
+      "text": "SIN MINEROS NO HAY MINA"
+    },
+    {
+      "id": "PULMONES",
+      "text": "NUESTROS PULMONES NO SON GRATIS"
+    },
+    {
+      "id": "RESPETO",
+      "text": "RESPETO AL MINERO"
+    },
+    {
+      "id": "JUSTICIA",
+      "text": "¡JUSTICIA SALARIAL!"
+    }
+  ],
   "endings": {
     "END_VERDADERO": {
       "title": "Equilibrio a 4,338 m",
@@ -249,21 +271,6 @@
         }
       ]
     },
-    "TAXI_VOLQUETE": {
-      "lines": [
-        {
-          "id": "TAXI_VOLQUETE_01",
-          "speaker": "WILMER",
-          "text": "¡Ahí está, pe! ¡Veinte años manejando en Pasco, carajo! ¿Vio, joven? Por eso le cobro veinte… el susto viene incluido."
-        },
-        {
-          "id": "TAXI_VOLQUETE_02",
-          "speaker": "NASH",
-          "text": "Siga."
-        }
-      ],
-      "cinematic": true
-    },
     "TAXI_LLEGADA": {
       "lines": [
         {
@@ -428,6 +435,7 @@
       "timeoutChoice": 1,
       "stakes": {
         "seconds": 3.0,
+        "minSeconds": 8.0,
         "value": "END_PAZFRIA",
         "marker": "END_APAGADA",
         "subtitle": "Barra: si negocian con 4 %. Marca roja: si hay huelga."
@@ -477,6 +485,7 @@
       "timeoutChoice": 1,
       "stakes": {
         "seconds": 2.5,
+        "minSeconds": 8.0,
         "value": "END_VERDADERO",
         "marker": "END_ORGULLO",
         "subtitle": "Barra: si firman ahora. Marca roja: si esperan y hay huelga."
@@ -498,33 +507,13 @@
           "id": "END_VERDADERO_03",
           "speaker": "LUCIA",
           "text": "Si vuelve a Pasco, búsqueme. Pero no pa' negociar."
-        },
-        {
-          "id": "END_VERDADERO_04",
-          "speaker": "WILMER",
-          "text": "¿Y, joven? ¿Firmaron?"
-        },
-        {
-          "id": "END_VERDADERO_05",
-          "speaker": "NASH",
-          "text": "Firmaron."
-        },
-        {
-          "id": "END_VERDADERO_06",
-          "speaker": "WILMER",
-          "text": "Bacán. ¿Al terminal?"
-        },
-        {
-          "id": "END_VERDADERO_07",
-          "speaker": "NASH",
-          "text": "No. Todavía no."
         }
       ],
       "screenText": [
         "EQUILIBRIO ALCANZADO",
         "Mejora de Pareto: 122 / 73 · +5 de valor social"
       ],
-      "duration": 6,
+      "duration": 9,
       "cinematic": true
     },
     "END_PAZFRIA": {

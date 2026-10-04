@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import struct
 import sys
@@ -33,11 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 WALK_TERMINAL = 20.0       # caminar del andén a los jaladores y de ahí al taxi
 WALK_PARAGSHA = 10.0       # exterior -> lobby -> ascensor
 ELEVATOR = 2.2             # fundido a negro, subida y fundido de vuelta (paragsha_level.gd)
-MERGE = 2.0                # el auto del jugador se reincorpora al spline (piloto automático)
 DECISION_AVG = 3.0         # lo que tarda un jugador en decidir (el máximo es el timeLimit del JSON)
 LOADING_FADE_IN = 0.5      # fundidos de la pantalla de carga (GameFlow._show_loading)
 LOADING_FADE_OUT = 0.4
-ROUTE_CURVES = 265.0       # metros de curvas tras la recta del taxi (polilínea de dev/build_taxi.gd)
 PARALLEL_NODES_TAXI = ["TAXI_COMBI", "TAXI_LOURDES", "TAXI_QTE_OK"]  # suenan mientras se maneja
 
 VO_DIRS = [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]  # mismas rutas que DialogueManager.VO_PATHS
@@ -100,6 +99,22 @@ def read_tres(path: Path) -> dict[str, float]:
     return values
 
 
+def route_length(path: Path) -> float | None:
+    """Largo en planta (m) de la ruta del taxi: suma de los tramos de SEGMENTS en scripts/route_builder.gd."""
+    if not path.exists():
+        return None
+    text = path.read_text(encoding="utf-8")
+    total = 0.0
+    found = False
+    for m in re.finditer(r'\["straight",\s*([0-9.]+)\]', text):
+        total += float(m.group(1))
+        found = True
+    for m in re.finditer(r'\["arc",\s*([0-9.]+),\s*(-?[0-9.]+)\]', text):
+        total += float(m.group(1)) * math.radians(abs(float(m.group(2))))
+        found = True
+    return total if found else None
+
+
 def read_gd_number(path: Path, name: str, default: float) -> float:
     """Valor de `var name := 1.5` / `@export var name := 1.5` / `const NAME := 1.5` en un .gd."""
     if not path.exists():
@@ -152,14 +167,14 @@ class Project:
         self.loading_seconds = read_gd_number(flow, "loading_seconds", 3.0)
         self.fade_seconds = read_gd_number(flow, "fade_seconds", 0.8)
         taxi = root / "scripts" / "taxi_level.gd"
-        self.drive_seconds = read_gd_number(taxi, "drive_seconds", 20.0)
         self.intro_wait = read_gd_number(taxi, "intro_wait", 0.8)
-        self.catchup_seconds = read_gd_number(taxi, "catchup_seconds", 4.0)
-        self.cinematic_speed = read_gd_number(taxi, "cinematic_speed", 12.0)
-        builder = root / "dev" / "build_taxi.gd"
-        straight = read_gd_number(builder, "STRAIGHT", 560.0)
-        self.volquete_event = read_gd_number(builder, "VOLQUETE_EVENT", 470.0)
-        self.route_length = straight + ROUTE_CURVES
+        self.stop_margin = read_gd_number(taxi, "stop_margin", 7.0)
+        route = root / "scripts" / "route_builder.gd"
+        self.route_length = route_length(route) or 370.0
+        self.normal_speed = read_gd_number(route, "NORMAL_SPEED", 20.0)
+        self.max_drive_seconds = read_gd_number(route, "MAX_DRIVE_SECONDS", 20.0)
+        self.stop_comfort = read_gd_number(root / "scripts" / "arcade_car.gd", "stop_comfort", 8.0)
+        self.panel_appear = read_gd_number(root / "scripts" / "ui" / "stakes.gd", "BARS_FILL", 0.7)
         self.credit_images = self._count_images(root / "assets" / "ui" / "credits")
 
     @staticmethod
@@ -234,12 +249,14 @@ class Estimator:
         return total
 
     def decision(self, node_id: str) -> None:
-        """Nodo de decisión: voz, panel 'LO QUE ESTÁ EN JUEGO' y lo que el jugador tarda en elegir."""
+        """Nodo de decisión: voz, panel 'LO QUE ESTÁ EN JUEGO' y lo que el jugador tarda en elegir.
+        El panel termina de aparecer y recién entonces corre la pausa de lectura y, después, el tiempo de la decisión.
+        El panel se queda al menos `minSeconds`, pero eso corre en paralelo a lo que sigue: no alarga la partida."""
         spec = self.p.nodes[node_id]
         self.node(node_id)
-        panel = float(spec.get("stakes", {}).get("seconds", 0.0))
-        if panel:
-            self.scene.add(f"{node_id}: panel de apuestas", panel, "cine")
+        stakes = spec.get("stakes", {})
+        if stakes:
+            self.scene.add(f"{node_id}: panel de apuestas aparece y se lee", self.p.panel_appear + float(stakes.get("seconds", 0.0)), "cine")
         limit = float(spec.get("timeLimit", 0.0))
         self.scene.add(f"{node_id}: decidir (tope {limit:.0f} s)", min(DECISION_AVG, limit) if limit else DECISION_AVG, "juego")
 
@@ -287,19 +304,22 @@ class Estimator:
         return s
 
     def taxi(self) -> SceneEstimate:
-        self.scene = SceneEstimate("taxi", "Taxi (Wilmer al volante)", "Taxi.tscn")
+        """El jugador maneja la ruta entera, sin cinemáticas: a velocidad normal dura como máximo 20 s y, al llegar a la
+        garita, el taxi frena solo (con desaceleración cómoda) hasta la línea de parada."""
+        self.scene = SceneEstimate("taxi", "Taxi (Wilmer al volante, de la salida a la garita)", "Taxi.tscn")
         s = self.scene
         p = self.p
         self.transition(True)
         s.add("espera inicial", p.intro_wait, "cine")
         self.node("TAXI_AGARRESE")
-        parallel = sum(self.lines(n, counted=False, note="suena mientras se maneja") for n in PARALLEL_NODES_TAXI)
-        drive = max(p.drive_seconds, parallel)
-        s.add("tramo manejable (el jugador maneja)", drive, "juego")
-        s.add("el auto se reincorpora y alcanza el paso elevado", MERGE + p.catchup_seconds, "cine")
-        volquete = self.lines("TAXI_VOLQUETE")
-        travel = (p.route_length - p.volquete_event) / max(p.cinematic_speed, 1.0)
-        s.add("recorrido hasta la garita (la voz del volquete suena durante el viaje)", max(travel - volquete, 0.0), "cine")
+        for node_id in PARALLEL_NODES_TAXI:
+            self.lines(node_id, counted=False, note="suena mientras se maneja")
+        v = p.normal_speed
+        brake_distance = v * v / (2.0 * p.stop_comfort)
+        brake_time = v / p.stop_comfort
+        free_distance = max(p.route_length - p.stop_margin - brake_distance, 0.0)
+        s.add(f"manejar la ruta ({p.route_length:.0f} m a {v:.0f} m/s)", free_distance / v, "juego")
+        s.add("el taxi frena solo en la garita", brake_time, "juego")
         self.node("TAXI_LLEGADA")
         return s
 
@@ -394,7 +414,7 @@ def render(scenes: list[SceneEstimate], project: Project, ending: str, verbose_d
         out.append("")
     out.append("Supuestos de juego (editables al inicio de dev/estimate_runtime.py): "
                f"caminar terminal {WALK_TERMINAL:.0f} s, Paragsha {WALK_PARAGSHA:.0f} s, decidir {DECISION_AVG:.0f} s, "
-               f"tramo manejable {project.drive_seconds:.0f} s, carga {project.loading_seconds:.1f} s.")
+               f"ruta del taxi {project.route_length:.0f} m a {project.normal_speed:.0f} m/s, carga {project.loading_seconds:.1f} s.")
     out.append("Las líneas marcadas con ~ suenan en paralelo a otra cosa y no suman. El menú principal no cuenta.")
     if verbose_detail:
         out.append("")

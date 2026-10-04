@@ -7,7 +7,7 @@ Cada tema se repite en bucle y entra/sale con fundidos. Si no hay archivo para u
 |---|---|---|
 | `menu` | Menú principal | — |
 | `terminal` | Terminal (Nash camina, jaladores, taxi) | — |
-| `taxi` | Viaje en taxi (tramo manejable y cinemática del volquete) | — |
+| `taxi` | Viaje en taxi (toda la ruta, de la salida a la garita) | — |
 | `paragsha` | Exterior y lobby de la minera | — |
 | `sala` | Sala de negociación y finales de la sala | `paragsha` |
 | `epilogue_verdadero`, `epilogue_pazfria`, `epilogue_apagada`, `epilogue_orgullo` | Epílogo "PASCO, 6:00 A.M." según el final | `epilogue` |

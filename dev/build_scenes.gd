@@ -1,7 +1,11 @@
 extends Node
-## Genera las escenas base (.tscn) por código: Player, UI, MainMenu, Terminal, Taxi y Paragsha.
-## Ejecutar:  Godot --headless --path . res://dev/Builder.tscn
-## ADVERTENCIA: sobrescribe scenes/*.tscn. Si editaste una escena a mano en el editor, no lo corras.
+## Genera las escenas base (.tscn) por código: Player, UI, MainMenu, Intro, Terminal, Taxi, Paragsha y Dawn.
+## Ejecutar:  Godot --headless --path . res://dev/Builder.tscn                       (todas)
+##            Godot --headless --path . res://dev/Builder.tscn -- --only=Taxi,Paragsha   (solo esas)
+## Nombres para --only: ui, Player, MainMenu, Intro, Terminal, Taxi, Paragsha, Dawn.
+## ADVERTENCIA: sobrescribe scenes/*.tscn. Si editaste una escena a mano en el editor (p. ej. el menú), no la regeneres:
+## usa --only con las escenas que sí cambiaron. Cada corrida reasigna ids al azar, así que el diff de git de una escena
+## regenerada trae ruido aunque no haya cambiado nada.
 
 const SCRIPT_DIR := "res://scripts/"
 const BuildIntro := preload("res://dev/build_intro.gd")
@@ -10,27 +14,44 @@ const BuildParagsha := preload("res://dev/build_paragsha.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
 
 var _mats: Dictionary = {}
+var _only := PackedStringArray()
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			_only = arg.get_slice("=", 1).split(",", false)
 	DirAccess.make_dir_recursive_absolute("res://scenes/ui")
-	_build_ui_subtitles()
-	_build_ui_phone_call()
-	_build_ui_zoom()
-	_build_ui_stakes()
-	_build_ui_hud()
-	_build_ui_choices()
-	_build_ui_worth_it()
-	BuildUiExtra.build(self)
-	_build_player()
-	_build_main_menu()
-	BuildIntro.build(self)
-	_build_terminal()
-	BuildTaxi.build(self)
-	BuildParagsha.build(self)
-	_build_dawn()
-	print("build_scenes: listo")
+	if _wants("ui"):
+		_build_ui_subtitles()
+		_build_ui_phone_call()
+		_build_ui_zoom()
+		_build_ui_stakes()
+		_build_ui_hud()
+		_build_ui_choices()
+		_build_ui_worth_it()
+		BuildUiExtra.build(self)
+	if _wants("Player"):
+		_build_player()
+	if _wants("MainMenu"):
+		_build_main_menu()
+	if _wants("Intro"):
+		BuildIntro.build(self)
+	if _wants("Terminal"):
+		_build_terminal()
+	if _wants("Taxi"):
+		BuildTaxi.build(self)
+	if _wants("Paragsha"):
+		BuildParagsha.build(self)
+	if _wants("Dawn"):
+		_build_dawn()
+	print("build_scenes: listo" + ("" if _only.is_empty() else " (solo %s)" % ", ".join(_only)))
 	get_tree().quit()
+
+
+## ¿Hay que construir esta escena? (sin --only se construyen todas)
+func _wants(scene_name: String) -> bool:
+	return _only.is_empty() or _only.has(scene_name)
 
 
 # ======================================================================

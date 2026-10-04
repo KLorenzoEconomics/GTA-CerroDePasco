@@ -118,6 +118,12 @@ static func build(b: Node) -> void:
 	sala_cam.name = "SalaCam"
 	sala_cam.set_script(load(SCRIPT_DIR + "sala_camera.gd"))
 	sala.add_child(sala_cam)
+	# Cámara del plano final (Nash se aleja entre los mineros); la mueve paragsha_level.gd
+	var ending_cam := Camera3D.new()
+	ending_cam.name = "EndingCam"
+	ending_cam.position = Vector3(1.1, 1.7, -40.5)
+	ending_cam.fov = 62.0
+	root.add_child(ending_cam)
 
 	# --- La protesta, abajo frente al ventanal ---
 	_build_protest(b, root)

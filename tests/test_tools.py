@@ -27,6 +27,11 @@ def load_module(name: str, relative: str):
 
 trim = load_module("trim_audio", "Tools/trim_audio.py")
 est = load_module("estimate_runtime", "dev/estimate_runtime.py")
+try:
+    import PIL  # noqa: F401  (los carteles se generan con Pillow)
+    signs_mod = load_module("make_signs", "Tools/make_signs.py")
+except ImportError:  # sin Pillow se omiten las pruebas de los carteles
+    signs_mod = None
 
 
 def write_pcm_wav(path: Path, seconds: float, rate: int = 16000) -> None:
@@ -219,7 +224,40 @@ class EstimateRuntimeTests(unittest.TestCase):
             self.assertAlmostEqual(s.total, sum(s.by_kind(k) for k in est.KINDS))
         labels = " ".join(i.label for s in scenes for i in s.items)
         self.assertNotIn("TAXI_LLAMADA_WILMER", labels)   # ese nodo ya no existe
+        self.assertNotIn("TAXI_VOLQUETE", labels)         # ni el paso elevado con el volquete
         self.assertIn("TAXI_AGARRESE", labels)
+
+    def test_route_length_comes_from_route_builder(self):
+        length = est.route_length(ROOT / "scripts" / "route_builder.gd")
+        self.assertIsNotNone(length)
+        self.assertTrue(300.0 < length < 420.0, msg=length)
+        project = est.Project(ROOT, vo_dirs=[])
+        self.assertAlmostEqual(project.route_length, length)
+        # a velocidad normal la ruta no pasa de MAX_DRIVE_SECONDS (20 s)
+        self.assertLessEqual(project.route_length / project.normal_speed, project.max_drive_seconds)
+
+    def test_taxi_is_driven_start_to_finish_without_cinematics(self):
+        scenes, project, _ = est.estimate(ROOT, vo_dirs=[])
+        taxi = self.scene(scenes, "taxi")
+        labels = [i.label for i in taxi.items]
+        self.assertTrue(any(l.startswith("manejar la ruta") for l in labels), msg=labels)
+        self.assertTrue(any("frena solo" in l for l in labels), msg=labels)
+        self.assertFalse(any("reincorpora" in l or "paso elevado" in l or "volquete" in l.lower() for l in labels), msg=labels)
+        driving = sum(i.seconds for i in taxi.items if i.kind == "juego")
+        self.assertLessEqual(driving, project.max_drive_seconds + 1.0)  # manejar + el frenado final
+        self.assertEqual(taxi.by_kind("cine") <= 1.0, True)  # solo la espera inicial: nada de cinemática en medio
+
+    def test_stakes_panel_appears_before_the_decision_timer_starts(self):
+        scenes, project, _ = est.estimate(ROOT, vo_dirs=[])
+        sala = self.scene(scenes, "sala")
+        panel = next(i for i in sala.items if i.label.startswith("SALA_D1: panel"))
+        reading = est.Estimator(project).p.nodes["SALA_D1"]["stakes"]["seconds"]
+        self.assertAlmostEqual(panel.seconds, project.panel_appear + reading)
+
+    def test_true_ending_has_no_wilmer_lines(self):
+        _, project, _ = est.estimate(ROOT, vo_dirs=[])
+        speakers = [line["speaker"] for line in project.nodes["END_VERDADERO"]["lines"]]
+        self.assertNotIn("WILMER", speakers)
 
     def test_real_wav_replaces_the_estimate(self):
         base, _, _ = est.estimate(ROOT, vo_dirs=[])
@@ -254,6 +292,58 @@ class EstimateRuntimeTests(unittest.TestCase):
         text = out.getvalue()
         for name in ("Intro", "Terminal", "Taxi", "Paragsha", "Sala", "Amanecer", "Créditos", "acum."):
             self.assertIn(name, text)
+
+
+@unittest.skipIf(signs_mod is None, "falta Pillow")
+class ProtestSignTests(unittest.TestCase):
+    """Tools/make_signs.py: carteles de cartón con letra irregular, secos y mojados."""
+
+    EXPECTED = ["8 % O PARAMOS", "SIN MINEROS NO HAY MINA", "NUESTROS PULMONES NO SON GRATIS", "RESPETO AL MINERO",
+                "¡JUSTICIA SALARIAL!"]
+
+    def luma(self, image):
+        small = image.convert("RGBA").resize((64, 48))
+        px = [p for p in small.getdata() if p[3] > 200]
+        return sum(0.299 * r + 0.587 * g + 0.114 * b for r, g, b, _ in px) / len(px)
+
+    def test_texts_come_from_the_json(self):
+        import json
+        data = json.loads((ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))
+        self.assertEqual([s["text"] for s in data["protestSigns"]], self.EXPECTED)
+        self.assertEqual(len({s["id"] for s in data["protestSigns"]}), 5)
+
+    def test_sign_is_cardboard_with_a_torn_edge(self):
+        dry, wet = signs_mod.make_sign("PRUEBA", "RESPETO AL MINERO", 3)
+        for image in (dry, wet):
+            self.assertEqual(image.size, (512, 384))
+            self.assertEqual(image.mode, "RGBA")
+            alpha = image.getchannel("A")
+            clear = sum(1 for a in alpha.getdata() if a < 40)
+            self.assertTrue(0.01 < clear / (512 * 384) < 0.25, msg=clear)  # borde roto y esquina arrancada
+
+    def test_wet_sign_is_darker_than_the_dry_one(self):
+        dry, wet = signs_mod.make_sign("PRUEBA", "RESPETO AL MINERO", 3)
+        self.assertLess(self.luma(wet), self.luma(dry) * 0.88)
+
+    def test_letters_are_irregular_and_signs_are_reproducible(self):
+        a1, _ = signs_mod.make_sign("A", "¡JUSTICIA SALARIAL!", 4)
+        a2, _ = signs_mod.make_sign("A", "¡JUSTICIA SALARIAL!", 4)
+        b, _ = signs_mod.make_sign("B", "¡JUSTICIA SALARIAL!", 4)  # mismo texto, otra "mano": distinto
+        self.assertTrue(a1.tobytes() == a2.tobytes(), msg="el mismo cartel debe salir igual en cada corrida")
+        self.assertFalse(a1.tobytes() == b.tobytes(), msg="otro cartel debe salir distinto")
+        # cada letra tiene su propia inclinación y altura: los renglones no son una fila recta de píxeles
+        rng = signs_mod.random.Random("cartel-A")
+        layer = signs_mod.marker_text("¡JUSTICIA SALARIAL!", 4, rng)
+        bbox = layer.getchannel("A").getbbox()
+        self.assertIsNotNone(bbox)
+        self.assertGreater(bbox[3] - bbox[1], 60)
+
+    def test_all_signs_are_generated_and_committed(self):
+        import json
+        data = json.loads((ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))
+        for sign in data["protestSigns"]:
+            for suffix in ("", "_WET"):
+                self.assertTrue((ROOT / "assets" / "signs" / f"SIGN_{sign['id']}{suffix}.png").exists(), msg=sign["id"] + suffix)
 
 
 if __name__ == "__main__":

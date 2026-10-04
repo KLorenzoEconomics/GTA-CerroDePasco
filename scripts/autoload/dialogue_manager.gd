@@ -28,6 +28,9 @@ signal dialogue_stopped
 signal call_started(caller: String, node_id: String)
 signal call_connected(node_id: String)
 signal stakes_presented(stakes: Dictionary, node_id: String)
+## El panel de apuestas terminó de aparecer (la UI llama a stakes_appeared): desde aquí corren la pausa de lectura
+## ("seconds") y, después, el tiempo de la decisión.
+signal stakes_ready(node_id: String)
 signal translation_changed(text: String, node_id: String)
 signal vision_requested(active: bool, node_id: String)
 signal zoom_requested(texture_path: String, caption: String, node_id: String)
@@ -42,6 +45,8 @@ const PORTRAIT_PATH := "res://assets/portraits/%s.png"
 const VO_PATHS := ["res://Audio/VO/%s.wav", "res://Tools/out/VO/%s.wav"]
 ## Cuánto se aceleran los temporizadores al saltar una cinemática.
 const FAST_FORWARD_FACTOR := 40.0
+## Si ninguna UI avisa que el panel de apuestas apareció, las opciones salen igual pasado este tiempo (s).
+const STAKES_APPEAR_FALLBACK := 3.0
 
 ## Multiplicador de velocidad (las pruebas automáticas lo suben para no esperar).
 var speed_scale := 1.0
@@ -51,6 +56,8 @@ var speakers: Dictionary = {}
 var endings: Dictionary = {}
 var payoff_scale := {"company": 130, "workers": 100, "pasco": 200}
 var game_title := "GRAND THEORY AUTO: CERRO DE PASCO"
+## Carteles de la protesta: [{"id", "text"}] (las texturas están en assets/signs/SIGN_<ID>.png).
+var protest_signs: Array = []
 var current_node_id := ""
 ## Con quién se habla por teléfono mientras dura un nodo con "call" (vacío si no hay llamada).
 var current_call_caller := ""
@@ -60,17 +67,19 @@ var fast_forward := false
 var _line_index := -1
 var _awaiting_choice := false
 var _waiting_external := false
+var _awaiting_stakes := false
 var _portraits: Dictionary = {}
 var _line_timer := Timer.new()
 var _hold_timer := Timer.new()
 var _choice_timer := Timer.new()
 var _ring_timer := Timer.new()
 var _stakes_timer := Timer.new()
+var _stakes_appear_timer := Timer.new()
 var _voice := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
-	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer]:
+	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer]:
 		t.one_shot = true
 		add_child(t)
 	_line_timer.timeout.connect(_advance_line)
@@ -78,6 +87,7 @@ func _ready() -> void:
 	_choice_timer.timeout.connect(_on_choice_timeout)
 	_ring_timer.timeout.connect(_begin_lines)
 	_stakes_timer.timeout.connect(_present_choices)
+	_stakes_appear_timer.timeout.connect(func() -> void: stakes_appeared(current_node_id))
 	add_child(_voice)
 	load_dialogues()
 
@@ -87,6 +97,7 @@ func load_dialogues() -> bool:
 	nodes.clear()
 	speakers.clear()
 	endings.clear()
+	protest_signs = []
 	_portraits.clear()
 	var file := FileAccess.open(DIALOGUES_PATH, FileAccess.READ)
 	if file == null:
@@ -101,6 +112,7 @@ func load_dialogues() -> bool:
 	endings = data.get("endings", {})
 	payoff_scale = data.get("payoffScale", payoff_scale)
 	game_title = str(data.get("gameTitle", game_title))
+	protest_signs = data.get("protestSigns", [])
 	return true
 
 
@@ -176,6 +188,7 @@ func play_node(node_id: String) -> bool:
 		_end_node_effects(current_node_id)  # un nodo nuevo reemplaza al que estaba en curso
 	_stop_timers()
 	_waiting_external = false
+	_awaiting_stakes = false
 	var node: Dictionary = nodes[node_id]
 	# El avance rápido solo atraviesa cinemáticas: al llegar a otra cosa, se detiene.
 	if fast_forward and not bool(node.get("cinematic", false)):
@@ -201,6 +214,7 @@ func stop_dialogue() -> void:
 	_voice.stop()
 	_set_fast_forward(false)
 	_waiting_external = false
+	_awaiting_stakes = false
 	current_node_id = ""
 	_line_index = -1
 	_awaiting_choice = false
@@ -209,7 +223,7 @@ func stop_dialogue() -> void:
 
 ## ¿Puede ESPACIO pasar a la siguiente línea? (no durante el panel de apuestas ni las opciones).
 func can_advance() -> bool:
-	return current_node_id != "" and not _awaiting_choice and not _waiting_external \
+	return current_node_id != "" and not _awaiting_choice and not _waiting_external and not _awaiting_stakes \
 		and _stakes_timer.is_stopped() \
 		and (not _line_timer.is_stopped() or not _hold_timer.is_stopped() or not _ring_timer.is_stopped())
 
@@ -294,7 +308,7 @@ func _scaled(seconds: float) -> float:
 
 
 func _stop_timers() -> void:
-	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer]:
+	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer]:
 		t.stop()
 
 
@@ -390,12 +404,14 @@ func _finish_lines(node: Dictionary) -> void:
 
 	var choices: Array = node.get("choices", [])
 	if not choices.is_empty():
-		# El panel "LO QUE ESTÁ EN JUEGO" va antes de las opciones y no gasta el tiempo de la decisión.
+		# El panel "LO QUE ESTÁ EN JUEGO" va antes de las opciones. La decisión no empieza hasta que el panel terminó de
+		# aparecer (stakes_appeared) y pasó la pausa de lectura ("seconds"): entonces salen las opciones y corre su tiempo.
 		var stakes: Dictionary = node.get("stakes", {})
-		var delay := float(stakes.get("seconds", 0.0))
-		if not stakes.is_empty() and delay > 0.0:
+		if not stakes.is_empty():
+			_awaiting_stakes = true
 			stakes_presented.emit(stakes, node_id)
-			_stakes_timer.start(delay / speed_scale)
+			if _awaiting_stakes:  # (un listener pudo detener el diálogo)
+				_stakes_appear_timer.start(STAKES_APPEAR_FALLBACK / speed_scale)
 		else:
 			_present_choices()
 		return
@@ -405,6 +421,20 @@ func _finish_lines(node: Dictionary) -> void:
 		_hold_timer.start(maxf(_scaled(hold), 0.01))
 	else:
 		_finish_current_node()
+
+
+## La UI avisa que el panel de apuestas terminó de aparecer: ahora empieza la pausa de lectura y luego las opciones.
+func stakes_appeared(node_id: String) -> void:
+	if not _awaiting_stakes or node_id != current_node_id:
+		return
+	_awaiting_stakes = false
+	_stakes_appear_timer.stop()
+	stakes_ready.emit(node_id)
+	var delay := float(nodes.get(node_id, {}).get("stakes", {}).get("seconds", 0.0))
+	if delay > 0.0:
+		_stakes_timer.start(delay / speed_scale)
+	else:
+		_present_choices()
 
 
 func _present_choices() -> void:

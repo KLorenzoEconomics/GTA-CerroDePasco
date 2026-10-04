@@ -36,21 +36,20 @@ func _ready() -> void:
 		if not zoom.is_empty() and not ResourceLoader.exists(str(zoom["texture"])):
 			return _fail("%s apunta a una textura inexistente: %s" % [node_id, zoom["texture"]])
 
-	# --- Calzada del taxi: transformaciones de las losas, rieles y rayas
+	# --- Calle del taxi: rieles y rayas siguen el spline (la calzada, las laderas y las casas las genera route_scenery.gd)
 	var taxi: Node = (load("res://scenes/Taxi.tscn") as PackedScene).instantiate()
 	var curve: Curve3D = taxi.get_node("TaxiPath").curve
-	var roads := RouteDressing.road_transforms(curve, 6.0)
-	var rails := RouteDressing.rail_transforms(curve, 6.0, 4.2)
+	var rails := RouteDressing.rail_transforms(curve, 3.0, 4.2)
 	var dashes := RouteDressing.dash_transforms(curve, 9.0)
-	if roads.size() < 120 or rails.size() != roads.size() * 2 or dashes.size() < 80:  # ruta de ~825 m: recta de 560 m + curvas
-		return _fail("calzada incompleta: %d losas, %d rieles, %d rayas" % [roads.size(), rails.size(), dashes.size()])
-	if absf(roads[0].origin.z) > 3.0 or roads[50].origin.z > -250.0:
-		return _fail("las losas no siguen el spline (z0=%.1f, z50=%.1f)" % [roads[0].origin.z, roads[50].origin.z])
-	var gap := absf(rails[0].origin.x - rails[1].origin.x)
+	if rails.size() < 200 or rails.size() % 2 != 0 or dashes.size() < 35:
+		return _fail("calle incompleta: %d rieles, %d rayas" % [rails.size(), dashes.size()])
+	var gap := absf((rails[0].origin - rails[1].origin).length())
 	if absf(gap - 8.4) > 0.1:
 		return _fail("los rieles deben quedar a +-4.2 m del centro (separación %.2f)" % gap)
-	if taxi.get_node_or_null("RouteDressing/Road") == null or taxi.get_node("RouteDressing").path == null:
+	if taxi.get_node_or_null("RouteDressing/Rails") == null or taxi.get_node("RouteDressing").path == null:
 		return _fail("falta RouteDressing con su Path3D")
+	if taxi.get_node_or_null("RouteDressing/Road") != null or taxi.get_node_or_null("VolquetePass") != null:
+		return _fail("el taxi ya no lleva losas sueltas ni paso elevado")
 	taxi.free()
 
 	# --- Multitud de Paragsha: 48 mineros, dentro del rectángulo y sin tapar el pasillo central
@@ -88,7 +87,7 @@ func _ready() -> void:
 		if not DirAccess.dir_exists_absolute(folder):
 			return _fail("falta la carpeta %s (se llena después y el juego funciona sin archivos)" % folder)
 
-	print("PASS  assets: afiche y portada con textura, imágenes del JSON, calzada (%d losas) y multitud de Paragsha" % roads.size())
+	print("PASS  assets: afiche y portada con textura, imágenes del JSON, calle del taxi (%d rieles) y multitud de Paragsha" % rails.size())
 	get_tree().quit(0)
 
 

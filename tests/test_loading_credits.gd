@@ -38,6 +38,12 @@ func _ready() -> void:
 	if states != [GameFlow.State.TAXI, GameFlow.State.PARAGSHA, GameFlow.State.EPILOGUE]:
 		return _fail("solo TAXI, PARAGSHA y EPILOGUE debían llevar pantalla de carga (%s)" % [states])
 
+	# --- El cartel de ubicación al llegar a la empresa
+	if GameFlow.LOADING_TITLES.get(GameFlow.State.PARAGSHA, "") != "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.":
+		return _fail("el cartel de llegada debía decir 'EMPRESA ADMINISTRADORA – CRÁTER S.A.A.' (dice '%s')" % GameFlow.LOADING_TITLES.get(GameFlow.State.PARAGSHA, ""))
+	if GameFlow.LOADING_TITLES.get(GameFlow.State.EPILOGUE, "") != "PASCO, 6:00 A.M.":
+		return _fail("el cartel del epílogo debía seguir diciendo 'PASCO, 6:00 A.M.'")
+
 	# --- Elegir la imagen de carga
 	_make_images(LOADING_DIR, {"taxi.png": RED, "taxi_2.png": GREEN, "paragsha.png": BLUE, "default.png": WHITE})
 	DirAccess.make_dir_recursive_absolute(EMPTY_DIR)
@@ -72,6 +78,16 @@ func _ready() -> void:
 	await _wait(0.9)
 	if GameFlow._loading_image.visible or GameFlow._loading_label.text != "PASCO, 6:00 A.M." or GameFlow._loading_label.modulate.a < 0.99:
 		return _fail("sin imagen debía verse el título sobre negro")
+	await _wait(0.8)
+	# el cartel largo de la empresa cabe en una sola línea dentro de la pantalla
+	var company: String = GameFlow.LOADING_TITLES[GameFlow.State.PARAGSHA]
+	GameFlow._show_loading(null, company)
+	await _wait(0.9)
+	var label: Label = GameFlow._loading_label
+	var font := label.get_theme_default_font()
+	var text_width := font.get_string_size(company, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+	if label.text != company or text_width > label.size.x or label.get_theme_font_size("font_size") >= 64:
+		return _fail("el cartel largo debía caber en una línea con letra más chica (ancho %.0f de %.0f)" % [text_width, label.size.x])
 	await _wait(0.8)
 
 	# --- Créditos con imágenes: se aceleran los tiempos del nodo CREDITS para la prueba

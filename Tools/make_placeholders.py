@@ -5,11 +5,14 @@
     assets/posters/POSTER_LUCIA.png         afiche de Lucía para la pared del terminal      (600x800)
     assets/newspapers/FRONT_KIOSCO.png      portada del quiosco, con la foto de Lucía        (600x800)
     assets/newspapers/FRONT_END_<X>.png     portada del periódico de cada uno de los 4 finales
+    assets/signs/SIGN_<ID>.png              cartel hecho a mano de la protesta (cartón seco)  (512x384)
+    assets/signs/SIGN_<ID>_WET.png          el mismo cartel, mojado por la lluvia (ver Tools/make_signs.py)
 
-Todo lleva la marca "PLACEHOLDER". Para poner arte real basta reemplazar el PNG con el mismo nombre
-(Godot lo reimporta solo). Los nombres/cargos y los titulares salen de Content/Data/Dialogues.json.
+Todo (menos los carteles) lleva la marca "PLACEHOLDER". Para poner arte real basta reemplazar el PNG con el mismo
+nombre (Godot lo reimporta solo). Los nombres/cargos, los titulares y los textos de los carteles ("protestSigns")
+salen de Content/Data/Dialogues.json.
 
-Uso:  python Tools/make_placeholders.py [--only portraits|posters|newspapers]
+Uso:  python Tools/make_placeholders.py [--only portraits|posters|newspapers|signs]
 """
 import argparse
 import json
@@ -17,6 +20,8 @@ import textwrap
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+import make_signs
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
@@ -210,7 +215,7 @@ def make_front_ending(end_id, data, path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dialogues", type=Path, default=ROOT / "Content" / "Data" / "Dialogues.json")
-    ap.add_argument("--only", choices=["portraits", "posters", "newspapers"])
+    ap.add_argument("--only", choices=["portraits", "posters", "newspapers", "signs"])
     args = ap.parse_args()
 
     data = json.loads(args.dialogues.read_text(encoding="utf-8"))
@@ -235,6 +240,9 @@ def main():
             p = ASSETS / "newspapers" / f"FRONT_{end_id}.png"
             make_front_ending(end_id, info, p)
             made.append(p)
+
+    if args.only in (None, "signs"):
+        made.extend(make_signs.make_signs(data.get("protestSigns", []), ASSETS / "signs"))
 
     for p in made:
         print("  ", p.relative_to(ROOT))

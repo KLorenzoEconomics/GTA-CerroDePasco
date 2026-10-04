@@ -1,10 +1,14 @@
 extends Node
 ## Capturas de pantalla para revisar el aspecto sin abrir el editor (requiere ventana, NO headless).
 ## Ejecutar:  Godot --path . [--fixed-fps 60 --disable-vsync] res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>
-## Nombres: terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, volquete, sala, loading, credits,
-##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth
+## Nombres: terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, route, sala, loading, credits,
+##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth, walk, signs
+
+const TaxiBot := preload("res://tests/taxi_bot.gd")
 
 var _out := "res://_shots"
+var _bot: RefCounted
+var _bot_car: Node3D
 
 
 func _ready() -> void:
@@ -26,9 +30,12 @@ func _ready() -> void:
 		"intro": await _shot_intro(shot)
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
-		"volquete": await _shot_volquete(shot)
+		"route": await _shot_route(shot)
 		"sala": await _shot_sala(shot)
+		"walk": await _shot_walk(shot)
+		"signs": await _shot_signs(shot)
 		"loading": await _shot_loading(shot)
+		"cartel": await _shot_loading_title(shot)
 		"credits": await _shot_credits(shot)
 		"dawn": await _shot_dawn(shot)
 		"worth": await _shot_worth(shot)
@@ -42,6 +49,14 @@ func _snap(name: String) -> void:
 	var image := get_viewport().get_texture().get_image()
 	image.save_png("%s/%s.png" % [_out, name])
 	print("captura ", name)
+
+
+## Espera a que `condition` sea verdadera (o a que pasen `timeout` segundos).
+func _until(condition: Callable, timeout: float) -> void:
+	var waited := 0.0
+	while not condition.call() and waited < timeout:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 
 
 func _wait(seconds: float) -> void:
@@ -167,48 +182,51 @@ func _shot_arrival(_shot: String) -> void:
 	await _snap("llegada_d_control")
 
 
+## Maneja la ruta entera con el piloto automático de las pruebas y saca fotos en puntos clave.
 func _shot_drive(_shot: String) -> void:
-	await _load_scene("res://scenes/Taxi.tscn")
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
 	await _wait(1.0)
 	await _snap("taxi_a_agarrese")
-	await _wait(2.5)
-	Input.action_press("move_forward")
-	await _wait(3.0)
-	await _snap("taxi_b_manejando")
-	Input.action_press("move_left")
-	await _wait(0.8)
-	Input.action_release("move_left")
-	await _wait(4.0)
-	await _snap("taxi_c_castillo")
-	Input.action_release("move_forward")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	_bot = TaxiBot.new()
+	_bot_car = taxi.get_node("DriveTaxi")
+	var marks := [[24.0, "taxi_b_salida"], [taxi.castle_trigger_s + 18.0, "taxi_c_castillo"], [140.0, "taxi_d_horquilla"],
+		[200.0, "taxi_e_cresta"], [262.0, "taxi_f_bajada"], [taxi.brake_start_s() + 10.0, "taxi_g_frenando"]]
+	for mark: Array in marks:
+		await _until(func() -> bool: return _bot_car.s >= float(mark[0]) or taxi.mode == taxi.Mode.ARRIVED, 40.0)
+		await _snap(str(mark[1]))
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.ARRIVED, 20.0)
+	_bot.release()
+	_bot = null
+	await _wait(1.5)
+	await _snap("taxi_h_garita")
 
 
-## Cinemática del volquete: se fuerza el fin del tramo y se espera a cada momento (empieza, corte de cámara, vuelta).
-func _shot_volquete(_shot: String) -> void:
+func _physics_process(_delta: float) -> void:
+	if _bot != null and _bot_car != null and _bot_car.controllable:
+		_bot.step(_bot_car)
+
+
+## Vista de pájaro de la ruta (sin niebla) para revisar el trazado, las laderas, las casas y el castillo.
+func _shot_route(_shot: String) -> void:
 	var taxi := await _load_scene("res://scenes/Taxi.tscn")
-	await _wait(3.5)
-	Input.action_press("move_forward")
-	await _wait(2.0)
-	taxi.drive_seconds = 0.1
-	var cutaway: Camera3D = taxi.get_node("VolqueteCam")
-	await _until(func() -> bool: return taxi.mode == taxi.Mode.CINEMATIC, 30.0)
+	var env: Environment = taxi.get_node("WorldEnvironment").environment
+	env.fog_enabled = false
+	env.ambient_light_energy = 2.2
+	taxi.get_node("Rain").visible = false
+	var cam := Camera3D.new()
+	taxi.add_child(cam)
+	cam.fov = 60.0
+	cam.position = Vector3(-86.0, 420.0, -120.0)
+	cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	cam.make_current()
 	await _wait(1.0)
-	await _snap("volquete_a_acercandose")
-	await _until(func() -> bool: return cutaway.current, 40.0)
-	await _wait(1.2)
-	await _snap("volquete_b_corte")
-	await _until(func() -> bool: return not cutaway.current, 10.0)
-	await _wait(0.6)
-	await _snap("volquete_c_despues")
-	Input.action_release("move_forward")
-
-
-## Espera a que `condition` sea verdadera (o a que pasen `timeout` segundos).
-func _until(condition: Callable, timeout: float) -> void:
-	var waited := 0.0
-	while not condition.call() and waited < timeout:
-		await get_tree().process_frame
-		waited += get_process_delta_time()
+	await _snap("ruta_a_cenital")
+	cam.position = Vector3(120.0, 90.0, 40.0)
+	cam.look_at(Vector3(-90.0, 0.0, -150.0))
+	cam.fov = 70.0
+	await _wait(0.5)
+	await _snap("ruta_b_lateral")
 
 
 ## La sala: plano abierto y plano del ventanal con la protesta.
@@ -225,6 +243,39 @@ func _shot_sala(_shot: String) -> void:
 	await _snap("sala_c_ventanal_opciones")
 
 
+## El final verdadero: tras las líneas, Nash se aleja bajo la lluvia entre los mineros.
+func _shot_walk(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("END_VERDADERO")
+	await _until(func() -> bool: return level.walking_away, 40.0)
+	await _wait(1.6)
+	await _snap("final_a_sale")
+	await _wait(3.0)
+	await _snap("final_b_camina")
+	await _wait(3.2)
+	await _snap("final_c_lejos")
+
+
+## Los carteles hechos a mano: al llegar a la garita (de cerca) y por el ventanal de la sala.
+func _shot_signs(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0, 0.1, 37), 0.0)
+	await _wait(0.8)
+	await _snap("carteles_a_garita")
+	_place_player(level, Vector3(0, 0.1, 29), 0.0)
+	await _wait(0.8)
+	await _snap("carteles_b_cerca")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("SALA_D1")
+	await _wait(6.5)
+	await _snap("carteles_c_ventanal")
+
+
 func _shot_loading(_shot: String) -> void:
 	var dir := "user://shots_loading"
 	_test_images(dir, ["taxi", "paragsha"])
@@ -235,6 +286,19 @@ func _shot_loading(_shot: String) -> void:
 	GameFlow.set_state(GameFlow.State.TAXI)
 	await _wait(2.0)
 	await _snap("carga_con_imagen")
+
+
+## La pantalla de carga sin imágenes: el cartel de la llegada a la empresa.
+func _shot_loading_title(_shot: String) -> void:
+	DirAccess.make_dir_recursive_absolute("user://shots_no_loading")
+	GameFlow.loading_dir = "user://shots_no_loading"
+	GameFlow.loading_seconds = 6.0
+	GameFlow.fade_seconds = 0.3
+	await _load_scene("res://scenes/Taxi.tscn")
+	DialogueManager.stop_dialogue()
+	GameFlow.set_state(GameFlow.State.PARAGSHA)
+	await _wait(2.0)
+	await _snap("carga_cartel_empresa")
 
 
 func _shot_credits(_shot: String) -> void:

@@ -1,32 +1,37 @@
 extends Node
-## Tramo manejable del taxi: el jugador maneja a Wilmer. Controles arcade, rieles, choques con el tráfico,
-## tráfico en bucle, HUD del tramo y reincorporación al spline para la cinemática del volquete.
+## Manejar el taxi (el jugador es Wilmer): espera a que termine "Agárrese, causa.", controles arcade, rieles que lo
+## contienen, cuestas, choques con el tráfico, tráfico en bucle y el frenado automático en la garita.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestDrive.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
 var _bumps := 0
 var _started := false
-var _ended := false
+var _arrived := false
+var _sim_time := 0.0
+var _done := false
 
 
 func _ready() -> void:
 	GameFlow.loading_seconds = 100.0
+	# El nodo suelto hace de "escena actual": al llegar a la garita GameFlow cambia de escena y no debe llevarse la prueba
+	var stage := Node.new()
+	get_tree().root.add_child.call_deferred(stage)
+	await get_tree().process_frame
+	get_tree().current_scene = stage
 	var taxi: Node = (load("res://scenes/Taxi.tscn") as PackedScene).instantiate()
-	add_child(taxi)
-	var car: CharacterBody3D = taxi.get_node("DriveTaxi")
-	var mover: PathFollow3D = taxi.get_node("TaxiPath/TaxiFollow")
+	get_tree().root.add_child(taxi)
+	var car: Node3D = taxi.get_node("DriveTaxi")
 	var hud: CanvasLayer = taxi.get_node("DriveHud")
 	taxi.drive_started.connect(func() -> void: _started = true)
-	taxi.drive_ended.connect(func() -> void: _ended = true)
+	taxi.arrived.connect(func() -> void: _arrived = true)
 	car.bumped.connect(func() -> void: _bumps += 1)
+	var road: RefCounted = taxi.road
 
-	# 1. El jugador es Wilmer: el auto está parado en la salida y NO obedece mientras Wilmer dice "Agárrese, causa."
-	if not car.visible or mover.running:
-		return _fail("el taxi de Wilmer debía estar visible y parado en la salida")
-	if absf(taxi.drive_seconds - 20.0) > 0.01:
-		return _fail("el tramo manejable debía durar 20 s (drive_seconds = %.1f)" % taxi.drive_seconds)
+	# 1. El auto de Wilmer está parado en la salida y NO obedece mientras él dice "Agárrese, causa."
+	if not car.visible or car.s != 0.0 or taxi.mode != taxi.Mode.WAIT or hud.visible:
+		return _fail("el taxi debía esperar parado en la salida con el HUD oculto")
 	Input.action_press("move_forward")
-	await _wait(0.6)
+	await _wait(0.5)
 	if _started or car.speed > 0.5:
 		return _fail("el auto no debía responder antes de que termine la frase de Wilmer (velocidad %.1f)" % car.speed)
 
@@ -35,75 +40,151 @@ func _ready() -> void:
 	while not _started and waited < 8.0:
 		await _wait(0.25)
 		waited += 0.25
-	if not _started or not car.controllable or taxi.mode != taxi.Mode.DRIVE:
-		return _fail("tras 'Agárrese, causa.' el jugador debía poder manejar")
-	if not hud.visible:
-		return _fail("el HUD del tramo (tiempo y velocidad) debía verse mientras se maneja")
+	if not _started or not car.controllable or taxi.mode != taxi.Mode.DRIVE or not hud.visible:
+		return _fail("tras 'Agárrese, causa.' el jugador debía poder manejar, con el HUD a la vista")
 	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "Agárrese, causa.":
 		return _fail("la frase de Wilmer debía ser 'Agárrese, causa.'")
+	if GameFlow.is_cinematic():
+		return _fail("manejando no debe haber cinemáticas")
 
-	# 3. Acelerar
-	var z0 := car.global_position.z
-	await _wait(3.0)
-	if car.speed < 15.0 or car.global_position.z > z0 - 20.0:
-		return _fail("no aceleró: %.1f m/s, avanzó %.1f m" % [car.speed, z0 - car.global_position.z])
-	var top: float = car.speed
-
-	# 4. Girar a la izquierda sin soltar el acelerador: los rieles lo contienen (calle de 8.4 m)
-	Input.action_press("move_left")
-	await _wait(3.0)
-	var yaw_changed := absf(car.rotation.y) > 0.05
-	await _wait(3.0)
-	Input.action_release("move_left")
-	if absf(car.global_position.x) > 4.35:
-		return _fail("se salió de la calle: x = %.2f" % car.global_position.x)
-	if not yaw_changed and car.global_position.x > -0.5:
-		return _fail("girar a la izquierda no hizo nada")
-
-	# 5. Frenar
+	# 3. Acelerar en la recta de salida
+	await _wait(1.6)
+	if car.speed < 15.0 or car.s < 14.0:
+		return _fail("no aceleró: %.1f m/s, recorrió %.1f m" % [car.speed, car.s])
 	Input.action_release("move_forward")
-	Input.action_press("move_back")
-	await _wait(2.5)
-	Input.action_release("move_back")
-	if car.speed > top - 5.0:
-		return _fail("frenar no redujo la velocidad (%.1f -> %.1f)" % [top, car.speed])
+	DialogueManager.stop_dialogue()
 
-	# 6. Choque con el tráfico: pierde velocidad y avisa
-	var traffic: Node3D = taxi.get_node("TrafficPath/Traffic00")
-	car.global_position = traffic.global_position
-	car.speed = 20.0
-	await _wait(0.2)
+	# 4. Girar: con el auto en marcha el rumbo cambia y se desplaza hacia el lado; parado no gira
+	_place(car, 5.0, 0.0, 15.0)
+	Input.action_press("move_left")
+	await _wait(0.5)
+	Input.action_release("move_left")
+	if car.psi < 0.15 or car.d > -0.2:
+		return _fail("girar a la izquierda debía cambiar el rumbo (psi %.2f) y moverlo (d %.2f)" % [car.psi, car.d])
+	_place(car, 5.0, 0.0, 0.0)
+	Input.action_press("move_right")
+	await _wait(0.5)
+	Input.action_release("move_right")
+	if absf(car.psi) > 0.02:
+		return _fail("parado el auto no debía girar (psi %.3f)" % car.psi)
+
+	# 5. Rieles: pegado a la derecha sin soltar el acelerador no se sale de la calle, pierde velocidad y avisa
+	_place(car, 8.0, 0.0, 20.0)
+	_bumps = 0
+	Input.action_press("move_right")
+	Input.action_press("move_forward")
+	var worst_d := 0.0
+	for i in 150:
+		await get_tree().physics_frame
+		worst_d = maxf(worst_d, absf(car.d))
+		if car.s > 30.0:  # no pasar a la curva
+			_place(car, 8.0, car.d, car.speed)
+	Input.action_release("move_right")
+	Input.action_release("move_forward")
+	if worst_d > car.lateral_limit + 0.01:
+		return _fail("se salió de la calle: d = %.2f (límite %.2f)" % [worst_d, car.lateral_limit])
+	if worst_d < car.lateral_limit - 0.1 or _bumps < 1:
+		return _fail("debía llegar al riel y avisar (d máx %.2f, golpes %d)" % [worst_d, _bumps])
+
+	# 6. Cuestas: sigue la altura y el cabeceo de la calle, y la cuesta arriba frena más que la cuesta abajo
+	var up_s := _find_grade(road, 0.08, 1.0)
+	var down_s := _find_grade(road, -0.08, -1.0)
+	_place(car, up_s, 0.0, 18.0)
+	await get_tree().physics_frame
+	if absf(car.global_position.y - road.position_at(car.s).y) > 0.05 or car.rotation.x < 0.04:
+		return _fail("en la subida el auto debía seguir la altura (y %.2f) y levantar el morro (%.3f rad)" % [car.global_position.y, car.rotation.x])
+	var speed_up := await _coast(car, up_s, 18.0)
+	_place(car, down_s, 0.0, 18.0)
+	await get_tree().physics_frame
+	if car.rotation.x > -0.04:
+		return _fail("en la bajada el auto debía bajar el morro (%.3f rad)" % car.rotation.x)
+	var speed_down := await _coast(car, down_s, 18.0)
+	if speed_down - speed_up < 1.0:
+		return _fail("la cuesta debía frenar o empujar (subiendo %.1f m/s, bajando %.1f m/s)" % [speed_up, speed_down])
+
+	# 7. Choque con el tráfico: pierde velocidad, se desplaza de lado y avisa
+	var traffic: PathFollow3D = taxi.get_node("TrafficPath/Traffic01")
+	var where: Vector2 = road.project(traffic.global_position)
+	_place(car, where.x, where.y, 20.0)
+	_bumps = 0
+	await _wait(0.25)
 	if _bumps < 1 or car.speed > 12.0:
-		return _fail("el choque no frenó al auto (bumps=%d, speed=%.1f)" % [_bumps, car.speed])
+		return _fail("el choque no frenó al auto (golpes=%d, velocidad=%.1f)" % [_bumps, car.speed])
 
-	# 7. El tráfico da la vuelta en el bucle cerrado
+	# 8. El tráfico da la vuelta en el bucle cerrado
 	var loop_length: float = (traffic.get_parent() as Path3D).curve.get_baked_length()
 	traffic.progress = loop_length - 1.0
 	await _wait(0.3)
 	if traffic.progress > 20.0:
 		return _fail("el tráfico no dio la vuelta del bucle (progress=%.1f)" % traffic.progress)
 
-	# 8. Se acaba el tramo: el piloto automático reincorpora el auto al spline y empieza la cinemática
-	car.global_position = Vector3(2.0, 0.0, -300.0)
-	car.rotation = Vector3(0, deg_to_rad(12.0), 0)
-	car.speed = 12.0
-	taxi.drive_seconds = 0.1
+	# 9. Llegando a la garita el taxi frena solo y se detiene en la línea de parada
+	for car_node in taxi.get_node("TrafficPath").get_children():
+		car_node.speed = 0.0  # que el tráfico no estorbe esta parte
+	car.get_node("Hitbox").collision_mask = 0
+	var start_s: float = taxi.brake_start_s() - 6.0
+	_place(car, start_s, 1.2, 26.0)
+	car.controllable = true
+	taxi.mode = taxi.Mode.DRIVE
+	Input.action_press("move_forward")  # el jugador no suelta el acelerador
+	var previous_speed := 26.0
+	var worst_decel := 0.0
 	waited = 0.0
-	while not _ended and waited < 20.0:
-		await _wait(0.5)
-		waited += 0.5
-	if not _ended:
-		return _fail("el piloto automático no reincorporó el auto en 20 s")
-	if car.visible or not mover.running or mover.progress < 280.0:
-		return _fail("tras reincorporarse el taxi automático debía seguir (progress=%.1f)" % mover.progress)
-	if hud.visible:
-		return _fail("el HUD del tramo debía ocultarse al terminar")
-	if not GameFlow.is_cinematic():
-		return _fail("la cinemática del volquete debía poder saltarse (mantener ESPACIO)")
+	while not _arrived and waited < 25.0:
+		await get_tree().physics_frame
+		waited += get_physics_process_delta_time()
+		if previous_speed > 3.0:  # a menos de ~10 km/h el frenado final no se nota
+			worst_decel = maxf(worst_decel, (previous_speed - car.speed) * 60.0)
+		previous_speed = car.speed
+	Input.action_release("move_forward")
+	if not _arrived or taxi.mode != taxi.Mode.ARRIVED:
+		return _fail("el taxi no se detuvo solo en la garita (s=%.1f, velocidad %.1f)" % [car.s, car.speed])
+	if car.controllable:
+		return _fail("en la garita el jugador ya no debía manejar")
+	if car.s < taxi.stop_s() - 1.5 or car.s > taxi.stop_s() + 0.6 or absf(car.speed) > 0.01:
+		return _fail("debía quedar en la línea de parada (s=%.2f, parada %.2f, velocidad %.2f)" % [car.s, taxi.stop_s(), car.speed])
+	if worst_decel > 14.0:
+		return _fail("el frenado de la garita fue brusco (%.1f m/s²)" % worst_decel)
+	if DialogueManager.current_node_id != "TAXI_LLEGADA":
+		return _fail("al detenerse debía empezar TAXI_LLEGADA (suena '%s')" % DialogueManager.current_node_id)
+	if absf(car.global_position.y - road.position_at(car.s).y) > 0.05:
+		return _fail("el taxi debía quedar sobre la calle")
 
-	print("PASS  tramo manejable: espera la frase, acelera (%.0f m/s), rieles, choque, tráfico en bucle y reincorporación" % top)
+	print("PASS  manejar el taxi: espera la frase, acelera, gira, rieles (d máx %.1f), cuestas (%.1f vs %.1f m/s), choque, tráfico en bucle y frena en la garita (s=%.1f)" % [
+		worst_d, speed_up, speed_down, car.s])
 	_release_inputs()
+	_done = true
 	get_tree().quit(0)
+
+
+## Pone el auto en (s, d) con una velocidad y sin giro.
+func _place(car: Node3D, s: float, d: float, speed: float) -> void:
+	car.s = s
+	car.d = d
+	car.psi = 0.0
+	car.speed = speed
+
+
+## Primera distancia de la calle cuya pendiente pasa de `grade` (con el signo de `direction`).
+func _find_grade(road: RefCounted, grade: float, direction: float) -> float:
+	var s := 20.0
+	while s < road.length - 60.0:
+		if road.grade_at(s) * direction >= absf(grade) and road.grade_at(s + 10.0) * direction >= absf(grade) * 0.9:
+			return s
+		s += 1.0
+	return 100.0
+
+
+## Suelta el acelerador y deja rodar 1 s sin giro; devuelve la velocidad final (la pendiente la frena o la empuja).
+func _coast(car: Node3D, s: float, speed: float) -> float:
+	car.controllable = true
+	for i in 60:
+		await get_tree().physics_frame
+		car.psi = 0.0
+		car.d = 0.0
+	var result: float = car.speed
+	car.controllable = false
+	return result
 
 
 func _wait(seconds: float) -> void:
@@ -113,12 +194,19 @@ func _wait(seconds: float) -> void:
 		t += get_physics_process_delta_time()
 
 
+func _process(delta: float) -> void:
+	_sim_time += delta
+	if _sim_time > 120.0 and not _done:
+		_fail("timeout")
+
+
 func _release_inputs() -> void:
-	for action in ["move_forward", "move_left", "move_back"]:
+	for action in ["move_forward", "move_left", "move_right", "move_back"]:
 		Input.action_release(action)
 
 
 func _fail(reason: String) -> void:
+	_done = true
 	_release_inputs()
-	print("FAIL  tramo manejable: ", reason)
+	print("FAIL  manejar el taxi: ", reason)
 	get_tree().quit(1)

@@ -47,7 +47,8 @@ const NODE_TRANSITIONS := {
 ## Niveles con pantalla de carga (imágenes de assets/ui/loading/). Los demás solo hacen fundido a negro,
 ## para no cortar la cinemática (menú -> intro -> terminal).
 const LOADING_STATES := [State.TAXI, State.PARAGSHA, State.EPILOGUE]
-const LOADING_TITLES := {State.PARAGSHA: "PARAGSHA", State.EPILOGUE: "PASCO, 6:00 A.M."}
+## Cartel de ubicación de la pantalla de carga cuando no hay imagen (con imagen, la imagen lleva su propio texto).
+const LOADING_TITLES := {State.PARAGSHA: "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.", State.EPILOGUE: "PASCO, 6:00 A.M."}
 const LOADING_KEYS := {State.TAXI: "taxi", State.PARAGSHA: "paragsha", State.EPILOGUE: "epilogue"}
 const UI_SCENES := [
 	"res://scenes/ui/Subtitles.tscn",
@@ -152,7 +153,7 @@ func _process(delta: float) -> void:
 		skip_cinematic()
 
 
-## Un nivel con una cinemática propia (intro, llegada al terminal, volquete) registra aquí cómo saltarla.
+## Un nivel con una cinemática propia (intro, llegada al terminal) registra aquí cómo saltarla.
 func begin_cinematic(skip_callable: Callable) -> void:
 	_cinematic_skip = skip_callable
 	cinematic_changed.emit(true)
@@ -326,6 +327,8 @@ func _show_loading(image: Texture2D, title: String) -> void:
 	_loading_image.texture = image
 	_loading_image.visible = image != null
 	_loading_label.text = title if image == null else ""
+	# los títulos largos ("EMPRESA ADMINISTRADORA – CRÁTER S.A.A.") bajan de tamaño para caber en una línea
+	_loading_label.add_theme_font_size_override("font_size", 64 if title.length() <= 24 else 46)
 	var fade_in := create_tween().set_parallel(true)
 	fade_in.tween_property(_loading_image, "modulate:a", 1.0, 0.5)
 	fade_in.tween_property(_loading_label, "modulate:a", 1.0, 0.5)
@@ -383,6 +386,9 @@ func _setup_loading_layer() -> void:
 	layer.add_child(_loading_image)
 	_loading_label = Label.new()
 	_loading_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_label.offset_left = 60.0
+	_loading_label.offset_right = -60.0
+	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # por si un título no cabe en una línea
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loading_label.add_theme_font_size_override("font_size", 64)
