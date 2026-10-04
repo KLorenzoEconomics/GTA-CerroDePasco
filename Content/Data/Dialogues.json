@@ -138,7 +138,8 @@
         {
           "id": "INTRO_01_01",
           "speaker": "LOCUTOR",
-          "text": "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo."
+          "text": "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo.",
+          "shout": true
         }
       ],
       "next": "INTRO_LLAMADA_LUCIA",
@@ -149,7 +150,8 @@
         {
           "id": "TERM_ANTICUCHERA_01",
           "speaker": "ANTICUCHERA",
-          "text": "¡Anticuchos, papay, calientitos! ¡Con su papita, con su ají!"
+          "text": "¡Anticuchos, papay, calientitos! ¡Con su papita, con su ají!",
+          "shout": true
         }
       ]
     },
@@ -172,17 +174,20 @@
         {
           "id": "TERM_JALADORES_01",
           "speaker": "JALADOR_1",
-          "text": "¡Lima, Lima, Lima! ¡Sale ya!"
+          "text": "¡Lima, Lima, Lima! ¡Sale ya!",
+          "shout": true
         },
         {
           "id": "TERM_JALADORES_02",
           "speaker": "JALADOR_2",
-          "text": "¡Huancayo, Huancayo!"
+          "text": "¡Huancayo, Huancayo!",
+          "shout": true
         },
         {
           "id": "TERM_JALADORES_03",
           "speaker": "JALADOR_3",
-          "text": "¡Yanahuanca, sube, sube, sube!"
+          "text": "¡Yanahuanca, sube, sube, sube!",
+          "shout": true
         },
         {
           "id": "TERM_JALADORES_04",
@@ -302,12 +307,14 @@
         {
           "id": "PAR_MINEROS_01",
           "speaker": "MINERO_VE",
-          "text": "¡Pana, de aquí nadie se mueve hasta que firmen, ¿oíste?!"
+          "text": "¡Pana, de aquí nadie se mueve hasta que firmen, ¿oíste?!",
+          "shout": true
         },
         {
           "id": "PAR_MINEROS_02",
           "speaker": "MINERO_PE",
-          "text": "¡Así es, causa! ¡Hasta las seis!"
+          "text": "¡Así es, causa! ¡Hasta las seis!",
+          "shout": true
         }
       ]
     },
@@ -604,12 +611,14 @@
         {
           "id": "PASCO_VERDADERO_01",
           "speaker": "LOCUTOR",
-          "text": "Seis de la mañana en Cerro de Pasco. No hubo paro."
+          "text": "Seis de la mañana en Cerro de Pasco. No hubo paro.",
+          "shout": true
         },
         {
           "id": "PASCO_VERDADERO_02",
           "speaker": "LOCUTOR",
-          "text": "Anoche, Cráter y el sindicato firmaron: ocho por ciento, cláusula de productividad y dos años de paz laboral."
+          "text": "Anoche, Cráter y el sindicato firmaron: ocho por ciento, cláusula de productividad y dos años de paz laboral.",
+          "shout": true
         }
       ],
       "zoom": {
@@ -627,12 +636,14 @@
         {
           "id": "PASCO_PAZFRIA_01",
           "speaker": "LOCUTOR",
-          "text": "Seis de la mañana en Cerro de Pasco. Hubo firma, pero poco ruido."
+          "text": "Seis de la mañana en Cerro de Pasco. Hubo firma, pero poco ruido.",
+          "shout": true
         },
         {
           "id": "PASCO_PAZFRIA_02",
           "speaker": "LOCUTOR",
-          "text": "Cuatro por ciento, y una calma que pesa. Los mineros volvieron a casa sin celebrar."
+          "text": "Cuatro por ciento, y una calma que pesa. Los mineros volvieron a casa sin celebrar.",
+          "shout": true
         }
       ],
       "zoom": {
@@ -650,12 +661,14 @@
         {
           "id": "PASCO_APAGADA_01",
           "speaker": "LOCUTOR",
-          "text": "Seis de la mañana en Cerro de Pasco. Nadie firmó."
+          "text": "Seis de la mañana en Cerro de Pasco. Nadie firmó.",
+          "shout": true
         },
         {
           "id": "PASCO_APAGADA_02",
           "speaker": "LOCUTOR",
-          "text": "Los mineros pararon, el tajo se quedó a oscuras y la ciudad despertó sin su ritmo de siempre."
+          "text": "Los mineros pararon, el tajo se quedó a oscuras y la ciudad despertó sin su ritmo de siempre.",
+          "shout": true
         }
       ],
       "zoom": {
@@ -673,12 +686,14 @@
         {
           "id": "PASCO_ORGULLO_01",
           "speaker": "LOCUTOR",
-          "text": "Seis de la mañana en Cerro de Pasco. Se acabó el tiempo."
+          "text": "Seis de la mañana en Cerro de Pasco. Se acabó el tiempo.",
+          "shout": true
         },
         {
           "id": "PASCO_ORGULLO_02",
           "speaker": "LOCUTOR",
-          "text": "La plaza está llena y el tajo, detenido. La huelga empezó con el ocho por ciento sobre la mesa."
+          "text": "La plaza está llena y el tajo, detenido. La huelga empezó con el ocho por ciento sobre la mesa.",
+          "shout": true
         }
       ],
       "zoom": {

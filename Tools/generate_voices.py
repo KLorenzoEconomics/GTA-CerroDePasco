@@ -81,6 +81,7 @@ def main() -> int:
     model_id = cfg.get("model_id", "eleven_multilingual_v2")
     default_settings = cfg.get("default_settings", {})
     thought_settings = cfg.get("thought_settings", default_settings)
+    shout_settings = cfg.get("shout_settings", default_settings)
 
     api_key = os.environ.get("ELEVENLABS_API_KEY", "")
     if not api_key and not args.dry_run:
@@ -113,7 +114,15 @@ def main() -> int:
             done += 1
             continue
 
-        settings = thought_settings if line.get("thought") else default_settings
+        # Gritos y pensamientos tienen su propio perfil; el resto usa el base con la estabilidad propia del hablante.
+        if line.get("shout"):
+            settings = shout_settings
+        elif line.get("thought"):
+            settings = thought_settings
+        else:
+            settings = dict(default_settings)
+            if "stability" in voices[speaker]:
+                settings["stability"] = voices[speaker]["stability"]
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)
         try:
             pcm = synthesize(api_key, voice_id, text, model_id, settings, args.format)
