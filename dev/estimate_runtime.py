@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import hashlib
 import re
 import struct
 import sys
@@ -37,9 +38,14 @@ ELEVATOR = 2.2             # fundido a negro, subida y fundido de vuelta (parags
 DECISION_AVG = 3.0         # lo que tarda un jugador en decidir (el máximo es el timeLimit del JSON)
 LOADING_FADE_IN = 0.5      # fundidos de la pantalla de carga (GameFlow._show_loading)
 LOADING_FADE_OUT = 0.4
-PARALLEL_NODES_TAXI = ["TAXI_COMBI", "TAXI_LOURDES", "TAXI_QTE_OK"]  # suenan mientras se maneja
+PARALLEL_NODES_TAXI = ["TAXI_CHICHA", "TAXI_LOURDES", "TAXI_TRAFICO_1", "TAXI_QTE_OK"]  # suenan mientras se maneja
 
-VO_DIRS = [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]  # mismas rutas que DialogueManager.VO_PATHS
+VO_DIRS = [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]  # mismas rutas que DialogueManager.VO_DIRS
+MANIFEST = "manifest.json"  # {LineId: sha1(texto)[:12]}; una voz de otro texto no se reproduce ni se cuenta
+# Reloj de la misión (scripts/autoload/mission_clock.gd): empieza a las 9:20 p.m., límite 10:30 p.m.
+CLOCK_START_MIN = 21 * 60 + 20
+CLOCK_DEADLINE_MIN = 22 * 60 + 30
+CLOCK_SCALE = 24.0  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}  # como AssetFolder.IMAGE_EXTS
 GOLDEN_ENDING = "VERDADERO"
 KINDS = ("voz", "cine", "juego", "carga")
@@ -132,6 +138,7 @@ class Item:
     kind: str
     counted: bool = True   # False: ocurre en paralelo a otra cosa y no suma
     note: str = ""
+    clock: bool = False    # True: el reloj de la misión corre mientras pasa (el jugador tiene control)
 
 
 @dataclass
@@ -142,9 +149,13 @@ class SceneEstimate:
     items: list[Item] = field(default_factory=list)
     lines_total: int = 0
     lines_real: int = 0
+    clock_default: bool = False  # los ítems que se agreguen corren (o no) con el reloj de la misión
 
-    def add(self, label: str, seconds: float, kind: str, counted: bool = True, note: str = "") -> None:
-        self.items.append(Item(label, seconds, kind, counted, note))
+    def add(self, label: str, seconds: float, kind: str, counted: bool = True, note: str = "", clock: bool | None = None) -> None:
+        self.items.append(Item(label, seconds, kind, counted, note, self.clock_default if clock is None else clock))
+
+    def clock_seconds(self) -> float:
+        return sum(i.seconds for i in self.items if i.counted and i.clock)
 
     def by_kind(self, kind: str) -> float:
         return sum(i.seconds for i in self.items if i.counted and i.kind == kind)
@@ -159,6 +170,7 @@ class Project:
 
     def __init__(self, root: Path = ROOT, vo_dirs: list[Path] | None = None):
         self.root = root
+        self._manifests: dict = {}
         data = json.loads((root / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))
         self.nodes: dict = data["nodes"]
         self.vo_dirs = list(vo_dirs) if vo_dirs is not None else [root / "Audio" / "VO", root / "Tools" / "out" / "VO"]
@@ -187,16 +199,30 @@ class Project:
     def t(self, key: str, default: float = 0.0) -> float:
         return float(self.timings.get(key, default))
 
-    def find_wav(self, line_id: str) -> Path | None:
+    def find_wav(self, line_id: str, text: str | None = None) -> Path | None:
+        """El .wav de una línea. Si su carpeta tiene manifest y la voz es de otro texto (cambió el guion), no cuenta:
+        el juego tampoco la reproduce (DialogueManager.voice_matches_text)."""
         for folder in self.vo_dirs:
             candidate = folder / f"{line_id}.wav"
-            if candidate.is_file():
-                return candidate
+            if not candidate.is_file():
+                continue
+            if text is not None and not self._voice_matches(folder, line_id, text):
+                continue
+            return candidate
         return None
+
+    def _voice_matches(self, folder: Path, line_id: str, text: str) -> bool:
+        manifest = self._manifests.get(folder)
+        if manifest is None:
+            path = folder / MANIFEST
+            manifest = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+            self._manifests[folder] = manifest
+        recorded = manifest.get(line_id)
+        return recorded is None or recorded == hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
     def line_seconds(self, line: dict) -> tuple[float, str]:
         """(segundos, origen) de una línea: 'wav' con el audio real o 'est.' con la estimación por palabras."""
-        wav = self.find_wav(str(line.get("id", "")))
+        wav = self.find_wav(str(line.get("id", "")), str(line.get("text", "")))
         if wav is not None:
             real = wav_seconds(wav)
             if real is not None and real > 0.0:
@@ -273,7 +299,7 @@ class Estimator:
 
     # ---- escenas
     def intro(self) -> SceneEstimate:
-        self.scene = SceneEstimate("intro", "Intro (bus bajo la lluvia)", "Intro.tscn")
+        self.scene = SceneEstimate("intro", "Intro (auto negro bajo la lluvia)", "Intro.tscn")
         s = self.scene
         t = self.p.t
         s.add("negro inicial", t("black_hold", 1.0), "cine")
@@ -284,10 +310,10 @@ class Estimator:
             card_total += t("card_fade_in", 0.8) + hold + t("card_fade_out", 0.8) + t("card_gap", 0.3)
         s.add(f"tarjetas de texto ({len(cards)})", card_total, "cine")
         s.add("negro tras las tarjetas", t("after_cards_black", 0.8), "cine")
-        s.add("fundido lento al bus", t("bus_fade_in", 3.5) + t("bus_settle", 1.0), "cine")
+        s.add("fundido lento al interior del auto", t("interior_fade_in", 3.5) + t("interior_settle", 1.0), "cine")
         self.node("INTRO_01")
         self.node("INTRO_LLAMADA_LUCIA")
-        s.add("el bus frena y llega", t("arrival_brake", 3.0) + t("arrival_hold", 0.5) + t("arrival_fade_out", 1.2), "cine")
+        s.add("el auto frena y llega", t("arrival_brake", 3.0) + t("arrival_hold", 0.5) + t("arrival_fade_out", 1.2), "cine")
         return s
 
     def terminal(self) -> SceneEstimate:
@@ -295,9 +321,10 @@ class Estimator:
         s = self.scene
         t = self.p.t
         self.transition(False, t("terminal_fade_in", 1.2))
-        s.add("Nash baja del bus y aparece el título",
-              t("nash_exit_seconds", 3.0) + t("title_delay", 0.6) + t("title_fade_in", 1.4) + t("title_hold", 2.6)
-              + t("title_fade_out", 1.4), "cine")
+        s.add("llega el auto negro, Nash baja, el auto se va y aparece el título",
+              t("car_arrive_seconds", 4.5) + t("door_pause", 0.7) + t("door_open_seconds", 0.6) + t("nash_exit_seconds", 3.0)
+              + t("title_delay", 0.6) + t("title_fade_in", 1.4) + t("title_hold", 2.6) + t("title_fade_out", 1.4), "cine")
+        s.clock_default = True  # desde aquí el jugador tiene control y corre el reloj de la misión
         s.add("caminar del andén a los jaladores y al taxi", WALK_TERMINAL, "juego")
         self.node("TERM_JALADORES")
         self.node("TERM_TAXI")
@@ -310,6 +337,7 @@ class Estimator:
         s = self.scene
         p = self.p
         self.transition(True)
+        s.clock_default = True
         s.add("espera inicial", p.intro_wait, "cine")
         self.node("TAXI_AGARRESE")
         for node_id in PARALLEL_NODES_TAXI:
@@ -327,7 +355,9 @@ class Estimator:
         self.scene = SceneEstimate("paragsha", "Paragsha (exterior, lobby y ascensor)", "Paragsha.tscn")
         s = self.scene
         self.transition(True)
+        s.clock_default = True
         self.node("PAR_MINEROS")
+        s.clock_default = False  # Lourdes se junta con el jugador: ahí se mira el reloj (a tiempo o tarde) y se sienta a negociar
         self.node("PAR_LOURDES")
         s.add("caminar de los mineros al lobby y al ascensor", WALK_PARAGSHA, "juego")
         s.add("el ascensor sube", ELEVATOR, "cine")
@@ -372,6 +402,13 @@ class Estimator:
 
 # ---------------------------------------------------------------- salida
 
+def format_clock(total_minutes: float) -> str:
+    """Hora de juego como la muestra el HUD ("10:05 p.m.")."""
+    whole = int(total_minutes) % (24 * 60)
+    hour24, minute = divmod(whole, 60)
+    return f"{hour24 % 12 or 12}:{minute:02d} {'p.m.' if hour24 >= 12 else 'a.m.'}"
+
+
 def mmss(seconds: float) -> str:
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
@@ -403,6 +440,10 @@ def render(scenes: list[SceneEstimate], project: Project, ending: str, verbose_d
             out.append(f"Voces: las {lines_total} líneas usan la duración real de su .wav.")
         else:
             out.append(f"Voces: {lines_real} de {lines_total} líneas con .wav real; el resto estimado (palabras x 0.38 s, mínimo 2 s).")
+    clock_seconds = sum(sc.clock_seconds() for sc in scenes)
+    arrival = CLOCK_START_MIN + clock_seconds * CLOCK_SCALE / 60.0
+    out.append(f"Reloj de la misión: el jugador llega con Lourdes a las {format_clock(arrival)} (empieza 9:20 p.m., límite "
+               f"10:30 p.m.; {CLOCK_SCALE:.0f} s de juego por segundo real, {clock_seconds:.0f} s con el reloj corriendo).")
     out.append("Cada .wav va en Audio/VO/<id>.wav o Tools/out/VO/<id>.wav (lo que deja Tools/generate_voices.py).")
     out.append("")
     for i, s in enumerate(scenes, 1):

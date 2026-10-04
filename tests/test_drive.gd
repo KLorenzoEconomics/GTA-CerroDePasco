@@ -1,5 +1,5 @@
 extends Node
-## Manejar el taxi (el jugador es Wilmer): espera a que termine "Agárrese, causa.", controles arcade, rieles que lo
+## Manejar el taxi (el jugador es Wilmer): espera a que termine "Agárrese nomás, joven.", controles arcade, rieles que lo
 ## contienen, cuestas, choques con el tráfico, tráfico en bucle y el frenado automático en la garita.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestDrive.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
@@ -27,7 +27,7 @@ func _ready() -> void:
 	car.bumped.connect(func() -> void: _bumps += 1)
 	var road: RefCounted = taxi.road
 
-	# 1. El auto de Wilmer está parado en la salida y NO obedece mientras él dice "Agárrese, causa."
+	# 1. El auto de Wilmer está parado en la salida y NO obedece mientras él dice "Agárrese nomás, joven."
 	if not car.visible or car.s != 0.0 or taxi.mode != taxi.Mode.WAIT or hud.visible:
 		return _fail("el taxi debía esperar parado en la salida con el HUD oculto")
 	Input.action_press("move_forward")
@@ -35,15 +35,15 @@ func _ready() -> void:
 	if _started or car.speed > 0.5:
 		return _fail("el auto no debía responder antes de que termine la frase de Wilmer (velocidad %.1f)" % car.speed)
 
-	# 2. Al terminar "Agárrese, causa." (onFinish: start_drive) el jugador toma el volante
+	# 2. Al terminar "Agárrese nomás, joven." (onFinish: start_drive) el jugador toma el volante
 	var waited := 0.0
 	while not _started and waited < 8.0:
 		await _wait(0.25)
 		waited += 0.25
 	if not _started or not car.controllable or taxi.mode != taxi.Mode.DRIVE or not hud.visible:
-		return _fail("tras 'Agárrese, causa.' el jugador debía poder manejar, con el HUD a la vista")
-	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "Agárrese, causa.":
-		return _fail("la frase de Wilmer debía ser 'Agárrese, causa.'")
+		return _fail("tras 'Agárrese nomás, joven.' el jugador debía poder manejar, con el HUD a la vista")
+	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "Agárrese nomás, joven.":
+		return _fail("la frase de Wilmer debía ser 'Agárrese nomás, joven.'")
 	if GameFlow.is_cinematic():
 		return _fail("manejando no debe haber cinemáticas")
 

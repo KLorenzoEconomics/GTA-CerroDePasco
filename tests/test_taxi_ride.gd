@@ -1,13 +1,18 @@
 extends Node
 ## Recorrido completo del taxi con un "jugador" automático (acelerador a fondo, frenando antes de las horquillas, y
 ## machacando ESPACIO en el QTE). Comprueba que el jugador maneja de la salida a la garita SIN cinemáticas en medio:
-##   "Agárrese, causa." -> a manejar -> castillo -> combi -> QTE -> la garita frena el taxi -> llegada -> PARAGSHA
-## y que la ruta se hace en 20 s como máximo a velocidad normal.
+##   "Agárrese nomás, joven." -> a manejar -> chicha -> castillo -> QTE (tres pulsaciones) -> la garita frena el taxi -> llegada ->
+##   PARAGSHA
+## y que la ruta se hace en 20 s como máximo a velocidad normal. En la llegada: Cráter S.A.A. queda a la derecha del cuadro y el
+## Castillo de Lourdes se ve de fondo (el castillo se reubicó delante de la garita sin que el jugador lo viera).
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestTaxiRide.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
-const EXPECTED_ORDER := ["TAXI_AGARRESE", "drive_started", "TAXI_LOURDES", "TAXI_QTE_OK", "drive_ended", "arrived", "TAXI_LLEGADA"]
+const RouteBuilderRef := preload("res://scripts/route_builder.gd")
+const EXPECTED_ORDER := ["TAXI_AGARRESE", "drive_started", "drive_ended", "arrived", "TAXI_LLEGADA"]
+## Mientras se maneja deben sonar (en cualquier orden): la chicha, el castillo y el QTE superado.
+const WHILE_DRIVING := ["TAXI_CHICHA", "TAXI_LOURDES", "TAXI_QTE_OK"]
 const FORBIDDEN := ["TAXI_LLAMADA_WILMER", "TAXI_LLAMADA_WILMER_FIN", "TAXI_VOLQUETE"]  # ya no existen
 const MAX_SECONDS := 90.0  # tiempo simulado
 
@@ -27,6 +32,7 @@ var _bot := TaxiBot.new()
 
 
 func _ready() -> void:
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP  # en headless el cuadro no es 16:9: se mide en 16:9
 	DialogueManager.node_started.connect(func(id: String) -> void: _log.append(id))
 	GameFlow.transition_started.connect(_on_transition_started)
 	_taxi = (load("res://scenes/Taxi.tscn") as PackedScene).instantiate()
@@ -92,9 +98,17 @@ func _on_transition_started(_scene_path: String, target_state: int) -> void:
 			_fail("'%s' llegó fuera de orden; visto: %s" % [item, _log])
 			return
 		last = idx
-	var combi := _log.find("TAXI_COMBI")
-	if combi == -1 or combi < _log.find("drive_started") or combi > _log.find("drive_ended"):
-		_fail("TAXI_COMBI debía sonar mientras se maneja; visto: %s" % [_log])
+	for id: String in WHILE_DRIVING:
+		var at := _log.find(id)
+		if at == -1 or at < _log.find("drive_started") or at > _log.find("drive_ended"):
+			_fail("%s debía sonar mientras se maneja; visto: %s" % [id, _log])
+			return
+	if not _taxi.chicha_on:
+		_fail("al poner la chicha el taxi debía quedar con la chicha puesta")
+		return
+	var framing := _check_arrival_shot()
+	if framing != "":
+		_fail(framing)
 		return
 	var drive_seconds := _t_brake - _t_start
 	var total_seconds := _t_arrived - _t_start
@@ -117,6 +131,44 @@ func _on_transition_started(_scene_path: String, target_state: int) -> void:
 	print("PASS  taxi: de la salida a la garita sin cinemáticas, %.1f s hasta la zona de frenado y %.1f s hasta detenerse (%d golpes), llegada -> PARAGSHA" % [
 		drive_seconds, total_seconds, _bumps])
 	get_tree().quit(0)
+
+
+## Plano de llegada: cámara fija, Cráter (cartel y edificio) a la derecha del cuadro y el Castillo de Lourdes de fondo.
+func _check_arrival_shot() -> String:
+	var cam: Camera3D = _taxi.get_node("ArrivalCam")
+	if get_viewport().get_camera_3d() != cam:
+		return "al llegar la cámara debía pasar al plano de llegada (ArrivalCam)"
+	if not _taxi.castle_relocated:
+		return "el castillo debía reubicarse delante de la garita para la llegada"
+	var size := get_viewport().get_visible_rect().size
+	var castle: Node3D = _taxi.get_node("CastilloDeLourdes")
+	var sign_node: Node3D = _taxi.get_node("Garita/GaritaSign")
+	var building: Node3D = _taxi.get_node("Garita/Building")
+	for pair: Array in [["el cartel de Cráter", sign_node], ["el edificio de Cráter", building], ["el taxi", _car], ["el castillo", castle]]:
+		var node: Node3D = pair[1]
+		if cam.is_position_behind(node.global_position) or not cam.is_position_in_frustum(node.global_position):
+			return "%s debía verse en el plano de llegada" % pair[0]
+	var sign_x := cam.unproject_position(sign_node.global_position).x
+	var building_x := cam.unproject_position(building.global_position).x
+	var car_x := cam.unproject_position(_car.global_position).x
+	var castle_x := cam.unproject_position(castle.global_position).x
+	if sign_x < size.x * 0.55 or building_x < size.x * 0.55:
+		return "Cráter debía quedar a la derecha del cuadro (cartel x=%.0f, edificio x=%.0f, ancho %.0f)" % [sign_x, building_x, size.x]
+	if car_x > sign_x or castle_x > sign_x:
+		return "el taxi (%.0f) y el castillo (%.0f) debían quedar a la izquierda de Cráter (%.0f)" % [car_x, castle_x, sign_x]
+	# Cráter está a la derecha de la calle (en el sentido de marcha) y el castillo adelante, no atrás
+	var forward := RouteBuilderRef.forward_of(_taxi.road.yaw_at(_taxi.road.length))
+	var right := RouteBuilderRef.right_of(_taxi.road.yaw_at(_taxi.road.length))
+	var to_sign: Vector3 = sign_node.global_position - _car.global_position
+	var to_castle: Vector3 = castle.global_position - _car.global_position
+	if to_sign.dot(right) < 4.0:
+		return "el cartel de Cráter debía quedar a la derecha de la calle (%.1f m)" % to_sign.dot(right)
+	if to_castle.dot(forward) < 60.0:
+		return "el castillo debía quedar adelante de la garita (%.1f m)" % to_castle.dot(forward)
+	var castle_y := cam.unproject_position(castle.global_position + Vector3(0, 12, 0)).y
+	if castle_y < 0.0 or castle_y > size.y * 0.7:
+		return "el castillo debía verse sobre el horizonte, no fuera de cuadro (y=%.0f)" % castle_y
+	return ""
 
 
 func _fail(reason: String) -> void:

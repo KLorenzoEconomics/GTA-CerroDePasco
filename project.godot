@@ -20,6 +20,8 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 DialogueManager="*res://scripts/autoload/dialogue_manager.gd"
 ConsequenceManager="*res://scripts/autoload/consequence_manager.gd"
 GameFlow="*res://scripts/autoload/game_flow.gd"
+MissionClock="*res://scripts/autoload/mission_clock.gd"
+DialogueCamera="*res://scripts/autoload/dialogue_camera.gd"
 MusicManager="*res://scripts/autoload/music_manager.gd"
 
 [display]

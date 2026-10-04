@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Pruebas de las herramientas en Python: Tools/trim_audio.py y dev/estimate_runtime.py.
+"""Pruebas de las herramientas en Python: Tools/trim_audio.py, dev/estimate_runtime.py y el registro de voces de
+Tools/generate_voices.py (manifest con la huella del texto).
 
 No necesitan ffmpeg ni Godot: el ejecutor de ffmpeg se reemplaza por uno falso que anota el comando.
 Ejecutar:  python -m unittest discover -s tests -p "test_*.py"
@@ -27,6 +28,7 @@ def load_module(name: str, relative: str):
 
 trim = load_module("trim_audio", "Tools/trim_audio.py")
 est = load_module("estimate_runtime", "dev/estimate_runtime.py")
+voices = load_module("generate_voices", "Tools/generate_voices.py")
 try:
     import PIL  # noqa: F401  (los carteles se generan con Pillow)
     signs_mod = load_module("make_signs", "Tools/make_signs.py")
@@ -264,12 +266,33 @@ class EstimateRuntimeTests(unittest.TestCase):
         write_pcm_wav(self.tmp / "TAXI_AGARRESE_01.wav", 9.0)
         real, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
         taxi_base, taxi_real = self.scene(base, "taxi"), self.scene(real, "taxi")
-        # "Agárrese, causa." son 2 palabras: se estiman 2.0 s y el audio dura 9.0 s
+        # "Agárrese nomás, joven." son 3 palabras (mínimo 2 s): se estiman 2.0 s y el audio dura 9.0 s
         self.assertAlmostEqual(taxi_real.by_kind("voz") - taxi_base.by_kind("voz"), 7.0, places=2)
         self.assertEqual((taxi_base.lines_real, taxi_real.lines_real), (0, 1))
         self.assertAlmostEqual(taxi_real.total - taxi_base.total, 7.0, places=2)
         for key in ("intro", "terminal", "sala"):  # las demás escenas no cambian
             self.assertAlmostEqual(self.scene(real, key).total, self.scene(base, key).total)
+
+    def test_voice_of_another_text_is_ignored(self):
+        """Si el guion cambió después de generar la voz (manifest con otra huella) el juego no la reproduce: tampoco se cuenta."""
+        write_pcm_wav(self.tmp / "TAXI_AGARRESE_01.wav", 9.0)
+        (self.tmp / "manifest.json").write_text('{"TAXI_AGARRESE_01": "000000000000"}', encoding="utf-8")
+        stale, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
+        self.assertEqual(self.scene(stale, "taxi").lines_real, 0)
+        text = "Agárrese nomás, joven."
+        (self.tmp / "manifest.json").write_text('{"TAXI_AGARRESE_01": "%s"}' % voices.text_hash(text), encoding="utf-8")
+        fresh, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
+        self.assertEqual(self.scene(fresh, "taxi").lines_real, 1)
+
+    def test_mission_clock_arrival_is_reported(self):
+        scenes, project, _ = est.estimate(ROOT, vo_dirs=[])
+        text = est.render(scenes, project, "VERDADERO")
+        self.assertIn("Reloj de la misión", text)
+        clock = sum(s.clock_seconds() for s in scenes)
+        self.assertGreater(clock, 60.0)
+        arrival = est.CLOCK_START_MIN + clock * est.CLOCK_SCALE / 60.0
+        self.assertTrue(est.CLOCK_START_MIN < arrival < est.CLOCK_DEADLINE_MIN, msg=arrival)  # la ruta dorada llega a tiempo
+        self.assertEqual(est.format_clock(21 * 60 + 20), "9:20 p.m.")
 
     def test_intro_follows_intro_timings(self):
         project = est.Project(ROOT, vo_dirs=[])
@@ -282,7 +305,7 @@ class EstimateRuntimeTests(unittest.TestCase):
         scenes, _, _ = est.estimate(ROOT, vo_dirs=[])
         taxi = self.scene(scenes, "taxi")
         parallel = [i for i in taxi.items if not i.counted]
-        self.assertGreaterEqual(len(parallel), 3)  # combi, castillo y QTE suenan mientras se maneja
+        self.assertGreaterEqual(len(parallel), 3)  # chicha, castillo, tráfico y QTE suenan mientras se maneja
         self.assertTrue(all(i.kind == "voz" for i in parallel))
 
     def test_cli_prints_every_scene(self):
@@ -292,6 +315,56 @@ class EstimateRuntimeTests(unittest.TestCase):
         text = out.getvalue()
         for name in ("Intro", "Terminal", "Taxi", "Paragsha", "Sala", "Amanecer", "Créditos", "acum."):
             self.assertIn(name, text)
+
+
+class VoiceManifestTests(unittest.TestCase):
+    """Tools/generate_voices.py: la voz de una línea se da por buena solo si se generó con su texto actual."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT)
+        self.tmp = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_hash_matches_what_the_game_computes(self):
+        # DialogueManager.text_hash: sha1 del UTF-8, 12 caracteres (la prueba de Godot lo comprueba del otro lado)
+        import hashlib
+        self.assertEqual(voices.text_hash("¡Miércoles!"), hashlib.sha1("¡Miércoles!".encode("utf-8")).hexdigest()[:12])
+        self.assertEqual(len(voices.text_hash("x")), 12)
+
+    def test_line_status(self):
+        manifest = {"A": voices.text_hash("hola"), "B": voices.text_hash("antes")}
+        write_pcm_wav(self.tmp / "A.wav", 0.2)
+        write_pcm_wav(self.tmp / "B.wav", 0.2)
+        write_pcm_wav(self.tmp / "C.wav", 0.2)
+        self.assertEqual(voices.line_status(self.tmp, manifest, "A", "hola"), "ok")
+        self.assertEqual(voices.line_status(self.tmp, manifest, "B", "ahora dice otra cosa"), "stale")
+        self.assertEqual(voices.line_status(self.tmp, manifest, "C", "sin registro"), "unknown")
+        self.assertEqual(voices.line_status(self.tmp, manifest, "D", "sin archivo"), "missing")
+
+    def test_manifest_round_trip(self):
+        voices.save_manifest(self.tmp, {"Z": "abc", "A": "def"})
+        self.assertEqual(voices.load_manifest(self.tmp), {"A": "def", "Z": "abc"})
+        self.assertEqual(voices.load_manifest(self.tmp / "no_existe"), {})
+
+    def test_audit_flags_changed_texts(self):
+        dialogues = self.tmp / "d.json"
+        dialogues.write_text('{"nodes": {"N": {"lines": [{"id": "L1", "speaker": "NASH", "text": "nuevo texto"}]}}}', encoding="utf-8")
+        out_dir = self.tmp / "VO"
+        out_dir.mkdir()
+        write_pcm_wav(out_dir / "L1.wav", 0.2)
+        voices.save_manifest(out_dir, {"L1": voices.text_hash("texto viejo")})
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer), contextlib.suppress(SystemExit):
+            code = voices.main_with_args(["--dialogues", str(dialogues), "--out", str(out_dir), "--audit"])
+        self.assertEqual(code, 1)  # hay una voz vieja
+        self.assertIn("stale", buffer.getvalue())
+        # --adopt da por buenas las voces sin registro, pero no las viejas
+        voices.save_manifest(out_dir, {})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(voices.main_with_args(["--dialogues", str(dialogues), "--out", str(out_dir), "--adopt"]), 0)
+        self.assertEqual(voices.load_manifest(out_dir), {"L1": voices.text_hash("nuevo texto")})
 
 
 @unittest.skipIf(signs_mod is None, "falta Pillow")

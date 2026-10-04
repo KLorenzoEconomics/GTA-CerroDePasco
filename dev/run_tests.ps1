@@ -40,7 +40,12 @@ $tests = @(
   @{ Name = "Audio opcional";            Scene = "res://tests/TestMusic.tscn";             Extra = $fixed },
   @{ Name = "Epílogos (4 finales)";      Scene = "res://tests/TestEndings.tscn";           Extra = @() },
   @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = $fixed },
-  @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = $fixed }
+  @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = $fixed },
+  @{ Name = "Reacciones de Wilmer";      Scene = "res://tests/TestTaxiReactions.tscn";     Extra = $fixed },
+  @{ Name = "QTE (3 pulsaciones)";       Scene = "res://tests/TestQte.tscn";               Extra = $fixed },
+  @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },
+  @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },
+  @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 

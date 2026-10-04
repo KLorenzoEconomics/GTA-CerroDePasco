@@ -116,19 +116,15 @@
     "INTRO_00": {
       "cards": [
         {
-          "text": "CERRO DE PASCO",
+          "text": "4,338 m.s.n.m.",
           "style": "title"
         },
         {
-          "text": "4,338 m.s.n.m.",
-          "style": "sub"
-        },
-        {
-          "text": "23:47",
+          "text": "9:20 p.m.",
           "style": "clock"
         },
         {
-          "text": "A las 6:00 a.m. empieza la huelga minera.\nA menos que alguien logre un acuerdo esta noche.",
+          "text": "A las 10:30 p.m. se cierra la negociación.\nA las 6:00 a.m., si no hay acuerdo, empieza la huelga minera.",
           "style": "body"
         }
       ]
@@ -225,7 +221,7 @@
         {
           "id": "TERM_TAXI_05",
           "speaker": "WILMER",
-          "text": "¿Así es la cosa? Ya pe… agárrese."
+          "text": "¿Así es la cosa? Ya pe… suba nomás, joven."
         }
       ],
       "cinematic": true
@@ -236,16 +232,87 @@
         {
           "id": "TAXI_AGARRESE_01",
           "speaker": "WILMER",
-          "text": "Agárrese, causa."
+          "text": "Agárrese nomás, joven."
         }
       ]
     },
-    "TAXI_COMBI": {
+    "TAXI_CHICHA": {
       "lines": [
         {
-          "id": "TAXI_COMBI_01",
+          "id": "TAXI_CHICHA_01",
           "speaker": "WILMER",
-          "text": "¡Muévete, pe, compadre!"
+          "text": "Música pa' cambiarle lo malo al tiempo, ¿no?"
+        }
+      ],
+      "onStart": "chicha_on"
+    },
+    "TAXI_TRAFICO_1": {
+      "lines": [
+        {
+          "id": "TAXI_TRAFICO_1_01",
+          "speaker": "WILMER",
+          "text": "¡Muévete, pe, cojudo!",
+          "shout": true
+        }
+      ]
+    },
+    "TAXI_TRAFICO_2": {
+      "lines": [
+        {
+          "id": "TAXI_TRAFICO_2_01",
+          "speaker": "WILMER",
+          "text": "¡Ya pues, gil, maneja!",
+          "shout": true
+        }
+      ]
+    },
+    "TAXI_FRENO": {
+      "lines": [
+        {
+          "id": "TAXI_FRENO_01",
+          "speaker": "WILMER",
+          "text": "¡Miércoles!",
+          "shout": true
+        }
+      ]
+    },
+    "TAXI_CHOQUE_1": {
+      "lines": [
+        {
+          "id": "TAXI_CHOQUE_1_01",
+          "speaker": "WILMER",
+          "text": "Oiga, joven, ¡despacio pe!",
+          "shout": true
+        },
+        {
+          "id": "TAXI_CHOQUE_1_02",
+          "speaker": "NASH",
+          "text": "Con más cuidado."
+        }
+      ]
+    },
+    "TAXI_CHOQUE_2": {
+      "lines": [
+        {
+          "id": "TAXI_CHOQUE_2_01",
+          "speaker": "WILMER",
+          "text": "¡Este carro es mi chamba, causa!",
+          "shout": true
+        },
+        {
+          "id": "TAXI_CHOQUE_2_02",
+          "speaker": "NASH",
+          "text": "Eso fue innecesario."
+        }
+      ]
+    },
+    "TAXI_APURA": {
+      "lines": [
+        {
+          "id": "TAXI_APURA_01",
+          "speaker": "WILMER",
+          "text": "¡Se nos hace tarde, joven! ¡Ya casi son las diez y media!",
+          "shout": true
         }
       ]
     },
@@ -323,7 +390,7 @@
         {
           "id": "PAR_LOURDES_01",
           "speaker": "LOURDES",
-          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las seis para que firmen."
+          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las diez y media para sentarlas a negociar."
         },
         {
           "id": "PAR_LOURDES_02",
@@ -334,6 +401,32 @@
           "id": "PAR_LOURDES_03",
           "speaker": "LOURDES",
           "text": "Eso dicen todos."
+        }
+      ]
+    },
+    "PAR_LOURDES_TARDE": {
+      "effects": {
+        "thermometer": 15,
+        "flags": [
+          "LlegoTarde"
+        ],
+        "memory": "Llegó tarde: la tensión sube."
+      },
+      "lines": [
+        {
+          "id": "PAR_LOURDES_TARDE_01",
+          "speaker": "LOURDES",
+          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Son más de las diez y media: llega tarde, y arriba la paciencia se acabó."
+        },
+        {
+          "id": "PAR_LOURDES_TARDE_02",
+          "speaker": "NASH",
+          "text": "El camino no ayudó. Subamos."
+        },
+        {
+          "id": "PAR_LOURDES_TARDE_03",
+          "speaker": "LOURDES",
+          "text": "Suba rápido. La sala está más caliente que hace una hora."
         }
       ]
     },
@@ -392,7 +485,8 @@
       ],
       "vision": true,
       "translation": "En simple: con una oferta de 4 %, parar le sale más caro a Lucía (55) que negociar (70). Por eso su amenaza de huelga no es creíble.",
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "SALA_VISION_B": {
       "lines": [
@@ -408,7 +502,8 @@
         }
       ],
       "next": "SALA_D1",
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "SALA_D1": {
       "choices": [
@@ -473,7 +568,8 @@
       ],
       "next": "SALA_D2",
       "translation": "En simple: con 8 % y garantías, la empresa gana un poco más (122 en vez de 120) y los trabajadores también (73 en vez de 70).",
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "SALA_D2": {
       "choices": [
@@ -521,7 +617,8 @@
         "Mejora de Pareto: 122 / 73 · +5 de valor social"
       ],
       "duration": 9,
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "END_PAZFRIA": {
       "lines": [
@@ -536,7 +633,8 @@
         "Estable, pero se perdieron 5 de valor social."
       ],
       "duration": 6,
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "END_APAGADA": {
       "lines": [
@@ -550,7 +648,8 @@
         "HUMILLAR AL RIVAL VOLVIÓ CREÍBLE UNA AMENAZA QUE NO LO ERA."
       ],
       "duration": 6,
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "END_ORGULLO": {
       "lines": [
@@ -564,7 +663,8 @@
         "LLEGAR TARDE TAMBIÉN TIENE UN PRECIO."
       ],
       "duration": 6,
-      "cinematic": true
+      "cinematic": true,
+      "focus": false
     },
     "CREDITS": {
       "cinematic": true,

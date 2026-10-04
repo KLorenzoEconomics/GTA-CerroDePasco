@@ -18,9 +18,20 @@ var _base_fov := 70.0
 var is_running := false
 
 
+const SpeakerActor := preload("res://scripts/speaker_actor.gd")
+
+
 func _ready() -> void:
 	add_to_group("player")
 	_base_fov = _camera.fov
+	# Nash en los planos de diálogo: su cara y hacia dónde mira (el modelo "Visual"); se arma aquí para no tocar Player.tscn
+	var actor := Node.new()
+	actor.set_script(SpeakerActor)
+	actor.name = "SpeakerActor"
+	actor.set("speaker_id", "NASH")
+	actor.set("focus_height", 1.72)
+	actor.set("front_node", NodePath("../Visual"))
+	add_child(actor)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

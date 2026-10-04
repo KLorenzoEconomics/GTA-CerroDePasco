@@ -7,11 +7,17 @@ Uso:
     python Tools/generate_voices.py --dry-run        # solo lista qué generaría
     python Tools/generate_voices.py --only TAXI_     # solo líneas cuyo ID empiece con TAXI_
     python Tools/generate_voices.py --force          # regenera aunque ya exista
+    python Tools/generate_voices.py --audit          # compara las voces con el guion actual (sin API key)
+    python Tools/generate_voices.py --adopt          # da por buenas las voces sin registro (usa el texto ACTUAL del guion)
+
+Cada carpeta de salida lleva un manifest.json {LineId: sha1(texto)[:12]}. Si el texto de una línea cambia, su voz queda
+"vieja": el juego deja de reproducirla (el subtítulo y el audio no se descuadran) y este script la regenera sola.
 
 Salida: Tools/out/VO/<LineId>.wav  (importar a /Game/Audio/VO/ conservando el nombre).
 Solo usa la librería estándar. La API key NUNCA se guarda en el repo.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -31,6 +37,36 @@ def load_lines(dialogues_path: Path):
     for node in data["nodes"].values():
         for line in node.get("lines", []):
             yield line
+
+
+MANIFEST = "manifest.json"
+
+
+def text_hash(text: str) -> str:
+    """Misma huella que DialogueManager.text_hash (sha1 del UTF-8, 12 caracteres)."""
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+
+
+def load_manifest(out_dir: Path) -> dict:
+    path = out_dir / MANIFEST
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return {}
+
+
+def save_manifest(out_dir: Path, manifest: dict) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def line_status(out_dir: Path, manifest: dict, line_id: str, text: str) -> str:
+    """'missing' (no hay wav), 'ok' (el wav es de este texto), 'stale' (es de otro texto) o 'unknown' (sin registro)."""
+    if not (out_dir / f"{line_id}.wav").exists():
+        return "missing"
+    recorded = manifest.get(line_id)
+    if recorded is None:
+        return "unknown"
+    return "ok" if recorded == text_hash(text) else "stale"
 
 
 def synthesize(api_key, voice_id, text, model_id, settings, fmt, retries=4):
@@ -65,6 +101,10 @@ def write_wav(path: Path, pcm: bytes, rate: int):
 
 
 def main() -> int:
+    return main_with_args(None)
+
+
+def main_with_args(argv) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dialogues", type=Path, default=ROOT / "Content" / "Data" / "Dialogues.json")
     ap.add_argument("--voices", type=Path, default=ROOT / "Tools" / "voices.json")
@@ -74,7 +114,9 @@ def main() -> int:
     ap.add_argument("--only", default="", help="prefijo de LineId a generar")
     ap.add_argument("--force", action="store_true", help="regenerar aunque el archivo exista")
     ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
+    ap.add_argument("--audit", action="store_true", help="lista voces ok / viejas / sin registro / faltantes y sale")
+    ap.add_argument("--adopt", action="store_true", help="registra como buenas las voces sin registro (texto actual) y sale")
+    args = ap.parse_args(argv)
 
     cfg = json.loads(args.voices.read_text(encoding="utf-8"))
     voices = cfg["voices"]
@@ -82,6 +124,22 @@ def main() -> int:
     default_settings = cfg.get("default_settings", {})
     thought_settings = cfg.get("thought_settings", default_settings)
     shout_settings = cfg.get("shout_settings", default_settings)
+
+    manifest = load_manifest(args.out)
+    if args.audit or args.adopt:
+        counts = {"ok": 0, "stale": 0, "unknown": 0, "missing": 0}
+        for line in load_lines(args.dialogues):
+            status = line_status(args.out, manifest, line["id"], line["text"])
+            counts[status] += 1
+            if args.adopt and status == "unknown":
+                manifest[line["id"]] = text_hash(line["text"])
+                status = "ok (adoptada)"
+            if status in ("stale", "unknown") or status.startswith("ok (") or (args.audit and status == "missing" and args.only):
+                print(f"{status:14s} {line['id']}: {line['text'][:70]}")
+        if args.adopt:
+            save_manifest(args.out, manifest)
+        print(f"\nok: {counts['ok']} · viejas (texto cambiado): {counts['stale']} · sin registro: {counts['unknown']} · sin voz: {counts['missing']}")
+        return 1 if args.audit and counts["stale"] else 0
 
     api_key = os.environ.get("ELEVENLABS_API_KEY", "")
     if not api_key and not args.dry_run:
@@ -99,9 +157,12 @@ def main() -> int:
             continue
 
         target = args.out / f"{line_id}.wav"
-        if target.exists() and not args.force:
+        status = line_status(args.out, manifest, line_id, text)
+        if status in ("ok", "unknown") and not args.force:  # 'unknown' = voz sin registro: se respeta (ver --adopt)
             skipped += 1
             continue
+        if status == "stale" and not args.force:
+            print(f"{line_id}: el texto cambió, se regenera")
 
         voice_id = voices.get(speaker, {}).get("voice_id", "")
         if not voice_id:
@@ -127,6 +188,8 @@ def main() -> int:
         try:
             pcm = synthesize(api_key, voice_id, text, model_id, settings, args.format)
             write_wav(target, pcm, PCM_RATES[args.format])
+            manifest[line_id] = text_hash(text)
+            save_manifest(args.out, manifest)  # tras cada línea: un corte a la mitad no pierde el registro
             print("ok")
             done += 1
         except Exception as e:  # una línea fallida no debe tumbar el lote

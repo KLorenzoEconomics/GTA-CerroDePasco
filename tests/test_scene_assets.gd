@@ -74,12 +74,12 @@ func _ready() -> void:
 		return _fail("falta la cámara de la sala o la banderola")
 	paragsha.free()
 
-	# --- Escenas nuevas: la intro (bus) y la UI de tarjetas, anillo de salto y créditos
+	# --- Escenas nuevas: la intro (auto negro) y la UI de tarjetas, anillo de salto y créditos
 	for ui_path in ["res://scenes/ui/TitleCards.tscn", "res://scenes/ui/SkipIndicator.tscn", "res://scenes/ui/Credits.tscn"]:
 		if not ResourceLoader.exists(ui_path):
 			return _fail("falta %s" % ui_path)
 	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()
-	for needed in ["BusCam", "Outside", "Black"]:
+	for needed in ["CarCam", "Outside", "Black"]:
 		if intro.find_child(needed, true, false) == null:
 			return _fail("la intro no tiene %s" % needed)
 	intro.free()

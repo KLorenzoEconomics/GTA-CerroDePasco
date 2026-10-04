@@ -31,13 +31,14 @@ const OBJECTIVES := {
 	State.TERMINAL: "Toma un taxi a Paragsha",
 	State.TAXI: "Lleva al pasajero a Paragsha",
 	State.PARAGSHA: "Reúnete con Lourdes Ccanto",
-	State.NEGOTIATION: "Logra un acuerdo antes de las 6:00 a.m.",
+	State.NEGOTIATION: "Logra un acuerdo antes de la huelga",
 }
 ## Al terminar el nodo (clave) se pasa al estado (valor). La intro la maneja su propio nivel.
 const NODE_TRANSITIONS := {
 	"TERM_TAXI": State.TAXI,
 	"TAXI_LLEGADA": State.PARAGSHA,
 	"PAR_LOURDES": State.NEGOTIATION,
+	"PAR_LOURDES_TARDE": State.NEGOTIATION,
 	"END_VERDADERO": State.EPILOGUE,
 	"END_PAZFRIA": State.EPILOGUE,
 	"END_APAGADA": State.EPILOGUE,
@@ -80,9 +81,10 @@ var arrival_pending := false
 var vision_active := false
 ## El QTE usa ESPACIO: mientras está activo no se avanza el diálogo ni se salta.
 var qte_active := false
-## Bloqueos del jugador: cinemática y opciones en pantalla.
+## Bloqueos del jugador: cinemática, opciones en pantalla y plano de cámara sobre quien habla (DialogueCamera).
 var cinematic_lock := false
 var choice_lock := false
+var focus_lock := false
 var title_cards: Node
 
 var _pending_state := -1
@@ -116,7 +118,7 @@ func _ready() -> void:
 
 
 func is_player_locked() -> bool:
-	return cinematic_lock or choice_lock or _transitioning
+	return cinematic_lock or choice_lock or focus_lock or _transitioning
 
 
 # ---------- ESPACIO y cinemáticas ----------
@@ -210,6 +212,7 @@ func set_vision_active(value: bool) -> void:
 
 func start_new_game() -> void:
 	ConsequenceManager.reset()
+	MissionClock.reset()
 	arrival_pending = false
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
 

@@ -1,11 +1,12 @@
 extends CanvasLayer
-## QTE "¡MÁS RÁPIDO!": machacar ESPACIO durante 1.5 s (sin carteles de controles). Éxito o fallo continúan.
+## QTE "¡MÁS RÁPIDO!": pulsar ESPACIO TRES VECES (tres pulsaciones sueltas; mantenerlo apretado no cuenta) dentro de
+## `duration` s, sin carteles de controles. Éxito o fallo continúan.
 ## Mientras está activo ESPACIO es solo del QTE (GameFlow.qte_active): no pasa de línea ni salta.
 
 signal finished(success: bool)
 
-@export var duration := 1.5
-@export var presses_needed := 8
+@export var duration := 2.0
+@export var presses_needed := 3
 
 var _presses := 0
 var _active := false
@@ -45,7 +46,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _active and event.is_action_pressed("qte_press"):
+	# is_action_pressed(…, false): el eco de la tecla mantenida no suma; cada pulsación es una pulsación
+	if _active and event.is_action_pressed("qte_press", false) and not event.is_echo():
 		_presses += 1
 		_bar.value = _presses
 		if _presses >= presses_needed:

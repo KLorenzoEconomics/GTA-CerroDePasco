@@ -1,10 +1,11 @@
 extends RefCounted
 ## Constructor de la escena Intro (lo llama dev/build_scenes.gd; `b` es ese constructor con los helpers).
 ##
-## Interior de un bus nocturno visto desde un asiento, mirando al parabrisas: lluvia en el cristal (gotas 2D),
-## limpiaparabrisas, luces de la ciudad que pasan (postes, edificios y faros que vienen de frente se desplazan hacia
-## atrás con bus_scroller.gd), una radio en el tablero y un chofer de silueta. El bus avanza -Z.
-## Sobre todo va un velo negro (%Black) que intro_level.gd funde para revelar el bus.
+## Interior de un auto negro viejo, de noche, visto desde el asiento de atrás (donde va Nash) mirando al parabrisas:
+## lluvia en el cristal (gotas 2D), limpiaparabrisas, luces de la ciudad que pasan (postes, edificios y faros que vienen
+## de frente se desplazan hacia atrás con bus_scroller.gd, que sirve para cualquier vehículo), una radio en el tablero y un
+## chofer de silueta. El auto avanza -Z.
+## Sobre todo va un velo negro (%Black) que intro_level.gd funde para revelar el auto.
 
 const SCRIPT_DIR := "res://scripts/"
 const SPAN := 168.0  # largo del tramo de calle que se repite (bus_scroller.span)
@@ -18,7 +19,7 @@ static func build(b: Node) -> void:
 	root.set("show_hud", false)
 
 	_environment(root)
-	_bus(b, root)
+	_car(b, root)
 	var outside := Node3D.new()
 	outside.name = "Outside"
 	outside.set_script(load(SCRIPT_DIR + "bus_scroller.gd"))
@@ -29,7 +30,7 @@ static func build(b: Node) -> void:
 
 	var rain: GPUParticles3D = b._rain(root, Vector3(0, 9, -6))
 	rain.amount = 700
-	(rain.process_material as ParticleProcessMaterial).direction = Vector3(0.0, -1.0, 0.55)  # el bus avanza: llueve inclinado
+	(rain.process_material as ParticleProcessMaterial).direction = Vector3(0.0, -1.0, 0.55)  # el auto avanza: llueve inclinado
 
 	# Cristal con gotas (2D) y velo negro encima
 	var glass := CanvasLayer.new()
@@ -87,110 +88,102 @@ static func _environment(root: Node3D) -> void:
 	root.add_child(we)
 
 
-## Interior del bus (la cámara va dentro, en el pasillo, mirando al parabrisas).
-static func _bus(b: Node, root: Node3D) -> void:
-	var bus := Node3D.new()
-	bus.name = "Bus"
-	root.add_child(bus)
-	var dark := Color(0.07, 0.075, 0.09)
-	var fabric := Color(0.13, 0.11, 0.1)
-	b._box(bus, "Floor", Vector3(2.6, 0.1, 8.4), Vector3(0, -0.05, -0.2), Color(0.05, 0.05, 0.06), false, 0.0, 0.9)
-	b._box(bus, "WallLowL", Vector3(0.08, 0.95, 8.4), Vector3(-1.3, 0.475, -0.2), dark, false)
-	b._box(bus, "WallLowR", Vector3(0.08, 0.95, 8.4), Vector3(1.3, 0.475, -0.2), dark, false)
-	for z in [-3.2, -1.8, -0.4, 1.0, 2.4]:  # postes entre ventanas
-		b._box(bus, "PillarL%d" % int(z * 10), Vector3(0.08, 1.25, 0.12), Vector3(-1.3, 1.575, z), dark, false)
-		b._box(bus, "PillarR%d" % int(z * 10), Vector3(0.08, 1.25, 0.12), Vector3(1.3, 1.575, z), dark, false)
-	b._box(bus, "Roof", Vector3(2.6, 0.1, 8.4), Vector3(0, 2.2, -0.2), Color(0.1, 0.11, 0.13), false)
-	b._box(bus, "RoofLight", Vector3(0.12, 0.02, 7.2), Vector3(0, 2.14, -0.2), Color(1.0, 0.88, 0.62), false, 1.1)
-	# Parabrisas: marco y tablero
-	b._box(bus, "WindshieldTop", Vector3(2.6, 0.14, 0.12), Vector3(0, 2.1, -4.4), dark, false)
-	b._box(bus, "WindshieldPostL", Vector3(0.14, 1.4, 0.14), Vector3(-1.25, 1.5, -4.35), dark, false)
-	b._box(bus, "WindshieldPostR", Vector3(0.14, 1.4, 0.14), Vector3(1.25, 1.5, -4.35), dark, false)
-	b._box(bus, "WindshieldCenter", Vector3(0.05, 1.3, 0.08), Vector3(0, 1.45, -4.38), dark, false)
-	b._box(bus, "Dashboard", Vector3(2.5, 0.4, 0.75), Vector3(0, 0.78, -4.0), Color(0.05, 0.05, 0.06), false, 0.0, 0.5)
-	# Radio del tablero (de ahí sale la voz del locutor)
-	b._box(bus, "Radio", Vector3(0.36, 0.14, 0.2), Vector3(0.55, 1.05, -3.95), Color(0.08, 0.08, 0.09), false)
-	b._box(bus, "RadioDial", Vector3(0.22, 0.045, 0.02), Vector3(0.55, 1.05, -3.84), Color(1.0, 0.7, 0.2), false, 2.2)
-	b._box(bus, "RadioLed", Vector3(0.025, 0.025, 0.02), Vector3(0.7, 1.1, -3.84), Color(0.3, 1.0, 0.4), false, 3.0)
-	# Chofer (silueta) y volante
-	b._box(bus, "DriverSeat", Vector3(0.55, 0.9, 0.16), Vector3(-0.6, 0.75, -2.55), fabric, false)
+## Interior de un auto negro viejo (la cámara va en el asiento de atrás, entre los dos asientos delanteros, mirando al
+## parabrisas). Un chofer de silueta maneja; la radio del tablero es de donde sale la voz del locutor.
+static func _car(b: Node, root: Node3D) -> void:
+	var car := Node3D.new()
+	car.name = "Car"
+	root.add_child(car)
+	var dark := Color(0.06, 0.065, 0.075)
+	var fabric := Color(0.16, 0.12, 0.1)
+	var vinyl := Color(0.09, 0.08, 0.085)
+	# Piso, techo y puertas (la parte baja; arriba van las ventanillas)
+	b._box(car, "Floor", Vector3(1.7, 0.1, 3.6), Vector3(0, -0.05, -0.1), Color(0.04, 0.04, 0.045), false, 0.0, 0.9)
+	b._box(car, "DoorLowL", Vector3(0.08, 0.78, 3.4), Vector3(-0.85, 0.39, -0.1), vinyl, false)
+	b._box(car, "DoorLowR", Vector3(0.08, 0.78, 3.4), Vector3(0.85, 0.39, -0.1), vinyl, false)
+	b._box(car, "Roof", Vector3(1.7, 0.08, 3.4), Vector3(0, 1.42, -0.1), Color(0.11, 0.1, 0.1), false)
+	b._box(car, "RoofLiner", Vector3(1.4, 0.02, 2.4), Vector3(0, 1.37, -0.1), Color(0.2, 0.17, 0.14), false)
+	# Postes: A (parabrisas), B (entre puertas) y C (luneta)
+	for x in [-0.85, 0.85]:
+		var tag := "L" if x < 0.0 else "R"
+		b._box(car, "PillarA" + tag, Vector3(0.09, 0.7, 0.12), Vector3(x, 1.07, -1.55), dark, false)
+		b._box(car, "PillarB" + tag, Vector3(0.08, 0.7, 0.14), Vector3(x, 1.07, 0.15), dark, false)
+		b._box(car, "PillarC" + tag, Vector3(0.09, 0.7, 0.16), Vector3(x, 1.07, 1.05), dark, false)
+	# Parabrisas: marco superior y capó mojado que se ve afuera
+	b._box(car, "WindshieldTop", Vector3(1.7, 0.1, 0.1), Vector3(0, 1.38, -1.7), dark, false)
+	b._box(car, "Hood", Vector3(1.5, 0.12, 1.6), Vector3(0, 0.78, -2.5), Color(0.02, 0.022, 0.03), false, 0.0, 0.18)
+	# Tablero con la radio (de ahí sale la voz del locutor)
+	b._box(car, "Dashboard", Vector3(1.64, 0.3, 0.5), Vector3(0, 0.72, -1.45), Color(0.05, 0.045, 0.045), false, 0.0, 0.5)
+	b._box(car, "DashTop", Vector3(1.6, 0.06, 0.4), Vector3(0, 0.89, -1.5), Color(0.03, 0.03, 0.035), false, 0.0, 0.4)
+	b._box(car, "Radio", Vector3(0.3, 0.11, 0.1), Vector3(0.12, 0.8, -1.2), Color(0.08, 0.08, 0.09), false)
+	b._box(car, "RadioDial", Vector3(0.2, 0.035, 0.02), Vector3(0.12, 0.8, -1.14), Color(1.0, 0.7, 0.2), false, 2.2)
+	b._box(car, "RadioLed", Vector3(0.02, 0.02, 0.02), Vector3(0.25, 0.84, -1.14), Color(0.3, 1.0, 0.4), false, 3.0)
+	# Retrovisor y un rosario colgado (auto viejo)
+	b._box(car, "Mirror", Vector3(0.26, 0.07, 0.05), Vector3(0, 1.28, -1.62), dark, false)
+	b._box(car, "Rosary", Vector3(0.02, 0.18, 0.02), Vector3(0.06, 1.15, -1.62), Color(0.6, 0.45, 0.2), false)
+	# Asientos delanteros: el del chofer (izquierda) con su silueta y el del acompañante, vacío
+	b._box(car, "SeatBackL", Vector3(0.5, 0.75, 0.14), Vector3(-0.4, 0.62, -0.5), fabric, false)
+	b._box(car, "SeatBackR", Vector3(0.5, 0.75, 0.14), Vector3(0.4, 0.62, -0.5), fabric, false)
+	b._box(car, "HeadrestL", Vector3(0.24, 0.2, 0.12), Vector3(-0.4, 1.12, -0.5), fabric, false)
+	b._box(car, "HeadrestR", Vector3(0.24, 0.2, 0.12), Vector3(0.4, 1.12, -0.5), fabric, false)
 	var torso := CapsuleMesh.new()
-	torso.radius = 0.2
+	torso.radius = 0.22
 	torso.height = 0.85
-	var driver: MeshInstance3D = b._mesh_node(torso, Color(0.025, 0.025, 0.03))
+	var driver: MeshInstance3D = b._mesh_node(torso, Color(0.02, 0.02, 0.025))
 	driver.name = "Driver"
-	driver.position = Vector3(-0.6, 1.0, -2.95)
-	bus.add_child(driver)
+	driver.position = Vector3(-0.4, 0.95, -0.78)
+	car.add_child(driver)
 	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.13
-	head_mesh.height = 0.26
+	head_mesh.radius = 0.12
+	head_mesh.height = 0.24
 	var head: MeshInstance3D = b._mesh_node(head_mesh, Color(0.02, 0.02, 0.025))
 	head.name = "DriverHead"
-	head.position = Vector3(-0.6, 1.58, -2.95)
-	bus.add_child(head)
+	head.position = Vector3(-0.4, 1.4, -0.78)
+	car.add_child(head)
+	b._box(car, "DriverCap", Vector3(0.28, 0.07, 0.3), Vector3(-0.4, 1.52, -0.8), Color(0.015, 0.015, 0.02), false)
 	var wheel_mesh := TorusMesh.new()
-	wheel_mesh.inner_radius = 0.17
-	wheel_mesh.outer_radius = 0.215
+	wheel_mesh.inner_radius = 0.16
+	wheel_mesh.outer_radius = 0.2
 	var wheel: MeshInstance3D = b._mesh_node(wheel_mesh, Color(0.03, 0.03, 0.035))
 	wheel.name = "SteeringWheel"
-	wheel.position = Vector3(-0.6, 1.05, -3.65)
-	wheel.rotation_degrees = Vector3(-60, 0, 0)
-	bus.add_child(wheel)
-	# Asientos de pasajeros (dos filas a cada lado del pasillo)
-	for z in [-1.5, -0.3, 0.9, 2.1]:
-		for x in [-0.78, 0.78]:
-			b._box(bus, "SeatBack%d_%d" % [int(z * 10), int(x * 100)], Vector3(0.62, 0.95, 0.14), Vector3(x, 0.75, z), fabric, false)
-			b._box(bus, "SeatBase%d_%d" % [int(z * 10), int(x * 100)], Vector3(0.62, 0.14, 0.5), Vector3(x, 0.42, z + 0.3), fabric, false)
-	# Pasamanos
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.025
-	pole.bottom_radius = 0.025
-	pole.height = 2.15
-	var pole_node: MeshInstance3D = b._mesh_node(pole, Color(0.55, 0.57, 0.6), 0.0, 0.3)
-	pole_node.name = "HandrailPole"
-	pole_node.position = Vector3(0.62, 1.08, -1.75)
-	bus.add_child(pole_node)
-	var rail := CylinderMesh.new()
-	rail.top_radius = 0.02
-	rail.bottom_radius = 0.02
-	rail.height = 7.0
-	var rail_node: MeshInstance3D = b._mesh_node(rail, Color(0.55, 0.57, 0.6), 0.0, 0.3)
-	rail_node.name = "OverheadRail"
-	rail_node.position = Vector3(0.0, 2.0, -0.2)
-	rail_node.rotation_degrees = Vector3(90, 0, 0)
-	bus.add_child(rail_node)
+	wheel.position = Vector3(-0.4, 0.98, -1.2)
+	wheel.rotation_degrees = Vector3(-62, 0, 0)
+	car.add_child(wheel)
+	# Asiento de atrás (donde va Nash): banca y respaldo
+	b._box(car, "RearSeatBase", Vector3(1.5, 0.14, 0.55), Vector3(0, 0.38, 0.65), fabric, false)
+	b._box(car, "RearSeatBack", Vector3(1.5, 0.75, 0.14), Vector3(0, 0.75, 1.0), fabric, false)
 	# Luces interiores
 	var dome := OmniLight3D.new()
 	dome.name = "DomeLight"
-	dome.position = Vector3(0, 2.0, -1.0)
+	dome.position = Vector3(0, 1.3, -0.1)
 	dome.light_color = Color(1.0, 0.85, 0.6)
-	dome.light_energy = 1.7
-	dome.omni_range = 6.5
-	bus.add_child(dome)
+	dome.light_energy = 0.9
+	dome.omni_range = 3.2
+	car.add_child(dome)
 	var dash_glow := OmniLight3D.new()
 	dash_glow.name = "DashGlow"
-	dash_glow.position = Vector3(0.5, 1.15, -3.6)
+	dash_glow.position = Vector3(0.1, 0.95, -1.1)
 	dash_glow.light_color = Color(1.0, 0.65, 0.25)
-	dash_glow.light_energy = 1.2
-	dash_glow.omni_range = 2.5
-	bus.add_child(dash_glow)
+	dash_glow.light_energy = 1.0
+	dash_glow.omni_range = 2.0
+	car.add_child(dash_glow)
 	# Limpiaparabrisas: dos brazos que barren el cristal
 	var wipers := Node3D.new()
 	wipers.name = "Wipers"
 	wipers.set_script(load(SCRIPT_DIR + "wipers.gd"))
-	bus.add_child(wipers)
+	car.add_child(wipers)
 	for i in 2:
 		var pivot := Node3D.new()
 		pivot.name = "Wiper%d" % i
-		pivot.position = Vector3(-0.5 + i * 0.95, 0.99, -4.28)
+		pivot.position = Vector3(-0.5 + i * 0.55, 0.93, -1.66)
 		wipers.add_child(pivot)
-		b._box(pivot, "Arm", Vector3(0.05, 1.0, 0.03), Vector3(0, 0.5, 0), Color(0.03, 0.03, 0.03), false)
-	# Cámara: asiento del pasillo, mirando al parabrisas y un poco a la izquierda
+		b._box(pivot, "Arm", Vector3(0.04, 0.6, 0.025), Vector3(0, 0.3, 0), Color(0.03, 0.03, 0.03), false)
+	# Cámara: asiento de atrás, entre los dos asientos delanteros, mirando al parabrisas
 	var cam := Camera3D.new()
-	cam.name = "BusCam"
-	cam.position = Vector3(0.3, 1.3, -1.05)
-	cam.basis = Basis.looking_at((Vector3(-0.3, 1.25, -4.6) - cam.position).normalized(), Vector3.UP)
-	cam.fov = 64.0
+	cam.name = "CarCam"
+	cam.position = Vector3(0.32, 1.12, 0.62)
+	cam.basis = Basis.looking_at((Vector3(-0.1, 1.0, -2.0) - cam.position).normalized(), Vector3.UP)
+	cam.fov = 66.0
 	cam.current = true
 	root.add_child(cam)
 

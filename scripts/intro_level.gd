@@ -1,8 +1,8 @@
 extends "res://scripts/level.gd"
-## Intro estilo "Arkham Knight": negro total -> textos sobre negro -> fundido lento al interior del bus
-## (cristal con lluvia, limpiaparabrisas, luces de la ciudad que pasan) -> la radio (INTRO_01) -> la llamada
-## de Lucía (INTRO_LLAMADA_LUCIA) -> el bus frena y llega -> fundido a negro. Después GameFlow carga el
-## terminal, donde Nash baja del bus y aparece el título (terminal_level.gd).
+## Intro estilo "Arkham Knight": negro total -> textos sobre negro (4,338 m.s.n.m. / 9:20 p.m. / el aviso) -> fundido lento
+## al interior de un auto negro viejo (cristal con lluvia, limpiaparabrisas, luces de la ciudad que pasan) -> la radio
+## (INTRO_01) -> la llamada de Lucía (INTRO_LLAMADA_LUCIA) -> el auto frena -> fundido a negro. Después GameFlow carga el
+## terminal, donde (estilo Resident Evil 4) el auto llega, deja a Nash y se va; entonces aparece el título (terminal_level.gd).
 ##
 ## * Todos los tiempos están en Content/Data/intro_timings.tres (Inspector de Godot).
 ## * Los textos (INTRO_00.cards) y los diálogos salen de Dialogues.json.
@@ -31,14 +31,14 @@ var _cam_base := Transform3D.IDENTITY
 
 @onready var _black: ColorRect = %Black
 @onready var _outside: Node3D = $Outside
-@onready var _cam: Camera3D = $BusCam
+@onready var _cam: Camera3D = $CarCam
 
 
 func _ready() -> void:
 	timings = load(TIMINGS_PATH)
 	super._ready()
 	_black.color.a = 1.0
-	_outside.speed = timings.bus_speed
+	_outside.speed = timings.car_speed
 	_cam_base = _cam.transform
 	add_child(_audio)
 	_start_audio()
@@ -48,15 +48,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# El bus vibra y se mece un poco; al frenar la vibración se calma.
+	# El auto vibra y se mece un poco; al frenar la vibración se calma.
 	_time += delta
-	var motion := clampf(_outside.speed / maxf(float(timings.bus_speed), 0.1), 0.0, 1.0)
+	var motion := clampf(_outside.speed / maxf(float(timings.car_speed), 0.1), 0.0, 1.0)
 	_cam.transform = _cam_base
 	_cam.rotation += Vector3(sin(_time * 1.3) * 0.0025, sin(_time * 0.9) * 0.0035, sin(_time * 1.7) * 0.002) * (0.4 + 0.6 * motion)
 	_cam.position.y += sin(_time * 9.0) * 0.004 * motion
 
 
-## Negro -> textos -> bus -> radio. Lo que sigue (la llamada y la llegada) lo dirigen las señales del diálogo.
+## Negro -> textos -> auto -> radio. Lo que sigue (la llamada y la llegada) lo dirigen las señales del diálogo.
 func _run() -> void:
 	await _wait(timings.black_hold)
 	for card: Dictionary in DialogueManager.get_cards("INTRO_00"):
@@ -71,8 +71,8 @@ func _run() -> void:
 	await _wait(timings.after_cards_black)
 	if skipped:
 		return
-	await _fade_black(0.0, timings.bus_fade_in)  # fundido lento al interior del bus
-	await _wait(timings.bus_settle)
+	await _fade_black(0.0, timings.interior_fade_in)  # fundido lento al interior del auto
+	await _wait(timings.interior_settle)
 	if skipped:
 		return
 	_fade_audio(timings.intro_audio_fade_out)  # la radio corta el tema
@@ -84,7 +84,7 @@ func _on_node_finished(node_id: String) -> void:
 		_arrive()
 
 
-## El bus frena, las luces se detienen y la imagen se funde a negro.
+## El auto frena, las luces se detienen y la imagen se funde a negro.
 func _arrive() -> void:
 	var start_speed: float = _outside.speed
 	var elapsed := 0.0

@@ -59,6 +59,10 @@ func _on_choice_made(choice: Dictionary, _node_id: String) -> void:
 
 
 func _on_node_started(node_id: String) -> void:
+	# Efectos propios del nodo (p. ej. llegar tarde: el termómetro social empieza 15 puntos más alto)
+	var effects: Variant = DialogueManager.nodes.get(node_id, {}).get("effects", null)
+	if effects is Dictionary:
+		apply_effects(effects)
 	if node_id.begins_with("END_"):
 		ending = node_id
 	if ENDING_THERMOMETER.has(node_id):

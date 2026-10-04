@@ -9,6 +9,7 @@ extends Node
 
 const SCRIPT_DIR := "res://scripts/"
 const BuildIntro := preload("res://dev/build_intro.gd")
+const TerminalExtras := preload("res://dev/build_terminal_extras.gd")
 const BuildTaxi := preload("res://dev/build_taxi.gd")
 const BuildParagsha := preload("res://dev/build_paragsha.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
@@ -136,10 +137,14 @@ func _wall(parent: Node, node_name: String, size: Vector3, pos: Vector3) -> void
 	parent.add_child(body)
 
 
-func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_text := "") -> Node3D:
+## NPC de blockout. `speaker` (clave de Dialogues.json) lo vuelve un hablante: la cámara de los diálogos le hace planos
+## cerrados y le mueve la boca al hablar (speaker_actor.gd). `yaw_degrees`: 0 mira a -Z, 180 a +Z, -90 a +X, 90 a -X.
+func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_text := "", speaker := "",
+		yaw_degrees := 0.0) -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = pos
+	body.rotation_degrees.y = yaw_degrees
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.35
 	capsule.height = 1.7
@@ -163,8 +168,23 @@ func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_te
 	if payoff_text != "":
 		body.set_meta("payoff_text", payoff_text)
 		body.add_to_group("payoffs", true)
+	if speaker != "":
+		_speaker_actor(body, speaker)
 	parent.add_child(body)
 	return body
+
+
+## Marca a `body` como el personaje `speaker` (plano de cámara + boca). `front_node`: nodo cuyo -Z es su frente.
+func _speaker_actor(body: Node, speaker: String, focus_height := 1.82, front_node := "") -> Node:
+	var actor := Node.new()
+	actor.name = "SpeakerActor"
+	actor.set_script(load(SCRIPT_DIR + "speaker_actor.gd"))
+	actor.set("speaker_id", speaker)
+	actor.set("focus_height", focus_height)
+	if front_node != "":
+		actor.set("front_node", NodePath(front_node))
+	body.add_child(actor)
+	return actor
 
 
 func _label3d(parent: Node, node_name: String, text: String, pos: Vector3, size := 64,
@@ -456,26 +476,37 @@ func _traffic_loop(parent: Node, cx: float, y: float, z_near: float, z_far: floa
 	return path
 
 
-func _add_traffic_car(path: Path3D, node_name: String, combi: bool, color: Color, start_offset: float,
-		speed: float) -> void:
+## Auto del tráfico. kind: "bus" (bus interprovincial, largo y alto) o "car" (auto chico, parecido al taxi de Wilmer: el
+## mismo casco y cabina, otro color; `taxi_sign` le pone el letrero amarillo). El PathFollow3D lleva la meta "kind".
+func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Color, start_offset: float,
+		speed: float, taxi_sign := false) -> void:
 	var follow := PathFollow3D.new()
 	follow.name = node_name
 	follow.set_script(load(SCRIPT_DIR + "traffic_car.gd"))
 	follow.set("speed", speed)
+	follow.set_meta("kind", kind)
 	path.add_child(follow)
 	follow.loop = true
 	follow.progress = start_offset
 	var body := Node3D.new()
 	body.name = "Body"
 	follow.add_child(body)
-	if combi:
-		_box(body, "Shell", Vector3(2.0, 2.0, 5.6), Vector3(0, 1.4, 0), color, false)
-		_box(body, "Windows", Vector3(2.04, 0.7, 4.6), Vector3(0, 1.95, -0.1), Color(0.08, 0.1, 0.13), false)
-		_box(body, "Stripe", Vector3(2.04, 0.2, 5.6), Vector3(0, 0.9, 0), Color(0.9, 0.7, 0.1), false)
+	var bump_size := Vector3(2.0, 1.6, 4.6)
+	if kind == "bus":
+		_box(body, "Shell", Vector3(2.5, 2.7, 10.4), Vector3(0, 1.75, 0), color, false)
+		_box(body, "Windows", Vector3(2.54, 0.85, 9.4), Vector3(0, 2.3, 0.1), Color(0.08, 0.1, 0.13), false)
+		_box(body, "Stripe", Vector3(2.54, 0.22, 10.4), Vector3(0, 1.15, 0), Color(0.9, 0.7, 0.1), false)
+		_box(body, "Windshield", Vector3(2.2, 1.0, 0.06), Vector3(0, 2.25, -5.21), Color(0.08, 0.1, 0.13), false)
+		for x in [-0.8, 0.8]:
+			_box(body, "Headlight%d" % int(x * 10), Vector3(0.4, 0.22, 0.06), Vector3(x, 0.95, -5.22), Color(1.0, 0.95, 0.8), false, 3.0)
+		bump_size = Vector3(2.7, 3.0, 10.6)
 	else:
 		_box(body, "Shell", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, 0), color, false)
 		_box(body, "Cabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, 0.3), Color(0.8, 0.84, 0.88), false)
-		_box(body, "Sign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, 0.3), Color(1.0, 0.85, 0.2), false, 1.0)
+		if taxi_sign:
+			_box(body, "Sign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, 0.3), Color(1.0, 0.85, 0.2), false, 1.0)
+		for x in [-0.6, 0.6]:
+			_box(body, "Headlight%d" % int(x * 10), Vector3(0.3, 0.2, 0.06), Vector3(x, 0.8, -2.21), Color(1.0, 0.95, 0.8), false, 3.0)
 	var bump := Area3D.new()  # zona de choque: el auto del jugador la detecta (capa 16)
 	bump.name = "Bump"
 	bump.collision_layer = 16
@@ -484,9 +515,9 @@ func _add_traffic_car(path: Path3D, node_name: String, combi: bool, color: Color
 	bump.add_to_group("traffic_bump", true)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.1, 1.8, 5.8) if combi else Vector3(2.0, 1.6, 4.6)
+	shape.size = bump_size
 	cs.shape = shape
-	cs.position.y = 1.0
+	cs.position.y = 1.0 if kind != "bus" else 1.7
 	bump.add_child(cs)
 	follow.add_child(bump)
 
@@ -1131,23 +1162,13 @@ func _build_terminal() -> void:
 	_box(root, "Bus2", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, 10), Color(0.6, 0.15, 0.12))
 	_label3d(root, "Bus1Sign", "LIMA", Vector3(-15.3, 3.0, -12), 60, Color.WHITE, PI / 2.0)
 	_label3d(root, "Bus2Sign", "HUANCAYO", Vector3(-15.3, 3.0, 10), 60, Color.WHITE, PI / 2.0)
-	# Bus de llegada (andén sur): de aquí baja Nash al terminar la intro
-	_box(root, "ArrivalBus", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, 32), Color(0.2, 0.28, 0.2))
-	_label3d(root, "ArrivalBusSign", "PASCO", Vector3(-15.3, 3.0, 32), 60, Color.WHITE, PI / 2.0)
-	_box(root, "ArrivalBusDoor", Vector3(0.06, 2.1, 1.1), Vector3(-15.38, 1.35, 29.5), Color(1.0, 0.82, 0.5), false, 2.2)
-	_box(root, "ArrivalBusWindows", Vector3(0.06, 0.7, 9.0), Vector3(-15.38, 2.3, 33.0), Color(1.0, 0.85, 0.55), false, 1.0)
-	var door_light := OmniLight3D.new()
-	door_light.name = "ArrivalDoorLight"
-	door_light.position = Vector3(-14.2, 1.8, 29.5)
-	door_light.light_color = Color(1.0, 0.82, 0.55)
-	door_light.light_energy = 1.4
-	door_light.omni_range = 5.5
-	root.add_child(door_light)
+	# Llegada estilo Resident Evil 4: un auto negro viejo entra por el sur, deja a Nash y se va (terminal_level.gd lo mueve)
+	TerminalExtras.build_black_car(self, root)
 	var arrival_cam := Camera3D.new()
 	arrival_cam.name = "ArrivalCam"
-	arrival_cam.position = Vector3(-7.4, 1.5, 36.2)
-	arrival_cam.basis = Basis.looking_at((Vector3(-13.6, 1.3, 30.4) - arrival_cam.position).normalized(), Vector3.UP)
-	arrival_cam.fov = 58.0
+	arrival_cam.position = Vector3(-2.6, 1.3, 25.0)
+	arrival_cam.basis = Basis.looking_at((Vector3(4.5, 1.0, 36.0) - arrival_cam.position).normalized(), Vector3.UP)
+	arrival_cam.fov = 56.0
 	root.add_child(arrival_cam)
 
 	# Carpas amarillas de comida
@@ -1157,7 +1178,7 @@ func _build_terminal() -> void:
 
 	# Puesto de anticuchos + anticuchera
 	_box(root, "AnticuchoStand", Vector3(2.4, 1.0, 1.0), Vector3(5.5, 0.5, 26), Color(0.35, 0.2, 0.12), true, 0.1)
-	_npc(root, "Anticuchera", Vector3(5.5, 0, 27.4), Color(0.8, 0.3, 0.3))
+	_npc(root, "Anticuchera", Vector3(5.5, 0, 27.4), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0)
 	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(5.5, 1.5, 26), Vector3(5, 3, 5), "Hablar")
 
 	# Quiosco de periódicos
@@ -1172,9 +1193,9 @@ func _build_terminal() -> void:
 	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-3, 1.5, 21), Vector3(5, 3, 5), "Mirar")
 
 	# Tres jaladores + trigger automático
-	_npc(root, "Jalador1", Vector3(-2, 0, 6), Color(0.85, 0.5, 0.1), "Mismo: 0\nSuyo: 1")
-	_npc(root, "Jalador2", Vector3(0, 0, 5), Color(0.2, 0.55, 0.3), "Mismo: 0\nSuyo: 1")
-	_npc(root, "Jalador3", Vector3(2, 0, 6), Color(0.3, 0.35, 0.8), "Mismo: 0\nSuyo: 1")
+	_npc(root, "Jalador1", Vector3(-2, 0, 6), Color(0.85, 0.5, 0.1), "Mismo: 0\nSuyo: 1", "JALADOR_1", 180.0)
+	_npc(root, "Jalador2", Vector3(0, 0, 5), Color(0.2, 0.55, 0.3), "Mismo: 0\nSuyo: 1", "JALADOR_2", 180.0)
+	_npc(root, "Jalador3", Vector3(2, 0, 6), Color(0.3, 0.35, 0.8), "Mismo: 0\nSuyo: 1", "JALADOR_3", 180.0)
 	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(0, 1.5, 10), Vector3(14, 3, 3),
 		"", true, true)
 
@@ -1183,6 +1204,7 @@ func _build_terminal() -> void:
 	_box(root, "TaxiCabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, -34.3), Color(0.85, 0.88, 0.9), false)
 	_box(root, "TaxiSign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, -34.3), Color(1.0, 0.85, 0.2), false, 1.0)
 	_label3d(root, "TaxiLabel", "TAXI", Vector3(0, 2.7, -34.3), 50, Color(1.0, 0.85, 0.2))
+	TerminalExtras.build_wilmer_leaning(self, root, Vector3(0, 0, -34))  # espera apoyado en su taxi, afuera: Nash todavía no sube
 	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(0, 1.5, -31), Vector3(6, 3, 5), "Tomar el taxi", false, true)
 
 	# Farolas sodio

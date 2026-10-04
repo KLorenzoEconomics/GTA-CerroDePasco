@@ -14,12 +14,17 @@ extends Node
 ##   credits {lines, secondsPerImage, fade, endCard}   créditos (la UI avisa cuando terminan)
 ##   cards [{text, style}] tarjetas de texto sobre negro (las reproduce el nivel de la intro)
 ##   onStart / onFinish    emiten node_event(nombre) al empezar / terminar el nodo
+##   effects               {thermometer, flags, memory}: se aplican al empezar el nodo (ConsequenceManager)
+##   focus                 false = la cámara no corta a quien habla en este nodo (DialogueCamera)
 ##
 ## ESPACIO (lo lee GameFlow): skip_line() pasa a la siguiente línea; fast_forward_cinematic() salta
 ## la cinemática completa acelerando los temporizadores hasta que aparece un nodo que no es cinemática.
 
 signal node_started(node_id: String)
 signal line_started(speaker: String, text: String, duration: float, thought: bool)
+## La línea terminó (se cumplió su duración o se saltó). Va ANTES de la siguiente line_started: quien muestra algo solo
+## mientras dura la línea (los subtítulos) lo oculta aquí, y así dura exactamente lo que dura su audio.
+signal line_ended(speaker: String)
 signal choices_presented(choices: Array, time_limit: float)
 signal choice_made(choice: Dictionary, node_id: String)
 signal screen_text(lines: Array, node_id: String)
@@ -41,8 +46,17 @@ signal fast_forward_changed(active: bool)
 
 const DIALOGUES_PATH := "res://Content/Data/Dialogues.json"
 const PORTRAIT_PATH := "res://assets/portraits/%s.png"
-## Audio opcional por línea. Se busca en orden; si no existe, se usa la duración por texto.
-const VO_PATHS := ["res://Audio/VO/%s.wav", "res://Tools/out/VO/%s.wav"]
+const AssetFolder := preload("res://scripts/asset_folder.gd")
+## Carpetas con las voces (<LineId>.wav), en orden de preferencia. Si no hay archivo, se usa la duración por texto.
+const VO_DIRS := ["res://Audio/VO", "res://Tools/out/VO"]
+## Cada carpeta puede traer un manifest.json {LineId: sha1(texto)[:12]} que escribe Tools/generate_voices.py. Si el texto
+## del guion cambió después de generar la voz, esa voz es de OTRO texto y no se reproduce (el subtítulo y el audio
+## nunca se descuadran): la línea sale con la duración estimada hasta regenerarla.
+const VOICE_MANIFEST := "manifest.json"
+## Bus de audio de la voz interior (pensamientos): pasa-altos + pasa-bajos + reverberación.
+const THOUGHT_BUS := "Pensamiento"
+## Lo máximo (s) que se alarga una línea con voz para no cortarle la cola al audio (latencia de salida del dispositivo).
+const MAX_OUTPUT_LATENCY := 0.12
 ## Cuánto se aceleran los temporizadores al saltar una cinemática.
 const FAST_FORWARD_FACTOR := 40.0
 ## Si ninguna UI avisa que el panel de apuestas apareció, las opciones salen igual pasado este tiempo (s).
@@ -51,6 +65,10 @@ const STAKES_APPEAR_FALLBACK := 3.0
 ## Con `-- --no-voice` no se carga ningún .wav de voz: los diálogos duran lo estimado por texto. Lo usan las pruebas, para que
 ## no dependan de las voces generadas (que no se versionan).
 var voice_enabled := not OS.get_cmdline_user_args().has("--no-voice")
+## Carpetas de voces (las pruebas agregan la suya).
+var voice_dirs: Array = VO_DIRS.duplicate()
+## Líneas cuya voz se descartó por ser de otro texto (se avisa una sola vez por línea).
+var stale_voices: Array[String] = []
 ## Multiplicador de velocidad (las pruebas automáticas lo suben para no esperar).
 var speed_scale := 1.0
 var nodes: Dictionary = {}
@@ -79,6 +97,7 @@ var _ring_timer := Timer.new()
 var _stakes_timer := Timer.new()
 var _stakes_appear_timer := Timer.new()
 var _voice := AudioStreamPlayer.new()
+var _manifests: Dictionary = {}
 
 
 func _ready() -> void:
@@ -92,6 +111,7 @@ func _ready() -> void:
 	_stakes_timer.timeout.connect(_present_choices)
 	_stakes_appear_timer.timeout.connect(func() -> void: stakes_appeared(current_node_id))
 	add_child(_voice)
+	_setup_thought_bus()
 	load_dialogues()
 
 
@@ -190,6 +210,7 @@ func play_node(node_id: String) -> bool:
 	if current_node_id != "":
 		_end_node_effects(current_node_id)  # un nodo nuevo reemplaza al que estaba en curso
 	_stop_timers()
+	_voice.stop()  # la voz del nodo anterior no se pisa con la del nuevo
 	_waiting_external = false
 	_awaiting_stakes = false
 	var node: Dictionary = nodes[node_id]
@@ -359,8 +380,10 @@ func _advance_line() -> void:
 	var node: Dictionary = nodes.get(current_node_id, {})
 	if node.is_empty():
 		return
-	_line_index += 1
 	var lines: Array = node.get("lines", [])
+	if _line_index >= 0 and _line_index < lines.size():
+		line_ended.emit(str(lines[_line_index].get("speaker", "")))
+	_line_index += 1
 	if _line_index < lines.size():
 		_play_line(lines[_line_index])
 		return
@@ -368,26 +391,100 @@ func _advance_line() -> void:
 
 
 func _play_line(line: Dictionary) -> void:
-	var stream := _load_voice(str(line.get("id", "")))
 	var text := str(line.get("text", ""))
+	var thought := bool(line.get("thought", false))
+	var stream := _load_voice(str(line.get("id", "")), text)
 	var duration := compute_line_duration(text, stream)
+	var hold := duration
 	if stream != null and not fast_forward:
+		_voice.bus = THOUGHT_BUS if thought else "Master"
 		_voice.stream = stream
 		_voice.play()
+		# La cola del audio tarda en salir por el dispositivo: sin esta holgura la línea siguiente se la cortaría.
+		hold += minf(AudioServer.get_output_latency(), MAX_OUTPUT_LATENCY)
 	else:
 		_voice.stop()
-	line_started.emit(str(line.get("speaker", "")), text, duration, bool(line.get("thought", false)))
-	_line_timer.start(maxf(_scaled(duration), 0.01))
+	line_started.emit(str(line.get("speaker", "")), text, duration, thought)
+	_line_timer.start(maxf(_scaled(hold), 0.01))
+	_prefetch_next_voice()
 
 
-func _load_voice(line_id: String) -> AudioStream:
+## Pide cargar en segundo plano la voz de la línea que sigue: leer un .wav del disco duro justo al cambiar de línea
+## congelaría un instante el cambio y descuadraría el audio del subtítulo.
+func _prefetch_next_voice() -> void:
+	var lines: Array = nodes.get(current_node_id, {}).get("lines", [])
+	if not voice_enabled or fast_forward or _line_index + 1 >= lines.size():
+		return
+	var next_line: Dictionary = lines[_line_index + 1]
+	for dir: String in voice_dirs:
+		var path := dir.path_join(str(next_line.get("id", "")) + ".wav")
+		if ResourceLoader.exists(path):
+			if voice_matches_text(dir, str(next_line.get("id", "")), str(next_line.get("text", ""))):
+				ResourceLoader.load_threaded_request(path)
+			return
+
+
+## La voz de una línea, o null si no hay archivo, las voces están apagadas o el archivo es de otro texto.
+func _load_voice(line_id: String, text := "") -> AudioStream:
 	if line_id == "" or not voice_enabled:
 		return null
-	for pattern in VO_PATHS:
-		var path: String = pattern % line_id
-		if ResourceLoader.exists(path):
-			return load(path) as AudioStream
+	for dir: String in voice_dirs:
+		var path := dir.path_join(line_id + ".wav")
+		if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
+			continue
+		if text != "" and not voice_matches_text(dir, line_id, text):
+			if not stale_voices.has(line_id):
+				stale_voices.append(line_id)
+				push_warning("DialogueManager: la voz de %s es de otro texto (cambió el guion); regenerar con Tools/generate_voices.py" % line_id)
+			continue
+		return AssetFolder.load_audio(path)
 	return null
+
+
+## ¿La voz de `line_id` en `dir` se generó con este texto? Sin manifest (o sin entrada) se acepta.
+func voice_matches_text(dir: String, line_id: String, text: String) -> bool:
+	if not _manifests.has(dir):
+		var manifest := {}
+		var file := FileAccess.open(dir.path_join(VOICE_MANIFEST), FileAccess.READ)
+		if file != null:
+			var data: Variant = JSON.parse_string(file.get_as_text())
+			if data is Dictionary:
+				manifest = data
+		_manifests[dir] = manifest
+	var recorded: Variant = (_manifests[dir] as Dictionary).get(line_id, null)
+	return recorded == null or str(recorded) == text_hash(text)
+
+
+## Huella del texto de una línea (la misma que calcula Tools/generate_voices.py: sha1 del UTF-8, 12 caracteres).
+static func text_hash(text: String) -> String:
+	return text.sha1_text().substr(0, 12)
+
+
+## Bus de la voz interior (pensamientos): suena "dentro de la cabeza", sin aire ni cuerpo.
+func _setup_thought_bus() -> void:
+	if AudioServer.get_bus_index(THOUGHT_BUS) != -1:
+		return
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, THOUGHT_BUS)
+	AudioServer.set_bus_send(bus, "Master")
+	var high := AudioEffectHighPassFilter.new()
+	high.cutoff_hz = 220.0
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = 3000.0
+	var reverb := AudioEffectReverb.new()
+	reverb.room_size = 0.75
+	reverb.damping = 0.5
+	reverb.wet = 0.38
+	reverb.dry = 0.75
+	for effect: AudioEffect in [high, low, reverb]:
+		AudioServer.add_bus_effect(bus, effect)
+	AudioServer.set_bus_volume_db(bus, -1.5)
+
+
+## Bus por el que suena ahora la voz (lo comprueban las pruebas).
+func voice_bus() -> String:
+	return str(_voice.bus)
 
 
 func _finish_lines(node: Dictionary) -> void:

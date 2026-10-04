@@ -41,10 +41,12 @@ func _ready() -> void:
 			if "VALIO_LA_PENA" in _started and not worth_checked and worth.visible:
 				worth_checked = true
 				var grid: GridContainer = worth.get_node("%WorthGrid")
-				if grid.get_child_count() != 20:
-					return _fail("%s: la tabla debía tener 20 celdas y tiene %d" % [ending, grid.get_child_count()])
+				# (las celdas de la vez anterior pueden seguir en el árbol, ya marcadas para borrarse, hasta el fin del fotograma)
+				var cells: Array = grid.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+				if cells.size() != 20:
+					return _fail("%s: la tabla debía tener 20 celdas y tiene %d" % [ending, cells.size()])
 				var mine := 0
-				for cell: Label in grid.get_children():
+				for cell: Label in cells:
 					if cell.text.begins_with("▶ "):
 						mine += 1
 				if mine != 1:

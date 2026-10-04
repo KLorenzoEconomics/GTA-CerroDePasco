@@ -35,17 +35,17 @@ Añade `--dry-run` para ver el comando de ffmpeg sin ejecutarlo. Los tiempos de 
 y la música en `Content/Data/music_settings.tres` (se editan en el Inspector de Godot).
 
 ## Pruebas
-Todas de una vez (21 pruebas: 20 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
+Todas de una vez (26 pruebas: 25 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
 ```
 powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
 ```
 O una por una (`Godot --headless --path . <escena>`; las marcadas con * llevan `--fixed-fps 60`):
 ```
 res://dev/Validate.tscn                  compila todos los .gd
-res://tests/TestDialogueData.tscn        Dialogues.json: título, intro de 4 tarjetas, "Agárrese, causa.", enlaces
+res://tests/TestDialogueData.tscn        Dialogues.json: título, intro de 3 tarjetas (9:20 p.m.), frases de Wilmer, pensamientos, llegada tarde, enlaces
 res://tests/TestJaladores.tscn           diálogo TERM_JALADORES
 res://tests/TestJaladoresTrigger.tscn    trigger automático en Terminal.tscn
-res://tests/TestIntroFlow.tscn *         intro completa: textos -> bus -> locutor -> llamada -> llegada -> título -> control
+res://tests/TestIntroFlow.tscn *         intro completa: textos -> auto negro -> locutor -> llamada -> llega el auto negro, Nash baja, el auto se va -> título -> control
 res://tests/TestIntroSkip.tscn *         ESPACIO: un toque no salta; 1 s salta la intro (anillo)
 res://tests/TestControls.tscn *          SHIFT corre, ESPACIO pasa línea o salta, ESPACIO 1 s acelera la cinemática, sin tutoriales
 res://tests/TestChoices.tscn             elecciones con tiempo y panel LO QUE ESTÁ EN JUEGO
@@ -60,19 +60,24 @@ res://tests/TestLoadingCredits.tscn *    imagen de carga por clave, cartel de la
 res://tests/TestMusic.tscn *             música y audio de la intro opcionales (sin archivos = silencio)
 res://tests/TestEndings.tscn             los 4 epílogos, portada de periódico, ¿VALIÓ LA PENA?, créditos
 res://tests/TestDrive.tscn *             manejar el taxi: controles, rieles, cuestas, choques, tráfico en bucle, frenado en la garita
-res://tests/TestTaxiRide.tscn *          un piloto automático hace la ruta entera: "Agárrese, causa." -> castillo -> QTE -> garita -> llegada
+res://tests/TestTaxiRide.tscn *          un piloto automático hace la ruta entera: "Agárrese nomás, joven." -> chicha -> castillo -> QTE -> garita (Cráter a la derecha, castillo de fondo) -> llegada
+res://tests/TestTaxiReactions.tscn *     buses y autos chicos; quejas del tráfico, "¡Miércoles!", choques con Nash sin groserías, QTE con prioridad
+res://tests/TestQte.tscn *               QTE: tres pulsaciones sueltas; mantener ESPACIO no cuenta
+res://tests/TestMissionClock.tscn *      reloj 9:20 p.m., rojo desde las 10:20, Wilmer apura, llegar tarde: Lourdes lo comenta y el termómetro empieza +15
+res://tests/TestDialogueCamera.tscn *    Wilmer apoyado en su taxi, plano cerrado sobre quien habla, boca quieta en los pensamientos
+res://tests/TestVoiceSync.tscn *         cada subtítulo dura lo que su audio, voz de otro texto descartada, voz interior de los pensamientos
 python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffmpeg falso), estimate_runtime.py y make_signs.py
 ```
 
 ## Herramientas
-- `Tools/generate_voices.py` — voces con ElevenLabs (`Tools/voices.json` para los voice_id).
+- `Tools/generate_voices.py` — voces con ElevenLabs (`Tools/voices.json` para los voice_id). Guarda `manifest.json` con la huella del texto de cada voz: si el guion cambia, esa voz se regenera y mientras tanto no suena (`--audit` las lista, `--adopt` registra las que no tienen registro).
 - `Tools/trim_audio.py` — recorta un audio con ffmpeg (inicio, fin, fundidos) y lo guarda como `.ogg`.
 - `Tools/make_placeholders.py` — retratos, afiche de Lucía, portadas de periódico y carteles de la protesta **placeholder** (Pillow). Después: `Godot --headless --path . --import`.
 - `Tools/make_signs.py` — solo los carteles de la protesta (textos en `protestSigns` de `Dialogues.json`).
 - `python dev/estimate_runtime.py` — duración por escena de la ruta dorada, usando la duración real de los `.wav` de voces cuando existen (`--verbose` lista cada línea).
 - `Godot --path . res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>` — capturas con ventana real
   (`terminal`, `subtitles`, `call`, `zoom`, `intro`, `arrival`, `drive` (un piloto automático maneja la ruta), `route` (vista de pájaro), `paragsha`, `signs`, `sala`, `walk` (final verdadero), `loading`, `cartel`, `credits`,
-  `dawn_VERDADERO|PAZFRIA|APAGADA|ORGULLO`, `worth`).
+  `dawn_VERDADERO|PAZFRIA|APAGADA|ORGULLO`, `worth`, `wilmer`, `thought`, `late`, `salafocus`).
 
 ## Escenas
 `dev/build_scenes.gd` genera las escenas base (`Godot --headless --path . res://dev/Builder.tscn`; solo algunas: `-- --only=Taxi,Paragsha`).

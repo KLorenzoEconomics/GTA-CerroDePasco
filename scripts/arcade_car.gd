@@ -37,6 +37,7 @@ var active := false
 var stopping := false
 
 var _stop_s := 0.0
+var _stop_lateral := 0.0
 var _bump_timer := 0.0
 var _boost_timer := 0.0
 var _boost_fraction := 0.0
@@ -89,11 +90,13 @@ func steer_rate() -> float:
 	return lerpf(max_steer_rate, max_steer_rate * 0.45, clampf(absf(speed) / top_speed(), 0.0, 1.0)) * grip
 
 
-## Quita el control y frena solo hasta detenerse en la distancia `stop_at` de la calle.
-func begin_stop(stop_at: float) -> void:
+## Quita el control y frena solo hasta detenerse en la distancia `stop_at` de la calle, arrimándose al desplazamiento
+## lateral `lateral` (positivo = a la derecha: el taxi se estaciona junto a la entrada de Cráter).
+func begin_stop(stop_at: float, lateral := 0.0) -> void:
 	controllable = false
 	stopping = true
 	_stop_s = stop_at
+	_stop_lateral = clampf(lateral, -lateral_limit, lateral_limit)
 
 
 func _physics_process(delta: float) -> void:
@@ -181,7 +184,7 @@ func _stop_inputs() -> Vector2:
 	# sigue la calle (aunque haya curva) y vuelve hacia el centro: giro necesario para la curvatura que viene
 	# más un ajuste del rumbo hacia el centro
 	var ahead := minf(s + 3.0 + maxf(speed, 0.0) * 0.2, road.length)
-	var target_psi := clampf(d * 0.15, -0.3, 0.3)
+	var target_psi := clampf((d - _stop_lateral) * 0.15, -0.3, 0.3)
 	var omega: float = road.kappa_at(ahead) * maxf(speed, 0.0) + 3.0 * (target_psi - psi)
 	var steer := clampf(omega / maxf(steer_rate(), 0.2), -1.0, 1.0)
 	return Vector2(throttle, steer)

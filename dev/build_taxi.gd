@@ -2,8 +2,10 @@ extends RefCounted
 ## Constructor de la escena Taxi (lo llama dev/build_scenes.gd; `b` es ese constructor con los helpers).
 ##
 ## El jugador maneja a Wilmer de la salida a la garita de Cráter, sin cinemáticas en medio: una ruta de ~370 m con
-## curvas cerradas y abiertas, subidas y bajadas (scripts/route_builder.gd), tráfico en bucle, el Castillo de Lourdes sobre
-## el cerro y, al final, la garita donde el taxi frena solo. La calzada, las laderas y las casas se generan al arrancar
+## curvas cerradas y abiertas, subidas y bajadas (scripts/route_builder.gd), tráfico en bucle (buses y autos chicos como el
+## de Wilmer), el Castillo de Lourdes sobre el cerro y, al final, la entrada de Cráter S.A.A. a la DERECHA de la calle, donde
+## el taxi frena solo y se queda con el Castillo de Lourdes de fondo (plano fijo ArrivalCam; el castillo se reubica adelante
+## mientras el jugador no lo ve: ver taxi_level.gd). La calzada, las laderas y las casas se generan al arrancar
 ## (route_scenery.gd); aquí solo se arma lo que tiene que estar guardado en la escena.
 
 const SCRIPT_DIR := "res://scripts/"
@@ -14,6 +16,18 @@ const TRAFFIC_SPEED := 12.0
 ## Cuánto antes del final de la ruta (m) se detiene el taxi, y desde cuánto antes empieza a frenar solo.
 const STOP_MARGIN := 7.0
 const BRAKE_DISTANCE := 55.0
+## Plano de llegada (ArrivalCam), respecto al taxi detenido: metros atrás, a la izquierda y arriba; hacia dónde apunta y el campo de visión.
+const ARRIVAL_CAM_BACK := 11.0
+const ARRIVAL_CAM_LEFT := 4.6
+const ARRIVAL_CAM_HEIGHT := 2.3
+const ARRIVAL_CAM_AIM_RIGHT := 4.0
+const ARRIVAL_CAM_AIM_UP := 5.0
+const ARRIVAL_CAM_FOV := 56.0
+## Donde reaparece el Castillo de Lourdes para la llegada, respecto al taxi detenido: adelante, a la izquierda y cuánto más
+## alto que la calle queda su meseta.
+const CASTLE_ARRIVAL_AHEAD := 112.0
+const CASTLE_ARRIVAL_LEFT := 20.0
+const CASTLE_ARRIVAL_RISE := 14.0
 
 
 static func build(b: Node) -> void:
@@ -92,6 +106,19 @@ static func build(b: Node) -> void:
 
 	_build_castle(b, root, castle_xz, castle_base_y, mesa_radius, points[0])
 	_build_garita(b, root, end_pos, end_fwd, end_yaw, length)
+	var stop_pos := end_pos - end_fwd * STOP_MARGIN
+	var end_right := RouteBuilder.right_of(end_yaw)
+	# Plano de llegada: detrás y a la izquierda del taxi detenido, mirando hacia adelante: Cráter a la derecha del cuadro y,
+	# al fondo sobre su cerro, el Castillo de Lourdes (que se reubica allí mientras se maneja; ver taxi_level.gd)
+	var arrival_cam := Camera3D.new()
+	arrival_cam.name = "ArrivalCam"
+	arrival_cam.position = stop_pos - end_fwd * ARRIVAL_CAM_BACK - end_right * ARRIVAL_CAM_LEFT + Vector3(0, ARRIVAL_CAM_HEIGHT, 0)
+	var arrival_target := stop_pos + end_fwd * 40.0 + end_right * ARRIVAL_CAM_AIM_RIGHT + Vector3(0, ARRIVAL_CAM_AIM_UP, 0)
+	arrival_cam.basis = Basis.looking_at((arrival_target - arrival_cam.position).normalized(), Vector3.UP)
+	arrival_cam.fov = ARRIVAL_CAM_FOV
+	root.add_child(arrival_cam)
+	root.set("castle_arrival_position", stop_pos + end_fwd * CASTLE_ARRIVAL_AHEAD - end_right * CASTLE_ARRIVAL_LEFT
+		+ Vector3(0, CASTLE_ARRIVAL_RISE, 0))
 
 	# Auto arcade que maneja el jugador (Wilmer)
 	var car := Node3D.new()
@@ -237,16 +264,23 @@ static func _silhouette_material(color: Color) -> StandardMaterial3D:
 	return m
 
 
-## La garita de Cráter al final de la ruta: edificio, pluma baja y línea de parada.
+## Cráter S.A.A. al final de la ruta, a la DERECHA de la calle: oficina y garita con su cartel (mira hacia quien llega),
+## muro perimetral, la pluma baja cruzando la calle y la línea de parada. La calle sigue libre adelante (el castillo se ve de fondo).
 static func _build_garita(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3, yaw: float, length: float) -> void:
 	var gate := Node3D.new()
 	gate.name = "Garita"
-	gate.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), end_pos + fwd * 12.0)
+	gate.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), end_pos + fwd * 10.0)  # +X = derecha, +Z = hacia quien llega
 	root.add_child(gate)
-	b._box(gate, "Building", Vector3(16, 5, 8), Vector3(0, 2.5, 0), Color(0.25, 0.3, 0.32), false, 0.05)
-	b._box(gate, "SignBoard", Vector3(12, 1.4, 0.3), Vector3(0, 5.8, 4.2), Color(0.1, 0.1, 0.12), false)
-	b._label3d(gate, "GaritaSign", "CÍA. MINERA CRÁTER S.A.A.", Vector3(0, 5.8, 4.5), 60, Color(1, 0.85, 0.3))
-	b._box(gate, "Booth", Vector3(2.4, 2.6, 2.4), Vector3(-5.5, 1.3, 5.6), Color(0.3, 0.34, 0.36), false, 0.15)
+	b._box(gate, "Building", Vector3(14, 5, 9), Vector3(14.0, 2.5, -3.0), Color(0.25, 0.3, 0.32), false, 0.05)
+	b._box(gate, "Fence", Vector3(0.3, 2.2, 56), Vector3(6.8, 1.1, 8.0), Color(0.2, 0.22, 0.24), false)
+	b._box(gate, "Booth", Vector3(2.4, 2.6, 2.4), Vector3(5.2, 1.3, -0.6), Color(0.3, 0.34, 0.36), false, 0.15)
+	b._box(gate, "BoothWindow", Vector3(0.05, 0.8, 1.6), Vector3(4.0, 1.9, -0.6), Color(1.0, 0.85, 0.5), false, 1.6)
+	# Cartel sobre dos postes, de cara a quien se acerca por la calle (hacia +Z)
+	b._box(gate, "SignPostA", Vector3(0.3, 6.0, 0.3), Vector3(9.0, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
+	b._box(gate, "SignPostB", Vector3(0.3, 6.0, 0.3), Vector3(18.4, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
+	b._box(gate, "SignBoard", Vector3(10.4, 3.0, 0.3), Vector3(13.7, 6.4, 5.0), Color(0.08, 0.09, 0.11), false)
+	b._label3d(gate, "GaritaSignSmall", "EMPRESA ADMINISTRADORA", Vector3(13.7, 7.2, 5.2), 40, Color(0.85, 0.9, 1.0))
+	b._label3d(gate, "GaritaSign", "CRÁTER S.A.A.", Vector3(13.7, 6.0, 5.2), 90, Color(1, 0.85, 0.3))
 	# pluma baja y línea de parada (el taxi frena antes de la pluma)
 	var barrier := Node3D.new()
 	barrier.name = "Barrier"
@@ -265,15 +299,15 @@ static func _build_garita(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3,
 	b._box(stop_line, "Line", Vector3(8.0, 0.02, 0.35), Vector3.ZERO, Color(0.9, 0.9, 0.92), false, 0.5)
 	var gate_light := OmniLight3D.new()
 	gate_light.name = "GaritaLight"
-	gate_light.position = end_pos + fwd * 4.0 + Vector3(0, 5.0, 0)
+	gate_light.position = end_pos + fwd * 4.0 + RouteBuilder.right_of(yaw) * 8.0 + Vector3(0, 5.0, 0)
 	gate_light.light_color = Color(1.0, 0.85, 0.55)
-	gate_light.light_energy = 2.2
-	gate_light.omni_range = 24.0
+	gate_light.light_energy = 2.6
+	gate_light.omni_range = 26.0
 	gate_light.shadow_enabled = false
 	root.add_child(gate_light)
 
 
-## Tráfico de combis y taxis en un bucle cerrado que recorre la ruta por dos carriles: el de ida (a la derecha, mismo
+## Tráfico de buses y autos chicos (como el taxi de Wilmer) en un bucle cerrado que recorre la ruta por dos carriles: el de ida (a la derecha, mismo
 ## sentido que el jugador) y el de vuelta (a la izquierda, de frente), con retornos en U fuera de la vista.
 static func _build_traffic(b: Node, root: Node3D, points: Array[Vector3], yaws: Array, length: float, end_pos: Vector3,
 		end_fwd: Vector3, end_yaw: float) -> void:
@@ -344,22 +378,23 @@ static func _build_traffic(b: Node, root: Node3D, points: Array[Vector3], yaws: 
 	var o_b0 := curve.get_closest_offset(lane_b[a_start_index])
 	var ranges: Array[Vector2] = [Vector2(o_a0 + 2.0, o_a1 - 2.0), Vector2(o_b1 + 2.0, o_b0 - 2.0)]
 
-	var combi_colors := [Color(0.9, 0.9, 0.92), Color(0.2, 0.45, 0.8), Color(0.8, 0.2, 0.2), Color(0.2, 0.6, 0.35)]
-	var taxi_colors := [Color(0.95, 0.8, 0.15), Color(0.92, 0.92, 0.94)]
-	# [inicio del carril (progress), posiciones respecto al inicio de la calle]. El primer auto de cada carril queda lejos
-	# de la salida para que el jugador arranque con la calle libre.
+	var bus_colors := [Color(0.2, 0.45, 0.8), Color(0.8, 0.2, 0.2), Color(0.2, 0.6, 0.35), Color(0.9, 0.9, 0.92)]
+	var car_colors := [Color(0.92, 0.92, 0.94), Color(0.7, 0.12, 0.12), Color(0.12, 0.3, 0.55), Color(0.95, 0.8, 0.15)]
+	# [inicio del carril (progress), [distancia desde el inicio de la calle, tipo]]. El primer auto de cada carril queda lejos
+	# de la salida para que el jugador arranque con la calle libre. Hay buses (largos, que tapan la calle) y autos chicos
+	# parecidos al de Wilmer (alguno con letrero de taxi).
 	var specs := [
-		[o_a0, [95.0, 180.0, 262.0, 335.0]],
-		[o_b1, [25.0, 100.0, 170.0, 238.0]],
+		[o_a0, [[95.0, "car"], [180.0, "bus"], [262.0, "car"], [335.0, "bus"]]],
+		[o_b1, [[25.0, "bus"], [100.0, "car"], [170.0, "car"], [238.0, "bus"]]],
 	]
 	var n_cars := 0
 	for spec: Array in specs:
 		var lane_start: float = spec[0]
-		var offsets: Array = spec[1]
-		for idx in offsets.size():
-			var is_combi := (idx + n_cars) % 2 == 0
-			var color: Color = combi_colors[(idx + n_cars) % combi_colors.size()] if is_combi else taxi_colors[idx % taxi_colors.size()]
-			b._add_traffic_car(traffic, "Traffic%02d" % n_cars, is_combi, color, lane_start + float(offsets[idx]), TRAFFIC_SPEED)
+		for entry: Array in spec[1]:
+			var kind: String = entry[1]
+			var color: Color = bus_colors[n_cars % bus_colors.size()] if kind == "bus" else car_colors[n_cars % car_colors.size()]
+			b._add_traffic_car(traffic, "Traffic%02d" % n_cars, kind, color, lane_start + float(entry[0]), TRAFFIC_SPEED,
+				kind == "car" and n_cars % 3 == 0)
 			n_cars += 1
 	for traffic_car in traffic.get_children():
 		traffic_car.set("visible_ranges", ranges)
@@ -385,8 +420,8 @@ static func _build_hud(b: Node, root: Node3D) -> void:
 	bar.anchor_right = 0.5
 	bar.offset_left = -180.0
 	bar.offset_right = 180.0
-	bar.offset_top = 40.0
-	bar.offset_bottom = 58.0
+	bar.offset_top = 92.0  # debajo del reloj de la misión (HUD)
+	bar.offset_bottom = 108.0
 	hctl.add_child(bar)
 	var speed_label := Label.new()
 	speed_label.name = "DriveSpeedLabel"

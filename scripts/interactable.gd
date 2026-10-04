@@ -6,6 +6,9 @@ extends Area3D
 
 signal interacted(player: Node3D)
 
+## Variante del nodo cuando el jugador llega tarde (ver MissionClock): PAR_LOURDES -> PAR_LOURDES_TARDE.
+const LATE_SUFFIX := "_TARDE"
+
 @export var dialogue_node := ""
 @export var prompt_text := "Interactuar"
 ## Dispara solo al entrar al volumen (jaladores). Siempre es de un solo uso.
@@ -70,8 +73,12 @@ func _try_auto_trigger() -> void:
 func _fire() -> void:
 	_consumed = true
 	GameFlow.hide_prompt()
-	if dialogue_node != "":
-		DialogueManager.play_node(dialogue_node)
+	var node_id := dialogue_node
+	# Si el reloj pasó el límite (10:30 p.m.) y existe la variante <NODO>_TARDE, se reproduce esa (Lourdes comenta la demora)
+	if node_id != "" and MissionClock.is_late() and DialogueManager.has_node_id(node_id + LATE_SUFFIX):
+		node_id += LATE_SUFFIX
+	if node_id != "":
+		DialogueManager.play_node(node_id)
 	if objective_on_interact != "":
 		GameFlow.set_objective(objective_on_interact)
 	interacted.emit(_player)

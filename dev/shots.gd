@@ -2,7 +2,8 @@ extends Node
 ## Capturas de pantalla para revisar el aspecto sin abrir el editor (requiere ventana, NO headless).
 ## Ejecutar:  Godot --path . [--fixed-fps 60 --disable-vsync] res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>
 ## Nombres: terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, route, sala, loading, credits,
-##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth, walk, signs
+##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth, walk, signs, wilmer (planos de los diálogos), thought
+##          (pensamiento de Wilmer), late (reloj en rojo)
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
 
@@ -39,6 +40,10 @@ func _ready() -> void:
 		"credits": await _shot_credits(shot)
 		"dawn": await _shot_dawn(shot)
 		"worth": await _shot_worth(shot)
+		"wilmer": await _shot_wilmer(shot)
+		"thought": await _shot_thought(shot)
+		"late": await _shot_late(shot)
+		"salafocus": await _shot_salafocus(shot)
 		_: push_error("captura desconocida: " + shot)
 	get_tree().quit()
 
@@ -158,8 +163,8 @@ func _shot_paragsha(_shot: String) -> void:
 func _shot_intro(_shot: String) -> void:
 	var level := await _load_scene("res://scenes/Intro.tscn")
 	# los instantes dependen de Content/Data/intro_timings.tres; estos valen para los tiempos por defecto
-	var schedule := [[1.2, "intro_a_texto1"], [3.0, "intro_b_texto2"], [6.0, "intro_c_texto3"], [11.0, "intro_d_texto4"],
-		[19.0, "intro_e_fundido_bus"], [24.0, "intro_f_radio"], [34.0, "intro_g_llamada"], [48.0, "intro_h_llegada"]]
+	var schedule := [[2.0, "intro_a_texto1"], [5.4, "intro_b_texto2"], [9.0, "intro_c_texto3"],
+		[15.0, "intro_d_fundido_auto"], [19.0, "intro_e_radio"], [30.0, "intro_f_llamada"], [44.0, "intro_g_llegada"]]
 	var elapsed := 0.0
 	for item: Array in schedule:
 		await _wait(float(item[0]) - elapsed)
@@ -168,18 +173,56 @@ func _shot_intro(_shot: String) -> void:
 	level.skip()
 
 
-## La llegada al terminal: Nash baja del bus y aparece el título.
+## La llegada al terminal (estilo Resident Evil 4): el auto negro entra, Nash baja, el auto se va y aparece el título.
 func _shot_arrival(_shot: String) -> void:
 	GameFlow.arrival_pending = true
 	await _load_scene("res://scenes/Terminal.tscn")
-	await _wait(0.3)
-	await _snap("llegada_a_puerta")
-	await _wait(2.0)
-	await _snap("llegada_b_camina")
-	await _wait(2.8)
-	await _snap("llegada_c_titulo")
-	await _wait(3.5)
-	await _snap("llegada_d_control")
+	var schedule := [[0.6, "llegada_a_auto_entra"], [3.4, "llegada_b_frena"], [5.8, "llegada_c_puerta"], [7.4, "llegada_d_nash_baja"],
+		[10.0, "llegada_e_auto_se_va"], [13.0, "llegada_f_titulo"], [17.0, "llegada_g_control"]]
+	var elapsed := 0.0
+	for item: Array in schedule:
+		await _wait(float(item[0]) - elapsed)
+		elapsed = float(item[0])
+		await _snap(str(item[1]))
+
+
+## Wilmer apoyado en su taxi y los planos cerrados de la conversación (TERM_TAXI): Nash, el pensamiento de Wilmer, Wilmer.
+func _shot_wilmer(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(0.0, 0.1, -26.0), 0.0)
+	await _wait(1.0)
+	await _snap("wilmer_a_apoyado")
+	DialogueManager.play_node("TERM_TAXI")
+	for item: Array in [[1.2, "wilmer_b_nash"], [3.6, "wilmer_c_pensamiento"], [8.5, "wilmer_d_habla"], [13.5, "wilmer_e_nash"]]:
+		await _wait(float(item[0]) - (0.0 if item[1] == "wilmer_b_nash" else _last_t))
+		_last_t = float(item[0])
+		await _snap(str(item[1]))
+
+
+## El pensamiento de Wilmer (cursiva, otro color, "piensa") frente a una frase dicha.
+func _shot_thought(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(0.0, 0.1, -26.0), 0.0)
+	DialogueManager.play_node("TERM_TAXI")
+	await _wait(3.4)
+	await _snap("pensamiento")
+	DialogueManager.skip_line()
+	await _wait(1.0)
+	await _snap("habla")
+
+
+## El reloj en rojo y Wilmer apurando (se arranca a las 10:22 p.m.).
+func _shot_late(_shot: String) -> void:
+	MissionClock.set_minutes(22.0 * 60.0 + 22.0)
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	Input.action_press("move_forward")
+	await _wait(4.5)
+	await _snap("reloj_rojo_apura")
+	Input.action_release("move_forward")
+
+
+var _last_t := 0.0
 
 
 ## Maneja la ruta entera con el piloto automático de las pruebas y saca fotos en puntos clave.
@@ -341,3 +384,28 @@ func _shot_worth(_shot: String) -> void:
 	await _snap("portada_periodico")
 	await _wait(6.0)
 	await _snap("valio_la_pena")
+
+
+## Los planos cerrados de la sala: Valdivia, Lucía, Lourdes y Nash al hablar.
+func _shot_salafocus(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	await _wait(1.8)
+	await _snap("salafocus_a_valdivia")
+	DialogueManager.skip_line()
+	await _wait(1.5)
+	await _snap("salafocus_b_nash")
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("SALA_LUCIA")
+	await _wait(2.0)
+	await _snap("salafocus_c_lucia")
+	DialogueManager.skip_line()
+	await _wait(1.5)
+	await _snap("salafocus_d_valdivia")
+	DialogueManager.skip_line()
+	await _wait(1.5)
+	await _snap("salafocus_e_lucia")
+	DialogueManager.skip_line()
+	await _wait(1.5)
+	await _snap("salafocus_f_lourdes")
