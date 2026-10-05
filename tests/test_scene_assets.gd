@@ -68,7 +68,7 @@ func _ready() -> void:
 	var protest := paragsha.get_node_or_null("Protest/ProtestCrowd")
 	if protest == null or protest.get_script().resource_path != "res://scripts/protest_crowd.gd":
 		return _fail("falta la protesta de la sala (Protest/ProtestCrowd con protest_crowd.gd)")
-	for part in ["Bodies", "Fists", "Lamps"]:
+	for part in ["Bodies", "BodiesFist", "BodiesCheer", "Lamps"]:
 		if protest.get_node_or_null(part) == null or not protest.get_node(part) is MultiMeshInstance3D:
 			return _fail("la protesta debe tener el MultiMesh %s" % part)
 	if paragsha.get_node_or_null("Sala/SalaCam") == null or paragsha.get_node_or_null("Protest/BannerCloth") == null:

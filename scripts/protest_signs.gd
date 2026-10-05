@@ -10,9 +10,11 @@ extends RefCounted
 const AssetFolder := preload("res://scripts/asset_folder.gd")
 const TEXTURE_DIR := "res://assets/signs"
 ## Tamaño del cartón (m) y altura de su centro sobre la mano.
-const BOARD := Vector2(1.3, 0.98)
+const BOARD := Vector2(1.5, 1.12)
 const BOARD_ABOVE_HAND := 1.05
 const STICK_LENGTH := 1.6
+## Cuánto más arriba puede ir el cartón de uno que de otro (m): unos carteles asoman por encima de los demás.
+const MAX_LIFT := 0.6
 
 
 
@@ -40,7 +42,8 @@ static func assign(count: int, share: float, wet_share: float, rng: RandomNumber
 		order[j] = swap
 	for k in wanted:
 		var design: Dictionary = all[k % all.size()]  # todos los diseños, luego se repiten
-		out.append({"holder": int(order[k]), "id": design["id"], "text": design["text"], "wet": rng.randf() < wet_share})
+		out.append({"holder": int(order[k]), "id": design["id"], "text": design["text"], "wet": rng.randf() < wet_share,
+			"lift": rng.randf_range(0.0, MAX_LIFT)})
 	if out.size() >= 2:  # que se vean de las dos clases
 		var wet_count := 0
 		for entry in out:
@@ -67,6 +70,7 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 		var stick_mesh := BoxMesh.new()
 		stick_mesh.size = Vector3(0.045, STICK_LENGTH, 0.045)
 		cache["stick"] = stick_mesh
+	var lift := float(design.get("lift", 0.0))
 	var root := Node3D.new()
 	root.name = "Sign_%s%s" % [design["id"], "_wet" if wet else ""]
 	root.set_meta("sign_id", design["id"])
@@ -74,7 +78,7 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 	var front := MeshInstance3D.new()
 	front.name = "Front"
 	front.mesh = cache["board"]
-	front.position = Vector3(0.0, BOARD_ABOVE_HAND, 0.0)
+	front.position = Vector3(0.0, BOARD_ABOVE_HAND + lift, 0.0)
 	var front_material := _front_material(str(design["id"]), wet, cache)
 	front.material_override = front_material
 	front.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -84,9 +88,9 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 		label.name = "Text"
 		label.text = str(design["text"])
 		label.font_size = 56
-		label.pixel_size = 0.0045
+		label.pixel_size = 0.0055
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.width = 190.0  # píxeles de la fuente (~0.85 m): el texto largo baja de renglón
+		label.width = 230.0  # píxeles de la fuente (~1.2 m): el texto largo baja de renglón
 		label.modulate = Color(0.1, 0.08, 0.08)
 		label.outline_size = 0
 		label.position = Vector3(0.0, 0.0, 0.01)
@@ -94,7 +98,7 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 	var back := MeshInstance3D.new()
 	back.name = "Back"
 	back.mesh = cache["board"]
-	back.position = Vector3(0.0, BOARD_ABOVE_HAND, -0.012)
+	back.position = Vector3(0.0, BOARD_ABOVE_HAND + lift, -0.012)
 	back.rotation.y = PI
 	back.material_override = _back_material(wet, cache)
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -102,7 +106,8 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 	var stick := MeshInstance3D.new()
 	stick.name = "Stick"
 	stick.mesh = cache["stick"]
-	stick.position = Vector3(0.0, STICK_LENGTH * 0.5 - 0.3, -0.035)
+	stick.scale.y = (STICK_LENGTH + lift) / STICK_LENGTH  # el palo se alarga con el cartel
+	stick.position = Vector3(0.0, (STICK_LENGTH + lift) * 0.5 - 0.3, -0.035)
 	stick.material_override = _wood_material(cache)
 	stick.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(stick)

@@ -35,7 +35,7 @@ Añade `--dry-run` para ver el comando de ffmpeg sin ejecutarlo. Los tiempos de 
 y la música en `Content/Data/music_settings.tres` (se editan en el Inspector de Godot).
 
 ## Pruebas
-Todas de una vez (27 pruebas: 26 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
+Todas de una vez (28 pruebas: 27 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
 ```
 powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
 ```

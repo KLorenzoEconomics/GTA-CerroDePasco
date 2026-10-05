@@ -1,20 +1,21 @@
 extends Camera3D
 ## Cámara de la sala de negociación. Dos planos:
-##  * abierto (diálogos, Visión, matriz): cámara alta que ve la mesa, a Nash junto al ventanal y, por encima de la cabeza
-##    de Lourdes, la banderola "8 % O PARAMOS" con la luz de la protesta;
+##  * abierto (diálogos, Visión, matriz): cámara alta en la esquina sureste que ve la mesa larga con Valdivia en la cabecera
+##    norte (frente al ventanal), Lourdes sentada al este, Nash de pie al oeste y Lucía al otro extremo, con el ventanal, la
+##    banderola "8 % O PARAMOS" y los mineros de fondo;
 ##  * ventanal (decisiones): se acerca al cristal y mira casi de frente, de modo que los mineros con sus linternas y la
 ##    banderola quedan en la franja media de la pantalla, entre el panel de apuestas (arriba) y las opciones (abajo).
 ## Todo está en variables exportadas para ajustar el encuadre en el Inspector.
 
 @export_group("Plano abierto")
-@export var wide_position := Vector3(0.0, 7.7, -26.8)
-@export var wide_pitch_degrees := -14.0
-@export var wide_yaw_degrees := 0.0
-@export var wide_fov := 68.0
+@export var wide_position := Vector3(6.8, 7.5, -28.2)
+@export var wide_pitch_degrees := -12.0
+@export var wide_yaw_degrees := 50.0
+@export var wide_fov := 60.0
 @export_group("Plano del ventanal (decisiones)")
-@export var window_position := Vector3(1.9, 6.9, -33.3)
+@export var window_position := Vector3(4.8, 7.0, -32.4)
 @export var window_pitch_degrees := -12.0
-@export var window_yaw_degrees := 0.0
+@export var window_yaw_degrees := 11.0
 @export var window_fov := 62.0
 @export var move_seconds := 1.0
 

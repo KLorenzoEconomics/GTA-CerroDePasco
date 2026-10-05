@@ -3,6 +3,11 @@ extends Node
 ## se acerca a su cara con un plano cerrado (leve, de tres cuartos, con un empuje lento hacia él mientras habla) y al terminar
 ## la conversación vuelve a la cámara del juego. El jugador queda quieto mientras dura el plano (GameFlow.focus_lock).
 ##
+## Plano y contraplano: si `pairs` dice quién escucha a cada hablante ({"VALDIVIA": "LUCIA", ...}) y ese oyente está en
+## escena, el plano de quien habla se hace por encima del hombro de su oyente (la cámara detrás del oyente, mirando a quien
+## habla). La sala de negociación lo usa para armar Valdivia ↔ Lucía (con el ventanal y los mineros de fondo en el plano
+## de Valdivia), Lourdes sobre el hombro de Nash y Nash sobre el de Lucía.
+##
 ## No corta cuando: el hablante no está en escena (locutor, llamadas, mineros de la multitud), el nodo trae "focus": false
 ## (la matriz, la protesta o la decisión ya llevan su propio encuadre), hay opciones o panel de apuestas, o se salta la
 ## cinemática. Solo actúa en terminal, empresa y sala (los estados con personajes en escena).
@@ -17,14 +22,21 @@ const RELEASE_SECONDS := 0.5
 const PUSH_IN := 0.3
 ## Más cerca que esto (m) el plano choca con una pared: se prueba otro lado.
 const MIN_CLEAR := 1.4
+## Por encima del hombro: cuánto (m) se retrasa la cámara detrás del oyente, cuánto se desvía a un lado y el campo de visión.
+const SHOULDER_BACK := 0.55
+const SHOULDER_SIDE := 0.3
+const SHOULDER_FOV := 38.0
 
 var enabled := true
+## Quién escucha a cada hablante (claves de Dialogues.json); vacío = solo planos cerrados sobre quien habla.
+var pairs := {}
 ## Hay un plano sobre alguien.
 var active := false
 var current_speaker := ""
 ## Planos hechos desde que arrancó el juego (lo leen las pruebas).
 var shots := 0
 
+var last_was_shoulder := false
 var _cam := Camera3D.new()
 var _prev: Camera3D
 var _prev_fov := 70.0
@@ -68,9 +80,9 @@ func _process(delta: float) -> void:
 		_line_time += delta
 		var push := PUSH_IN * clampf(_line_time / maxf(_line_length, 0.5), 0.0, 1.0) * t
 		xf.origin += -xf.basis.z * push
-		_cam.fov = lerpf(_prev_fov, FOCUS_FOV, t)
+		_cam.fov = lerpf(_prev_fov, SHOULDER_FOV if last_was_shoulder else FOCUS_FOV, t)
 	elif _releasing:
-		_cam.fov = lerpf(FOCUS_FOV, _prev_fov, t)
+		_cam.fov = lerpf(SHOULDER_FOV if last_was_shoulder else FOCUS_FOV, _prev_fov, t)
 	_cam.global_transform = xf
 	if _releasing and _glide >= 1.0:
 		_finish_release()
@@ -103,7 +115,11 @@ func _on_line_started(speaker: String, _text: String, duration: float, _thought:
 
 ## Plano cerrado sobre `actor` (SpeakerActor) durante `duration` s.
 func _begin_shot(actor: Node, duration: float) -> void:
-	var shot := compute_shot(actor)
+	var listener := _find_actor(str(pairs.get(str(actor.get("speaker_id")), "")))
+	var shot := _shoulder_shot(actor, listener) if listener != null and listener != actor else Transform3D.IDENTITY
+	last_was_shoulder = shot != Transform3D.IDENTITY
+	if not last_was_shoulder:
+		shot = compute_shot(actor)
 	if not active:
 		var game_cam := get_viewport().get_camera_3d()
 		if game_cam == _cam or game_cam == null:
@@ -196,3 +212,26 @@ func compute_shot(actor: Node) -> Transform3D:
 			break  # este lado alcanza: no hace falta seguir probando
 	var look_at := head + Vector3(0.0, -0.05, 0.0)
 	return Transform3D(Basis.looking_at((look_at - best_pos).normalized(), Vector3.UP), best_pos)
+
+
+## Plano por encima del hombro de `listener` mirando a `speaker`; IDENTITY si algo estorba (entonces va el plano cerrado).
+func _shoulder_shot(speaker: Node, listener: Node) -> Transform3D:
+	var speaker_head: Vector3 = speaker.call("focus_point")
+	var listener_head: Vector3 = listener.call("focus_point")
+	var away := listener_head - speaker_head  # de quien habla hacia el oyente: la cámara se va más allá del oyente
+	away.y = 0.0
+	if away.length() < 0.5 or away.length() > 11.0:
+		return Transform3D.IDENTITY
+	away = away.normalized()
+	var side := away.cross(Vector3.UP)  # un poco a la derecha del oyente (visto desde la cámara)
+	var cam_pos := listener_head + away * SHOULDER_BACK + side * SHOULDER_SIDE + Vector3(0.0, 0.08, 0.0)
+	var exclude: Array[RID] = []
+	for who: Node in [speaker, listener]:
+		var body := who.get_parent()
+		if body is CollisionObject3D:
+			exclude.append((body as CollisionObject3D).get_rid())
+	var space := (speaker.get_parent() as Node3D).get_world_3d().direct_space_state
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(speaker_head, cam_pos, 1, exclude)).is_empty():
+		return Transform3D.IDENTITY
+	var look_at := speaker_head + Vector3(0.0, -0.04, 0.0)
+	return Transform3D(Basis.looking_at((look_at - cam_pos).normalized(), Vector3.UP), cam_pos)

@@ -6,6 +6,10 @@ extends SceneTree
 ##    "Talking On Phone.fbx" -> talking_on_phone, más alias: idle, walk, run, talk...) y guarda scenes/models/<n>.scn.
 ##  * Vehículos (assets/vehicles/<v>.glb): reduce la malla, la orienta con el frente hacia -Z, la escala a su largo real
 ##    y deja el origen al ras del suelo en el centro; guarda scenes/models/<v>.scn.
+##  * Mineros y vigilante (assets/characters/npc/mineros/, un OBJ de Meshy SIN esqueleto): malla reducida a <= NPC_MAX_TRIS,
+##    textura a 512 px, con los brazos bajados / un puño en alto / los dos brazos en alto (se deforman los vértices del
+##    brazo alrededor del hombro) y, en otra superficie, el casco y el chaleco naranja (o la gorra y el chaleco del
+##    vigilante) generados aquí. Guarda minero_<pose>_mesh.res y vigilante_mesh.res: ProtestCrowd los reparte en MultiMesh.
 ## Uso (después de Tools/make_model_textures.py y de importar):
 ##   Godot --headless --path . --script res://dev/build_models.gd -- --only=nash,taxi
 
@@ -22,6 +26,29 @@ const CHARACTERS := {
 	"valdivia": {"title": "Valdivia", "idle_from": "talking"},
 	"lourdes": {"title": "Lourdes", "idle_from": "talking"},
 }
+## Huesos de cuya animación se prescinde por personaje: el modelo conserva ahí la pose del esqueleto (la cara de Lourdes
+## se deformaba al animarla). Se quitan todas las pistas (rotación, posición y escala) de esos huesos.
+const LOCKED_BONES := {
+	"lourdes": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
+}
+## Animaciones de otro personaje que se suman a las suyas (mismo esqueleto de Mixamo): { personaje: { nombre: ruta } }.
+## Lourdes no tiene "sentada": se toma la de Nash (la sala la sienta junto a la mesa).
+const BORROWED_ANIMS := {
+	"lourdes": {"sitting_idle": "res://assets/characters/nash/anims/Sitting Idle.fbx"},
+}
+
+## NPC de un solo OBJ (sin esqueleto): ver arriba.
+const NPC_DIR := "res://assets/characters/npc/mineros/"
+const NPC_SOURCE := "Meshy_AI_Rugged_Winter_Nomad_1005165548_texture"
+const NPC_MAX_TRIS := 2400
+const NPC_TEXTURE_SIZE := 512
+## Hombro (en el espacio del OBJ, pies en y = 0) y el brazo (A-pose: 43° bajo la horizontal).
+const SHOULDER := Vector2(0.19, 1.42)
+const ARM_ANGLE := -43.0
+## Cuánto se gira el brazo (grados, antihorario del lado +X): bajado, y en alto.
+const ARM_DOWN := -34.0
+const ARM_UP := 123.0
+
 ## Alias canónicos -> nombre de la animación del archivo (el primero que exista). El controlador usa estos nombres.
 const ALIASES := {
 	"idle": ["breathing_idle", "idle"],
@@ -59,6 +86,8 @@ func _init() -> void:
 	for id: String in VEHICLES:
 		if _only.is_empty() or _only.has(id):
 			_build_vehicle(id, VEHICLES[id])
+	if _only.is_empty() or _only.has("mineros"):
+		_build_miners()
 	print("build_models: listo")
 	quit()
 
@@ -68,22 +97,74 @@ func _init() -> void:
 # ----------------------------------------------------------------------
 
 ## Reduce `source` (una superficie) al LOD más grande con <= max_tris triángulos y compacta los vértices que quedan.
-func _simplify(source: ArrayMesh, max_tris: int) -> ArrayMesh:
+func _simplify(source: ArrayMesh, max_tris: int, merge_angle := 25.0, split_angle := 60.0) -> ArrayMesh:
 	var arrays := source.surface_get_arrays(0)
 	var original := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 	print("    original: %d triángulos, %d vértices" % [original.size() / 3, (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()])
 	var indices := original
-	if original.size() / 3 > max_tris:
+	# generate_lods da pocos niveles: si el último aún pasa del techo, se vuelve a simplificar lo que quedó
+	for pass_number in 6:
+		if indices.size() / 3 <= max_tris:
+			break
+		var current := arrays.duplicate()
+		current[Mesh.ARRAY_INDEX] = indices
 		var im := ImporterMesh.new()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null)
-		im.generate_lods(25.0, 60.0, [])
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, current, [], {}, null)
+		im.generate_lods(merge_angle, split_angle, [])
 		var best := im.get_surface_lod_count(0) - 1
 		for lod in im.get_surface_lod_count(0):
 			if im.get_surface_lod_indices(0, lod).size() / 3 <= max_tris:
 				best = lod
 				break
-		indices = im.get_surface_lod_indices(0, best)
+		if best < 0:
+			break
+		var next := im.get_surface_lod_indices(0, best)
+		if next.size() >= indices.size():
+			break
+		indices = next
 	return _compact(arrays, indices)
+
+
+## Como _simplify, pero antes suelda los vértices que están en el mismo punto (las costuras de UV y de normales de Meshy
+## impiden colapsar triángulos: el LOD más bajo se queda en la mitad). Cada vértice soldado conserva la normal y el UV
+## del primero: en las costuras la textura se desliza un poco, algo invisible en una multitud lejana.
+func _simplify_welded(source: ArrayMesh, max_tris: int) -> ArrayMesh:
+	var arrays := source.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var old_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var lookup := {}
+	var remap := PackedInt32Array()
+	remap.resize(verts.size())
+	var w_verts := PackedVector3Array()
+	var w_normals := PackedVector3Array()
+	var w_uvs := PackedVector2Array()
+	for i in verts.size():
+		var key := Vector3i((verts[i] * 10000.0).round())
+		if not lookup.has(key):
+			lookup[key] = w_verts.size()
+			w_verts.append(verts[i])
+			w_normals.append(normals[i])
+			w_uvs.append(uvs[i])
+		remap[i] = lookup[key]
+	var w_indices := PackedInt32Array()
+	for t in range(0, old_indices.size(), 3):
+		var a := remap[old_indices[t]]
+		var b := remap[old_indices[t + 1]]
+		var c := remap[old_indices[t + 2]]
+		if a != b and b != c and a != c:
+			w_indices.append_array([a, b, c])
+	var welded := []
+	welded.resize(Mesh.ARRAY_MAX)
+	welded[Mesh.ARRAY_VERTEX] = w_verts
+	welded[Mesh.ARRAY_NORMAL] = w_normals
+	welded[Mesh.ARRAY_TEX_UV] = w_uvs
+	welded[Mesh.ARRAY_INDEX] = w_indices
+	print("    soldado: %d vértices (de %d), %d triángulos" % [w_verts.size(), verts.size(), w_indices.size() / 3])
+	var shell := ArrayMesh.new()
+	shell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, welded)
+	return _simplify(shell, max_tris, 90.0, 180.0)
 
 
 ## Una malla nueva con solo los vértices que usan `indices` (sin tangentes ni colores: no se usan).
@@ -204,26 +285,30 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	player.name = "AnimationPlayer"
 	root.add_child(player)
 	player.root_node = NodePath("../Pivot")
-	player.add_animation_library("", _animation_library(folder, cfg["idle_from"]))
+	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id))
 	_save_scene(root, OUT_DIR + id + ".scn")
 
 
 ## Todas las animaciones de la carpeta anims/ con el nombre de su archivo, los alias y, si falta, un "idle" parado.
-func _animation_library(folder: String, idle_from: String) -> AnimationLibrary:
+func _animation_library(folder: String, idle_from: String, id := "") -> AnimationLibrary:
 	var library := AnimationLibrary.new()
+	var sources := {}  # nombre -> ruta del .fbx
 	for file in DirAccess.get_files_at(folder + "anims"):
-		if not file.ends_with(".fbx"):
-			continue
-		var scene: Node = (load(folder + "anims/" + file) as PackedScene).instantiate()
+		if file.ends_with(".fbx"):
+			sources[file.get_basename().to_lower().replace(" ", "_")] = folder + "anims/" + file
+	sources.merge(BORROWED_ANIMS.get(id, {}))
+	for key: String in sources:
+		var scene: Node = (load(sources[key]) as PackedScene).instantiate()
 		var ap := scene.get_node_or_null("AnimationPlayer") as AnimationPlayer
 		if ap == null or ap.get_animation_list().is_empty():
 			scene.free()
 			continue
 		var anim := ap.get_animation(ap.get_animation_list()[0]).duplicate() as Animation
 		anim.loop_mode = Animation.LOOP_LINEAR
-		var key := file.get_basename().to_lower().replace(" ", "_")
+		var removed := _lock_bones(anim, LOCKED_BONES.get(id, []))
 		library.add_animation(key, anim)
-		print("    animación %s (%.1f s, %d pistas)" % [key, anim.length, anim.get_track_count()])
+		print("    animación %s (%.1f s, %d pistas%s)" % [key, anim.length, anim.get_track_count(),
+			", %d de cabeza/cuello bloqueadas" % removed if removed > 0 else ""])
 		scene.free()
 	for alias: String in ALIASES:
 		for candidate: String in ALIASES[alias]:
@@ -233,6 +318,17 @@ func _animation_library(folder: String, idle_from: String) -> AnimationLibrary:
 		library.add_animation("idle", _make_idle(library.get_animation(idle_from)))
 		print("    idle generado desde ", idle_from)
 	return library
+
+
+## Quita de `anim` todas las pistas de los huesos `bones`: ahí el modelo conserva la pose del esqueleto. Devuelve cuántas quitó.
+func _lock_bones(anim: Animation, bones: Array) -> int:
+	var removed := 0
+	for t in range(anim.get_track_count() - 1, -1, -1):
+		var bone := str(anim.track_get_path(t)).get_slice(":", 1)
+		if bone in bones:
+			anim.remove_track(t)
+			removed += 1
+	return removed
 
 
 ## Un "idle" parado: la primera pose de `source` mantenida, con una respiración leve en el torso.
@@ -297,3 +393,161 @@ func _build_vehicle(id: String, cfg: Dictionary) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(mi)
 	_save_scene(root, OUT_DIR + id + ".scn")
+
+
+# ----------------------------------------------------------------------
+# Mineros y vigilante (un OBJ sin esqueleto)
+# ----------------------------------------------------------------------
+
+func _build_miners() -> void:
+	print("== mineros")
+	var source := load(NPC_DIR + NPC_SOURCE + ".obj") as ArrayMesh
+	var base := _simplify_welded(source, NPC_MAX_TRIS)
+	var arrays := base.surface_get_arrays(0)
+	var image := Image.load_from_file(ProjectSettings.globalize_path(NPC_DIR + NPC_SOURCE + ".png"))
+	image.resize(NPC_TEXTURE_SIZE, NPC_TEXTURE_SIZE, Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+	var body_mat := StandardMaterial3D.new()
+	body_mat.resource_name = "minero"
+	body_mat.albedo_texture = ImageTexture.create_from_image(image)
+	body_mat.roughness = 0.9
+	var gear_mat := StandardMaterial3D.new()
+	gear_mat.resource_name = "equipo"
+	gear_mat.vertex_color_use_as_albedo = true
+	gear_mat.roughness = 0.55
+	gear_mat.emission_enabled = true  # el casco y el chaleco se leen de noche aunque la luz sea poca
+	gear_mat.emission = Color(0.55, 0.4, 0.2)
+	gear_mat.emission_energy_multiplier = 0.5
+	# pose: ángulo del brazo +X y del -X (el del -X es el espejo: gira al revés)
+	var poses := {"relaxed": [ARM_DOWN, ARM_DOWN], "fist": [ARM_UP, ARM_DOWN], "cheer": [ARM_UP, ARM_UP]}
+	for pose: String in poses:
+		_save_npc_mesh("minero_%s_mesh.res" % pose, _pose_arms(arrays, poses[pose][0], poses[pose][1]), _miner_gear(), body_mat, gear_mat)
+	# el vigilante es uno solo y se ve de cerca: malla detallada (con sus costuras)
+	var detail := _simplify(source, 20000).surface_get_arrays(0)
+	_save_npc_mesh("vigilante_mesh.res", _pose_arms(detail, ARM_DOWN, ARM_DOWN), _guard_gear(), body_mat, gear_mat)
+	print("build_miners: listo")
+
+
+func _save_npc_mesh(file: String, body: Array, gear: Array, body_mat: Material, gear_mat: Material) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body)
+	mesh.surface_set_material(0, body_mat)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gear)
+	mesh.surface_set_material(1, gear_mat)
+	_save_mesh(mesh, NPC_DIR + file)
+	print("    %s: %d triángulos" % [file, (body[Mesh.ARRAY_INDEX].size() + gear[Mesh.ARRAY_INDEX].size()) / 3])
+
+
+## Copia de `arrays` con el brazo +X girado `angle_pos` grados y el -X (espejo) `angle_neg`, alrededor del hombro.
+## Pesa por la distancia al eje del brazo para no arrastrar el torso (los vértices del costado se mueven poco).
+func _pose_arms(arrays: Array, angle_pos: float, angle_neg: float) -> Array:
+	var verts := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var normals := (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var axis := Vector2(cos(deg_to_rad(ARM_ANGLE)), sin(deg_to_rad(ARM_ANGLE)))
+	for i in verts.size():
+		var v := verts[i]
+		var side := 1.0 if v.x >= 0.0 else -1.0
+		var local := Vector2(absf(v.x), v.y) - SHOULDER  # el lado -X se espeja sobre el +X
+		var along := local.dot(axis)
+		var perp := absf(local.x * axis.y - local.y * axis.x)
+		var w := smoothstep(0.0, 0.14, along) * (1.0 - smoothstep(0.11, 0.17, perp))
+		if w <= 0.0:
+			continue
+		var angle := deg_to_rad(angle_pos if side > 0.0 else angle_neg) * w
+		var rotated := SHOULDER + local.rotated(angle)
+		verts[i] = Vector3(side * rotated.x, rotated.y, v.z)
+		var n := Vector2(normals[i].x * side, normals[i].y).rotated(angle)
+		normals[i] = Vector3(side * n.x, n.y, normals[i].z)
+	var out := arrays.duplicate()
+	out[Mesh.ARRAY_VERTEX] = verts
+	out[Mesh.ARRAY_NORMAL] = normals
+	return out
+
+
+# --- equipo (casco, chaleco, gorra) como geometría con color por vértice ---
+
+func _gear_new() -> Array:
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	out[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	out[Mesh.ARRAY_COLOR] = PackedColorArray()
+	out[Mesh.ARRAY_INDEX] = PackedInt32Array()
+	return out
+
+
+## Suma a `gear` los triángulos de `prim` (un primitivo de Godot) con la transformación y el color dados; con
+## `keep_above` solo deja los triángulos cuyo centro está sobre esa altura local (media esfera).
+func _gear_add(gear: Array, prim: PrimitiveMesh, xf: Transform3D, color: Color, keep_above := -INF) -> void:
+	var src := prim.get_mesh_arrays()
+	var sv := src[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var sn := src[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var si := src[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var v := gear[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var n := gear[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var c := gear[Mesh.ARRAY_COLOR] as PackedColorArray
+	var idx := gear[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var base := v.size()
+	for k in sv.size():
+		v.append(xf * sv[k])
+		n.append((xf.basis * sn[k]).normalized())
+		c.append(color)
+	for t in range(0, si.size(), 3):
+		var center := (sv[si[t]] + sv[si[t + 1]] + sv[si[t + 2]]) / 3.0
+		if center.y < keep_above:
+			continue
+		idx.append(base + si[t])
+		idx.append(base + si[t + 1])
+		idx.append(base + si[t + 2])
+	gear[Mesh.ARRAY_VERTEX] = v
+	gear[Mesh.ARRAY_NORMAL] = n
+	gear[Mesh.ARRAY_COLOR] = c
+	gear[Mesh.ARRAY_INDEX] = idx
+
+
+func _box(size: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = size
+	return m
+
+
+func _dome(radius: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	return m
+
+
+## Casco amarillo con ala, chaleco naranja con dos bandas reflectivas y la linterna del casco.
+func _miner_gear() -> Array:
+	var gear := _gear_new()
+	var yellow := Color(0.98, 0.78, 0.08)
+	var head := Vector3(0.0, 1.575, 0.0)
+	_gear_add(gear, _dome(1.0), Transform3D(Basis().scaled(Vector3(0.125, 0.14, 0.145)), head), yellow, 0.0)
+	var brim := CylinderMesh.new()
+	brim.top_radius = 0.15
+	brim.bottom_radius = 0.15
+	brim.height = 0.012
+	brim.radial_segments = 14
+	_gear_add(gear, brim, Transform3D(Basis().scaled(Vector3(0.95, 1.0, 1.12)), head + Vector3(0.0, 0.0, 0.015)), yellow)
+	_gear_add(gear, _box(Vector3(0.05, 0.05, 0.05)), Transform3D(Basis(), head + Vector3(0.0, 0.07, 0.14)), Color(0.9, 0.9, 0.85))
+	var orange := Color(1.0, 0.4, 0.03)
+	var silver := Color(0.88, 0.9, 0.92)
+	_gear_add(gear, _box(Vector3(0.43, 0.43, 0.29)), Transform3D(Basis(), Vector3(0.0, 1.2, 0.0)), orange)
+	for y in [1.12, 1.27]:
+		_gear_add(gear, _box(Vector3(0.44, 0.04, 0.30)), Transform3D(Basis(), Vector3(0.0, y, 0.0)), silver)
+	return gear
+
+
+## Vigilante: gorra azul marino y chaleco oscuro con una placa dorada.
+func _guard_gear() -> Array:
+	var gear := _gear_new()
+	var navy := Color(0.05, 0.07, 0.14)
+	var head := Vector3(0.0, 1.585, 0.0)
+	_gear_add(gear, _dome(1.0), Transform3D(Basis().scaled(Vector3(0.12, 0.1, 0.14)), head), navy, 0.0)
+	_gear_add(gear, _box(Vector3(0.2, 0.012, 0.09)), Transform3D(Basis(), head + Vector3(0.0, 0.0, 0.14)), navy)
+	_gear_add(gear, _box(Vector3(0.42, 0.42, 0.28)), Transform3D(Basis(), Vector3(0.0, 1.2, 0.0)), Color(0.07, 0.09, 0.15))
+	_gear_add(gear, _box(Vector3(0.07, 0.08, 0.02)), Transform3D(Basis(), Vector3(0.11, 1.3, 0.145)), Color(0.9, 0.72, 0.2))
+	return gear

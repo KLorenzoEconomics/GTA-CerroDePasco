@@ -35,7 +35,7 @@ func _ready() -> void:
 		return _fail("la imagen debía medir 1280x720 y mide %s" % [size])
 
 	# 0. La protesta existe de verdad: 70 mineros con linterna (MultiMesh rellenado al arrancar) y la banderola con su texto
-	for part in ["Bodies", "Fists", "Lamps"]:
+	for part in ["Bodies", "BodiesFist", "BodiesCheer", "Lamps"]:
 		var mm: MultiMesh = crowd.get_node(part).multimesh
 		if mm.instance_count != crowd.count or crowd.count < 40:
 			return _fail("%s debía tener %d instancias (tiene %d)" % [part, crowd.count, mm.instance_count])

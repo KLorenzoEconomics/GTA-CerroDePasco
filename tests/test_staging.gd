@@ -1,0 +1,147 @@
+extends Node
+## Puesta en escena de Paragsha y de la intro: lobby corporativo (recepción con vigilante, logo, maqueta, sillones, plantas,
+## cuadros, ascensores), Lourdes que recibe a Nash, sube con él y se queda en la sala, la sala con solo los cuatro (mesa larga,
+## Valdivia en la cabecera, Lourdes sentada al centro de un lado, Lucía en el otro extremo, Nash de pie frente a Lourdes),
+## plano y contraplano, la cara de Lourdes sin pistas de cabeza/cuello, los mineros de Meshy y la intro enfocada en Nash.
+## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestStaging.tscn
+## Código de salida: 0 = PASS, 1 = FAIL.
+
+
+func _ready() -> void:
+	GameFlow.loading_seconds = 100.0
+	DialogueManager.voice_enabled = false
+	var stage := Node.new()
+	get_tree().root.add_child.call_deferred(stage)
+	await get_tree().process_frame
+	get_tree().current_scene = stage
+
+	# 0. El reloj: una partida normal (~4 min reales) llega a Lourdes hacia las 10:10 p.m. y solo quien se demora pasa de las 10:30
+	var normal_run_seconds := 245.0
+	var arrival := MissionClock.START_MINUTES + normal_run_seconds * MissionClock.DEFAULT_TIME_SCALE / 60.0
+	if arrival < 22 * 60 + 5 or arrival > 22 * 60 + 15:
+		return _fail("una partida normal debía llegar hacia las 10:10 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
+
+	# 1. La intro enfoca a Nash (rostro, manos, ventana), no el parabrisas
+	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()
+	var names: Array = []
+	for shot: Dictionary in intro.SHOTS:
+		names.append(shot["name"])
+	if not ("rostro" in names and "manos" in names and "ventana" in names):
+		return _fail("los planos de la intro debían incluir rostro, manos y ventana (%s)" % [names])
+	var nash := intro.get_node_or_null("Car/Nash") as CharacterModel
+	if nash == null or nash.character_id != "nash" or nash.rest_anim != &"sit":
+		return _fail("Nash debía ir sentado en el asiento de atrás (animación sit)")
+	intro.free()
+
+	# 2. Los cuatro de la sala, la mesa larga y el lobby
+	var level: Node = (load("res://scenes/Paragsha.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(level)
+	await get_tree().process_frame
+	DialogueManager.stop_dialogue()
+	for piece in ["Floor", "ReceptionDesk", "Guard", "LogoPanel", "LogoEmblem", "ModelPit", "ModelCase", "SofaE", "SofaW", "PlantFrontL",
+			"PictureTajo", "PictureCamion", "ElevatorDoorLA", "ElevatorDoorRB", "FrontGlass-1", "Lourdes", "ElevatorTrigger", "TriggerLourdes"]:
+		if level.get_node_or_null("Lobby/" + piece) == null:
+			return _fail("al lobby le falta %s" % piece)
+	if (level.get_node("Lobby/Guard/Mesh") as MeshInstance3D).mesh.get_surface_count() != 2:
+		return _fail("el vigilante debía tener cuerpo y equipo (2 superficies)")
+	var table := level.get_node("Sala/Table") as Node3D
+	var table_size := ((table.get_node("Mesh") as MeshInstance3D).mesh as BoxMesh).size
+	if table_size.z < 5.0 or table_size.x > 2.5:
+		return _fail("la mesa debía ser larga (a lo largo de Z): %s" % [table_size])
+	var sala := level.get_node("Sala")
+	var actors: Array = []
+	for actor in get_tree().get_nodes_in_group("speaker_actors"):
+		if sala.is_ancestor_of(actor):
+			actors.append(str(actor.get_parent().name))
+	actors.sort()
+	if actors != ["LourdesSala", "Lucia", "Valdivia"]:
+		return _fail("en la sala solo debían estar Valdivia, Lucía y Lourdes (más Nash, el jugador): %s" % [actors])
+	var valdivia := level.get_node("Sala/Valdivia") as Node3D
+	var lourdes := level.get_node("Sala/LourdesSala") as Node3D
+	var lucia := level.get_node("Sala/Lucia") as Node3D
+	if valdivia.global_position.z > table.global_position.z - 3.0 or valdivia.global_position.z < -37.5:
+		return _fail("Valdivia debía estar de pie en la cabecera, junto al ventanal (z=%.1f)" % valdivia.global_position.z)
+	if absf(lourdes.global_position.z - table.global_position.z) > 0.6 or lourdes.global_position.x < 0.8:
+		return _fail("Lourdes debía estar sentada al centro de un lado de la mesa (%s)" % [lourdes.global_position])
+	if (lourdes.get_node("Model") as CharacterModel).current() != &"sit":
+		return _fail("Lourdes debía estar sentada")
+	if lucia.visible:
+		return _fail("Lucía debía entrar por la puerta (empieza oculta)")
+
+	# 3. Lourdes recibe a Nash en el lobby; sin eso el ascensor no sube; sube con él y queda en la sala
+	var lobby_lourdes := level.get_node("Lobby/Lourdes") as Node3D
+	if lobby_lourdes.global_position.z > 5.0 or lobby_lourdes.global_position.z < -12.0:
+		return _fail("Lourdes debía esperar a Nash dentro del lobby (z=%.1f)" % lobby_lourdes.global_position.z)
+	level.get_node("Lobby/ElevatorTrigger").emit_signal("interacted", null)
+	await get_tree().create_timer(1.5).timeout
+	if level.in_sala:
+		return _fail("el ascensor no debía subir antes de hablar con Lourdes")
+	DialogueManager.play_node("PAR_LOURDES")
+	await _until(func() -> bool: return level.lourdes_met, 40.0)
+	DialogueManager.stop_dialogue()
+	if not level.lourdes_met:
+		return _fail("tras PAR_LOURDES Lourdes debía quedar como 'recibió a Nash'")
+	await get_tree().create_timer(0.3).timeout
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 15.0)
+	DialogueManager.stop_dialogue()
+	if lobby_lourdes.visible or not lourdes.is_visible_in_tree():
+		return _fail("Lourdes debía subir con Nash: ya no está en el lobby y sí en la sala")
+	if DialogueCamera.pairs.is_empty():
+		return _fail("la sala debía usar plano y contraplano (DialogueCamera.pairs)")
+	var player := level.get_node("Player") as Node3D
+	if player.global_position.x > -0.8 or absf(player.global_position.z - table.global_position.z) > 0.8:
+		return _fail("Nash debía estar de pie frente a Lourdes, al otro lado de la mesa (%s)" % [player.global_position])
+
+	# 4. Plano y contraplano: el plano de Valdivia sale por encima del hombro de Lucía (la cámara detrás de ella, mirándolo)
+	level._lucia_present()
+	await get_tree().process_frame
+	DialogueManager.play_node("SALA_LUCIA")
+	await _until(func() -> bool: return DialogueCamera.active and DialogueCamera.current_speaker == "LUCIA", 5.0)
+	var behind_valdivia := DialogueCamera.last_was_shoulder
+	DialogueManager.skip_line()
+	await _until(func() -> bool: return DialogueCamera.current_speaker == "VALDIVIA", 5.0)
+	var cam := get_viewport().get_camera_3d()
+	await get_tree().create_timer(0.8).timeout
+	if not behind_valdivia or not DialogueCamera.last_was_shoulder:
+		return _fail("los planos de Lucía y Valdivia debían ir por encima del hombro del otro")
+	if cam.global_position.z < lucia.global_position.z - 0.2:
+		return _fail("el plano de Valdivia debía salir desde detrás de Lucía (cámara z=%.1f, Lucía z=%.1f)" % [cam.global_position.z, lucia.global_position.z])
+	DialogueManager.stop_dialogue()
+
+	# 5. La cara de Lourdes: sin pistas de cabeza ni cuello en ninguna animación
+	var model := (load("res://scenes/models/lourdes.scn") as PackedScene).instantiate() as CharacterModel
+	add_child(model)
+	for anim_name in model.player.get_animation_list():
+		var anim := model.player.get_animation(anim_name)
+		for t in anim.get_track_count():
+			var bone := str(anim.track_get_path(t)).get_slice(":", 1)
+			if bone.contains("Head") or bone.contains("Neck"):
+				return _fail("la animación %s de Lourdes aún anima %s" % [anim_name, bone])
+	model.queue_free()
+
+	# 6. Los mineros: modelos de Meshy con casco y chaleco (no cápsulas), y carteles de distinta altura
+	var crowd: Node3D = level.get_node("Protest/ProtestCrowd")
+	for part in ["Bodies", "BodiesFist", "BodiesCheer"]:
+		var mesh := (crowd.get_node(part) as MultiMeshInstance3D).multimesh.mesh
+		if mesh is CapsuleMesh or mesh.get_surface_count() != 2 or mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 > 3000:
+			return _fail("%s debía ser el minero de Meshy (cuerpo + casco y chaleco, ≤ 3 000 triángulos)" % part)
+	var heights := {}
+	for entry: Dictionary in crowd.signs:
+		heights[snappedf((entry["node"].get_node("Front") as Node3D).position.y, 0.05)] = true
+	if heights.size() < 3:
+		return _fail("los carteles debían ir a distintas alturas (%d alturas)" % heights.size())
+	print("PASS  puesta en escena: lobby corporativo, Lourdes recibe, sube y se sienta, sala con los cuatro y plano/contraplano, cara de Lourdes sin pistas de cabeza, mineros de Meshy, intro enfocada en Nash, reloj (llega hacia las %s)" % MissionClock.format_minutes(arrival))
+	get_tree().quit(0)
+
+
+func _until(condition: Callable, timeout: float) -> void:
+	var waited := 0.0
+	while not condition.call() and waited < timeout:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+
+
+func _fail(reason: String) -> void:
+	print("FAIL  puesta en escena: ", reason)
+	get_tree().quit(1)

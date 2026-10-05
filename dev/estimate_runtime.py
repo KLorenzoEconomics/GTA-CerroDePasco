@@ -45,7 +45,7 @@ MANIFEST = "manifest.json"  # {LineId: sha1(texto)[:12]}; una voz de otro texto 
 # Reloj de la misión (scripts/autoload/mission_clock.gd): empieza a las 9:20 p.m., límite 10:30 p.m.
 CLOCK_START_MIN = 21 * 60 + 20
 CLOCK_DEADLINE_MIN = 22 * 60 + 30
-CLOCK_SCALE = 24.0  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
+CLOCK_SCALE = 12.0  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}  # como AssetFolder.IMAGE_EXTS
 GOLDEN_ENDING = "VERDADERO"
 KINDS = ("voz", "cine", "juego", "carga")

@@ -851,30 +851,31 @@ func _build_ui_zoom() -> void:
 	var frame := VBoxContainer.new()
 	frame.name = "ZoomFrame"
 	_unique(frame)
+	# Más arriba del centro y con el pie de foto ENCIMA de la imagen: abajo quedan libres los subtítulos
 	frame.anchor_left = 0.5
 	frame.anchor_right = 0.5
-	frame.anchor_top = 0.5
-	frame.anchor_bottom = 0.5
-	frame.offset_left = -240.0
-	frame.offset_right = 240.0
-	frame.offset_top = -350.0
-	frame.offset_bottom = 350.0
-	frame.custom_minimum_size = Vector2(480, 700)
+	frame.anchor_top = 0.4
+	frame.anchor_bottom = 0.4
+	frame.offset_left = -220.0
+	frame.offset_right = 220.0
+	frame.offset_top = -265.0
+	frame.offset_bottom = 265.0
+	frame.custom_minimum_size = Vector2(440, 530)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ctl.add_child(frame)
-	var tex := TextureRect.new()
-	tex.name = "ZoomTexture"
-	_unique(tex)
-	tex.custom_minimum_size = Vector2(480, 640)
-	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	frame.add_child(tex)
 	var caption := Label.new()
 	caption.name = "ZoomCaption"
 	_unique(caption)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(caption, 22, Color(0.9, 0.9, 0.9), 6)
 	frame.add_child(caption)
+	var tex := TextureRect.new()
+	tex.name = "ZoomTexture"
+	_unique(tex)
+	tex.custom_minimum_size = Vector2(440, 490)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	frame.add_child(tex)
 	_save(root, "res://scenes/ui/ZoomView.tscn")
 
 

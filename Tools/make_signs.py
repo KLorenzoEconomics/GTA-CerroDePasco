@@ -24,11 +24,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SIGN_W, SIGN_H = 512, 384
 # Letras de mano: un tipo distinto por cartel (si falta en el equipo se usa Arial Black o la fuente por defecto)
 HAND_FONTS = [
-    ["C:/Windows/Fonts/Inkfree.ttf", "Inkfree.ttf"],
-    ["C:/Windows/Fonts/segoeprb.ttf", "segoeprb.ttf"],
-    ["C:/Windows/Fonts/BRADHITC.TTF", "BRADHITC.TTF"],
     ["C:/Windows/Fonts/comicbd.ttf", "comicbd.ttf"],
-    ["C:/Windows/Fonts/segoepr.ttf", "segoepr.ttf"],
+    ["C:/Windows/Fonts/segoeprb.ttf", "segoeprb.ttf"],
+    ["C:/Windows/Fonts/Inkfree.ttf", "Inkfree.ttf"],
+    ["C:/Windows/Fonts/comicbd.ttf", "comicbd.ttf"],
+    ["C:/Windows/Fonts/segoeprb.ttf", "segoeprb.ttf"],
 ]
 FALLBACK_FONTS = ["C:/Windows/Fonts/ariblk.ttf", "C:/Windows/Fonts/arialbd.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"]
 # plumón negro (casi todos), rojo y azul
@@ -46,9 +46,9 @@ def hand_font(index, size):
 
 
 def sign_layout(text, index, max_w, max_h):
-    """La letra más grande con la que el texto cabe en el cartón, repartido en hasta 4 renglones."""
+    """La letra más grande con la que el texto cabe en el cartón, repartido en hasta 3 renglones."""
     words = text.split()
-    for size in range(150, 26, -3):
+    for size in range(190, 26, -3):
         fnt = hand_font(index, size)
         lines, current = [], ""
         for word in words:
@@ -59,7 +59,7 @@ def sign_layout(text, index, max_w, max_h):
                 lines.append(current)
                 current = word
         lines.append(current)
-        if len(lines) <= 4 and max(fnt.getlength(line) for line in lines) <= max_w and len(lines) * size * 1.12 <= max_h:
+        if len(lines) <= 3 and max(fnt.getlength(line) for line in lines) <= max_w and len(lines) * size * 1.06 <= max_h:
             return size, lines
     return 26, [text]
 
@@ -67,19 +67,19 @@ def sign_layout(text, index, max_w, max_h):
 def marker_text(text, index, rng):
     """Capa RGBA con el texto escrito a mano: cada letra con su tamaño, inclinación y altura, y trazo grueso de plumón."""
     ink = INKS[index % len(INKS)]
-    size, lines = sign_layout(text, index, SIGN_W * 0.80, SIGN_H * 0.74)
+    size, lines = sign_layout(text, index, SIGN_W * 0.76, SIGN_H * 0.84)
     fnt = hand_font(index, size)
     layer = Image.new("RGBA", (SIGN_W, SIGN_H), (0, 0, 0, 0))
-    line_h = size * 1.12
+    line_h = size * 1.06
     y0 = (SIGN_H - line_h * len(lines)) / 2 + rng.uniform(-8, 8)
-    stroke = max(2, size // 22)
+    stroke = max(3, size // 13)  # plumón grueso: letras anchas y legibles
     for li, line in enumerate(lines):
-        x = (SIGN_W - fnt.getlength(line)) / 2 + rng.uniform(-14, 14)
+        x = (SIGN_W - fnt.getlength(line)) / 2 + rng.uniform(-10, 10)
         slope = rng.uniform(-0.045, 0.045)  # el renglón se va torciendo
         for ch in line:
             advance = fnt.getlength(ch)
             if ch != " ":
-                gsize = max(12, int(size * rng.uniform(0.9, 1.1)))
+                gsize = max(12, int(size * rng.uniform(0.93, 1.07)))
                 glyph = Image.new("RGBA", (gsize * 3, gsize * 3), (0, 0, 0, 0))
                 ImageDraw.Draw(glyph).text((gsize * 1.5, gsize * 1.5), ch, font=hand_font(index, gsize), fill=ink + (255,),
                                            anchor="mm", stroke_width=stroke, stroke_fill=ink + (255,))
@@ -87,8 +87,8 @@ def marker_text(text, index, rng):
                 cx = x + advance / 2
                 cy = y0 + li * line_h + line_h / 2 + (cx - SIGN_W / 2) * slope + rng.uniform(-5, 5)
                 layer.paste(glyph, (int(cx - gsize * 1.5), int(cy - gsize * 1.5)), glyph)
-            x += advance * rng.uniform(0.95, 1.1) * (1.25 if ch == " " else 1.0)
-    if rng.random() < 0.6:  # subrayado torcido en algunos carteles
+            x += advance * rng.uniform(0.95, 1.0) * (1.2 if ch == " " else 1.0)
+    if rng.random() < 0.35 and y0 + line_h * len(lines) < SIGN_H - 52:  # subrayado torcido en algunos carteles
         d = ImageDraw.Draw(layer)
         yy = min(SIGN_H - 40, y0 + line_h * len(lines) + rng.uniform(-6, 8))
         pts = [(SIGN_W * 0.14 + i * (SIGN_W * 0.72 / 12), yy + math.sin(i * 0.9) * 3 + rng.uniform(-2, 2)) for i in range(13)]
@@ -101,23 +101,40 @@ def marker_text(text, index, rng):
 
 
 def torn_mask(rng):
-    """Forma del cartón: borde irregular y una esquina arrancada."""
+    """Forma del cartón: borde muy irregular (ondulado y mordido), esquinas arrancadas y un lado más corto que el otro."""
     mask = Image.new("L", (SIGN_W, SIGN_H), 0)
-    m = 9
-    corners = [(m, m + rng.uniform(0, 8)), (SIGN_W - m, m + rng.uniform(0, 12)),
-               (SIGN_W - m - rng.uniform(0, 10), SIGN_H - m), (m + rng.uniform(0, 12), SIGN_H - m - rng.uniform(0, 8))]
+    m = 14
+    corners = [(m + rng.uniform(0, 18), m + rng.uniform(0, 16)), (SIGN_W - m - rng.uniform(0, 14), m + rng.uniform(0, 22)),
+               (SIGN_W - m - rng.uniform(0, 20), SIGN_H - m - rng.uniform(0, 12)), (m + rng.uniform(0, 22), SIGN_H - m - rng.uniform(0, 16))]
     pts = []
-    for a, b, steps in ((0, 1, 18), (1, 2, 14), (2, 3, 18), (3, 0, 14)):
+    for a, b, steps in ((0, 1, 34), (1, 2, 26), (2, 3, 34), (3, 0, 26)):
+        wave = rng.uniform(5, 11)  # ondulación lenta del borde
+        phase = rng.uniform(0, math.tau)
         for i in range(steps):
             t = i / steps
-            pts.append((corners[a][0] + (corners[b][0] - corners[a][0]) * t + rng.uniform(-2.5, 2.5),
-                        corners[a][1] + (corners[b][1] - corners[a][1]) * t + rng.uniform(-2.5, 2.5)))
+            bump = math.sin(t * math.pi * rng.uniform(2.0, 3.2) + phase) * wave
+            nx = corners[b][1] - corners[a][1]
+            ny = corners[a][0] - corners[b][0]
+            length = math.hypot(nx, ny) or 1.0
+            pts.append((corners[a][0] + (corners[b][0] - corners[a][0]) * t + nx / length * bump + rng.uniform(-4.5, 4.5),
+                        corners[a][1] + (corners[b][1] - corners[a][1]) * t + ny / length * bump + rng.uniform(-4.5, 4.5)))
     d = ImageDraw.Draw(mask)
     d.polygon(pts, fill=255)
-    cut = rng.uniform(26, 48)
-    cx, cy = rng.choice([(0, 0), (SIGN_W, 0), (SIGN_W, SIGN_H), (0, SIGN_H)])
-    sx, sy = (1 if cx == 0 else -1), (1 if cy == 0 else -1)
-    d.polygon([(cx, cy), (cx + sx * cut * 1.6, cy), (cx, cy + sy * cut * 1.6)], fill=0)
+    # esquinas arrancadas (dos o tres) y mordidas en los lados
+    for cx, cy in rng.sample([(0, 0), (SIGN_W, 0), (SIGN_W, SIGN_H), (0, SIGN_H)], rng.choice([2, 3])):
+        cut = rng.uniform(30, 64)
+        sx, sy = (1 if cx == 0 else -1), (1 if cy == 0 else -1)
+        d.polygon([(cx, cy), (cx + sx * cut * 1.7, cy), (cx + sx * cut * rng.uniform(0.6, 1.1), cy + sy * cut * rng.uniform(0.5, 0.9)),
+                   (cx, cy + sy * cut * 1.5)], fill=0)
+    for _ in range(rng.randint(3, 6)):
+        side = rng.choice("tblr")
+        r = rng.uniform(7, 17)
+        if side in "tb":
+            x, y = rng.uniform(60, SIGN_W - 60), (m + 2 if side == "t" else SIGN_H - m - 2)
+        else:
+            x, y = (m + 2 if side == "l" else SIGN_W - m - 2), rng.uniform(50, SIGN_H - 50)
+        d.polygon([(x + math.cos(a_) * r * rng.uniform(0.6, 1.2), y + math.sin(a_) * r * rng.uniform(0.6, 1.2))
+                   for a_ in [k * math.tau / 7 for k in range(7)]], fill=0)
     return mask.filter(ImageFilter.GaussianBlur(0.7))
 
 

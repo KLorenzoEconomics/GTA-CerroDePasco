@@ -46,7 +46,8 @@ $tests = @(
   @{ Name = "QTE (3 pulsaciones)";       Scene = "res://tests/TestQte.tscn";               Extra = $fixed },
   @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },
   @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },
-  @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed }
+  @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed },
+  @{ Name = "Puesta en escena";           Scene = "res://tests/TestStaging.tscn";           Extra = $fixed }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 

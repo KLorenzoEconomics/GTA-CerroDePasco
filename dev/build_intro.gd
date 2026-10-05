@@ -1,7 +1,7 @@
 extends RefCounted
 ## Constructor de la escena Intro (lo llama dev/build_scenes.gd; `b` es ese constructor con los helpers).
 ##
-## Interior de un auto negro viejo, de noche, visto desde el asiento de atrás (donde va Nash) mirando al parabrisas:
+## Interior de un auto negro viejo, de noche, con Nash sentado en el asiento de atrás (la cámara lo enfoca a él, no al parabrisas):
 ## lluvia en el cristal (gotas 2D), limpiaparabrisas, luces de la ciudad que pasan (postes, edificios y faros que vienen
 ## de frente se desplazan hacia atrás con bus_scroller.gd, que sirve para cualquier vehículo), una radio en el tablero y un
 ## chofer de silueta. El auto avanza -Z.
@@ -88,8 +88,8 @@ static func _environment(root: Node3D) -> void:
 	root.add_child(we)
 
 
-## Interior de un auto negro viejo (la cámara va en el asiento de atrás, entre los dos asientos delanteros, mirando al
-## parabrisas). Un chofer de silueta maneja; la radio del tablero es de donde sale la voz del locutor.
+## Interior de un auto negro viejo, con Nash sentado en el asiento de atrás (la cámara lo enfoca a él: rostro, manos y la
+## ventana lluviosa; ver intro_level.gd). Un chofer de silueta maneja; la radio del tablero es de donde sale la voz del locutor.
 static func _car(b: Node, root: Node3D) -> void:
 	var car := Node3D.new()
 	car.name = "Car"
@@ -152,6 +152,18 @@ static func _car(b: Node, root: Node3D) -> void:
 	# Asiento de atrás (donde va Nash): banca y respaldo
 	b._box(car, "RearSeatBase", Vector3(1.5, 0.14, 0.55), Vector3(0, 0.38, 0.65), fabric, false)
 	b._box(car, "RearSeatBack", Vector3(1.5, 0.75, 0.14), Vector3(0, 0.75, 1.0), fabric, false)
+	# Nash, sentado atrás junto a la ventanilla izquierda (la cámara de la intro lo enfoca a él, no al parabrisas)
+	var nash: Node3D = b._model(car, "nash", "Nash")
+	nash.position = Vector3(-0.42, 0.03, 0.7)
+	nash.rotation_degrees.y = 10.0  # un poco girado hacia la ventana
+	nash.set("rest_anim", &"sit")
+	var face_fill := OmniLight3D.new()  # luz fría suave para que el rostro no se pierda en la sombra
+	face_fill.name = "FaceFill"
+	face_fill.position = Vector3(0.45, 1.3, 0.05)
+	face_fill.light_color = Color(0.72, 0.82, 1.0)
+	face_fill.light_energy = 0.7
+	face_fill.omni_range = 2.2
+	car.add_child(face_fill)
 	# Luces interiores
 	var dome := OmniLight3D.new()
 	dome.name = "DomeLight"
@@ -178,7 +190,7 @@ static func _car(b: Node, root: Node3D) -> void:
 		pivot.position = Vector3(-0.5 + i * 0.55, 0.93, -1.66)
 		wipers.add_child(pivot)
 		b._box(pivot, "Arm", Vector3(0.04, 0.6, 0.025), Vector3(0, 0.3, 0), Color(0.03, 0.03, 0.03), false)
-	# Cámara: asiento de atrás, entre los dos asientos delanteros, mirando al parabrisas
+	# Cámara: intro_level.gd la lleva de plano en plano alrededor de Nash
 	var cam := Camera3D.new()
 	cam.name = "CarCam"
 	cam.position = Vector3(0.32, 1.12, 0.62)
@@ -222,6 +234,14 @@ static func _street(b: Node, outside: Node3D) -> void:
 					b._box(building, "Window%d" % w, Vector3(0.05, 0.9, 1.1),
 						Vector3(-side * (width / 2.0 + 0.03), rng.randf_range(0.8, maxf(height - 1.5, 1.0)), rng.randf_range(-depth / 2.5, depth / 2.5)),
 						Color(1.0, 0.85, 0.55), false, rng.randf_range(0.8, 2.0))
+	# luces de la ciudad desenfocadas al otro lado de las ventanillas: pasan por la cara de Nash (más a la izquierda, su ventana)
+	var bokeh_colors := [Color(1.0, 0.72, 0.4), Color(1.0, 0.9, 0.7), Color(1.0, 0.5, 0.3), Color(0.6, 0.8, 1.0), Color(0.5, 1.0, 0.7)]
+	for i in 46:
+		var side := -1.0 if i % 3 != 0 else 1.0
+		var color: Color = bokeh_colors[rng.randi() % bokeh_colors.size()]
+		color.a = 0.45
+		b._glow(outside, "Bokeh%02d" % i, Vector3(side * rng.randf_range(5.0, 14.0), rng.randf_range(0.6, 4.2), rng.randf_range(-SPAN, 10.0)),
+			rng.randf_range(0.5, 1.4), color)
 	for i in 4:  # faros que vienen de frente (más rápidos que el resto del paisaje)
 		var car := Node3D.new()
 		car.name = "Oncoming%d" % i

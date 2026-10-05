@@ -4,8 +4,9 @@ extends Node
 ## lo dibuja hud.gd. NO reinicia la misión: si llega tarde cambia el recibimiento de Lourdes y el termómetro social
 ## empieza más alto (nodo PAR_LOURDES_TARDE). Cerca del límite el reloj se pone rojo y Wilmer apura (TAXI_APURA).
 ##
-## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 24, un minuto de juego son 2.5 s: la ruta dorada
-## llega a Lourdes a las ~9:58 p.m.; quien se demora ~55 s de más ve el reloj en rojo y ~80 s de más llega tarde. Para probar:
+## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 12, un minuto de juego son 5 s: una partida normal
+## (~4 min reales) llega a Lourdes hacia las 10:10 p.m.; quien se demora ~1 min de más ve el reloj en rojo (10:20) y ~105 s
+## de más pasa de las 10:30. (Con 24 llegaba a las 10:58.) Para probar:
 ##   Godot --path . -- --clock=22:25        (arranca a esa hora)
 
 signal clock_changed(minutes: float)
@@ -17,7 +18,7 @@ const START_MINUTES := 21 * 60 + 20
 const DEADLINE_MINUTES := 22 * 60 + 30
 ## Desde que faltan tantos minutos para el límite, el reloj va en rojo.
 const WARNING_MINUTES := 10.0
-const DEFAULT_TIME_SCALE := 24.0
+const DEFAULT_TIME_SCALE := 12.0
 var time_scale := DEFAULT_TIME_SCALE
 ## Minutos de juego desde la medianoche (21:20 = 1280).
 var minutes := float(START_MINUTES)

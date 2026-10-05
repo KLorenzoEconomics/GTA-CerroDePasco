@@ -33,7 +33,7 @@ func _ready() -> void:
 			var stats := _stats(image)
 			if stats["transparent"] < 0.01 or stats["transparent"] > 0.25:
 				return _fail("%s: el borde roto debía dejar entre 1 y 25 %% transparente (%.1f %%)" % [path, stats["transparent"] * 100.0])
-			if stats["ink"] < 0.02 or stats["ink"] > 0.35:
+			if stats["ink"] < 0.02 or stats["ink"] > 0.6:  # letras grandes y gruesas: cubren buena parte del cartón
 				return _fail("%s: debía tener letras de plumón (%.1f %% de tinta)" % [path, stats["ink"] * 100.0])
 			if wet:
 				if stats["luma"] > dry_luma * 0.88:

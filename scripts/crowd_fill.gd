@@ -13,7 +13,7 @@ const ProtestSigns := preload("res://scripts/protest_signs.gd")
 @export var seed_value := 4338
 ## Pasillo central que se deja libre para el jugador (semiancho en X).
 @export var clear_half_width := 2.0
-@export var height := 0.85
+@export var height := 0.0  # los mineros de Meshy tienen el origen en los pies
 @export_range(0.0, 0.5) var sign_share := 0.2
 @export_range(0.0, 1.0) var wet_share := 0.45
 
@@ -37,7 +37,7 @@ func _ready() -> void:
 		entry["phase"] = rng.randf() * TAU
 		entry["yaw"] = rng.randf_range(-0.35, 0.35)
 		entry["tilt"] = rng.randf_range(-0.12, 0.12)
-		node.position = transforms[entry["holder"]].origin + Vector3(0.34, 0.95, 0.08)
+		node.position = transforms[entry["holder"]].origin + Vector3(0.28, 1.9, 0.05)
 		node.rotation = Vector3(0.0, entry["yaw"], entry["tilt"])
 		signs.append(entry)
 	set_process(not signs.is_empty())
@@ -60,5 +60,7 @@ static func crowd_transforms(n: int, xr: Vector2, zr: Vector2, rng_seed: int, cl
 		var z := rng.randf_range(zr.x, zr.y)
 		if absf(x) < clear:
 			x += 2.0 * clear * (1.0 if x >= 0.0 else -1.0)
-		out.append(Transform3D(Basis(), Vector3(x, y, z)))
+		# cada uno de su estatura y mirando un poco distinto
+		var basis := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * rng.randf_range(0.94, 1.07))
+		out.append(Transform3D(basis, Vector3(x, y, z)))
 	return out

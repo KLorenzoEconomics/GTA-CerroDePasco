@@ -70,7 +70,7 @@ LOOK = {
 DEFAULT_LOOK = ((90, 90, 100), (200, 160, 130), (80, 80, 90), "none")
 
 
-def make_portrait(speaker, name, role, path, size=256):
+def make_portrait(speaker, name, role, path, size=256, mark=True):
     bg, skin, outfit, acc = LOOK.get(speaker, DEFAULT_LOOK)
     img = Image.new("RGBA", (size, size), bg + (255,))
     d = ImageDraw.Draw(img)
@@ -120,7 +120,8 @@ def make_portrait(speaker, name, role, path, size=256):
     rect(0, 206, 256, 256, (0, 0, 0, 170))
     centered(d, (cx, 224 * s), name, font(int(22 * s)), (255, 255, 255))
     centered(d, (cx, 244 * s), role[:34], font(int(13 * s), "reg"), (220, 220, 220))
-    watermark(img)
+    if mark:
+        watermark(img)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
 
@@ -128,11 +129,12 @@ def make_portrait(speaker, name, role, path, size=256):
 # ----------------------------------------------------------------------------- afiche y portadas
 
 def paste_portrait(img, speaker, box, speakers):
+    # el retrato sin la marca PLACEHOLDER: el afiche y la portada se ven como piezas reales
     info = speakers.get(speaker, {})
-    tmp = ASSETS / "portraits" / f"{speaker}.png"
-    if not tmp.exists():
-        make_portrait(speaker, info.get("name", speaker), info.get("role", ""), tmp)
+    tmp = ASSETS / "portraits" / f"_{speaker}_clean.png"
+    make_portrait(speaker, info.get("name", speaker), info.get("role", ""), tmp, mark=False)
     photo = Image.open(tmp).convert("RGBA").resize((box[2] - box[0], box[3] - box[1]))
+    tmp.unlink()
     img.paste(photo, (box[0], box[1]))
 
 
@@ -146,7 +148,6 @@ def make_poster_lucia(speakers, path):
     d.rectangle([116, 276, 484, 644], outline=(255, 214, 48), width=6)
     centered(d, (300, 690), "LUCÍA QUISPE", font(54), (255, 255, 255))
     centered(d, (300, 738), "Secretaria general del sindicato", font(28, "reg"), (230, 230, 230))
-    watermark(img)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
 
@@ -182,7 +183,6 @@ def make_front_kiosco(speakers, path):
     d.rectangle(box, outline=(30, 26, 22), width=3)
     d.text((box[0], box[3] + 10), "Lucía Quispe, secretaria general del sindicato, anoche.",
            font=font(15, "reg"), fill=(50, 46, 40))
-    watermark(img)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
 
@@ -207,7 +207,6 @@ def make_front_ending(end_id, data, path):
         d.rectangle([box[0] + 120, box[1] + 60, box[0] + 280, box[1] + 100], fill=(190, 30, 30))
         centered(d, (box[0] + 200, box[1] + 80), "8 % O PARAMOS", font(18), (255, 255, 255))
     d.text((box[0], box[3] + 8), data["title"], font=font(16, "reg"), fill=(50, 46, 40))
-    watermark(img)
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
 

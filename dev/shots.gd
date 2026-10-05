@@ -35,6 +35,7 @@ func _ready() -> void:
 		"drive": await _shot_drive(shot)
 		"route": await _shot_route(shot)
 		"pit": await _shot_pit(shot)
+		"lobby": await _shot_lobby(shot)
 		"sala": await _shot_sala(shot)
 		"walk": await _shot_walk(shot)
 		"signs": await _shot_signs(shot)
@@ -199,8 +200,8 @@ func _shot_paragsha(_shot: String) -> void:
 func _shot_intro(_shot: String) -> void:
 	var level := await _load_scene("res://scenes/Intro.tscn")
 	# los instantes dependen de Content/Data/intro_timings.tres; estos valen para los tiempos por defecto
-	var schedule := [[2.0, "intro_a_texto1"], [5.4, "intro_b_texto2"], [9.0, "intro_c_texto3"],
-		[15.0, "intro_d_fundido_auto"], [19.0, "intro_e_radio"], [30.0, "intro_f_llamada"], [44.0, "intro_g_llegada"]]
+	var schedule := [[2.0, "intro_a_texto1"], [9.0, "intro_c_texto3"], [15.5, "intro_d_rostro"], [19.6, "intro_e_manos"],
+		[23.4, "intro_f_ventana"], [27.2, "intro_g_perfil"], [31.5, "intro_h_rostro2"], [44.0, "intro_i_llegada"]]
 	var elapsed := 0.0
 	for item: Array in schedule:
 		await _wait(float(item[0]) - elapsed)
@@ -335,13 +336,44 @@ func _shot_pit(_shot: String) -> void:
 	await _snap("pit_f_cenital")
 
 
+## El lobby de Cráter con una cámara libre: entrada, recepción y logo, maqueta, sala de espera, ascensores y Lourdes.
+func _shot_lobby(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0, 0.1, 30), 0.0)
+	var cam := Camera3D.new()
+	level.add_child(cam)
+	cam.fov = 70.0
+	cam.make_current()
+	var views := [
+		[Vector3(0, 2.0, 12.0), Vector3(0, 1.8, -14.0), "lobby_a_entrada"],
+		[Vector3(3.0, 1.8, 3.0), Vector3(-6.0, 1.7, -13.0), "lobby_b_recepcion_logo"],
+		[Vector3(-1.0, 1.7, 4.5), Vector3(-8.4, 1.2, -3.0), "lobby_c_maqueta"],
+		[Vector3(2.0, 1.8, -8.0), Vector3(8.5, 1.0, -2.5), "lobby_d_sillones"],
+		[Vector3(1.0, 1.7, -3.5), Vector3(6.3, 1.7, -15.0), "lobby_e_ascensores"],
+		[Vector3(-3.0, 1.8, -12.0), Vector3(2.0, 1.4, 4.0), "lobby_f_hacia_ventanal"],
+		[Vector3(1.0, 1.8, 5.5), Vector3(1.9, 1.5, -2.2), "lobby_g_lourdes"],
+	]
+	for view: Array in views:
+		cam.position = view[0]
+		cam.look_at(view[1])
+		await _wait(0.5)
+		await _snap(str(view[2]))
+
+
 ## La sala: plano abierto y plano del ventanal con la protesta.
 func _shot_sala(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Paragsha.tscn")
 	level._on_elevator_used(null)
-	await _wait(3.5)
-	await _snap("sala_a_abierto")
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
 	DialogueManager.stop_dialogue()
+	await _wait(1.2)
+	await _snap("sala_a_abierto")  # plano abierto: Valdivia, Lourdes sentada y Nash; Lucía aún no entró
+	DialogueManager.play_node("SALA_LUCIA")
+	await _wait(0.6)
+	DialogueManager.stop_dialogue()
+	level._lucia_present()
+	await _wait(1.2)
+	await _snap("sala_a2_abierto_lucia")
 	DialogueManager.play_node("SALA_D1")
 	await _wait(3.0)
 	await _snap("sala_b_ventanal_apuestas")
