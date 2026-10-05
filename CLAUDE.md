@@ -123,7 +123,7 @@ python dev/estimate_runtime.py              # tabla por escena + detalle de cada
 python dev/estimate_runtime.py --verbose    # además, cada línea con su duración y su origen (wav / est.)
 ```
 
-Por escena suma **voz** (la duración real del `.wav` en `Audio/VO/<id>.wav` o `Tools/out/VO/<id>.wav` si existe; si no, `max(2.0, palabras × 0.38)` s como `DialogueManager`), **cine** (tarjetas, fundidos, timbre de la llamada, pausas, panel de apuestas; los tiempos de la intro salen de `intro_timings.tres`), **juego** (supuestos de caminata y decisiones, editables al inicio del script, y la ruta del taxi: largo de `route_builder.gd` ÷ velocidad normal + el frenado de la garita) y **carga**. Con las voces aún sin generar (11 de 46 líneas con `.wav`; una voz de otro texto no cuenta):
+Por escena suma **voz** (la duración real del `.wav` en `Audio/VO/<id>.wav` o `Tools/out/VO/<id>.wav` si existe; si no, `max(2.0, palabras × 0.38)` s como `DialogueManager`), **cine** (tarjetas, fundidos, timbre de la llamada, pausas, panel de apuestas; los tiempos de la intro salen de `intro_timings.tres`), **juego** (supuestos de caminata y decisiones, editables al inicio del script, y la ruta del taxi: largo de `route_builder.gd` ÷ velocidad normal + el frenado de la garita) y **carga**. Con las 68 voces generadas (ElevenLabs; todas con `.wav` vigente):
 
 | Escena | voz | cine | juego | carga | total | acumulado |
 |---|---|---|---|---|---|---|
