@@ -45,6 +45,7 @@ func _ready() -> void:
 	var is_vehicle := false
 	match what:
 		"characters": ids = ["nash", "wilmer", "lucia", "valdivia", "lourdes"]
+		"npcs": ids = ["npc_cobrador_1", "npc_cobrador_2", "npc_cobrador_3", "npc_joven", "npc_senorita"]
 		"vehicles":
 			ids = ["taxi", "auto_negro", "bus", "combi", "auto_trafico"]
 			is_vehicle = true
@@ -77,6 +78,14 @@ func _ready() -> void:
 	cam.fov = 35.0
 	cam.make_current()
 	await get_tree().create_timer(0.8).timeout
+	for id: String in ids:  # pies y cabeza (m sobre el suelo) con la animación ya corriendo: los pies deben quedar en ~0
+		var model := get_child(get_child_count() - 1)
+		for n in get_children():
+			if n is CharacterModel and n.character_id == id.trim_prefix("npc_"):
+				var sk := n.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+				var toe := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_LeftToeBase"))
+				var head := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_Head"))
+				print("alturas ", id, ": pie ", snappedf(toe.origin.y, 0.01), " cabeza ", snappedf(head.origin.y, 0.01))
 	for view in views:
 		var width := spacing * (ids.size() - 1) + (10.0 if is_vehicle else 1.6)
 		var h := 0.95 if not is_vehicle else 1.0

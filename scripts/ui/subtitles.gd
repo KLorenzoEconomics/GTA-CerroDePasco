@@ -18,6 +18,10 @@ const THOUGHT_NAME_COLOR := UiStyle.THOUGHT_NAME
 const PORTRAIT_SIZE := 64.0
 const RING_WIDTH := 3
 
+## Cartel final del final verdadero: si existe assets/ui/end_card.png se muestra esa imagen (diseñada aparte) en vez del texto.
+const END_CARD_NODE := "END_VERDADERO_FIN"
+const END_CARD_PATH := "res://assets/ui/end_card.png"
+var _end_card: TextureRect
 var _ring: Panel
 var _tag: Label
 var _translation_row: HBoxContainer
@@ -112,10 +116,12 @@ func _set_ring(color: Color, width: int) -> void:
 
 func _on_node_started(_node_id: String) -> void:
 	_screen.hide()
+	_hide_end_card()
 
 
 func _on_dialogue_stopped() -> void:
 	_screen.hide()
+	_hide_end_card()
 	_box.hide()
 	_set_translation("")
 
@@ -124,6 +130,7 @@ func _on_fast_forward(active: bool) -> void:
 	if active:  # saltando una cinemática: nada de subtítulos parpadeando
 		_box.hide()
 		_screen.hide()
+		_hide_end_card()
 		_set_translation("")
 
 
@@ -159,9 +166,34 @@ func apply_thought_style(thought: bool) -> void:
 	_set_ring(THOUGHT_NAME_COLOR if thought else UiStyle.ORANGE, 2 if thought else RING_WIDTH)
 
 
-func _on_screen_text(lines: Array, _node_id: String) -> void:
+func _on_screen_text(lines: Array, node_id: String) -> void:
+	if node_id == END_CARD_NODE and ResourceLoader.exists(END_CARD_PATH):
+		var tex := load(END_CARD_PATH) as Texture2D
+		if tex != null:
+			_show_end_card(tex)
+			return
 	_screen.text = "\n".join(PackedStringArray(lines))
 	_screen.show()
+
+
+func _show_end_card(tex: Texture2D) -> void:
+	if _end_card == null:
+		_end_card = TextureRect.new()
+		_end_card.name = "EndCard"
+		_end_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_end_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_end_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_end_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_screen.get_parent().add_child(_end_card)
+	_end_card.texture = tex
+	_end_card.modulate.a = 0.0
+	_end_card.show()
+	create_tween().tween_property(_end_card, "modulate:a", 1.0, 0.8)
+
+
+func _hide_end_card() -> void:
+	if _end_card != null:
+		_end_card.hide()
 
 
 func _set_translation(text: String) -> void:

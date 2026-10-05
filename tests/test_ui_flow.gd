@@ -82,13 +82,13 @@ func _ready() -> void:
 
 	# --- 6. Panel "LO QUE ESTÁ EN JUEGO" antes de la decisión
 	DialogueManager.play_node("SALA_D1")
-	await get_tree().process_frame
+	await get_tree().create_timer(0.1).timeout  # la pausa del plano del vidrio (lingerSeconds) pasa antes del panel
 	var panel: Control = stakes.get_node("%StakesPanel")
 	if not panel.visible or stakes.get_node("%StakesRows").get_child_count() != 3:
 		return _fail("el panel de apuestas no mostró 3 barras")
 	var shown_value: Dictionary = DialogueManager.get_ending("END_PAZFRIA")
 	var company_row: Node = stakes.get_node("%StakesRows").get_child(0)
-	if not str(company_row.get_child(2).text).begins_with("%d" % shown_value["company"]):
+	if not str(company_row.get_child(0).get_child(1).text).begins_with("%d" % shown_value["company"]):
 		return _fail("la barra Empresa no muestra %d" % shown_value["company"])
 	await get_tree().create_timer(0.5).timeout
 	DialogueManager.choose(1)

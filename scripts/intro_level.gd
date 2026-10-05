@@ -9,17 +9,18 @@ extends "res://scripts/level.gd"
 ## * Audio: assets/audio/intro.ogg (o .wav/.mp3) si existe; si no, silencio. La radio lo corta con un fundido.
 ## * Mantener ESPACIO 1 s salta toda la intro (incluida la llegada al terminal).
 
-## La cámara NO mira el parabrisas: enfoca a Nash sentado en el asiento de atrás con cortes lentos entre su rostro, sus
-## manos y la ventana lluviosa (las luces de la ciudad le pasan por la cara). Cada plano: posición y punto de mira al
+## La cámara NO mira el parabrisas ni hacia abajo: enfoca a Nash sentado en el asiento de atrás, siempre a la altura de sus
+## ojos (estilo Leon en Resident Evil 4), con cortes lentos entre su rostro, su perfil, un plano frontal entre los asientos
+## y la ventana lluviosa (las luces de la ciudad le pasan por la cara). Cada plano: posición y punto de mira al
 ## empezar y al terminar (un empuje lento), campo de visión y duración (s). Se repiten en ciclo mientras dura la intro.
 const SHOTS := [
-	{"name": "rostro", "from": Vector3(0.62, 1.18, -0.2), "to": Vector3(0.52, 1.2, -0.05), "look_from": Vector3(-0.42, 1.12, 0.62),
-		"look_to": Vector3(-0.42, 1.14, 0.62), "fov": 38.0, "seconds": 4.6},
-	{"name": "manos", "from": Vector3(0.5, 0.98, 0.0), "to": Vector3(0.42, 0.94, 0.14), "look_from": Vector3(-0.38, 0.8, 0.5),
-		"look_to": Vector3(-0.4, 0.78, 0.52), "fov": 40.0, "seconds": 3.6},
-	{"name": "ventana", "from": Vector3(-0.05, 1.16, 1.0), "to": Vector3(-0.22, 1.18, 0.86), "look_from": Vector3(-0.95, 1.12, 0.1),
-		"look_to": Vector3(-0.95, 1.14, -0.15), "fov": 54.0, "seconds": 4.0},
-	{"name": "perfil", "from": Vector3(0.15, 1.2, -0.1), "to": Vector3(0.1, 1.2, 0.05), "look_from": Vector3(-0.42, 1.16, 0.62),
+	{"name": "rostro", "from": Vector3(0.58, 1.16, -0.12), "to": Vector3(0.5, 1.16, 0.0), "look_from": Vector3(-0.42, 1.16, 0.64),
+		"look_to": Vector3(-0.42, 1.16, 0.64), "fov": 38.0, "seconds": 4.6},
+	{"name": "frontal", "from": Vector3(0.04, 1.16, -0.34), "to": Vector3(0.0, 1.16, -0.26), "look_from": Vector3(-0.4, 1.16, 0.7),
+		"look_to": Vector3(-0.42, 1.16, 0.7), "fov": 34.0, "seconds": 3.6},
+	{"name": "ventana", "from": Vector3(-0.05, 1.16, 1.0), "to": Vector3(-0.22, 1.16, 0.86), "look_from": Vector3(-0.95, 1.16, 0.1),
+		"look_to": Vector3(-0.95, 1.16, -0.15), "fov": 54.0, "seconds": 4.0},
+	{"name": "perfil", "from": Vector3(0.15, 1.16, -0.1), "to": Vector3(0.1, 1.16, 0.05), "look_from": Vector3(-0.42, 1.16, 0.62),
 		"look_to": Vector3(-0.43, 1.16, 0.62), "fov": 30.0, "seconds": 4.2},
 ]
 

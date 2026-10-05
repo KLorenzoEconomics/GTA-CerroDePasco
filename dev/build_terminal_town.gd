@@ -486,14 +486,36 @@ static func _patio_props(b: Node, root: Node3D) -> void:
 	b._box(tent, "Bench", Vector3(4.0, 0.45, 0.5), Vector3(0, 0.22, 0.5), Color(0.4, 0.3, 0.2), false)
 	b._box(tent, "FoodLight", Vector3(1.4, 0.1, 0.1), Vector3(0, 2.55, 0), Color(1.0, 0.85, 0.5), false, 3.0)
 	b._lamp(tent, "FoodLamp", Vector3(0, 3.4, 0), 2.0, 12.0, Color(1.0, 0.8, 0.5))
-	# Poca gente a las 9:20 p.m. (de lejos, con paraguas de colores)
-	var folks := [
-		[Vector3(18, 0, 14), Color(0.25, 0.25, 0.3)], [Vector3(-20, 0, -8), Color(0.5, 0.2, 0.2)],
-		[Vector3(32, 0, 4), Color(0.2, 0.3, 0.25)], [Vector3(-8, 0, -20), Color(0.35, 0.3, 0.2)],
-		[Vector3(8, 0, -30), Color(0.3, 0.2, 0.35)],
-	]
-	for i in folks.size():
-		b._npc(root, "Passerby%d" % (i + 1), folks[i][0], folks[i][1], "", "", 40.0 * i)
+	_people(b, root)
+
+
+## Poca gente a las 9:20 p.m. (el joven y la señorita, de Meshy/Mixamo, con la ropa de distintos colores): en el patio y por las
+## veredas de la avenida. Caminan por rutas fijas y a veces se detienen a mirar el celular o alrededor; sin colisión.
+## Rutas: puntos (x, z) sobre el piso, evitando buses, puestos, quiosco, carpa y postes. variante 0 = ropa original.
+static func _people(b: Node, root: Node3D) -> void:
+	var people := Node3D.new()
+	people.name = "People"
+	root.add_child(people)
+	var phone := [&"phone", &"idle"]
+	var look := [&"look", &"idle"]
+	# Patio
+	b._walker(people, "Joven1", "npc_joven", _flat([[20, 16], [16, 2], [24, -10]]), 0, 0.2, phone)
+	b._walker(people, "Senorita1", "npc_senorita", _flat([[-22, -6], [-10, -12], [2, -6]]), 0, 0.5, look)
+	b._walker(people, "Joven2", "npc_joven", _flat([[32, 8], [27, 18], [35, -2]]), 1, 0.7, phone)
+	b._walker(people, "Senorita2", "npc_senorita", _flat([[-8, -20], [6, -22], [12, -27]]), 1, 0.1, look)
+	b._walker(people, "Joven3", "npc_joven", _flat([[2, -24], [2, -12]]), 2, 0.4, phone)
+	# Avenida: veredas norte (z = 44.5) y sur (z = 73.5)
+	b._walker(people, "AvenidaSenorita", "npc_senorita", _flat([[-8, 44.4], [40, 44.4]]), 2, 0.3, look)
+	b._walker(people, "AvenidaJoven1", "npc_joven", _flat([[-62, 74.4], [-14, 74.4]]), 0, 0.6, phone)
+	b._walker(people, "AvenidaSenorita2", "npc_senorita", _flat([[10, 74.4], [60, 74.4]]), 0, 0.8, look)
+	b._walker(people, "AvenidaJoven2", "npc_joven", _flat([[-62, 44.4], [-36, 44.4]]), 1, 0.5, phone)
+
+
+static func _flat(points: Array) -> Array:
+	var out: Array = []
+	for p in points:
+		out.append(Vector3(p[0], 0.0, p[1]))
+	return out
 
 
 static func _wires(b: Node, root: Node3D) -> void:

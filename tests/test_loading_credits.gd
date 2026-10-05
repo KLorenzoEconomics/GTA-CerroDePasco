@@ -89,34 +89,55 @@ func _ready() -> void:
 		return _fail("el cartel largo debía quedar abajo a la derecha, en máximo dos líneas y dentro de la pantalla (líneas %d, rect %s)" % [label.get_line_count(), label.get_global_rect()])
 	await _wait(0.8)
 
-	# --- Créditos con imágenes: se aceleran los tiempos del nodo CREDITS para la prueba
+	# --- Créditos construidos en Godot (sin video): se aceleran los tiempos del nodo CREDITS para la prueba
 	var spec: Dictionary = DialogueManager.nodes["CREDITS"]["credits"]
-	spec["secondsPerImage"] = 0.3
+	spec["scrollSpeed"] = 12000.0  # (en headless el texto mide de más: el servidor de texto es de mentira)
+	spec["castSeconds"] = 0.3
 	spec["fade"] = 0.1
 	spec["endCard"] = 0.4
-	_make_images(CREDITS_DIR, {"01_a.png": RED, "02_b.png": GREEN, "03_c.png": BLUE})
 	var credits: Node = GameFlow.get_node("Credits")
-	credits.images_dir = CREDITS_DIR
+	credits.video_dir = EMPTY_DIR
+	credits.end_card_path = "user://no_hay_cartela.png"
+	if credits._find_video() != null:
+		return _fail("sin .ogv en la carpeta no debía haber video de créditos")
+	credits.video_dir = "res://assets/ui/menu"  # ahí vive menu_bg.ogv: sirve para comprobar que se detecta un video
+	if credits._find_video() == null:
+		return _fail("con un .ogv en la carpeta debía usarse como video de créditos")
+	credits.video_dir = EMPTY_DIR
 	_finished.clear()
 	DialogueManager.play_node("CREDITS")
-	await _wait(0.45)
-	if not credits.visible or not credits._image.texture.get_image().get_pixel(0, 0).is_equal_approx(RED):
-		return _fail("los créditos debían empezar con la primera imagen en orden alfabético")
 	await _wait(0.5)
-	if not credits._image.texture.get_image().get_pixel(0, 0).is_equal_approx(GREEN):
-		return _fail("la segunda imagen de los créditos debía ser 02_b")
-	if not await _until(func() -> bool: return _finished.has("CREDITS"), 6.0):
-		return _fail("los créditos no terminaron")
-	if credits.images_shown != 3 or credits.visible:
-		return _fail("debían mostrarse las 3 imágenes y luego ocultarse (se mostraron %d)" % credits.images_shown)
-	if credits._card.get_child_count() != 3:
-		return _fail("la tarjeta final debía tener las 3 líneas de créditos del JSON")
+	if not credits.visible or credits.mode != "built":
+		return _fail("los créditos debían construirse en Godot cuando no hay video")
+	if credits._content.get_child_count() < 10 or credits.cast_shown < 1:
+		return _fail("debían verse el texto que sube y al menos un personaje del reparto (hijos %d, personajes %d)" % [credits._content.get_child_count(), credits.cast_shown])
+	var name_first: String = credits._name_label.text
+	await _wait(0.5)
+	if credits._name_label.text == name_first or credits.cast_shown < 2:
+		return _fail("las ilustraciones del reparto debían alternarse (sigue '%s')" % name_first)
+	if credits._role_label.text == "":
+		return _fail("cada ilustración debía llevar nombre y cargo")
+	if not await _until(func() -> bool: return _finished.has("CREDITS"), 8.0):
+		return _fail("los créditos no terminaron (y=%s h=%s clip=%s mode=%s scrolling=%s)" % [credits._content.position, credits._content.size, credits._clip.size, credits.mode, credits._scrolling])
+	if credits.end_card_kind != "title" or credits._end_title.text != "EQUILIBRIO ALCANZADO" or credits.visible:
+		return _fail("sin end_card.png debía cerrar con 'EQUILIBRIO ALCANZADO' (%s) y ocultarse" % credits.end_card_kind)
 	if _transitions.back() != "res://scenes/MainMenu.tscn":
 		return _fail("al terminar los créditos debía volver al menú (%s)" % [_transitions])
 	await _idle()
 
+	# --- Con cartela de imagen (assets/ui/end_card.png)
+	_make_images("user://test_endcard", {"end_card.png": GREEN})
+	credits.end_card_path = "user://test_endcard/end_card.png"
+	_finished.clear()
+	DialogueManager.play_node("CREDITS")
+	if not await _until(func() -> bool: return _finished.has("CREDITS"), 8.0):
+		return _fail("los créditos con cartela no terminaron")
+	if credits.end_card_kind != "image":
+		return _fail("con end_card.png debía mostrarse la imagen en lugar del título")
+	await _idle()
+
 	# --- Saltar los créditos manteniendo ESPACIO 1 s
-	spec["secondsPerImage"] = 5.0
+	spec["scrollSpeed"] = 20.0
 	spec["endCard"] = 5.0
 	_finished.clear()
 	DialogueManager.play_node("CREDITS")
@@ -130,17 +151,7 @@ func _ready() -> void:
 		return _fail("mantener ESPACIO 1 s debía saltar los créditos")
 	await _idle()
 
-	# --- Sin imágenes: solo la tarjeta
-	credits.images_dir = EMPTY_DIR
-	spec["endCard"] = 0.3
-	_finished.clear()
-	DialogueManager.play_node("CREDITS")
-	if not await _until(func() -> bool: return _finished.has("CREDITS"), 4.0):
-		return _fail("los créditos sin imágenes no terminaron")
-	if credits.images_shown != 0:
-		return _fail("sin imágenes solo debía verse la tarjeta (se mostraron %d)" % credits.images_shown)
-
-	print("PASS  carga y créditos: imagen por clave con alternancia, negro con título sin imágenes, créditos en orden, saltables y vuelta al menú")
+	print("PASS  carga y créditos: imagen por clave con alternancia, negro con título sin imágenes, créditos con reparto y texto que sube, cartela, saltables y vuelta al menú")
 	get_tree().quit(0)
 
 

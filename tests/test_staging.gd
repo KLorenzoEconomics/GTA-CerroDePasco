@@ -21,13 +21,13 @@ func _ready() -> void:
 	if arrival < 22 * 60 + 5 or arrival > 22 * 60 + 15:
 		return _fail("una partida normal debía llegar hacia las 10:10 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
 
-	# 1. La intro enfoca a Nash (rostro, manos, ventana), no el parabrisas
+	# 1. La intro enfoca a Nash (rostro, frontal, ventana), no el parabrisas
 	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()
 	var names: Array = []
 	for shot: Dictionary in intro.SHOTS:
 		names.append(shot["name"])
-	if not ("rostro" in names and "manos" in names and "ventana" in names):
-		return _fail("los planos de la intro debían incluir rostro, manos y ventana (%s)" % [names])
+	if not ("rostro" in names and "frontal" in names and "ventana" in names):
+		return _fail("los planos de la intro debían incluir rostro, frontal y ventana (%s)" % [names])
 	var nash := intro.get_node_or_null("Car/Nash") as CharacterModel
 	if nash == null or nash.character_id != "nash" or nash.rest_anim != &"sit":
 		return _fail("Nash debía ir sentado en el asiento de atrás (animación sit)")

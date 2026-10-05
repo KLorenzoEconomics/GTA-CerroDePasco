@@ -48,16 +48,26 @@ var _min_timer := Timer.new()
 ## Mismo lenguaje que la tarjeta de resultado de la hoja: fondo oscuro, rótulos en Barlow Condensed con separación,
 ## cifras en el color de su barra y barras finas sobre un riel tenue.
 func _apply_style() -> void:
-	_panel.offset_left = -290.0
-	_panel.offset_right = 290.0
-	_panel.add_theme_stylebox_override("panel", UiStyle.box(UiStyle.PANEL_BG, UiStyle.ORANGE, 3, Vector4(18, 12, 18, 14)))
+	# Tarjeta de la hoja ("11 · Resultado"): columna derecha, bajo el termómetro, con margen fijo al borde: nunca se corta.
+	var margin := UiStyle.px(36)
+	_panel.anchor_left = 1.0
+	_panel.anchor_right = 1.0
+	_panel.anchor_top = 0.0
+	_panel.anchor_bottom = 0.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_right = -margin
+	_panel.offset_left = -margin - UiStyle.px(440)
+	_panel.offset_top = UiStyle.px(290)
+	_panel.offset_bottom = UiStyle.px(290)
+	_panel.add_theme_stylebox_override("panel", UiStyle.box(UiStyle.PANEL_BG, UiStyle.ORANGE, 4, Vector4(18, 14, 18, 16)))
 	var vbox: VBoxContainer = _panel.get_child(0)
-	vbox.add_theme_constant_override("separation", 7)
+	vbox.add_theme_constant_override("separation", 8)
 	var title: Label = vbox.get_node("StakesTitle")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	UiStyle.style(title, UiStyle.cond_bold(1.0), UiStyle.px(34), UiStyle.WHITE, 0)
+	UiStyle.style(title, UiStyle.title(), UiStyle.title_px(UiStyle.px(40)), UiStyle.WHITE, 0)
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	UiStyle.style(_subtitle, UiStyle.body(), UiStyle.px(24), UiStyle.TEXT_DIM, 0)
+	_rows.add_theme_constant_override("separation", 9)
 
 
 func _ready() -> void:
@@ -105,24 +115,26 @@ func _on_stakes_presented(stakes: Dictionary, node_id: String) -> void:
 		bar.max_value = float(DialogueManager.payoff_scale.get(key, 100))
 		bar.marker = _metric(marker_ending, key) if not marker_ending.is_empty() else -1.0
 
-		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 12)
+		var line := HBoxContainer.new()
 		var name_label := Label.new()
 		name_label.text = (row[1] as String).to_upper()
-		name_label.custom_minimum_size = Vector2(112, 0)
-		UiStyle.style(name_label, UiStyle.cond_semi(1.5), UiStyle.px(22), UiStyle.WHITE, 0)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiStyle.style(name_label, UiStyle.cond_semi(1.5), UiStyle.px(24), UiStyle.WHITE, 0)
 		var value_label := Label.new()
-		value_label.custom_minimum_size = Vector2(112, 0)
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		UiStyle.style(value_label, UiStyle.cond_bold(), UiStyle.px(26), row[2], 0)
+		UiStyle.style(value_label, UiStyle.cond_bold(), UiStyle.px(30), row[2], 0)
 		var target := _metric(value_ending, key)
 		value_label.text = "%d" % target
 		if bar.marker >= 0.0:
-			value_label.text += "   (marca: %d)" % bar.marker
-		hbox.add_child(name_label)
-		hbox.add_child(bar)
-		hbox.add_child(value_label)
-		_rows.add_child(hbox)
+			value_label.text += "  ·  si sale mal %d" % bar.marker
+			value_label.add_theme_font_size_override("font_size", UiStyle.px(26))
+		line.add_child(name_label)
+		line.add_child(value_label)
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 2)
+		block.add_child(line)
+		block.add_child(bar)
+		_rows.add_child(block)
 		tween.tween_property(bar, "value", target, BARS_FILL / scale).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	_panel.modulate.a = 0.0

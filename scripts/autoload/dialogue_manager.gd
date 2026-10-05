@@ -11,6 +11,7 @@ extends Node
 ##   zoom {texture, caption, at}   muestra una imagen ampliada (at: "start" | "end")
 ##   worthIt               muestra la pantalla "¿VALIÓ LA PENA?"
 ##   cinematic             el nodo es una cinemática: se puede saltar manteniendo ESPACIO 1 s
+##   lingerSeconds         pausa (s) tras las líneas y antes de las apuestas/opciones (el plano del vidrio)
 ##   credits {lines, secondsPerImage, fade, endCard}   créditos (la UI avisa cuando terminan)
 ##   cards [{text, style}] tarjetas de texto sobre negro (las reproduce el nivel de la intro)
 ##   onStart / onFinish    emiten node_event(nombre) al empezar / terminar el nodo
@@ -100,12 +101,14 @@ var _choice_timer := Timer.new()
 var _ring_timer := Timer.new()
 var _stakes_timer := Timer.new()
 var _stakes_appear_timer := Timer.new()
+## Pausa antes de mostrar las apuestas y las opciones (`lingerSeconds`): la cámara se toma su tiempo.
+var _linger_timer := Timer.new()
 var _voice := AudioStreamPlayer.new()
 var _manifests: Dictionary = {}
 
 
 func _ready() -> void:
-	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer]:
+	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer, _linger_timer]:
 		t.one_shot = true
 		add_child(t)
 	_line_timer.timeout.connect(_advance_line)
@@ -114,6 +117,7 @@ func _ready() -> void:
 	_ring_timer.timeout.connect(_begin_lines)
 	_stakes_timer.timeout.connect(_present_choices)
 	_stakes_appear_timer.timeout.connect(func() -> void: stakes_appeared(current_node_id))
+	_linger_timer.timeout.connect(func() -> void: _present_stakes_or_choices(nodes.get(current_node_id, {}), current_node_id))
 	add_child(_voice)
 	_setup_thought_bus()
 	load_dialogues()
@@ -264,7 +268,7 @@ func stop_dialogue() -> void:
 ## ¿Puede ESPACIO pasar a la siguiente línea? (no durante el panel de apuestas ni las opciones).
 func can_advance() -> bool:
 	return current_node_id != "" and not _awaiting_choice and not _waiting_external and not _awaiting_stakes \
-		and _stakes_timer.is_stopped() \
+		and _stakes_timer.is_stopped() and _linger_timer.is_stopped() \
 		and (not _line_timer.is_stopped() or not _hold_timer.is_stopped() or not _ring_timer.is_stopped())
 
 
@@ -348,7 +352,7 @@ func _scaled(seconds: float) -> float:
 
 
 func _stop_timers() -> void:
-	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer]:
+	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer, _linger_timer]:
 		t.stop()
 
 
@@ -525,16 +529,12 @@ func _finish_lines(node: Dictionary) -> void:
 
 	var choices: Array = node.get("choices", [])
 	if not choices.is_empty():
-		# El panel "LO QUE ESTÁ EN JUEGO" va antes de las opciones. La decisión no empieza hasta que el panel terminó de
-		# aparecer (stakes_appeared) y pasó la pausa de lectura ("seconds"): entonces salen las opciones y corre su tiempo.
-		var stakes: Dictionary = node.get("stakes", {})
-		if not stakes.is_empty():
-			_awaiting_stakes = true
-			stakes_presented.emit(stakes, node_id)
-			if _awaiting_stakes:  # (un listener pudo detener el diálogo)
-				_stakes_appear_timer.start(STAKES_APPEAR_FALLBACK / speed_scale)
+		# `lingerSeconds`: antes de mostrar nada, la cámara se toma su tiempo (el plano del vidrio con la matriz).
+		var linger := float(node.get("lingerSeconds", 0.0))
+		if linger > 0.0:
+			_linger_timer.start(maxf(_scaled(linger), 0.01))
 		else:
-			_present_choices()
+			_present_stakes_or_choices(node, node_id)
 		return
 
 	var hold := float(node.get("duration", 0.0))
@@ -542,6 +542,21 @@ func _finish_lines(node: Dictionary) -> void:
 		_hold_timer.start(maxf(_scaled(hold), 0.01))
 	else:
 		_finish_current_node()
+
+
+## El panel "LO QUE ESTÁ EN JUEGO" va antes de las opciones. La decisión no empieza hasta que el panel terminó de
+## aparecer (stakes_appeared) y pasó la pausa de lectura ("seconds"): entonces salen las opciones y corre su tiempo.
+func _present_stakes_or_choices(node: Dictionary, node_id: String) -> void:
+	if node_id != current_node_id:
+		return
+	var stakes: Dictionary = node.get("stakes", {})
+	if not stakes.is_empty():
+		_awaiting_stakes = true
+		stakes_presented.emit(stakes, node_id)
+		if _awaiting_stakes:  # (un listener pudo detener el diálogo)
+			_stakes_appear_timer.start(STAKES_APPEAR_FALLBACK / speed_scale)
+	else:
+		_present_choices()
 
 
 ## La UI avisa que el panel de apuestas terminó de aparecer: ahora empieza la pausa de lectura y luego las opciones.

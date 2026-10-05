@@ -33,6 +33,22 @@ const CASTLE_ARRIVAL_LEFT := 12.0
 const CASTLE_ARRIVAL_RISE := 14.0
 
 
+## Peatones en las veredas del tramo urbano (la calle sale recta del origen hacia -Z; las veredas están a x = +-5.75 y a 0.18 m):
+## el joven y la señorita (ropa de distintos colores) caminan por rutas fijas y a veces se detienen a mirar el celular o alrededor.
+## Sin colisión y fuera de la calzada y de los carriles del tráfico: no estorban la conducción.
+static func _pedestrians(b: Node, root: Node3D) -> void:
+	var people := Node3D.new()
+	people.name = "Pedestrians"
+	root.add_child(people)
+	var y := 0.18
+	var phone := [&"phone", &"idle"]
+	var look := [&"look", &"idle"]
+	b._walker(people, "SenoritaD", "npc_senorita", [Vector3(5.8, y, -6), Vector3(5.8, y, -62)], 1, 0.1, look)
+	b._walker(people, "JovenI", "npc_joven", [Vector3(-5.7, y, -14), Vector3(-5.7, y, -66)], 2, 0.5, phone)
+	b._walker(people, "JovenD", "npc_joven", [Vector3(5.7, y, -34), Vector3(5.7, y, -68)], 0, 0.3, phone)
+	b._walker(people, "SenoritaI", "npc_senorita", [Vector3(-5.8, y, -4), Vector3(-5.8, y, -38)], 0, 0.7, look)
+
+
 static func build(b: Node) -> void:
 	var root := Node3D.new()
 	root.name = "Taxi"
@@ -126,6 +142,7 @@ static func build(b: Node) -> void:
 		mmi.material_override = part[2]
 		dressing.add_child(mmi)
 
+	_pedestrians(b, root)
 	_build_castle(b, root, castle_xz, castle_base_y, mesa_radius, points[0])
 	Garita.build(b, root, end_pos, end_fwd, STOP_MARGIN)
 	var stop_pos := end_pos - end_fwd * STOP_MARGIN

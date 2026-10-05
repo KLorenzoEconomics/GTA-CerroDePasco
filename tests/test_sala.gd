@@ -68,6 +68,12 @@ func _ready() -> void:
 	var calm: float = crowd.calm_intensity
 	DialogueManager.play_node("SALA_D1")
 	await _wait(0.4)
+	if not cam.glass_shot:
+		return _fail("antes de las apuestas la cámara debía quedarse en el plano del vidrio (lingerSeconds)")
+	waited = 0.0
+	while not cam.window_shot and waited < 8.0:
+		await _wait(0.25)
+		waited += 0.25
 	if not cam.window_shot:
 		return _fail("al mostrarse las apuestas la cámara debía pasar al plano del ventanal")
 	await _wait(1.0)
@@ -91,9 +97,10 @@ func _ready() -> void:
 	banner_px = _screen(cam, banner.global_position, size)
 	if banner_px.x < 0.0:
 		return _fail("la banderola no se ve en el plano del ventanal")
-	var free := Rect2(0.0, stakes_rect.end.y, size.x, choices_rect.position.y - stakes_rect.end.y)
-	if free.size.y < 150.0:
-		return _fail("la franja libre entre apuestas y opciones es muy baja (%.0f px)" % free.size.y)
+	# el panel de apuestas va en la columna derecha (tarjeta de la hoja): el cuadro libre es lo que queda a su izquierda, sobre las opciones
+	var free := Rect2(0.0, 0.0, stakes_rect.position.x, choices_rect.position.y)
+	if free.size.y < 150.0 or free.size.x < 400.0 or stakes_rect.end.x > size.x + 0.5:
+		return _fail("el panel de apuestas debía quedar dentro de la pantalla y dejar libre el resto (libre %s, panel %s)" % [free, stakes_rect])
 	if not free.has_point(banner_px):
 		return _fail("la banderola (%s) quedó tapada por los paneles; franja libre %s" % [banner_px, free])
 	var lit := _visible_lamps(cam, crowd, size, free)

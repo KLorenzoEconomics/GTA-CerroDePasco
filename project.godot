@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Grand Theory Auto: Cerro de Pasco"
 config/description="Misión única: Equilibrio a 4,338 metros. Un juego de Kevin Adolfo Lorenzo Condor - Lateralus Project."
-run/main_scene="res://scenes/MainMenu.tscn"
+run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
@@ -24,16 +24,16 @@ MissionClock="*res://scripts/autoload/mission_clock.gd"
 DialogueCamera="*res://scripts/autoload/dialogue_camera.gd"
 MusicManager="*res://scripts/autoload/music_manager.gd"
 
-[gui]
-
-theme/custom="res://Content/Data/ui_theme.tres"
-
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://Content/Data/ui_theme.tres"
 
 [rendering]
 

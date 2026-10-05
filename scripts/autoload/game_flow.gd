@@ -28,8 +28,8 @@ const STATE_SCENES := {
 	State.EPILOGUE: "res://scenes/Dawn.tscn",
 }
 const OBJECTIVES := {
-	State.TERMINAL: "Toma un taxi a Paragsha",
-	State.TAXI: "Lleva al pasajero a Paragsha",
+	State.TERMINAL: "Toma un taxi a La Cruz",
+	State.TAXI: "Lleva al pasajero a La Cruz",
 	State.PARAGSHA: "Reúnete con Lourdes Ccanto",
 	State.NEGOTIATION: "Logra un acuerdo antes de la huelga",
 }
@@ -39,7 +39,8 @@ const NODE_TRANSITIONS := {
 	"TAXI_LLEGADA": State.PARAGSHA,
 	"PAR_LOURDES": State.NEGOTIATION,
 	"PAR_LOURDES_TARDE": State.NEGOTIATION,
-	"END_VERDADERO": State.EPILOGUE,
+	# El final verdadero no tiene amanecer: termina en la escena de la empresa (portada, cartel final y créditos).
+	"END_VERDADERO_FIN": State.CREDITS,
 	"END_PAZFRIA": State.EPILOGUE,
 	"END_APAGADA": State.EPILOGUE,
 	"END_ORGULLO": State.EPILOGUE,
@@ -50,6 +51,8 @@ const NODE_TRANSITIONS := {
 const LOADING_STATES := [State.TAXI, State.PARAGSHA, State.EPILOGUE]
 ## Cartel de ubicación de la pantalla de carga cuando no hay imagen (con imagen, la imagen lleva su propio texto).
 const LOADING_TITLES := {State.PARAGSHA: "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.", State.EPILOGUE: "PASCO, 6:00 A.M."}
+## Imágenes de assets/ui/loading/ reservadas para el arranque del juego (Boot): no entran en las cargas de nivel.
+const BOOT_IMAGE_PREFIXES := ["boot", "lucia"]
 const LOADING_KEYS := {State.TAXI: "taxi", State.PARAGSHA: "paragsha", State.EPILOGUE: "epilogue"}
 const UI_SCENES := [
 	"res://scenes/ui/Subtitles.tscn",
@@ -73,6 +76,8 @@ var loading_seconds := 3.0
 ## Duración del fundido a negro y de vuelta entre escenas.
 var fade_seconds := 0.8
 var loading_dir := "res://assets/ui/loading"
+## Escenas precargadas por Boot: se guardan aquí para que sigan en memoria y los cambios de escena no lean del disco.
+var preloaded: Array[Resource] = []
 ## Si es >= 0, el próximo fundido de vuelta (de negro a la escena) dura esto (lo fija la intro).
 var next_fade_in_seconds := -1.0
 ## La intro terminó sin saltarse: el terminal reproduce "Nash baja del bus" y el título.
@@ -351,12 +356,21 @@ func _pick_loading_image(target_state: int) -> Texture2D:
 		candidates = AssetFolder.find_prefixed(loading_dir, "default", AssetFolder.IMAGE_EXTS)
 	if candidates.is_empty():
 		for file in AssetFolder.list_files(loading_dir, AssetFolder.IMAGE_EXTS):
-			candidates.append(loading_dir.path_join(file))
+			if not _is_boot_image(file):  # la de Lucía es solo del arranque
+				candidates.append(loading_dir.path_join(file))
 	if candidates.is_empty():
 		return null
 	var shown: int = _loading_counter.get(key, 0)
 	_loading_counter[key] = shown + 1
 	return AssetFolder.load_texture(candidates[shown % candidates.size()])
+
+
+func _is_boot_image(file: String) -> bool:
+	var base := file.get_basename().to_lower()
+	for prefix: String in BOOT_IMAGE_PREFIXES:
+		if base.begins_with(prefix):
+			return true
+	return false
 
 
 func _get_test_node() -> String:

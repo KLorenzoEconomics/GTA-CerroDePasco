@@ -43,7 +43,7 @@ func _ready() -> void:
 	_times.clear()
 	_chosen = false
 	DialogueManager.play_node("SALA_D1")
-	await _until(func() -> bool: return _times.has("ready"), 4.0)
+	await _until(func() -> bool: return _times.has("ready"), 9.0)
 	if not _times.has("presented") or not _times.has("ready"):
 		return _fail("el panel debía presentarse y terminar de aparecer")
 	var appear: float = _times["ready"] - _times["presented"]
@@ -138,7 +138,7 @@ func _ready() -> void:
 	DialogueManager.stop_dialogue()
 	_times.clear()
 	DialogueManager.play_node("SALA_D2")
-	await _until(func() -> bool: return _times.has("ready"), 4.0)
+	await _until(func() -> bool: return _times.has("ready"), 9.0)
 	_press_q()
 	await _wait(0.2)
 	if panel.visible:

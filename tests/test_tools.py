@@ -258,7 +258,7 @@ class EstimateRuntimeTests(unittest.TestCase):
 
     def test_true_ending_has_no_wilmer_lines(self):
         _, project, _ = est.estimate(ROOT, vo_dirs=[])
-        speakers = [line["speaker"] for line in project.nodes["END_VERDADERO"]["lines"]]
+        speakers = [line["speaker"] for line in project.nodes["END_VERDADERO_ADIOS"]["lines"]]
         self.assertNotIn("WILMER", speakers)
 
     def test_real_wav_replaces_the_estimate(self):

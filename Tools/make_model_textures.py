@@ -16,6 +16,9 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHARACTERS = ["nash", "wilmer", "lucia", "valdivia", "lourdes"]
 VEHICLES = ["taxi", "auto_negro", "bus", "combi", "auto_trafico"]
+# NPC con esqueleto (assets/characters/npc/<n>/): textura a 512 px; los peatones además salen en variantes de color de ropa.
+NPCS = ["cobrador_1", "cobrador_2", "cobrador_3", "joven", "señorita"]
+NPC_VARIANTS = {"joven": [(0.50, 1.0), (0.15, 0.8)], "señorita": [(0.55, 1.9), (0.08, 2.3)]}  # (giro de tono 0-1, saturación x)
 
 
 def shrink(src: str, dst: str, size: int, **save) -> None:
@@ -26,7 +29,42 @@ def shrink(src: str, dst: str, size: int, **save) -> None:
     print(f"  {os.path.relpath(dst, ROOT)} {img.size}")
 
 
+def recolor(img: Image.Image, hue_shift: float, sat_mul: float) -> Image.Image:
+    """Cambia el color de la ropa (giro de tono y más saturación) y deja intacta la piel (tonos salmón/anaranjados claros)."""
+    hsv = img.convert("HSV")
+    h, s_, v = hsv.split()
+    hp, sp, vp = h.load(), s_.load(), v.load()
+    w, hgt = img.size
+    for y in range(hgt):
+        for x in range(w):
+            hue = hp[x, y] / 255.0
+            sat = sp[x, y] / 255.0
+            val = vp[x, y] / 255.0
+            skin = (hue < 0.12 or hue > 0.96) and 0.2 < sat < 0.7 and val > 0.5
+            if skin:
+                continue
+            hp[x, y] = int(((hue + hue_shift) % 1.0) * 255)
+            sp[x, y] = min(255, int(sat * sat_mul * 255))
+    return Image.merge("HSV", (h, s_, v)).convert("RGB")
+
+
+def npc_textures() -> None:
+    for name in NPCS:
+        folder = os.path.join(ROOT, "assets", "characters", "npc", name)
+        sources = sorted(glob.glob(os.path.join(folder, "Meshy_*texture.png")))
+        if not sources:
+            print(f"  (sin textura de Meshy para {name})")
+            continue
+        base = Image.open(sources[-1]).convert("RGB").resize((512, 512), Image.LANCZOS)
+        base.save(os.path.join(folder, f"{name}_albedo.png"), optimize=True)
+        print(f"  {name}_albedo.png")
+        for i, (shift, sat) in enumerate(NPC_VARIANTS.get(name, []), start=1):
+            recolor(base, shift, sat).save(os.path.join(folder, f"{name}_albedo_{i}.png"), optimize=True)
+            print(f"  {name}_albedo_{i}.png")
+
+
 def main() -> None:
+    npc_textures()
     for name in CHARACTERS:
         folder = os.path.join(ROOT, "assets", "characters", name)
         sources = sorted(glob.glob(os.path.join(folder, "Meshy_*_texture.png")))

@@ -78,49 +78,9 @@ static func _skip_indicator(b: Node) -> void:
 
 
 static func _credits(b: Node) -> void:
+	# Los créditos (video .ogv o fondo + reparto + texto que sube + cartela) se arman por código en ui/credits.gd.
 	var root := CanvasLayer.new()
 	root.name = "Credits"
 	root.layer = 35
 	root.set_script(load(SCRIPT_DIR + "ui/credits.gd"))
-	var ctl := Control.new()
-	ctl.name = "CreditsRoot"
-	b._unique(ctl)
-	b._ctl_full(ctl)
-	ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(ctl)
-	var bg := ColorRect.new()
-	bg.name = "Bg"
-	b._ctl_full(bg)
-	bg.color = Color.BLACK
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ctl.add_child(bg)
-	var image := TextureRect.new()
-	image.name = "CreditsImage"
-	b._unique(image)
-	b._ctl_full(image)
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ctl.add_child(image)
-	var shade := ColorRect.new()  # oscurece un poco la imagen para que el texto se lea
-	shade.name = "Shade"
-	b._ctl_full(shade)
-	shade.color = Color(0, 0, 0, 0.25)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ctl.add_child(shade)
-	var card := VBoxContainer.new()
-	card.name = "CreditsCard"
-	b._unique(card)
-	card.anchor_left = 0.5
-	card.anchor_right = 0.5
-	card.anchor_top = 0.5
-	card.anchor_bottom = 0.5
-	card.offset_left = -560.0
-	card.offset_right = 560.0
-	card.offset_top = -220.0
-	card.offset_bottom = 220.0
-	card.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_theme_constant_override("separation", 18)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ctl.add_child(card)
 	b._save(root, "res://scenes/ui/Credits.tscn")

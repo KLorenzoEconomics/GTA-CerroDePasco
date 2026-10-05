@@ -21,6 +21,7 @@ const WALNUT := Color(0.22, 0.12, 0.07)
 ## Puesta en escena de la sala (el script paragsha_level.gd lee las mismas posiciones).
 const TABLE_CENTER := Vector3(0.0, SALA_Y, -31.8)
 const TABLE_SIZE := Vector3(1.8, 0.1, 6.4)  # larga, a lo largo de Z
+const ELEV_Z := -28.0  # el ascensor de la sala, en la pared oeste
 
 
 static func build(b: Node) -> void:
@@ -448,7 +449,7 @@ static func _sala(b: Node, root: Node3D) -> void:
 	_picture(b, sala, "PictureEast1", "ART_TAJO", Vector3(8.76, SALA_Y + 2.6, -33.5), "-X")
 	_picture(b, sala, "PictureEast2", "ART_NOCHE", Vector3(8.76, SALA_Y + 2.6, -30.0), "-X")
 	_picture(b, sala, "PictureWest1", "ART_PLANO", Vector3(-8.76, SALA_Y + 2.6, -33.5), "+X")
-	_picture(b, sala, "PictureWest2", "ART_CAMION", Vector3(-8.76, SALA_Y + 2.6, -30.0), "+X")
+	_picture(b, sala, "PictureWest2", "ART_CAMION", Vector3(-8.76, SALA_Y + 2.6, -31.7), "+X")
 	b._box(sala, "WindowGlass", Vector3(18, 5, 0.1), Vector3(0, SALA_Y + 2.5, -38), Color(0.4, 0.6, 0.8, 0.10), false)
 	for i in 5:  # parteluces del ventanal
 		b._box(sala, "Mullion%d" % i, Vector3(0.15, 5, 0.25), Vector3(-6.0 + i * 3.0, SALA_Y + 2.5, -38), Color(0.06, 0.06, 0.08), false)
@@ -495,11 +496,36 @@ static func _sala(b: Node, root: Node3D) -> void:
 	b._npc(sala, "Valdivia", Vector3(0, SALA_Y, -35.9), Color(0.08, 0.08, 0.1), "4 % = 120 · 8 % = 100", "VALDIVIA", 180.0, "valdivia")
 	var lucia: Node3D = b._npc(sala, "Lucia", Vector3(5.0, SALA_Y, -26.7), Color(0.95, 0.5, 0.1), "Huelga = 55 · Negociar = 70", "LUCIA", 0.0, "lucia")
 	lucia.visible = false
-	var lourdes: Node3D = b._npc(sala, "LourdesSala", Vector3(1.5, SALA_Y, -31.8), Color(0.5, 0.52, 0.56), "", "LOURDES", 90.0, "lourdes")
+	var lourdes: Node3D = b._npc(sala, "LourdesSala", Vector3(1.8, SALA_Y - 0.03, -31.8), Color(0.5, 0.52, 0.56), "", "LOURDES", 90.0, "lourdes")
 	var lourdes_model := lourdes.get_node("Model")
 	lourdes_model.set("rest_anim", &"sit")
 	lourdes_model.set("talk_anim", &"sit")  # sentada: habla sin levantarse (la boca la mueve SpeakerActor)
 	lourdes.get_node("SpeakerActor").set("focus_height", 1.3)
+
+	# Ascensor de la sala (pared oeste, al sur de los cuadros): Nash se va por aquí en el final verdadero. Las puertas
+	# (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.
+	var steel := _pbr(Color(0.86, 0.88, 0.92), 0.3, 0.7, 0.18)
+	_piece(b, sala, "SalaElevFrame", Vector3(0.3, 2.9, 2.6), Vector3(-8.68, SALA_Y + 1.45, ELEV_Z), _pbr(Color(0.3, 0.3, 0.34), 0.3, 0.8))
+	_piece(b, sala, "SalaElevDoorL", Vector3(0.06, 2.6, 1.05), Vector3(-8.5, SALA_Y + 1.35, ELEV_Z + 0.53), steel)
+	_piece(b, sala, "SalaElevDoorR", Vector3(0.06, 2.6, 1.05), Vector3(-8.5, SALA_Y + 1.35, ELEV_Z - 0.53), steel)
+	_piece(b, sala, "SalaElevIndicator", Vector3(0.04, 0.2, 0.6), Vector3(-8.5, SALA_Y + 3.05, ELEV_Z), _pbr(Color(1.0, 0.55, 0.12), 0.4, 0.0, 2.2))
+	_light(sala, "SalaElevLight", Vector3(-7.2, SALA_Y + 3.2, ELEV_Z), 0.9, 5.0)
+	# El tajo a lo lejos, al norte de la protesta (se enciende en cascada al final del final verdadero)
+	var tajo := Node3D.new()
+	tajo.name = "TajoLights"
+	tajo.set_script(load(SCRIPT_DIR + "tajo_lights.gd"))
+	tajo.position = Vector3(0, 50, -112)  # una loma alta: asoma por encima del edificio visto desde la plaza
+	tajo.set("base_height", 50.0)
+	root.add_child(tajo)
+
+	# Lluvia corriendo por el cristal (por dentro) y el reflejo de Nash al otro lado (plano del vidrio; paragsha_level.gd lo muestra)
+	var glass_rain := MeshInstance3D.new()
+	glass_rain.name = "GlassRain"
+	glass_rain.set_script(load(SCRIPT_DIR + "glass_rain.gd"))
+	glass_rain.position = Vector3(0, SALA_Y + 2.5, -37.93)
+	sala.add_child(glass_rain)
+	var reflection: Node3D = b._model(sala, "nash", "NashReflection")
+	reflection.position = Vector3(-1.75, SALA_Y, -44.2)
 
 	var board := Node3D.new()
 	board.name = "MatrixBoard"
@@ -564,6 +590,12 @@ static func _build_protest(b: Node, root: Node3D) -> void:
 	b._box(protest, "BannerPoleL", Vector3(0.2, 5.4, 0.2), Vector3(-7.2, 2.7, -51), Color(0.2, 0.2, 0.22), false)
 	b._box(protest, "BannerPoleR", Vector3(0.2, 5.4, 0.2), Vector3(7.2, 2.7, -51), Color(0.2, 0.2, 0.22), false)
 	b._label3d(protest, "BannerText", "8 % O PARAMOS", Vector3(0, 3.7, -50.9), 110, Color.WHITE)
+	# Lluvia sobre la protesta (la que sigue al jugador no cae dentro del edificio; esta se ve por el ventanal)
+	var rain: GPUParticles3D = b._rain(protest, Vector3(0, 12, -64))
+	rain.name = "ProtestRain"
+	rain.amount = 700
+	(rain.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(26, 0.5, 26)
+	rain.visibility_aabb = AABB(Vector3(-30, -30, -30), Vector3(60, 34, 60))
 	# Luz cálida sobre la multitud (sin sombras)
 	for side in [-1.0, 1.0]:
 		var light := OmniLight3D.new()

@@ -4,7 +4,8 @@ extends Node
 ## Nombres: perf (fotogramas por segundo y triángulos de las escenas con los modelos), terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, route, sala, loading, credits,
 ##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth, walk, signs, wilmer (planos de los diálogos), thought
 ##          (pensamiento de Wilmer), late (reloj en rojo), chars (los cinco personajes animados en escena: Nash caminando y
-##          corriendo, Wilmer apoyado y al volante, Lourdes, Valdivia y Lucía hablando)
+##          corriendo, Wilmer apoyado y al volante, Lourdes, Valdivia y Lucía hablando), npcs (los tres cobradores y la
+##          persecución en TERM_JALADORES, y los peatones del patio, de la avenida y del tramo urbano del taxi)
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
 
@@ -42,14 +43,20 @@ func _ready() -> void:
 		"loading": await _shot_loading(shot)
 		"cartel": await _shot_loading_title(shot)
 		"credits": await _shot_credits(shot)
+		"boot": await _shot_boot(shot)
+		"menu": await _shot_menu(shot)
 		"dawn": await _shot_dawn(shot)
 		"worth": await _shot_worth(shot)
 		"wilmer": await _shot_wilmer(shot)
 		"thought": await _shot_thought(shot)
 		"late": await _shot_late(shot)
 		"chars": await _shot_chars(shot)
+		"npcs": await _shot_npcs(shot)
 		"perf": await _shot_perf(shot)
 		"salafocus": await _shot_salafocus(shot)
+		"feet": await _shot_feet(shot)
+		"glass": await _shot_glass(shot)
+		"tajo": await _shot_tajo(shot)
 		_: push_error("captura desconocida: " + shot)
 	get_tree().quit()
 
@@ -200,7 +207,7 @@ func _shot_paragsha(_shot: String) -> void:
 func _shot_intro(_shot: String) -> void:
 	var level := await _load_scene("res://scenes/Intro.tscn")
 	# los instantes dependen de Content/Data/intro_timings.tres; estos valen para los tiempos por defecto
-	var schedule := [[2.0, "intro_a_texto1"], [9.0, "intro_c_texto3"], [15.5, "intro_d_rostro"], [19.6, "intro_e_manos"],
+	var schedule := [[2.0, "intro_a_texto1"], [9.0, "intro_c_texto3"], [15.5, "intro_d_rostro"], [19.6, "intro_e_frontal"],
 		[23.4, "intro_f_ventana"], [27.2, "intro_g_perfil"], [31.5, "intro_h_rostro2"], [44.0, "intro_i_llegada"]]
 	var elapsed := 0.0
 	for item: Array in schedule:
@@ -381,20 +388,48 @@ func _shot_sala(_shot: String) -> void:
 	await _snap("sala_c_ventanal_opciones")
 
 
-## El final verdadero: tras las líneas, Nash se aleja bajo la lluvia entre los mineros.
+## El final verdadero completo: firma, Nash camina al ascensor, Lucía lo alcanza, última conversación, ascensor, lobby, plaza
+## con el tajo encendiéndose, portada y cartel final.
 func _shot_walk(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Paragsha.tscn")
 	level._on_elevator_used(null)
 	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
 	DialogueManager.stop_dialogue()
+	level._lucia_present()
 	DialogueManager.play_node("END_VERDADERO")
-	await _until(func() -> bool: return level.walking_away, 40.0)
+	await _wait(2.0)
+	await _snap("final_a_firma")
+	await _until(func() -> bool: return level.ending_phase == "walk", 10.0)
+	await _wait(2.2)
+	await _snap("final_b_camina_lucia_alcanza")
+	await _until(func() -> bool: return level.ending_phase == "chat", 15.0)
 	await _wait(1.6)
-	await _snap("final_a_sale")
+	await _snap("final_c_lucia_habla")
+	await _until(func() -> bool: return DialogueManager.current_node_id == "END_VERDADERO_ADIOS", 3.0)
+	DialogueManager.skip_line()
+	await _wait(1.2)
+	await _snap("final_d_nash_habla")
+	await _until(func() -> bool: return level.ending_phase == "elevator", 25.0)
+	await _wait(2.0)
+	await _snap("final_e_ascensor")
+	await _until(func() -> bool: return level.ending_phase == "lobby", 25.0)
 	await _wait(3.0)
-	await _snap("final_b_camina")
-	await _wait(3.2)
-	await _snap("final_c_lejos")
+	await _snap("final_f_lobby")
+	await _wait(3.5)
+	await _snap("final_g_lobby_puerta")
+	await _until(func() -> bool: return level.ending_outside, 25.0)
+	await _wait(3.0)
+	await _snap("final_h_plaza")
+	await _wait(5.5)
+	await _snap("final_i_tajo_enciende")
+	await _wait(3.5)
+	await _snap("final_j_tajo_luces")
+	await _until(func() -> bool: return level.ending_reached_cover, 25.0)
+	await _wait(1.5)
+	await _snap("final_k_portada")
+	await _until(func() -> bool: return DialogueManager.current_node_id == "END_VERDADERO_FIN", 15.0)
+	await _wait(1.5)
+	await _snap("final_l_cartel")
 
 
 ## Los carteles hechos a mano: al llegar a la garita (de cerca) y por el ventanal de la sala.
@@ -440,19 +475,36 @@ func _shot_loading_title(_shot: String) -> void:
 
 
 func _shot_credits(_shot: String) -> void:
-	var dir := "user://shots_credits"
-	_test_images(dir, ["01_a", "02_b", "03_c"])
-	var credits: Node = GameFlow.get_node("Credits")
-	credits.images_dir = dir
 	await _load_scene("res://scenes/Dawn.tscn")
 	DialogueManager.stop_dialogue()
 	DialogueManager.play_node("CREDITS")
-	await _wait(2.5)
-	await _snap("creditos_a_imagen1")
-	await _wait(4.5)
-	await _snap("creditos_b_imagen2")
-	await _wait(14.5)  # 3 imágenes de (4 + 2 × 1) s y luego la tarjeta
-	await _snap("creditos_c_tarjeta")
+	await _wait(4.0)
+	await _snap("creditos_a")
+	await _wait(8.0)
+	await _snap("creditos_b")
+	await _wait(10.0)
+	await _snap("creditos_c")
+	await _wait(10.0)
+	await _snap("creditos_d")
+	await _wait(12.0)
+	await _snap("creditos_e_cartela")
+
+
+func _shot_boot(_shot: String) -> void:
+	await _load_scene("res://scenes/Boot.tscn")
+	await _wait(1.2)
+	await _snap("boot")
+
+
+func _shot_menu(_shot: String) -> void:
+	await _load_scene("res://scenes/MainMenu.tscn")
+	await _wait(1.5)
+	await _snap("menu_a")
+	Input.action_press("ui_down")
+	await _wait(0.1)
+	Input.action_release("ui_down")
+	await _wait(5.0)
+	await _snap("menu_b_credits")
 
 
 func _shot_stakes(_shot: String) -> void:
@@ -516,6 +568,55 @@ func _track_speaker() -> void:
 
 ## Los cinco personajes animados dentro de sus escenas (capturas chars_*): Nash caminando y corriendo y Wilmer apoyado en su
 ## taxi (terminal), Wilmer al volante (taxi), Lourdes afuera y Valdivia, Lucía y Lourdes discutiendo en la sala.
+## Cámara libre en el nivel actual: `from` mirando a `to`.
+func _free_cam(level: Node, from: Vector3, to: Vector3, fov := 60.0) -> Camera3D:
+	var cam := Camera3D.new()
+	level.add_child(cam)
+	cam.global_position = from
+	cam.look_at(to, Vector3.UP)
+	cam.fov = fov
+	cam.make_current()
+	return cam
+
+
+func _shot_npcs(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(-3.5, 0.1, 12.5), PI)
+	# 1. Los cobradores de pie llamando a los pasajeros
+	var cam := _free_cam(level, Vector3(-11, 1.7, 16), Vector3(-11, 1.3, 27), 55.0)
+	await _wait(3.0)
+	await _snap("npcs_cobradores_calma")
+	# 2. La persecución (TERM_JALADORES): el pasajero se les escapa
+	cam.global_position = Vector3(-3, 3.2, 17)
+	cam.look_at(Vector3(-2, 1.0, 25), Vector3.UP)
+	DialogueManager.play_node("TERM_JALADORES")
+	for t in 4:
+		await _wait(1.6)
+		await _snap("npcs_persecucion_%d" % t)
+	DialogueManager.stop_dialogue()
+	await _wait(1.0)
+	# 3. Peatones: patio, avenida
+	for view: Array in [
+		["npcs_patio_este", Vector3(10, 2.2, 6), Vector3(26, 1.2, 8), 60.0],
+		["npcs_patio_oeste", Vector3(-4, 2.2, -2), Vector3(-14, 1.2, -10), 60.0],
+		["npcs_avenida_norte", Vector3(-4, 1.8, 48), Vector3(26, 1.2, 44.4), 62.0],
+		["npcs_avenida_sur", Vector3(-20, 2.4, 60), Vector3(-34, 1.2, 74.4), 62.0],
+	]:
+		_free_cam(level, view[1], view[2], view[3])
+		await _wait(1.5)
+		await _snap(view[0])
+	level.queue_free()
+	await get_tree().process_frame
+	# 4. Taxi: veredas del tramo urbano, vistas desde la cámara de persecución
+	var taxi := await _load_level("res://scenes/Taxi.tscn")
+	_free_cam(taxi, Vector3(0, 3.0, 6.0), Vector3(0, 1.3, -40), 62.0)
+	await _wait(1.5)
+	await _snap("npcs_taxi_urbano")
+	_free_cam(taxi, Vector3(0.0, 2.2, -10.0), Vector3(6, 1.3, -40), 55.0)
+	await _wait(1.0)
+	await _snap("npcs_taxi_vereda")
+
+
 func _shot_chars(_shot: String) -> void:
 	_track_speaker()
 	# 1. Terminal: Nash camina, corre y se detiene
@@ -625,3 +726,82 @@ func _measure(label: String) -> void:
 	var tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	print("PERF %s: %.0f fps medio, %.0f mínimo, %d triángulos, %d llamadas de dibujo" % [label, total_fps / frames, min_fps, tris, calls])
+
+
+## Los pies de Nash a ras de suelo (en reposo y caminando) en el patio del terminal y en el lobby, y los de Lourdes sentada.
+func _shot_feet(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(-3.5, 0.0, 12.5), PI)
+	var player: Node3D = level.get_node("Player")
+	var cam := _free_cam(level, Vector3(-1.6, 0.12, 12.5), Vector3(-3.5, 0.12, 12.5), 40.0)
+	await _wait(1.0)
+	await _snap("feet_a_terminal_idle")
+	player.model.locomote(true, false)
+	player.scripted_motion = true
+	await _wait(0.45)
+	await _snap("feet_b_terminal_walk")
+	player.model.locomote(true, true)
+	await _wait(0.4)
+	await _snap("feet_c_terminal_run")
+	level.queue_free()
+	await _wait(0.3)
+	level = await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0.0, 0.1, 0.0), PI)
+	player = level.get_node("Player")
+	cam = _free_cam(level, Vector3(2.0, 0.12, 0.0), Vector3(0.0, 0.12, 0.0), 40.0)
+	await _wait(1.0)
+	await _snap("feet_d_lobby_idle")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	await _wait(0.5)
+	cam = _free_cam(level, Vector3(3.9, 5.1, -29.4), Vector3(1.7, 4.9, -31.8), 38.0)
+	await _wait(0.6)
+	await _snap("feet_e_lourdes_sentada")
+	cam = _free_cam(level, Vector3(-4.0, 5.0, -33.0), Vector3(-1.75, 4.8, -31.8), 36.0)
+	await _wait(0.4)
+	await _snap("feet_f_nash_sala")
+
+
+## El plano del vidrio: Nash escribe la matriz (SALA_VISION), la cámara se toma su tiempo y recién después salen apuestas y opciones.
+func _shot_glass(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	level._lucia_present()
+	await _wait(0.5)
+	DialogueManager.play_node("SALA_VISION")
+	await _wait(3.2)
+	await _snap("glass_a_escribe")
+	await _wait(3.0)
+	await _snap("glass_b_poda")
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("SALA_D1")
+	await _wait(1.5)
+	await _snap("glass_c_linger")
+	await _wait(2.9)
+	await _snap("glass_d_apuestas")
+	await _wait(3.0)
+	await _snap("glass_e_opciones")
+
+
+## El tajo apagado y encendido, visto desde la plaza sur con una cámara libre.
+func _shot_tajo(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	var cam := _free_cam(level, Vector3(0, 3.0, 40.0), Vector3(0, 24.0, -110.0), 60.0)
+	await _wait(0.8)
+	await _snap("tajo_a_apagado")
+	level.get_node("TajoLights").ignite(0.5)
+	await _wait(1.5)
+	await _snap("tajo_b_encendido")
+	level.get_node("WorldEnvironment").environment.fog_density = 0.006
+	await _wait(0.4)
+	await _snap("tajo_c_sin_niebla")
+	cam.global_position = Vector3(-0.5, 1.5, 26.0)
+	cam.look_at(Vector3(0.0, 18.6, -30.0), Vector3.UP)
+	cam.fov = 54.0
+	level.get_node("WorldEnvironment").environment.fog_density = 0.004
+	await _wait(0.4)
+	await _snap("tajo_d_camara_plaza")
+	print("filas encendidas: ", level.get_node("TajoLights").lit_rows())

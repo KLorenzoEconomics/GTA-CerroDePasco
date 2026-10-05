@@ -280,6 +280,9 @@ class Estimator:
         El panel se queda al menos `minSeconds`, pero eso corre en paralelo a lo que sigue: no alarga la partida."""
         spec = self.p.nodes[node_id]
         self.node(node_id)
+        linger = float(spec.get("lingerSeconds", 0.0))
+        if linger:
+            self.scene.add(f"{node_id}: la cámara se toma su tiempo en el vidrio", linger, "cine")
         stakes = spec.get("stakes", {})
         if stakes:
             self.scene.add(f"{node_id}: panel de apuestas aparece y se lee", self.p.panel_appear + float(stakes.get("seconds", 0.0)), "cine")
@@ -370,11 +373,24 @@ class Estimator:
         self.decision("SALA_D1")
         self.node("SALA_PROPUESTA")
         self.decision("SALA_D2")
-        self.node("END_" + GOLDEN_ENDING)
+        if GOLDEN_ENDING == "VERDADERO":
+            # firma, Nash camina al ascensor y Lucía lo alcanza, última conversación, ascensor, lobby, plaza, tajo, portada y cartel
+            self.node("END_VERDADERO")
+            self.scene.add("Nash camina al ascensor y Lucía lo alcanza", 4.0, "cine")
+            self.node("END_VERDADERO_ADIOS")
+            self.scene.add("ascensor, lobby y salida bajo la lluvia (el tajo se enciende)", 33.0, "cine")
+        else:
+            self.node("END_" + GOLDEN_ENDING)
         return self.scene
 
     def epilogue(self) -> SceneEstimate:
         self.scene = SceneEstimate("epilogo", f"Amanecer en Pasco (final {self.ending})", "Dawn.tscn")
+        if self.ending == "VERDADERO":
+            # el final verdadero no tiene amanecer ni '¿VALIÓ LA PENA?': termina en la escena de la empresa y pasa a los créditos
+            self.scene.title = "Amanecer en Pasco (final VERDADERO: sin amanecer, solo portada y cartel final)"
+            self.node("END_VERDADERO_PORTADA")
+            self.node("END_VERDADERO_FIN")
+            return self.scene
         self.transition(True)
         self.node("PASCO_" + self.ending)
         self.node("VALIO_LA_PENA")

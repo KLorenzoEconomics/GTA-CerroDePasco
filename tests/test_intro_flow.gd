@@ -99,7 +99,7 @@ func _check(terminal: Node) -> void:
 	var has_file := AssetFolder.find_file("res://assets/audio", "intro", AssetFolder.AUDIO_EXTS) != ""
 	if _audio_started != has_file:
 		return _fail("intro.ogg %s, pero audio_started = %s" % ["existe" if has_file else "no existe", _audio_started])
-	if GameFlow.state != GameFlow.State.TERMINAL or GameFlow.objective != "Toma un taxi a Paragsha":
+	if GameFlow.state != GameFlow.State.TERMINAL or GameFlow.objective != "Toma un taxi a La Cruz":
 		return _fail("tras la llegada debía quedar el estado TERMINAL (objetivo '%s')" % GameFlow.objective)
 	if GameFlow.cinematic_lock or GameFlow.is_cinematic():
 		return _fail("al terminar la llegada el jugador debía recuperar el control")

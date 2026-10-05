@@ -16,6 +16,8 @@ const CAR_STOP := Vector3(-6.0, 0.0, 20.0)
 const DOOR_POS := Vector3(-7.4, 0.1, 18.5)
 const EXIT_POS := Vector3(-3.5, 0.1, 12.5)
 const DOOR_OPEN_DEGREES := -72.0
+## Cuánto sube el modelo de cada personaje en esta escena (el concreto mojado del patio llega a 0.05 m, las puddles a 0.065).
+const FOOT_LIFT := 0.06
 
 var timings: Resource
 var arrival_running := false
@@ -33,6 +35,12 @@ var _path_len: PackedFloat32Array = PackedFloat32Array()
 @onready var _arrival_cam: Camera3D = $ArrivalCam
 @onready var _car: Node3D = $BlackCar
 @onready var _door: Node3D = $BlackCar/RearDoor
+
+
+func _init() -> void:
+	# El patio, la avenida y las veredas se ven 4-8 cm por encima de la colisión: los pies de los personajes (Nash, cobradores,
+	# peatones, Wilmer) suben esa altura (ver CharacterModel._apply_foot_lift) para no hundirse en el piso.
+	set_meta(&"foot_lift", FOOT_LIFT)
 
 
 func _ready() -> void:

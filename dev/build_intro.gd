@@ -4,7 +4,7 @@ extends RefCounted
 ## Interior de un auto negro viejo, de noche, con Nash sentado en el asiento de atrás (la cámara lo enfoca a él, no al parabrisas):
 ## lluvia en el cristal (gotas 2D), limpiaparabrisas, luces de la ciudad que pasan (postes, edificios y faros que vienen
 ## de frente se desplazan hacia atrás con bus_scroller.gd, que sirve para cualquier vehículo), una radio en el tablero y un
-## chofer de silueta. El auto avanza -Z.
+## chofer que no se ve (los respaldos delanteros lo tapan). El auto avanza -Z.
 ## Sobre todo va un velo negro (%Black) que intro_level.gd funde para revelar el auto.
 
 const SCRIPT_DIR := "res://scripts/"
@@ -121,26 +121,13 @@ static func _car(b: Node, root: Node3D) -> void:
 	# Retrovisor y un rosario colgado (auto viejo)
 	b._box(car, "Mirror", Vector3(0.26, 0.07, 0.05), Vector3(0, 1.28, -1.62), dark, false)
 	b._box(car, "Rosary", Vector3(0.02, 0.18, 0.02), Vector3(0.06, 1.15, -1.62), Color(0.6, 0.45, 0.2), false)
-	# Asientos delanteros: el del chofer (izquierda) con su silueta y el del acompañante, vacío
-	b._box(car, "SeatBackL", Vector3(0.5, 0.75, 0.14), Vector3(-0.4, 0.62, -0.5), fabric, false)
-	b._box(car, "SeatBackR", Vector3(0.5, 0.75, 0.14), Vector3(0.4, 0.62, -0.5), fabric, false)
-	b._box(car, "HeadrestL", Vector3(0.24, 0.2, 0.12), Vector3(-0.4, 1.12, -0.5), fabric, false)
-	b._box(car, "HeadrestR", Vector3(0.24, 0.2, 0.12), Vector3(0.4, 1.12, -0.5), fabric, false)
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.22
-	torso.height = 0.85
-	var driver: MeshInstance3D = b._mesh_node(torso, Color(0.02, 0.02, 0.025))
-	driver.name = "Driver"
-	driver.position = Vector3(-0.4, 0.95, -0.78)
-	car.add_child(driver)
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.12
-	head_mesh.height = 0.24
-	var head: MeshInstance3D = b._mesh_node(head_mesh, Color(0.02, 0.02, 0.025))
-	head.name = "DriverHead"
-	head.position = Vector3(-0.4, 1.4, -0.78)
-	car.add_child(head)
-	b._box(car, "DriverCap", Vector3(0.28, 0.07, 0.3), Vector3(-0.4, 1.52, -0.8), Color(0.015, 0.015, 0.02), false)
+	# Asientos delanteros: dos respaldos altos y anchos que tapan por completo al chofer (el de la izquierda) y sugieren que
+	# hay alguien ahí sin enseñarlo (una cabeza de siluetas se leía como un domo). Del techo casi al asiento.
+	b._box(car, "SeatBackL", Vector3(0.62, 1.12, 0.17), Vector3(-0.4, 0.82, -0.5), fabric, false)
+	b._box(car, "SeatBackR", Vector3(0.62, 1.12, 0.17), Vector3(0.4, 0.82, -0.5), fabric, false)
+	b._box(car, "HeadrestL", Vector3(0.34, 0.26, 0.2), Vector3(-0.4, 1.28, -0.5), fabric, false)
+	b._box(car, "HeadrestR", Vector3(0.34, 0.26, 0.2), Vector3(0.4, 1.28, -0.5), fabric, false)
+	b._box(car, "SeatCenterGap", Vector3(0.22, 0.5, 0.12), Vector3(0, 0.55, -0.5), vinyl, false)  # consola entre los asientos
 	var wheel_mesh := TorusMesh.new()
 	wheel_mesh.inner_radius = 0.16
 	wheel_mesh.outer_radius = 0.2
@@ -190,11 +177,11 @@ static func _car(b: Node, root: Node3D) -> void:
 		pivot.position = Vector3(-0.5 + i * 0.55, 0.93, -1.66)
 		wipers.add_child(pivot)
 		b._box(pivot, "Arm", Vector3(0.04, 0.6, 0.025), Vector3(0, 0.3, 0), Color(0.03, 0.03, 0.03), false)
-	# Cámara: intro_level.gd la lleva de plano en plano alrededor de Nash
+	# Cámara: intro_level.gd la lleva de plano en plano alrededor de Nash, siempre a la altura de sus ojos
 	var cam := Camera3D.new()
 	cam.name = "CarCam"
-	cam.position = Vector3(0.32, 1.12, 0.62)
-	cam.basis = Basis.looking_at((Vector3(-0.1, 1.0, -2.0) - cam.position).normalized(), Vector3.UP)
+	cam.position = Vector3(0.55, 1.16, -0.1)
+	cam.basis = Basis.looking_at((Vector3(-0.42, 1.16, 0.65) - cam.position).normalized(), Vector3.UP)
 	cam.fov = 66.0
 	cam.current = true
 	root.add_child(cam)

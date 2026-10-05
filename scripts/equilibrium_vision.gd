@@ -71,13 +71,15 @@ func _payoff_label(target: Node3D) -> Label3D:
 	if label == null:
 		label = Label3D.new()
 		label.name = "PayoffLabel"
-		label.text = str(target.get_meta("payoff_text", ""))
+		label.text = str(target.get_meta("payoff_text", "")).replace(" · ", "\n")  # dos líneas cortas: no se corta en el borde
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
-		label.font_size = 56
-		label.pixel_size = 0.005
-		label.outline_size = 16
-		label.modulate = Color(1, 1, 1)
+		label.font = UiStyle.cond_bold(1.0)
+		label.font_size = 52
+		label.pixel_size = 0.0042
+		label.outline_size = 12
+		label.line_spacing = -4.0
+		label.modulate = UiStyle.WHITE
 		label.position = Vector3(0, 2.5, 0)
 		label.visible = false
 		target.add_child(label)

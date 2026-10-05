@@ -21,7 +21,8 @@ const MODEL_DIR := "res://scenes/models/"
 ## Altura (m) de la cara de cada personaje (para los planos de cámara de los diálogos).
 ## Dónde queda sentado Wilmer en el taxi (volante a la izquierda).
 const DRIVER_SEAT := Vector3(-0.42, 0.18, 0.05)
-const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.52, "valdivia": 1.78, "lourdes": 1.63}
+const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.52, "valdivia": 1.78, "lourdes": 1.63,
+	"npc_cobrador_1": 1.6, "npc_cobrador_2": 1.68, "npc_cobrador_3": 1.77}
 
 var _mats: Dictionary = {}
 var _only := PackedStringArray()
@@ -174,8 +175,9 @@ func _wall(parent: Node, node_name: String, size: Vector3, pos: Vector3) -> void
 ## NPC de blockout. `speaker` (clave de Dialogues.json) lo vuelve un hablante: la cámara de los diálogos le hace planos
 ## cerrados y le mueve la boca al hablar (speaker_actor.gd). `yaw_degrees`: 0 mira a -Z, 180 a +Z, -90 a +X, 90 a -X.
 func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_text := "", speaker := "",
-		yaw_degrees := 0.0, model := "") -> Node3D:
-	var body := StaticBody3D.new()
+		yaw_degrees := 0.0, model := "", solid := true) -> Node3D:
+	# solid = false: sin colisión (no le cierra el paso a Nash); cobradores y peatones se mueven
+	var body: Node3D = StaticBody3D.new() if solid else Node3D.new()
 	body.name = node_name
 	body.position = pos
 	body.rotation_degrees.y = yaw_degrees
@@ -195,13 +197,14 @@ func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_te
 		head_mi.name = "Head"
 		head_mi.position.y = 1.85
 		body.add_child(head_mi)
-	var cs := CollisionShape3D.new()
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.35
-	shape.height = 1.7
-	cs.shape = shape
-	cs.position.y = 0.85
-	body.add_child(cs)
+	if solid:
+		var cs := CollisionShape3D.new()
+		var shape := CapsuleShape3D.new()
+		shape.radius = 0.35
+		shape.height = 1.7
+		cs.shape = shape
+		cs.position.y = 0.85
+		body.add_child(cs)
 	if payoff_text != "":
 		body.set_meta("payoff_text", payoff_text)
 		body.add_to_group("payoffs", true)
@@ -222,6 +225,31 @@ func _speaker_actor(body: Node, speaker: String, focus_height := 1.82, front_nod
 		actor.set("front_node", NodePath(front_node))
 	body.add_child(actor)
 	return actor
+
+
+## Peatón de fondo (scripts/pedestrian.gd): camina por `route` (puntos en el espacio de `parent`) y a veces se detiene
+## (`pauses`: celular, mirar alrededor). Sin colisión. `variant` = color de la ropa (ver _apply_variant).
+func _walker(parent: Node, node_name: String, model_id: String, route: Array, variant := 0, phase := 0.0,
+		pauses: Array = [&"phone", &"idle"], speed := 1.3, ping_pong := true) -> Node3D:
+	var walker := Node3D.new()
+	walker.name = node_name
+	walker.set_script(load(SCRIPT_DIR + "pedestrian.gd"))
+	var points := PackedVector3Array()
+	for p in route:
+		points.append(p)
+	var anims: Array[StringName] = []
+	anims.assign(pauses)
+	walker.set("route", points)
+	walker.set("pause_anims", anims)
+	walker.set("phase", phase)
+	walker.set("speed", speed)
+	walker.set("ping_pong", ping_pong)
+	walker.set("model_id", model_id)
+	walker.set("variant", variant)  # la ropa de color la aplica Pedestrian al cargar (los cambios dentro de una escena instanciada no se guardan)
+	walker.position = points[0]
+	_model(walker, model_id)
+	parent.add_child(walker)
+	return walker
 
 
 func _label3d(parent: Node, node_name: String, text: String, pos: Vector3, size := 64,
@@ -1054,112 +1082,11 @@ func _spawn_player(parent: Node, pos: Vector3) -> void:
 # ======================================================================
 
 func _build_main_menu() -> void:
+	# El menú (video, velo que tapa el mockup, opciones y sonidos) se arma por código en scripts/main_menu.gd.
 	var root := Control.new()
 	root.name = "MainMenu"
 	_ctl_full(root)
 	root.set_script(load(SCRIPT_DIR + "main_menu.gd"))
-
-	var bg := ColorRect.new()
-	bg.name = "Background"
-	_ctl_full(bg)
-	bg.color = Color(0.03, 0.05, 0.07)
-	root.add_child(bg)
-
-	var rain := CPUParticles2D.new()
-	rain.name = "Rain"
-	rain.position = Vector2(640, -20)
-	rain.amount = 220
-	rain.lifetime = 1.0
-	rain.preprocess = 1.0
-	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	rain.emission_rect_extents = Vector2(720, 4)
-	rain.direction = Vector2(0.15, 1)
-	rain.spread = 2.0
-	rain.gravity = Vector2.ZERO
-	rain.initial_velocity_min = 750.0
-	rain.initial_velocity_max = 950.0
-	rain.particle_flag_align_y = true
-	rain.color = Color(0.6, 0.75, 0.95, 0.45)
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE])
-	gradient.offsets = PackedFloat32Array([0.0, 1.0])
-	var tex := GradientTexture2D.new()
-	tex.gradient = gradient
-	tex.width = 2
-	tex.height = 26
-	rain.texture = tex
-	root.add_child(rain)
-
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "GRAND THEORY AUTO"
-	title.position = Vector2(0, 110)
-	title.size = Vector2(1280, 90)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(title, 72, Color(1.0, 0.85, 0.3), 12)
-	title.anchor_right = 1.0
-	title.offset_right = 0.0
-	root.add_child(title)
-	var subtitle := Label.new()
-	subtitle.name = "Subtitle"
-	subtitle.text = "CERRO DE PASCO"
-	subtitle.position = Vector2(0, 200)
-	subtitle.size = Vector2(1280, 70)
-	subtitle.anchor_right = 1.0
-	subtitle.offset_right = 0.0
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(subtitle, 52, Color.WHITE, 10)
-	root.add_child(subtitle)
-	var tagline := Label.new()
-	tagline.name = "Tagline"
-	tagline.text = "Misión única: Equilibrio a 4,338 metros"
-	tagline.position = Vector2(0, 275)
-	tagline.size = Vector2(1280, 30)
-	tagline.anchor_right = 1.0
-	tagline.offset_right = 0.0
-	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(tagline, 22, Color(0.7, 0.8, 0.9), 4)
-	root.add_child(tagline)
-
-	var buttons := VBoxContainer.new()
-	buttons.name = "Buttons"
-	buttons.anchor_left = 0.5
-	buttons.anchor_right = 0.5
-	buttons.anchor_top = 0.5
-	buttons.anchor_bottom = 0.5
-	buttons.offset_left = -130.0
-	buttons.offset_right = 130.0
-	buttons.offset_top = 40.0
-	buttons.offset_bottom = 170.0
-	buttons.add_theme_constant_override("separation", 14)
-	root.add_child(buttons)
-	var play := Button.new()
-	play.name = "PlayButton"
-	_unique(play)
-	play.text = "JUGAR"
-	play.custom_minimum_size = Vector2(260, 56)
-	play.add_theme_font_size_override("font_size", 28)
-	buttons.add_child(play)
-	var quit := Button.new()
-	quit.name = "QuitButton"
-	_unique(quit)
-	quit.text = "SALIR"
-	quit.custom_minimum_size = Vector2(260, 48)
-	quit.add_theme_font_size_override("font_size", 22)
-	buttons.add_child(quit)
-
-	var credit := Label.new()
-	credit.name = "Credit"
-	credit.text = "Un juego de Kevin Adolfo Lorenzo Condor"
-	credit.anchor_left = 0.0
-	credit.anchor_right = 1.0
-	credit.anchor_top = 1.0
-	credit.anchor_bottom = 1.0
-	credit.offset_top = -50.0
-	credit.offset_bottom = -16.0
-	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(credit, 18, Color(0.7, 0.75, 0.8), 4)
-	root.add_child(credit)
 	_save(root, "res://scenes/MainMenu.tscn")
 
 
@@ -1204,13 +1131,30 @@ func _build_terminal() -> void:
 	_textured_quad(root, "PosterLucia", "res://assets/posters/POSTER_LUCIA.png", Vector2(2.7, 3.6),
 		Vector3(-44.6, 2.6, 14), PI / 2.0)
 
-	# Tres jaladores (todos tras el mismo pasajero) en el camino al arco + trigger automático
-	_npc(root, "Jalador1", Vector3(-14, 0, 27), Color(0.85, 0.5, 0.1), "Mismo: 0
-Suyo: 1", "JALADOR_1", 0.0)
-	_npc(root, "Jalador2", Vector3(-11, 0, 26), Color(0.2, 0.55, 0.3), "Mismo: 0
-Suyo: 1", "JALADOR_2", 0.0)
-	_npc(root, "Jalador3", Vector3(-8, 0, 27), Color(0.3, 0.35, 0.8), "Mismo: 0
-Suyo: 1", "JALADOR_3", 0.0)
+	# Tres cobradores (todos tras el mismo pasajero) en el camino al arco + trigger automático. Sin colisión: no le cierran el paso a Nash.
+	var chasers: Array[NodePath] = []
+	var cobradores := [
+		["Jalador1", Vector3(-14, 0, 27), "JALADOR_1", "npc_cobrador_1"],
+		["Jalador2", Vector3(-11, 0, 26), "JALADOR_2", "npc_cobrador_2"],
+		["Jalador3", Vector3(-8, 0, 27), "JALADOR_3", "npc_cobrador_3"],
+	]
+	for c in cobradores:
+		_npc(root, c[0], c[1], Color.WHITE, "Mismo: 0
+Suyo: 1", c[2], 0.0, c[3], false)
+		chasers.append(NodePath("../" + c[0]))
+	# El pasajero que se les escapa (un joven con ropa distinta a la de los peatones): aparece al empezar TERM_JALADORES
+	var passenger := Node3D.new()
+	passenger.name = "Pasajero"
+	root.add_child(passenger)
+	_model(passenger, "npc_joven")
+	var chase := Node.new()
+	chase.name = "JaladoresChase"
+	chase.set_script(load(SCRIPT_DIR + "jaladores_chase.gd"))
+	root.add_child(chase)
+	chase.set("chasers", chasers)
+	chase.set("passenger", NodePath("../Pasajero"))
+	chase.set("passenger_route", PackedVector3Array([Vector3(-9.5, 0, 24.2), Vector3(-1, 0, 23.8), Vector3(9, 0, 24.6),
+		Vector3(20, 0, 25.4), Vector3(31, 0, 26.0)]))
 	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(-11, 1.5, 21), Vector3(16, 3, 3),
 		"", true, true)
 

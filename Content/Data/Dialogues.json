@@ -90,7 +90,7 @@
       "offer": "8 % + cláusula de productividad y 2 años de paz",
       "company": 122,
       "workers": 73,
-      "headline": "ACUERDO EN PARAGSHA: 8 % Y DOS AÑOS DE PAZ",
+      "headline": "ACUERDO EN LA CRUZ: 8 % Y DOS AÑOS DE PAZ",
       "verdict": "Sí valió la pena. Nadie se llevó todo, pero la empresa, los trabajadores y Pasco ganaron más que en el equilibrio de siempre."
     },
     "END_PAZFRIA": {
@@ -206,13 +206,13 @@
         {
           "id": "TERM_TAXI_01",
           "speaker": "NASH",
-          "text": "Paragsha. Minera Cráter."
+          "text": "La Cruz. Minera Cráter."
         },
         {
           "id": "TERM_TAXI_02",
           "speaker": "WILMER",
           "thought": true,
-          "text": "Uy… gabardina, maletín, cara de no ser de acá. Este tiene plata. Paragsha es acá nomás, cinco minutos… pero sus veinte soles le saco facilito."
+          "text": "Uy… gabardina, maletín, cara de no ser de acá. Este tiene plata. La Cruz es acá nomás, cinco minutos… pero sus veinte soles le saco facilito."
         },
         {
           "id": "TERM_TAXI_03",
@@ -544,6 +544,7 @@
           "next": "SALA_PROPUESTA"
         }
       ],
+      "lingerSeconds": 3.5,
       "timeLimit": 6.0,
       "timeoutChoice": 1,
       "stakes": {
@@ -596,6 +597,7 @@
           "next": "END_ORGULLO"
         }
       ],
+      "lingerSeconds": 3.0,
       "timeLimit": 5.0,
       "timeoutChoice": 1,
       "stakes": {
@@ -607,6 +609,14 @@
       }
     },
     "END_VERDADERO": {
+      "duration": 4,
+      "cinematic": true,
+      "focus": false,
+      "poses": {
+        "VALDIVIA": "handshake"
+      }
+    },
+    "END_VERDADERO_ADIOS": {
       "lines": [
         {
           "id": "END_VERDADERO_01",
@@ -624,16 +634,29 @@
           "text": "Si vuelve a Pasco, búsqueme. Pero no pa' negociar."
         }
       ],
+      "cinematic": true,
+      "focus": false
+    },
+    "END_VERDADERO_PORTADA": {
+      "zoom": {
+        "texture": "res://assets/newspapers/FRONT_END_VERDADERO.png",
+        "caption": "ACUERDO EN LA CRUZ: 8 % Y DOS AÑOS DE PAZ",
+        "at": "start"
+      },
+      "duration": 6,
+      "cinematic": true,
+      "focus": false,
+      "next": "END_VERDADERO_FIN"
+    },
+    "END_VERDADERO_FIN": {
       "screenText": [
         "EQUILIBRIO ALCANZADO",
         "Mejora de Pareto: 122 / 73 · +5 de valor social"
       ],
-      "duration": 9,
+      "duration": 6,
       "cinematic": true,
       "focus": false,
-      "poses": {
-        "VALDIVIA": "handshake"
-      }
+      "next": "CREDITS"
     },
     "END_PAZFRIA": {
       "lines": [
@@ -689,9 +712,20 @@
           "Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4",
           "Fuente de datos: MTPE y SUNAFIL"
         ],
-        "secondsPerImage": 4.0,
+        "sections": [
+          { "title": "GRAND THEORY AUTO: CERRO DE PASCO", "lines": ["Un juego de Kevin Adolfo Lorenzo Condor", "Lateralus Project"], "big": true },
+          { "heading": "Guion y diseño", "lines": ["Kevin Adolfo Lorenzo Condor"] },
+          { "heading": "Modelo económico", "lines": ["Equilibrio de Nash", "Inducción hacia atrás", "Mejora de Pareto"] },
+          { "heading": "Reparto", "cast": ["NASH", "WILMER", "LUCIA", "VALDIVIA", "LOURDES"] },
+          { "heading": "Escenarios", "lines": ["Terminal Terrestre de Cerro de Pasco", "Castillo de Lourdes", "Compañía Minera Cráter S.A.A.", "La Cruz"] },
+          { "heading": "Fuente de datos", "lines": ["MTPE y SUNAFIL"] },
+          { "lines": ["Grupo 4 · Universidad Nacional Daniel Alcides Carrión"] }
+        ],
+        "castSeconds": 4.5,
+        "scrollSpeed": 110.0,
         "fade": 1.0,
-        "endCard": 6.0
+        "endCard": 6.0,
+        "endTitle": "EQUILIBRIO ALCANZADO"
       }
     },
     "INTRO_LLAMADA_LUCIA": {
@@ -738,7 +772,7 @@
       ],
       "zoom": {
         "texture": "res://assets/newspapers/FRONT_END_VERDADERO.png",
-        "caption": "ACUERDO EN PARAGSHA: 8 % Y DOS AÑOS DE PAZ",
+        "caption": "ACUERDO EN LA CRUZ: 8 % Y DOS AÑOS DE PAZ",
         "at": "end"
       },
       "duration": 5,
