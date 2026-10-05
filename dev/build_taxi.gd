@@ -1,15 +1,18 @@
 extends RefCounted
 ## Constructor de la escena Taxi (lo llama dev/build_scenes.gd; `b` es ese constructor con los helpers).
 ##
-## El jugador maneja a Wilmer de la salida a la garita de Cráter, sin cinemáticas en medio: una ruta de ~370 m con
+## El jugador maneja a Wilmer de la salida a la garita de Cráter, sin cinemáticas en medio: una ruta de ~380 m con
 ## curvas cerradas y abiertas, subidas y bajadas (scripts/route_builder.gd), tráfico en bucle (buses y autos chicos como el
-## de Wilmer), el Castillo de Lourdes sobre el cerro y, al final, la entrada de Cráter S.A.A. a la DERECHA de la calle, donde
-## el taxi frena solo y se queda con el Castillo de Lourdes de fondo (plano fijo ArrivalCam; el castillo se reubica adelante
-## mientras el jugador no lo ve: ver taxi_level.gd). La calzada, las laderas y las casas se generan al arrancar
-## (route_scenery.gd); aquí solo se arma lo que tiene que estar guardado en la escena.
+## de Wilmer), el Castillo de Lourdes (una torre blanca iluminada) sobre el cerro y, al final, la entrada de Cráter S.A.A. a la
+## DERECHA de la calle, donde el taxi frena solo y se queda con la torre de fondo (plano fijo ArrivalCam; el castillo se reubica
+## adelante mientras el jugador no lo ve: ver taxi_level.gd). Tres tramos, según las fotos de reference/ruta/: urbano (edificios
+## de ladrillo y comercios), el tajo abierto a la izquierda (pit_site.gd) y la avenida El Minero (route_landmarks.gd); la garita
+## es dev/build_taxi_garita.gd. La calzada, las laderas, las casas, el tajo y los postes se generan al arrancar
+## (route_scenery.gd, pit_site.gd, route_landmarks.gd); aquí solo se arma lo que tiene que estar guardado en la escena.
 
 const SCRIPT_DIR := "res://scripts/"
 const RouteBuilder := preload("res://scripts/route_builder.gd")
+const Garita := preload("res://dev/build_taxi_garita.gd")
 ## Carriles del tráfico: a +-LANE m del centro (queda un pasillo central para el auto del jugador).
 const LANE := 2.6
 const TRAFFIC_SPEED := 12.0
@@ -17,16 +20,16 @@ const TRAFFIC_SPEED := 12.0
 const STOP_MARGIN := 7.0
 const BRAKE_DISTANCE := 55.0
 ## Plano de llegada (ArrivalCam), respecto al taxi detenido: metros atrás, a la izquierda y arriba; hacia dónde apunta y el campo de visión.
-const ARRIVAL_CAM_BACK := 11.0
-const ARRIVAL_CAM_LEFT := 4.6
+const ARRIVAL_CAM_BACK := 14.0
+const ARRIVAL_CAM_LEFT := 5.2
 const ARRIVAL_CAM_HEIGHT := 2.3
 const ARRIVAL_CAM_AIM_RIGHT := 4.0
 const ARRIVAL_CAM_AIM_UP := 5.0
-const ARRIVAL_CAM_FOV := 56.0
+const ARRIVAL_CAM_FOV := 58.0
 ## Donde reaparece el Castillo de Lourdes para la llegada, respecto al taxi detenido: adelante, a la izquierda y cuánto más
 ## alto que la calle queda su meseta.
 const CASTLE_ARRIVAL_AHEAD := 112.0
-const CASTLE_ARRIVAL_LEFT := 20.0
+const CASTLE_ARRIVAL_LEFT := 12.0
 const CASTLE_ARRIVAL_RISE := 14.0
 
 
@@ -36,6 +39,8 @@ static func build(b: Node) -> void:
 	root.set_script(load(SCRIPT_DIR + "taxi_level.gd"))
 	root.set("default_state", 2)  # TAXI
 	b._world(root)
+	# Menos niebla que en el resto del juego: el tajo y sus focos tienen que verse a lo lejos
+	((root.get_node("WorldEnvironment") as WorldEnvironment).environment as Environment).fog_density = 0.013
 
 	var route: Dictionary = RouteBuilder.build()
 	var points: Array[Vector3] = []
@@ -56,9 +61,12 @@ static func build(b: Node) -> void:
 	var min_h := 0.0
 	for p in points:
 		min_h = minf(min_h, p.y)
+	var pit_center: Vector3 = (arcs[RouteBuilder.PIT_ARC_INDEX] as Dictionary)["center"]
 
-	# Suelo de fondo (lejos, bajo la niebla) para que no se vea el vacío entre las laderas
-	b._box(root, "Ground", Vector3(1600, 1, 1600), Vector3(-90, min_h - 26.0, -140), Color(0.03, 0.035, 0.04), false)
+	# Suelo de fondo (lejos, bajo la niebla) para que no se vea el vacío entre las laderas: bajo el fondo del tajo
+	b._box(root, "Ground", Vector3(1600, 1, 1600), Vector3(-90, min_h - RouteBuilder.PIT_DEPTH - 12.0, -140), Color(0.03, 0.035, 0.04), false)
+	# Terreno de la avenida El Minero y la explanada de la garita (a una altura cercana a la calle, no en el fondo del valle)
+	b._box(root, "AvenueGround", Vector3(460, 1, 240), Vector3(-130, min_h - 3.5, -300), Color(0.17, 0.12, 0.09), false, 0.0, 0.6)
 
 	# Calle detrás de la salida (por ahí pasa el tráfico antes de dar la vuelta)
 	b._box(root, "RoadBehind", Vector3(8.4, 0.3, 110), Vector3(0, -0.15, 55), Color(0.15, 0.16, 0.19), false, 0.0, 0.4)
@@ -79,6 +87,20 @@ static func build(b: Node) -> void:
 	scenery.set("path", path)
 	scenery.set("keep_out_center", castle_xz)
 	scenery.set("keep_out_radius", mesa_radius + 8.0)
+	scenery.set("pit_center", pit_center)
+	scenery.set("pit_clear_radius", 66.0)
+
+	# El tajo abierto (a la izquierda de la primera curva abierta) y los elementos de la avenida: se generan al arrancar
+	var pit := Node3D.new()
+	pit.name = "PitSite"
+	pit.set_script(load(SCRIPT_DIR + "pit_site.gd"))
+	root.add_child(pit)
+	pit.set("path", path)
+	var landmarks := Node3D.new()
+	landmarks.name = "RouteLandmarks"
+	landmarks.set_script(load(SCRIPT_DIR + "route_landmarks.gd"))
+	root.add_child(landmarks)
+	landmarks.set("path", path)
 
 	# Rieles y rayas centrales: los MultiMesh se rellenan al arrancar (route_dressing.gd)
 	var dressing := Node3D.new()
@@ -105,7 +127,7 @@ static func build(b: Node) -> void:
 		dressing.add_child(mmi)
 
 	_build_castle(b, root, castle_xz, castle_base_y, mesa_radius, points[0])
-	_build_garita(b, root, end_pos, end_fwd, end_yaw, length)
+	Garita.build(b, root, end_pos, end_fwd, STOP_MARGIN)
 	var stop_pos := end_pos - end_fwd * STOP_MARGIN
 	var end_right := RouteBuilder.right_of(end_yaw)
 	# Plano de llegada: detrás y a la izquierda del taxi detenido, mirando hacia adelante: Cráter a la derecha del cuadro y,
@@ -152,7 +174,7 @@ static func build(b: Node) -> void:
 	# Farolas a lo largo de la calle (junto a los rieles, alternando de lado; sin sombra)
 	var lamp_s := 24.0
 	var lamp_i := 0
-	while lamp_s < length - 10.0:
+	while lamp_s < length - 45.0:  # el final lo alumbra la garita (y el plano de llegada queda despejado)
 		var here: Vector3 = _point_at(points, lamp_s)
 		var yaw_here: float = _yaw_at(yaws, lamp_s)
 		var side := 1.0 if lamp_i % 2 == 0 else -1.0
@@ -173,7 +195,7 @@ static func build(b: Node) -> void:
 		light.omni_range = 28.0
 		light.shadow_enabled = false
 		root.add_child(light)
-		lamp_s += 46.0
+		lamp_s += 46.0 if lamp_s > RouteBuilder.URBAN_END else 22.0  # más seguidas en el tramo urbano
 		lamp_i += 1
 
 	_build_hud(b, root)
@@ -200,7 +222,9 @@ static func _yaw_at(yaws: Array, s: float) -> float:
 	return lerp_angle(float(yaws[i]), float(yaws[i + 1]), f - i)
 
 
-## Castillo sobre una meseta (cono truncado); las ventanas miran hacia donde se acerca el taxi y brillan aunque haya niebla.
+## El Castillo de Lourdes: una torre blanca alta con cuerpo bajo y torreones, sobre una meseta (cono truncado). Está iluminado por
+## focos (el material blanco emite un poco y no se apaga con la niebla): de lejos es el faro blanco de las fotos y las ventanas
+## encendidas miran hacia donde se acerca el taxi.
 static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: float, mesa_radius: float, _start: Vector3) -> void:
 	var mesa := CylinderMesh.new()
 	mesa.top_radius = mesa_radius
@@ -208,24 +232,26 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 	mesa.height = 70.0
 	var mesa_mi := MeshInstance3D.new()
 	mesa_mi.mesh = mesa
-	mesa_mi.material_override = _silhouette_material(Color(0.05, 0.055, 0.06))
+	mesa_mi.material_override = _silhouette_material(Color(0.07, 0.075, 0.07))
 	mesa_mi.name = "CastleMesa"
 	mesa_mi.position = Vector3(center_xz.x, base_y - 35.0, center_xz.z)
 	root.add_child(mesa_mi)
 	var castle := Node3D.new()
 	castle.name = "CastilloDeLourdes"
-	var toward := Vector3(-25.0 - center_xz.x, 0.0, -70.0 - center_xz.z).normalized()  # hacia la primera horquilla
+	var toward := Vector3(-25.0 - center_xz.x, 0.0, -70.0 - center_xz.z).normalized()  # hacia la salida
 	castle.transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), Vector3(center_xz.x, base_y, center_xz.z))
 	root.add_child(castle)
-	var stone := _silhouette_material(Color(0.13, 0.12, 0.12))
-	for spec: Array in [["Keep", Vector3(14, 22, 14), Vector3(0, 11, 0)], ["TowerA", Vector3(6, 29, 6), Vector3(-9.5, 14.5, -5)],
-			["TowerB", Vector3(6, 25, 6), Vector3(9.5, 12.5, 4)]]:
+	var stone := _white_material(Color(0.86, 0.88, 0.92))
+	var trim := _white_material(Color(0.6, 0.62, 0.68))
+	for spec: Array in [["Keep", Vector3(16, 14, 16), Vector3(0, 7, 0), stone], ["TowerA", Vector3(7, 40, 7), Vector3(-4.5, 20, -3), stone],
+			["TowerB", Vector3(5, 24, 5), Vector3(9.5, 12, 4), stone], ["CrownA", Vector3(8.4, 1.6, 8.4), Vector3(-4.5, 40.8, -3), trim],
+			["CrownB", Vector3(6.2, 1.2, 6.2), Vector3(9.5, 24.6, 4), trim], ["Plinth", Vector3(19, 1.2, 19), Vector3(0, 0.6, 0), trim]]:
 		var block := BoxMesh.new()
 		block.size = spec[1]
 		var block_mi := MeshInstance3D.new()
 		block_mi.name = spec[0]
 		block_mi.mesh = block
-		block_mi.material_override = stone
+		block_mi.material_override = spec[3]
 		block_mi.position = spec[2]
 		castle.add_child(block_mi)
 	var glow := StandardMaterial3D.new()  # ventanas encendidas que atraviesan la niebla (el castillo es un faro de referencia)
@@ -234,8 +260,8 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 	glow.emission = Color(1.0, 0.68, 0.28)
 	glow.emission_energy_multiplier = 2.2
 	glow.disable_fog = true
-	for spec: Array in [["Windows", Vector3(9, 2.6, 0.2), Vector3(0, 12, 7.1)], ["WindowsTowerA", Vector3(1.4, 2.4, 0.2), Vector3(-9.5, 22, -1.9)],
-			["WindowsTowerB", Vector3(1.4, 2.4, 0.2), Vector3(9.5, 20, 7.1)], ["WindowsHigh", Vector3(5, 1.6, 0.2), Vector3(0, 18, 7.1)]]:
+	for spec: Array in [["Windows", Vector3(11, 2.6, 0.2), Vector3(0, 8, 8.1)], ["WindowsTowerA", Vector3(1.4, 3.0, 0.2), Vector3(-4.5, 30, 0.6)],
+			["WindowsTowerB", Vector3(1.4, 2.4, 0.2), Vector3(9.5, 18, 6.6)], ["WindowsHigh", Vector3(4.4, 1.6, 0.2), Vector3(-4.5, 37, 0.6)]]:
 		var quad := BoxMesh.new()
 		quad.size = spec[1]
 		var mi := MeshInstance3D.new()
@@ -244,67 +270,52 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 		mi.material_override = glow
 		mi.position = spec[2]
 		castle.add_child(mi)
-	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 33, 0), 80, Color(1, 0.8, 0.4))
-	var lamp := OmniLight3D.new()  # luz cálida sobre la fachada
-	lamp.name = "CastleGlow"
-	lamp.position = Vector3(0, 14, 12)
-	lamp.light_color = Color(1.0, 0.7, 0.4)
-	lamp.light_energy = 3.0
-	lamp.omni_range = 40.0
-	lamp.shadow_enabled = false
-	castle.add_child(lamp)
+	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 46, 0), 80, Color(1, 0.8, 0.4))
+	# focos que la alumbran: dos reflectores al pie (brillan) y luces cálidas sobre las fachadas
+	var flood := StandardMaterial3D.new()
+	flood.albedo_color = Color(1.0, 0.96, 0.85)
+	flood.emission_enabled = true
+	flood.emission = Color(1.0, 0.96, 0.85)
+	flood.emission_energy_multiplier = 5.0
+	flood.disable_fog = true
+	for x in [-9.0, 6.0]:
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(2.0, 0.8, 0.5)
+		var lamp_mi := MeshInstance3D.new()
+		lamp_mi.name = "Flood"
+		lamp_mi.mesh = lamp_mesh
+		lamp_mi.material_override = flood
+		lamp_mi.position = Vector3(x, 1.3, 11.0)
+		castle.add_child(lamp_mi)
+	for spec: Array in [["CastleGlow", Vector3(0, 14, 14), 4.0, 48.0], ["CastleGlowTop", Vector3(-4.5, 34, 7), 3.0, 40.0]]:
+		var lamp := OmniLight3D.new()
+		lamp.name = spec[0]
+		lamp.position = spec[1]
+		lamp.light_color = Color(1.0, 0.92, 0.78)
+		lamp.light_energy = spec[2]
+		lamp.omni_range = spec[3]
+		lamp.shadow_enabled = false
+		castle.add_child(lamp)
 
 
-## Material oscuro que no se apaga con la niebla: de lejos el castillo se ve como una silueta con ventanas encendidas.
-static func _silhouette_material(color: Color) -> StandardMaterial3D:
+## Blanco iluminado: emite un poco y no se apaga con la niebla (la torre se ve blanca desde lejos, como en las fotos).
+static func _white_material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = 0.95
+	m.roughness = 0.8
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.5
 	m.disable_fog = true
 	return m
 
 
-## Cráter S.A.A. al final de la ruta, a la DERECHA de la calle: oficina y garita con su cartel (mira hacia quien llega),
-## muro perimetral, la pluma baja cruzando la calle y la línea de parada. La calle sigue libre adelante (el castillo se ve de fondo).
-static func _build_garita(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3, yaw: float, length: float) -> void:
-	var gate := Node3D.new()
-	gate.name = "Garita"
-	gate.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), end_pos + fwd * 10.0)  # +X = derecha, +Z = hacia quien llega
-	root.add_child(gate)
-	b._box(gate, "Building", Vector3(14, 5, 9), Vector3(14.0, 2.5, -3.0), Color(0.25, 0.3, 0.32), false, 0.05)
-	b._box(gate, "Fence", Vector3(0.3, 2.2, 56), Vector3(6.8, 1.1, 8.0), Color(0.2, 0.22, 0.24), false)
-	b._box(gate, "Booth", Vector3(2.4, 2.6, 2.4), Vector3(5.2, 1.3, -0.6), Color(0.3, 0.34, 0.36), false, 0.15)
-	b._box(gate, "BoothWindow", Vector3(0.05, 0.8, 1.6), Vector3(4.0, 1.9, -0.6), Color(1.0, 0.85, 0.5), false, 1.6)
-	# Cartel sobre dos postes, de cara a quien se acerca por la calle (hacia +Z)
-	b._box(gate, "SignPostA", Vector3(0.3, 6.0, 0.3), Vector3(9.0, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
-	b._box(gate, "SignPostB", Vector3(0.3, 6.0, 0.3), Vector3(18.4, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
-	b._box(gate, "SignBoard", Vector3(10.4, 3.0, 0.3), Vector3(13.7, 6.4, 5.0), Color(0.08, 0.09, 0.11), false)
-	b._label3d(gate, "GaritaSignSmall", "EMPRESA ADMINISTRADORA", Vector3(13.7, 7.2, 5.2), 40, Color(0.85, 0.9, 1.0))
-	b._label3d(gate, "GaritaSign", "CRÁTER S.A.A.", Vector3(13.7, 6.0, 5.2), 90, Color(1, 0.85, 0.3))
-	# pluma baja y línea de parada (el taxi frena antes de la pluma)
-	var barrier := Node3D.new()
-	barrier.name = "Barrier"
-	barrier.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), end_pos + fwd * 1.6 + Vector3(0, 1.1, 0))
-	root.add_child(barrier)
-	b._box(barrier, "Arm", Vector3(8.4, 0.16, 0.16), Vector3(0, 0, 0), Color(0.9, 0.9, 0.92), false, 0.3)
-	for i in 6:
-		b._box(barrier, "Stripe%d" % i, Vector3(0.6, 0.18, 0.18), Vector3(-3.5 + i * 1.4, 0, 0), Color(0.85, 0.12, 0.1), false, 0.3)
-	b._box(barrier, "PostL", Vector3(0.3, 1.3, 0.3), Vector3(-4.4, -0.55, 0), Color(0.2, 0.2, 0.22), false)
-	b._box(barrier, "PostR", Vector3(0.3, 1.3, 0.3), Vector3(4.4, -0.55, 0), Color(0.2, 0.2, 0.22), false)
-	var stop_pos := end_pos - fwd * STOP_MARGIN
-	var stop_line := Node3D.new()
-	stop_line.name = "StopLine"
-	stop_line.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), stop_pos + fwd * 2.4 + Vector3(0, 0.04, 0))
-	root.add_child(stop_line)
-	b._box(stop_line, "Line", Vector3(8.0, 0.02, 0.35), Vector3.ZERO, Color(0.9, 0.9, 0.92), false, 0.5)
-	var gate_light := OmniLight3D.new()
-	gate_light.name = "GaritaLight"
-	gate_light.position = end_pos + fwd * 4.0 + RouteBuilder.right_of(yaw) * 8.0 + Vector3(0, 5.0, 0)
-	gate_light.light_color = Color(1.0, 0.85, 0.55)
-	gate_light.light_energy = 2.6
-	gate_light.omni_range = 26.0
-	gate_light.shadow_enabled = false
-	root.add_child(gate_light)
+## Material oscuro de la meseta del castillo (se funde con la niebla; el castillo, en cambio, brilla y atraviesa la niebla).
+static func _silhouette_material(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.95
+	return m
 
 
 ## Tráfico de buses y autos chicos (como el taxi de Wilmer) en un bucle cerrado que recorre la ruta por dos carriles: el de ida (a la derecha, mismo

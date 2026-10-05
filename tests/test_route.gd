@@ -1,7 +1,9 @@
 extends Node
 ## La ruta del taxi: curvas cerradas y abiertas, subidas y bajadas, una duración de 20 s como máximo a velocidad normal,
-## el Castillo de Lourdes visible en el camino, tráfico en dos carriles y la garita al final. Y que ya no existe el paso
-## elevado con el volquete (ni nada que cruce por arriba).
+## el Castillo de Lourdes (torre blanca) visible desde la salida, tráfico en dos carriles y la garita al final. Tres tramos
+## (reference/ruta/): urbano con edificios de ladrillo, el tajo abierto a la izquierda con sus focos y la avenida El Minero
+## (árboles secos, postes, torres de alta tensión, semáforo, torre minera), y la garita con valla de banderolas con el logo
+## ficticio de Cráter, casetas de techo rojo, paradero y motos. Y que ya no existe el paso elevado con el volquete.
 ## Ejecutar:  Godot --headless --path . res://tests/TestRoute.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
@@ -92,8 +94,8 @@ func _ready() -> void:
 		s += 1.0
 	if min_distance < 45.0:
 		return _fail("el castillo queda a %.0f m de la calle: no cabe su meseta" % min_distance)
-	if seen_meters < 60.0 or first_seen > 25.0 or seen_stretches < 2:
-		return _fail("el castillo debía verse desde el comienzo y más de una vez (%.0f m, primera vez en s=%.0f, %d tramos)" % [seen_meters, first_seen, seen_stretches])
+	if seen_meters < 60.0 or first_seen > 25.0 or seen_stretches < 1:
+		return _fail("el castillo debía verse desde el comienzo (%.0f m, primera vez en s=%.0f, %d tramos)" % [seen_meters, first_seen, seen_stretches])
 	if RouteBuilder.CASTLE_TRIGGER_S > 25.0:
 		return _fail("el comentario del castillo debe sonar cuando ya se ve")
 
@@ -123,15 +125,44 @@ func _ready() -> void:
 	var surface_height := (scenery.get_node("RoadSurface") as MeshInstance3D).get_aabb().size.y
 	if surface_height < 10.0:
 		return _fail("la calzada debía subir y bajar (desnivel de %.1f m)" % surface_height)
+	if scenery.urban_count < 6:
+		return _fail("el tramo urbano debía tener edificios de ladrillo (%d)" % scenery.urban_count)
 	var houses: MultiMesh = (scenery.get_node("Houses") as MultiMeshInstance3D).multimesh
 	var windows: MultiMesh = (scenery.get_node("Windows") as MultiMeshInstance3D).multimesh
-	if houses.instance_count < 20 or windows.instance_count < houses.instance_count:
+	if houses.instance_count < 12 or windows.instance_count < houses.instance_count:
 		return _fail("pocas casas o ventanas: %d casas, %d ventanas" % [houses.instance_count, windows.instance_count])
 	var dressing := taxi.get_node("RouteDressing")
 	if (dressing.get_node("Rails") as MultiMeshInstance3D).multimesh.instance_count < 200:
 		return _fail("faltan rieles a lo largo de la ruta")
 
-	# Castillo con ventanas encendidas y garita al final
+	# El tajo: pozo en terrazas a la izquierda de la primera curva abierta, con torres de focos y puntos de luz
+	var pit := taxi.get_node_or_null("PitSite")
+	if pit == null:
+		return _fail("falta el tajo (PitSite)")
+	var pit_mesh := pit.get_node_or_null("PitMesh") as MeshInstance3D
+	if pit_mesh == null or pit_mesh.get_aabb().size.y < RouteBuilder.PIT_DEPTH * 0.9:
+		return _fail("el tajo debía ser un pozo de %.0f m de profundidad" % RouteBuilder.PIT_DEPTH)
+	var first_arc: Dictionary = (route["arcs"] as Array)[RouteBuilder.PIT_ARC_INDEX]
+	if float(first_arc["degrees"]) <= 0.0:
+		return _fail("el tajo debía quedar a la izquierda (curva a la izquierda a su alrededor)")
+	if Vector2(pit.center.x, pit.center.z).distance_to(Vector2((first_arc["center"] as Vector3).x, (first_arc["center"] as Vector3).z)) > 0.5:
+		return _fail("el centro del tajo debía ser el de la curva que lo bordea")
+	if pit.floodlight_count < 6 or pit.bench_light_count < 100:
+		return _fail("el tajo debía estar iluminado por focos industriales (%d torres, %d luces)" % [pit.floodlight_count, pit.bench_light_count])
+	var rim_gap := Vector2(pit.center.x, pit.center.z).distance_to(Vector2(live_start(taxi).x, live_start(taxi).z))
+	if rim_gap < RouteBuilder.PIT_RIM_RADIUS:
+		return _fail("la calle no debía entrar al tajo")
+
+	# La avenida El Minero: árboles secos, postes con cables, torres de alta tensión, semáforo y torre minera
+	var landmarks := taxi.get_node_or_null("RouteLandmarks")
+	if landmarks == null or landmarks.tree_count < 8 or landmarks.pylon_count < 2:
+		return _fail("faltan los elementos de la avenida (árboles, torres de alta tensión)")
+	if landmarks.traffic_light == null or landmarks.mining_tower == null or landmarks.get_node_or_null("Wires") == null:
+		return _fail("faltan el semáforo, la torre minera o los cables de la avenida")
+	if landmarks.get_node_or_null("RoadText") == null:
+		return _fail("falta el rótulo de la avenida pintado en la calzada")
+
+	# Castillo (torre blanca) con ventanas encendidas y garita al final
 	var castle_node := taxi.get_node_or_null("CastilloDeLourdes") as Node3D
 	if castle_node == null or castle_node.get_node_or_null("Windows") == null:
 		return _fail("falta el Castillo de Lourdes con sus ventanas")
@@ -142,6 +173,20 @@ func _ready() -> void:
 		var node := taxi.get_node_or_null(gate_part) as Node3D
 		if node == null or node.global_position.distance_to(end_pos) > 20.0:
 			return _fail("falta %s junto al final de la ruta" % gate_part)
+
+	# La garita: valla de banderolas con el logo ficticio, casetas de techo rojo, paradero techado y motos
+	var gate := taxi.get_node("Garita")
+	for part in ["Esplanade", "FencePanel0", "Emblem0", "BoothA", "BoothARoof", "OfficeRoofL", "ShelterRoof", "Moto0", "GaritaSign", "GaritaSignSmall"]:
+		if gate.get_node_or_null(part) == null:
+			return _fail("a la garita le falta '%s'" % part)
+	if (gate.get_node("GaritaSign") as Label3D).text != "CRÁTER S.A.A.":
+		return _fail("el cartel de la garita debía decir CRÁTER S.A.A.")
+	var motos := 0
+	for child in gate.get_children():
+		if str(child.name).begins_with("Moto"):
+			motos += 1
+	if motos < 4:
+		return _fail("debía haber motos estacionadas (%d)" % motos)
 
 	# Tráfico: dos carriles, los de ida con el sentido de la calle y los de vuelta de frente
 	var traffic := taxi.get_node("TrafficPath") as Path3D
@@ -175,6 +220,10 @@ func _ready() -> void:
 		road.length, seconds, RouteBuilder.NORMAL_SPEED, tight, open, min_grade * 100.0, max_grade * 100.0, seen_meters, houses.instance_count])
 	taxi.queue_free()
 	get_tree().quit(0)
+
+
+func live_start(taxi: Node) -> Vector3:
+	return taxi.road.position_at(RouteBuilder.PIT_START)
 
 
 func _fail(reason: String) -> void:

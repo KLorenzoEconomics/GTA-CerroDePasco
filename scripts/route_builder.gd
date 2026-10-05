@@ -8,29 +8,40 @@ extends RefCounted
 ## Convenciones: el taxi sale del origen mirando a -Z; los ángulos positivos giran a la IZQUIERDA y los negativos a
 ## la DERECHA; el rumbo (yaw) crece hacia la izquierda, como `rotation.y` de Godot.
 
-## Tramos en planta: ["straight", metros] o ["arc", radio, grados].
-## Hay dos horquillas cerradas (radio 16 y 15), curvas abiertas (radio 45-55) y un par de eses moderadas (radio 30).
+## Tramos en planta: ["straight", metros] o ["arc", radio, grados]. Basada en las fotos de reference/ruta/ y comprimida a ~19 s:
+##  1. URBANO (0-70 m): salida recta del terminal por la avenida, entre edificios de ladrillo y comercios.
+##  2. EL TAJO (70-230 m): la curva abierta a la izquierda (radio 62) RODEA el borde del tajo, que queda a la izquierda como un
+##     abismo; después las dos horquillas cerradas suben el cerro y se ve el tajo desde arriba.
+##  3. AVENIDA EL MINERO (230-380 m): la calle baja, se abre (bermas de tierra, árboles secos, postes, torres de alta
+##     tensión, semáforo y la torre minera) y termina en una recta larga hasta la explanada de la garita de Cráter.
 const SEGMENTS := [
-	["straight", 36.0],
-	["arc", 55.0, 70.0],     # curva abierta a la izquierda, subiendo
-	["straight", 22.0],
+	["straight", 70.0],      # urbano
+	["arc", 62.0, 70.0],     # curva abierta a la izquierda alrededor del tajo (centro = PIT_CENTER)
+	["straight", 10.0],
 	["arc", 16.0, -110.0],   # horquilla cerrada a la derecha
-	["straight", 12.0],
+	["straight", 10.0],
 	["arc", 15.0, 115.0],    # horquilla cerrada a la izquierda, en lo alto
-	["straight", 22.0],
-	["arc", 45.0, -55.0],    # curva abierta a la derecha, ya bajando
 	["straight", 16.0],
-	["arc", 30.0, 50.0],     # ese moderada
-	["arc", 30.0, -45.0],
-	["straight", 40.0],      # recta final hacia la garita
+	["arc", 45.0, -55.0],    # curva abierta a la derecha, ya bajando a la avenida
+	["straight", 4.0],
+	["arc", 100.0, 12.0],    # ligera inflexión a la izquierda
+	["straight", 70.0],      # recta final de la avenida hacia la garita (la zona de frenado cae aquí, no en una curva)
 ]
 ## Altura (m) del centro de la calle en cada distancia (m) recorrida. Entre nodos se suaviza (la pendiente es cero en
-## cada nodo): sube hasta lo alto de la ladera y baja hasta la garita, que queda más abajo que la salida.
-const ELEVATION := [[0.0, 0.0], [44.0, 0.0], [128.0, 8.0], [190.0, 10.0], [300.0, -2.0], [350.0, -4.0]]
-## El Castillo de Lourdes: sobre un cerro delante de la salida, a 150 m. Se ve de frente al arrancar y otra vez al salir de
-## la primera horquilla (la prueba test_route.gd comprueba desde dónde se ve). Posición (x, z), altura de la meseta
+## cada nodo): sube hasta lo alto del cerro y baja hasta la garita, que queda más abajo que la salida.
+const ELEVATION := [[0.0, 0.0], [70.0, 0.0], [140.0, 6.0], [210.0, 10.0], [310.0, -2.0], [379.0, -4.0]]
+## Zonas de la ruta (distancia de la calle, m): urbano hasta URBAN_END, el tajo hasta AVENUE_START y la avenida El Minero después.
+const URBAN_END := 70.0
+const PIT_START := 56.0
+const AVENUE_START := 232.0
+## El tajo abierto: queda a la izquierda de la primera curva abierta (su centro es el centro de esa curva) y la calle lo bordea.
+const PIT_ARC_INDEX := 0
+const PIT_RIM_RADIUS := 55.0
+const PIT_DEPTH := 70.0
+## El Castillo de Lourdes: sobre un cerro delante de la salida, a ~150 m, un poco a la derecha. Se ve de frente al arrancar y
+## en las rectas del tramo urbano (la prueba test_route.gd comprueba desde dónde se ve). Posición (x, z), altura de la meseta
 ## respecto a la salida y distancia de la calle (m) donde Nash lo comenta.
-const CASTLE_XZ := Vector2(0.0, -155.0)
+const CASTLE_XZ := Vector2(40.0, -150.0)
 const CASTLE_BASE_Y := 12.0
 const CASTLE_TRIGGER_S := 12.0
 ## Velocidad "normal" de referencia (m/s, 72 km/h): a esa velocidad la ruta no pasa de MAX_DRIVE_SECONDS.

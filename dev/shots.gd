@@ -32,6 +32,7 @@ func _ready() -> void:
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
 		"route": await _shot_route(shot)
+		"pit": await _shot_pit(shot)
 		"sala": await _shot_sala(shot)
 		"walk": await _shot_walk(shot)
 		"signs": await _shot_signs(shot)
@@ -254,8 +255,9 @@ func _shot_drive(_shot: String) -> void:
 	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
 	_bot = TaxiBot.new()
 	_bot_car = taxi.get_node("DriveTaxi")
-	var marks := [[24.0, "taxi_b_salida"], [taxi.castle_trigger_s + 18.0, "taxi_c_castillo"], [140.0, "taxi_d_horquilla"],
-		[200.0, "taxi_e_cresta"], [262.0, "taxi_f_bajada"], [taxi.brake_start_s() + 10.0, "taxi_g_frenando"]]
+	var marks := [[22.0, "taxi_b_urbano"], [50.0, "taxi_c_urbano_comercios"], [92.0, "taxi_d_tajo_borde"], [118.0, "taxi_e_tajo_arco"],
+		[158.0, "taxi_f_horquilla"], [205.0, "taxi_g_cresta"], [258.0, "taxi_h_avenida"], [304.0, "taxi_i_semaforo"],
+		[taxi.brake_start_s() + 10.0, "taxi_j_frenando"]]
 	for mark: Array in marks:
 		await _until(func() -> bool: return _bot_car.s >= float(mark[0]) or taxi.mode == taxi.Mode.ARRIVED, 40.0)
 		await _snap(str(mark[1]))
@@ -263,7 +265,7 @@ func _shot_drive(_shot: String) -> void:
 	_bot.release()
 	_bot = null
 	await _wait(1.5)
-	await _snap("taxi_h_garita")
+	await _snap("taxi_k_garita")
 
 
 func _physics_process(_delta: float) -> void:
@@ -291,6 +293,32 @@ func _shot_route(_shot: String) -> void:
 	cam.fov = 70.0
 	await _wait(0.5)
 	await _snap("ruta_b_lateral")
+
+
+## El tajo visto desde la calle (cámara a la altura de los ojos del conductor, mirando hacia el pozo) y desde lo alto.
+func _shot_pit(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	DialogueManager.stop_dialogue()
+	var pit: Node3D = taxi.get_node("PitSite")
+	var cam := Camera3D.new()
+	taxi.add_child(cam)
+	cam.fov = 80.0
+	cam.make_current()
+	var views := [[84.0, 0.0, "pit_a_borde"], [104.0, 35.0, "pit_b_arco"], [126.0, 55.0, "pit_c_pozo"], [160.0, 75.0, "pit_d_desde_arriba"],
+		[196.0, 95.0, "pit_e_horquilla_alta"]]
+	for view: Array in views:
+		var p: Vector3 = taxi.road.position_at(float(view[0])) + Vector3(0, 2.4, 0)
+		var yaw: float = taxi.road.yaw_at(float(view[0])) + deg_to_rad(float(view[1]))
+		var look := p + Vector3(-sin(yaw), 0.0, -cos(yaw)) * 60.0 + Vector3(0, -12.0, 0)
+		cam.position = p
+		cam.look_at(look)
+		await _wait(0.5)
+		await _snap(str(view[2]))
+	cam.position = pit.center + Vector3(0, 140, 90)
+	cam.look_at(pit.center + Vector3(0, -20, 0))
+	cam.fov = 70.0
+	await _wait(0.4)
+	await _snap("pit_f_cenital")
 
 
 ## La sala: plano abierto y plano del ventanal con la protesta.

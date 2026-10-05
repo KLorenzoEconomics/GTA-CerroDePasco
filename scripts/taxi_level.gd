@@ -35,6 +35,8 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 @export var qte_boost := 0.3
 @export var qte_boost_seconds := 3.0
 @export var intro_wait := 0.8
+## Cuánto (rad) se abre la cámara de persecución hacia el tajo mientras la calle lo bordea.
+@export var pit_look_yaw := 0.4
 @export_group("Garita")
 ## El taxi se detiene a esta distancia (m) antes del final de la calle y empieza a frenar solo `brake_distance` antes.
 @export var stop_margin := 7.0
@@ -63,6 +65,7 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 
 const CAMERA_OFFSET := Transform3D(Basis(Vector3.RIGHT, -0.17), Vector3(0, 3.0, 9.0))
 const RoadModel := preload("res://scripts/road_model.gd")
+const RouteBuilder := preload("res://scripts/route_builder.gd")
 ## Comentarios de Wilmer que un choque puede interrumpir (el QTE y la frase de arranque no).
 const INTERRUPTIBLE := ["TAXI_CHICHA", "TAXI_TRAFICO_1", "TAXI_TRAFICO_2", "TAXI_FRENO", "TAXI_APURA", "TAXI_LOURDES",
 	"TAXI_CHOQUE_1", "TAXI_CHOQUE_2"]
@@ -137,6 +140,10 @@ func _process(delta: float) -> void:
 		return
 	# Una sola cámara de persecución para todo el viaje
 	var desired: Transform3D = _car.global_transform * CAMERA_OFFSET
+	var look := _pit_look_bias()
+	if absf(look) > 0.001:  # junto al tajo la cámara se abre hacia el abismo (a la izquierda), sin perder de vista la calle
+		var pivot: Vector3 = _car.global_position
+		desired = Transform3D(Basis(Vector3.UP, look), pivot) * Transform3D(Basis(), -pivot) * desired
 	_cam.global_transform = _cam.global_transform.interpolate_with(desired, 1.0 - exp(-7.0 * delta))
 	_cam.fov = lerpf(_cam.fov, 68.0 + clampf(_car.speed, 0.0, 30.0) * 0.5, 1.0 - exp(-3.0 * delta))
 	if _shake > 0.0:
@@ -154,6 +161,16 @@ func _process(delta: float) -> void:
 	if mode == Mode.DRIVE:
 		_process_drive(delta)
 	_try_relocate_castle()
+
+
+## Cuánto (rad, + = a la izquierda) se abre la cámara hacia el tajo: máximo `pit_look_yaw` mientras la calle lo bordea.
+func _pit_look_bias() -> float:
+	if mode != Mode.DRIVE:
+		return 0.0
+	var s: float = _car.s
+	var rise := smoothstep(RouteBuilder.PIT_START + 4.0, RouteBuilder.PIT_START + 28.0, s)
+	var fall := 1.0 - smoothstep(RouteBuilder.URBAN_END + 56.0, RouteBuilder.URBAN_END + 92.0, s)
+	return pit_look_yaw * rise * fall
 
 
 func _process_drive(delta: float) -> void:
