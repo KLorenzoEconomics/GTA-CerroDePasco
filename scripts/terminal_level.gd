@@ -61,6 +61,7 @@ func _arrival() -> void:
 	_place_car(0.0)
 	_door.rotation_degrees.y = 0.0
 	_player.visible = false
+	_player.scripted_motion = true
 	_player.global_position = DOOR_POS
 	var face: Vector3 = EXIT_POS - DOOR_POS
 	_player.get_node("Visual").rotation.y = atan2(-face.x, -face.z)
@@ -89,6 +90,8 @@ func _arrival() -> void:
 		if elapsed >= walk0:
 			var walk := clampf((elapsed - walk0) / maxf(float(timings.nash_exit_seconds), 0.01), 0.0, 1.0)
 			_player.global_position = DOOR_POS.lerp(EXIT_POS, smoothstep(0.0, 1.0, walk))
+			if _player.model != null:
+				_player.model.locomote(walk < 0.97, false)  # camina hasta su lugar y se queda en reposo
 		# La cámara (fija) sigue con la mirada al auto y después a Nash
 		var target: Vector3 = _car.global_position + Vector3(0.0, 1.0, 0.0)
 		if _player.visible:
@@ -156,6 +159,7 @@ func _end_arrival() -> void:
 	arrival_running = false
 	arrival_done = true
 	_player.visible = true
+	_player.scripted_motion = false
 	(_player.get_node("CameraYaw/CameraPitch/Arm/Camera3D") as Camera3D).make_current()
 	GameFlow.cinematic_lock = false
 	GameFlow.set_hud_visible(true)

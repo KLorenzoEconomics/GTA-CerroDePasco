@@ -42,6 +42,8 @@ signal zoom_requested(texture_path: String, caption: String, node_id: String)
 signal worth_it_requested(node_id: String)
 signal credits_requested(credits: Dictionary, node_id: String)
 signal node_event(event_name: String, node_id: String)
+## Poses que mantienen los personajes mientras dura un nodo ({HABLANTE: animación}, campo "poses"); vacío al terminar el nodo.
+signal poses_changed(poses: Dictionary, node_id: String)
 signal fast_forward_changed(active: bool)
 
 const DIALOGUES_PATH := "res://Content/Data/Dialogues.json"
@@ -82,6 +84,8 @@ var protest_signs: Array = []
 var current_node_id := ""
 ## Con quién se habla por teléfono mientras dura un nodo con "call" (vacío si no hay llamada).
 var current_call_caller := ""
+## Animación pedida por la línea en curso (campo "anim" de la línea; vacío = la de hablar). La leen los SpeakerActor.
+var current_line_anim := ""
 ## true mientras se salta una cinemática (la UI se oculta y los temporizadores van acelerados).
 var fast_forward := false
 
@@ -361,6 +365,8 @@ func _start_node_effects(node: Dictionary, node_id: String) -> float:
 	if node.get("vision", false):
 		vision_requested.emit(true, node_id)
 	translation_changed.emit(str(node.get("translation", "")), node_id)  # "" limpia la línea anterior
+	if node.has("poses"):
+		poses_changed.emit(node["poses"], node_id)
 	var zoom: Dictionary = node.get("zoom", {})
 	if not zoom.is_empty() and str(zoom.get("at", "end")) == "start":
 		_emit_zoom(zoom, node_id)
@@ -375,6 +381,8 @@ func _end_node_effects(node_id: String) -> void:
 		vision_requested.emit(false, node_id)
 	if node.has("call"):
 		current_call_caller = ""
+	if node.has("poses"):
+		poses_changed.emit({}, node_id)
 
 
 func _emit_zoom(zoom: Dictionary, node_id: String) -> void:
@@ -416,6 +424,7 @@ func _play_line(line: Dictionary) -> void:
 		hold += minf(AudioServer.get_output_latency(), MAX_OUTPUT_LATENCY)
 	else:
 		_voice.stop()
+	current_line_anim = str(line.get("anim", ""))
 	line_started.emit(str(line.get("speaker", "")), text, duration, thought)
 	_line_timer.start(maxf(_scaled(hold), 0.01))
 	_prefetch_next_voice()

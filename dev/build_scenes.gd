@@ -14,6 +14,14 @@ const TerminalTown := preload("res://dev/build_terminal_town.gd")
 const BuildTaxi := preload("res://dev/build_taxi.gd")
 const BuildParagsha := preload("res://dev/build_paragsha.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
+## Modelos de personajes y vehículos (los arma dev/build_models.gd a partir de Meshy/Mixamo).
+## Contador para repartir los modelos entre los autos del tráfico.
+var _car_variant := 0
+const MODEL_DIR := "res://scenes/models/"
+## Altura (m) de la cara de cada personaje (para los planos de cámara de los diálogos).
+## Dónde queda sentado Wilmer en el taxi (volante a la izquierda).
+const DRIVER_SEAT := Vector3(-0.42, 0.18, 0.05)
+const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.52, "valdivia": 1.78, "lourdes": 1.63}
 
 var _mats: Dictionary = {}
 var _only := PackedStringArray()
@@ -72,6 +80,31 @@ func _save(root: Node, path: String) -> void:
 	else:
 		print("  guardado ", path)
 	root.free()
+
+
+## Instancia un modelo de personaje o vehículo de scenes/models/.
+func _model(parent: Node, id: String, node_name := "Model") -> Node3D:
+	var m: Node3D = (load(MODEL_DIR + id + ".scn") as PackedScene).instantiate()
+	m.name = node_name
+	parent.add_child(m)
+	return m
+
+
+## Pinta un vehículo: tinte multiplicado sobre su textura (un material nuevo por color; las texturas se comparten).
+func _tint_vehicle(model: Node, color: Color) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var original := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		if original != null:
+			var tinted := original.duplicate() as StandardMaterial3D
+			tinted.albedo_color = color
+			(mi as MeshInstance3D).material_override = tinted
+
+
+## Faros delanteros (blancos) y luces traseras (rojas) de un vehículo de largo `length` (la malla no emite luz).
+func _lamp_pairs(parent: Node, length: float, y: float, half_width: float) -> void:
+	for x in [-half_width, half_width]:
+		_box(parent, "Headlight%d" % int(x * 10), Vector3(0.22, 0.1, 0.05), Vector3(x, y, -length * 0.5 + 0.01), Color(1.0, 0.95, 0.8), false, 2.5)
+		_box(parent, "Taillight%d" % int(x * 10), Vector3(0.2, 0.07, 0.04), Vector3(x, y + 0.05, length * 0.5 - 0.01), Color(1.0, 0.1, 0.06), false, 1.2)
 
 
 func _own(node: Node, root: Node) -> void:
@@ -141,24 +174,27 @@ func _wall(parent: Node, node_name: String, size: Vector3, pos: Vector3) -> void
 ## NPC de blockout. `speaker` (clave de Dialogues.json) lo vuelve un hablante: la cámara de los diálogos le hace planos
 ## cerrados y le mueve la boca al hablar (speaker_actor.gd). `yaw_degrees`: 0 mira a -Z, 180 a +Z, -90 a +X, 90 a -X.
 func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_text := "", speaker := "",
-		yaw_degrees := 0.0) -> Node3D:
+		yaw_degrees := 0.0, model := "") -> Node3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = pos
 	body.rotation_degrees.y = yaw_degrees
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.7
-	var mi := _mesh_node(capsule, color)
-	mi.position.y = 0.85
-	body.add_child(mi)
-	var head := SphereMesh.new()
-	head.radius = 0.2
-	head.height = 0.4
-	var head_mi := _mesh_node(head, Color(0.75, 0.55, 0.42))
-	head_mi.name = "Head"
-	head_mi.position.y = 1.85
-	body.add_child(head_mi)
+	if model != "":
+		_model(body, model)  # personaje de Meshy/Mixamo animado (idle, talk...); si no, el blockout de abajo
+	else:
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.35
+		capsule.height = 1.7
+		var mi := _mesh_node(capsule, color)
+		mi.position.y = 0.85
+		body.add_child(mi)
+		var head := SphereMesh.new()
+		head.radius = 0.2
+		head.height = 0.4
+		var head_mi := _mesh_node(head, Color(0.75, 0.55, 0.42))
+		head_mi.name = "Head"
+		head_mi.position.y = 1.85
+		body.add_child(head_mi)
 	var cs := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.35
@@ -170,7 +206,7 @@ func _npc(parent: Node, node_name: String, pos: Vector3, color: Color, payoff_te
 		body.set_meta("payoff_text", payoff_text)
 		body.add_to_group("payoffs", true)
 	if speaker != "":
-		_speaker_actor(body, speaker)
+		_speaker_actor(body, speaker, FACE_HEIGHT.get(model, 1.82))
 	parent.add_child(body)
 	return body
 
@@ -437,13 +473,18 @@ func _textured_quad(parent: Node, node_name: String, texture_path: String, size:
 	return mi
 
 
-## El taxi de Wilmer (blockout). Lo usan el taxi automático y el auto manejable.
-func _taxi_visual(parent: Node, node_name: String) -> Node3D:
+## El taxi de Wilmer (modelo de Meshy; ver dev/build_models.gd), con Wilmer sentado al volante manejando (animación "drive")
+## si `with_driver`. Lo usan el taxi automático y el auto manejable. Los faros son luces de verdad (la malla no emite).
+func _taxi_visual(parent: Node, node_name: String, with_driver := true) -> Node3D:
 	var visual := Node3D.new()
 	visual.name = node_name
-	_box(visual, "TaxiBody", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, 0), Color(0.92, 0.92, 0.94), false)
-	_box(visual, "TaxiCabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, 0.3), Color(0.85, 0.88, 0.9), false)
-	_box(visual, "TaxiSign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, 0.3), Color(1.0, 0.85, 0.2), false, 1.0)
+	_model(visual, "taxi", "TaxiModel")
+	_lamp_pairs(visual, 4.4, 0.75, 0.62)
+	if with_driver:
+		var wilmer := _model(visual, "wilmer", "Driver")
+		wilmer.position = DRIVER_SEAT
+		wilmer.set("rest_anim", &"drive")
+		wilmer.set("talk_anim", &"drive")
 	var headlight := SpotLight3D.new()
 	headlight.name = "Headlights"
 	headlight.position = Vector3(0, 0.8, -2.3)
@@ -477,8 +518,9 @@ func _traffic_loop(parent: Node, cx: float, y: float, z_near: float, z_far: floa
 	return path
 
 
-## Auto del tráfico. kind: "bus" (bus interprovincial, largo y alto) o "car" (auto chico, parecido al taxi de Wilmer: el
-## mismo casco y cabina, otro color; `taxi_sign` le pone el letrero amarillo). El PathFollow3D lleva la meta "kind".
+## Auto del tráfico. kind: "bus" (el bus interprovincial, largo y alto) o "car" (auto chico). Los autos alternan entre los
+## modelos de Meshy (el taxi de Wilmer, el sedán, la combi y la camioneta) y cada uno lleva un tinte de `color` sobre su
+## textura, así no se repite. `taxi_sign` marca el modelo del taxi. El PathFollow3D lleva la meta "kind".
 func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Color, start_offset: float,
 		speed: float, taxi_sign := false) -> void:
 	var follow := PathFollow3D.new()
@@ -494,20 +536,18 @@ func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Colo
 	follow.add_child(body)
 	var bump_size := Vector3(2.0, 1.6, 4.6)
 	if kind == "bus":
-		_box(body, "Shell", Vector3(2.5, 2.7, 10.4), Vector3(0, 1.75, 0), color, false)
-		_box(body, "Windows", Vector3(2.54, 0.85, 9.4), Vector3(0, 2.3, 0.1), Color(0.08, 0.1, 0.13), false)
-		_box(body, "Stripe", Vector3(2.54, 0.22, 10.4), Vector3(0, 1.15, 0), Color(0.9, 0.7, 0.1), false)
-		_box(body, "Windshield", Vector3(2.2, 1.0, 0.06), Vector3(0, 2.25, -5.21), Color(0.08, 0.1, 0.13), false)
-		for x in [-0.8, 0.8]:
-			_box(body, "Headlight%d" % int(x * 10), Vector3(0.4, 0.22, 0.06), Vector3(x, 0.95, -5.22), Color(1.0, 0.95, 0.8), false, 3.0)
-		bump_size = Vector3(2.7, 3.0, 10.6)
+		var bus := _model(body, "bus", "Shell")
+		_tint_vehicle(bus, color)
+		_lamp_pairs(body, 10.4, 0.8, 0.95)
+		bump_size = Vector3(2.9, 3.0, 10.6)
 	else:
-		_box(body, "Shell", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, 0), color, false)
-		_box(body, "Cabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, 0.3), Color(0.8, 0.84, 0.88), false)
-		if taxi_sign:
-			_box(body, "Sign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, 0.3), Color(1.0, 0.85, 0.2), false, 1.0)
-		for x in [-0.6, 0.6]:
-			_box(body, "Headlight%d" % int(x * 10), Vector3(0.3, 0.2, 0.06), Vector3(x, 0.8, -2.21), Color(1.0, 0.95, 0.8), false, 3.0)
+		var variants := ["auto_trafico", "combi", "auto_negro", "taxi"]
+		var pick: String = "taxi" if taxi_sign else variants[_car_variant % variants.size()]
+		_car_variant += 1
+		var car := _model(body, pick, "Shell")
+		_tint_vehicle(car, color)
+		var length := 4.4 if pick == "taxi" else 4.6
+		_lamp_pairs(body, length, 0.7, 0.62)
 	var bump := Area3D.new()  # zona de choque: el auto del jugador la detecta (capa 16)
 	bump.name = "Bump"
 	bump.collision_layer = 16
@@ -971,23 +1011,7 @@ func _build_player() -> void:
 	var visual := Node3D.new()
 	visual.name = "Visual"
 	root.add_child(visual)
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.34
-	body_mesh.height = 1.6
-	var body := _mesh_node(body_mesh, Color(0.10, 0.10, 0.13))  # gabardina oscura
-	body.name = "Coat"
-	body.position.y = 0.8
-	visual.add_child(body)
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.2
-	head_mesh.height = 0.4
-	var head := _mesh_node(head_mesh, Color(0.78, 0.6, 0.48))
-	head.name = "Head"
-	head.position.y = 1.78
-	visual.add_child(head)
-	var nose := _box(visual, "FacingMarker", Vector3(0.1, 0.1, 0.15), Vector3(0, 1.78, -0.22),
-		Color(0.9, 0.7, 0.2), false)
-	nose.name = "FacingMarker"
+	_model(visual, "nash")  # Nash de Meshy/Mixamo: idle / walk / run (player.gd) y talk (SpeakerActor)
 
 	var yaw := Node3D.new()
 	yaw.name = "CameraYaw"
@@ -1192,8 +1216,8 @@ Suyo: 1", "JALADOR_3", 0.0)
 	# Salida por el arco: Wilmer espera afuera, en la avenida, apoyado en su station wagon blanca
 	var taxi_pos := Vector3(-33.5, 0, 48.3)
 	TerminalTown.taxi(self, root, taxi_pos)
-	# Wilmer entre el taxi y el patio: de espaldas al auto, la cara hacia el terminal (norte)
-	TerminalExtras.build_wilmer_leaning(self, root, taxi_pos, Vector3(0, 0, -1.45), 90.0, -90.0)
+	# Wilmer entre el taxi y el patio: de espaldas al auto, la cara hacia el terminal (norte, -Z)
+	TerminalExtras.build_wilmer_leaning(self, root, taxi_pos, Vector3(0, 0, -1.45))
 	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(-32.5, 1.5, 46.0), Vector3(8, 3, 6), "Tomar el taxi", false, true)
 
 	_spawn_player(root, Vector3(-3.5, 0.1, 12.5))

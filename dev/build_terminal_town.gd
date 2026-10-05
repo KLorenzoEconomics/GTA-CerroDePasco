@@ -143,6 +143,11 @@ static func roof_clutter(b: Node, parent: Node, rnd: RandomNumberGenerator, top:
 # Vehículos
 # ----------------------------------------------------------------------
 
+## Tintes de los buses y las combis del terminal (se multiplican sobre la textura del modelo: el blanco la deja igual).
+const BUS_TINTS := [Color(1.0, 1.0, 1.0), Color(0.8, 1.0, 0.85), Color(1.0, 0.85, 0.85), Color(0.9, 0.95, 1.0), Color(1.0, 0.97, 0.8)]
+const COMBI_TINTS := [Color(1.0, 1.0, 1.0), Color(1.0, 0.9, 0.85), Color(0.88, 0.95, 1.0)]
+
+
 static func bus(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_deg: float, label: String) -> void:
 	var root := StaticBody3D.new()
 	root.name = node_name
@@ -155,18 +160,9 @@ static func bus(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_deg:
 	cs.position.y = 1.9
 	root.add_child(cs)
 	parent.add_child(root)
-	b._box(root, "Lower", Vector3(3.0, 1.6, 11.5), Vector3(0, 1.1, 0), Color(0.07, 0.34, 0.17), false, 0.0, 0.5)
-	b._box(root, "Upper", Vector3(3.0, 1.5, 11.5), Vector3(0, 2.65, 0), Color(0.82, 0.84, 0.82), false, 0.0, 0.5)
-	b._box(root, "Windows", Vector3(3.04, 0.8, 10.2), Vector3(0, 2.45, 0), Color(0.05, 0.07, 0.09), false, 0.0, 0.2)
-	b._box(root, "Windshield", Vector3(2.6, 1.0, 0.06), Vector3(0, 2.4, -5.76), Color(0.05, 0.07, 0.09), false, 0.0, 0.2)
-	for z in [-3.6, 3.6]:
-		for x in [-1.5, 1.5]:
-			var wheel := cyl(b, root, "Wheel", 0.5, 0.3, Vector3(x, 0.5, z), Color(0.02, 0.02, 0.02))
-			wheel.rotation_degrees.z = 90.0
-	for side in [-1.0, 1.0]:
-		var l: Label3D = b._label3d(root, "Sign", label, Vector3(1.53 * side, 1.15, 0), 36, Color(0.95, 0.95, 0.9), PI / 2.0 * side)
-		l.pixel_size = 0.008
-	b._box(root, "InteriorGlow", Vector3(2.2, 0.15, 6.0), Vector3(0, 3.05, 0), Color(1.0, 0.92, 0.7), false, 1.2)
+	var model: Node3D = b._model(root, "bus", "Model")
+	b._tint_vehicle(model, BUS_TINTS[(int(pos.x) + int(pos.z)) % BUS_TINTS.size()])
+	b._lamp_pairs(root, 10.4, 0.8, 0.95)
 
 
 static func combi(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_deg: float) -> void:
@@ -181,13 +177,9 @@ static func combi(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_de
 	cs.position.y = 1.15
 	root.add_child(cs)
 	parent.add_child(root)
-	b._box(root, "Body", Vector3(1.95, 1.9, 4.9), Vector3(0, 1.05, 0), Color(0.82, 0.84, 0.86), false, 0.0, 0.4)
-	b._box(root, "Windows", Vector3(1.97, 0.6, 3.6), Vector3(0, 1.45, 0.3), Color(0.05, 0.07, 0.09), false, 0.0, 0.2)
-	b._box(root, "Stripe", Vector3(1.97, 0.18, 4.92), Vector3(0, 0.45, 0), Color(0.75, 0.1, 0.08), false, 0.0, 0.5)
-	for z in [-1.5, 1.6]:
-		for x in [-0.95, 0.95]:
-			var wheel := cyl(b, root, "Wheel", 0.34, 0.22, Vector3(x, 0.34, z), Color(0.02, 0.02, 0.02))
-			wheel.rotation_degrees.z = 90.0
+	var model: Node3D = b._model(root, "combi", "Model")
+	b._tint_vehicle(model, COMBI_TINTS[(int(pos.x) + int(pos.z)) % COMBI_TINTS.size()])
+	b._lamp_pairs(root, 4.9, 0.7, 0.62)
 
 
 static func small_car(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_deg: float, color: Color) -> void:
@@ -197,18 +189,15 @@ static func small_car(b: Node, parent: Node, node_name: String, pos: Vector3, ya
 	root.rotation_degrees.y = yaw_deg
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.7, 1.4, 4.0)
+	shape.size = Vector3(2.0, 1.7, 4.7)
 	cs.shape = shape
-	cs.position.y = 0.8
+	cs.position.y = 0.85
 	root.add_child(cs)
 	parent.add_child(root)
-	b._box(root, "Body", Vector3(1.7, 0.7, 4.0), Vector3(0, 0.6, 0), color, false, 0.0, 0.3)
-	b._box(root, "Cabin", Vector3(1.5, 0.6, 2.1), Vector3(0, 1.2, 0.1), color.darkened(0.15), false, 0.0, 0.3)
-	b._box(root, "Glass", Vector3(1.52, 0.4, 1.9), Vector3(0, 1.22, 0.1), Color(0.05, 0.07, 0.09), false, 0.0, 0.1)
-	for z in [-1.2, 1.3]:
-		for x in [-0.82, 0.82]:
-			var wheel := cyl(b, root, "Wheel", 0.3, 0.2, Vector3(x, 0.3, z), Color(0.02, 0.02, 0.02))
-			wheel.rotation_degrees.z = 90.0
+	var variants := ["auto_trafico", "taxi", "auto_negro"]
+	var model: Node3D = b._model(root, variants[absi(int(pos.x) + int(pos.z)) % variants.size()], "Model")
+	b._tint_vehicle(model, color)
+	b._lamp_pairs(root, 4.6, 0.7, 0.62)
 
 
 ## Triciclo de carga (moto-carguero de tres ruedas).
@@ -240,18 +229,8 @@ static func taxi(b: Node, parent: Node, pos: Vector3) -> Node3D:
 	cs.position.y = 0.95
 	t.add_child(cs)
 	parent.add_child(t)
-	b._box(t, "Body", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, 0), Color(0.92, 0.92, 0.94), false, 0.0, 0.35)
-	b._box(t, "Cabin", Vector3(1.7, 0.8, 2.6), Vector3(0, 1.55, 0.35), Color(0.85, 0.88, 0.9), false, 0.0, 0.35)
-	b._box(t, "Glass", Vector3(1.72, 0.45, 2.4), Vector3(0, 1.6, 0.35), Color(0.05, 0.07, 0.09), false, 0.0, 0.1)
-	b._box(t, "Sign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, 0.3), Color(1.0, 0.85, 0.2), false, 1.2)
-	for z in [-1.4, 1.5]:
-		for x in [-0.95, 0.95]:
-			var wheel := cyl(b, t, "Wheel", 0.32, 0.22, Vector3(x, 0.32, z), Color(0.02, 0.02, 0.02))
-			wheel.rotation_degrees.z = 90.0
-	for x in [-0.65, 0.65]:
-		b._box(t, "Headlight%d" % int(x * 10), Vector3(0.3, 0.16, 0.06), Vector3(x, 0.85, -2.21), Color(1.0, 0.95, 0.8), false, 2.0)
-	var label: Label3D = b._label3d(t, "TaxiLabel", "TAXI", Vector3(0, 2.7, 0.3), 50, Color(1.0, 0.85, 0.2))
-	label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y  # se lee desde cualquier lado
+	b._model(t, "taxi", "Model")
+	b._lamp_pairs(t, 4.4, 0.75, 0.62)
 	return t
 
 

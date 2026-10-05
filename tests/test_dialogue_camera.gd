@@ -34,9 +34,9 @@ func _ready() -> void:
 	var lean: Node3D = wilmer.get_node("Lean")
 	if absf(wilmer.global_position.x - taxi_body.global_position.x) > 2.2 or absf(wilmer.global_position.z - taxi_body.global_position.z) > 2.0:
 		return _fail("Wilmer debía estar junto a su taxi (a %s)" % [wilmer.global_position - taxi_body.global_position])
-	if lean.rotation_degrees.z < 5.0:
-		return _fail("Wilmer debía estar apoyado en el auto (inclinado %.1f°)" % lean.rotation_degrees.z)
-	if wilmer.get_node_or_null("Lean/Head/Beanie") == null or wilmer.get_node_or_null("SpeakerActor") == null:
+	if lean.rotation_degrees.x < 5.0:
+		return _fail("Wilmer debía estar apoyado en el auto (inclinado %.1f°)" % lean.rotation_degrees.x)
+	if wilmer.get_node_or_null("Lean/Model") == null or wilmer.get_node_or_null("SpeakerActor") == null:
 		return _fail("Wilmer debía llevar su gorro de lana y ser un hablante")
 	var wilmer_actor: Node = wilmer.get_node("SpeakerActor")
 	if wilmer_actor.front_direction().z > -0.5:  # está en la avenida, al sur del patio: el terminal queda al norte (-Z)
@@ -91,7 +91,14 @@ func _ready() -> void:
 		var scale: float = wilmer_actor.mouth_scale()
 		talk_max = maxf(talk_max, scale)
 		talk_min = minf(talk_min, scale)
-	if not wilmer_actor.speaking or talk_max - talk_min < 0.8:
+	var wilmer_model: CharacterModel = wilmer_actor.model()
+	if wilmer_model != null:
+		# Wilmer es un modelo de Meshy/Mixamo: al hablar hace su animación de hablar (la de "talk"), en reposo la de idle
+		if not wilmer_actor.speaking:
+			return _fail("al hablar Wilmer debía estar diciendo su línea")
+		if wilmer_model.player.get_animation(wilmer_model.current()) != wilmer_model.player.get_animation(wilmer_model.talk_anim):
+			return _fail("al hablar Wilmer debía hacer su animación de hablar (hace %s)" % wilmer_model.current())
+	elif not wilmer_actor.speaking or talk_max - talk_min < 0.8:
 		return _fail("al hablar Wilmer debía mover la boca (de %.2f a %.2f)" % [talk_min, talk_max])
 	if nash_actor.speaking:
 		return _fail("mientras habla Wilmer, Nash no mueve la boca")

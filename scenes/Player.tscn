@@ -1,36 +1,15 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1_v6fml"]
-[ext_resource type="Script" path="res://scripts/equilibrium_vision.gd" id="2_3li8b"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_mdl7e"]
+[ext_resource type="PackedScene" path="res://scenes/models/nash.scn" id="2_qu4a1"]
+[ext_resource type="Script" path="res://scripts/character_model.gd" id="3_70d11"]
+[ext_resource type="Script" path="res://scripts/equilibrium_vision.gd" id="4_cw2d6"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_mdl7e"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_khinc"]
 radius = 0.35
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qu4a1"]
-albedo_color = Color(0.1, 0.1, 0.13, 1)
-roughness = 0.7
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_70d11"]
-radius = 0.34
-height = 1.6
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cw2d6"]
-albedo_color = Color(0.78, 0.6, 0.48, 1)
-roughness = 0.7
-
-[sub_resource type="SphereMesh" id="SphereMesh_khinc"]
-radius = 0.2
-height = 0.4
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bruh7"]
-albedo_color = Color(0.9, 0.7, 0.2, 1)
-roughness = 0.7
-
-[sub_resource type="BoxMesh" id="BoxMesh_6eyey"]
-size = Vector3(0.1, 0.1, 0.15)
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_d3wef"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_bruh7"]
 emission_shape = 3
 emission_box_extents = Vector3(18, 0.5, 18)
 direction = Vector3(0, -1, 0)
@@ -39,63 +18,50 @@ initial_velocity_min = 16.0
 initial_velocity_max = 20.0
 gravity = Vector3(0, -6, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o4126"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6eyey"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.7, 0.8, 0.95, 0.45)
 
-[sub_resource type="BoxMesh" id="BoxMesh_lkdrv"]
-material = SubResource("StandardMaterial3D_o4126")
+[sub_resource type="BoxMesh" id="BoxMesh_d3wef"]
+material = SubResource("StandardMaterial3D_6eyey")
 size = Vector3(0.015, 0.5, 0.015)
 
-[node name="Player" type="CharacterBody3D" unique_id=77773789]
+[node name="Player" type="CharacterBody3D" unique_id=1460768754]
 collision_layer = 2
-script = ExtResource("1_v6fml")
+script = ExtResource("1_mdl7e")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1141166470]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=262659270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_mdl7e")
+shape = SubResource("CapsuleShape3D_khinc")
 
-[node name="Visual" type="Node3D" parent="." unique_id=76572533]
+[node name="Visual" type="Node3D" parent="." unique_id=1839353802]
 
-[node name="Coat" type="MeshInstance3D" parent="Visual" unique_id=1237118645]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-material_override = SubResource("StandardMaterial3D_qu4a1")
-mesh = SubResource("CapsuleMesh_70d11")
+[node name="Model" type="Node3D" parent="Visual" unique_id=1521573479 instance=ExtResource("2_qu4a1")]
+script = ExtResource("3_70d11")
+character_id = "nash"
 
-[node name="Head" type="MeshInstance3D" parent="Visual" unique_id=911072496]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
-material_override = SubResource("StandardMaterial3D_cw2d6")
-mesh = SubResource("SphereMesh_khinc")
-
-[node name="FacingMarker" type="Node3D" parent="Visual" unique_id=441345379]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, -0.22)
-
-[node name="Mesh" type="MeshInstance3D" parent="Visual/FacingMarker" unique_id=1018803258]
-material_override = SubResource("StandardMaterial3D_bruh7")
-mesh = SubResource("BoxMesh_6eyey")
-
-[node name="CameraYaw" type="Node3D" parent="." unique_id=839974842]
+[node name="CameraYaw" type="Node3D" parent="." unique_id=451283180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=672176935]
+[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=194233021]
 transform = Transform3D(1, 0, 0, 0, 0.9689124, 0.24740396, 0, -0.24740396, 0.9689124, 0, 0, 0)
 
-[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=931684378]
+[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=778705662]
 spring_length = 3.5
 margin = 0.2
 
-[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1660834853]
+[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1886640822]
 current = true
 fov = 70.0
 
-[node name="EquilibriumVision" type="Node" parent="." unique_id=782491186]
-script = ExtResource("2_3li8b")
+[node name="EquilibriumVision" type="Node" parent="." unique_id=923260018]
+script = ExtResource("4_cw2d6")
 
-[node name="Rain" type="GPUParticles3D" parent="." unique_id=1493920399 groups=["rain"]]
+[node name="Rain" type="GPUParticles3D" parent="." unique_id=45024257 groups=["rain"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 amount = 800
 preprocess = 1.0
 visibility_aabb = AABB(-22, -30, -22, 44, 34, 44)
-process_material = SubResource("ParticleProcessMaterial_d3wef")
-draw_pass_1 = SubResource("BoxMesh_lkdrv")
+process_material = SubResource("ParticleProcessMaterial_bruh7")
+draw_pass_1 = SubResource("BoxMesh_d3wef")

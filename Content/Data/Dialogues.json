@@ -1,5 +1,5 @@
 {
-  "_notes": "Contenido PROVISIONAL (borrador, marcado con _placeholder): INTRO_LLAMADA_LUCIA, PASCO_*, y los textos 'verdict'/'headline' de endings. Las traducciones (translation) y los subtítulos de stakes también son borrador. 'cinematic': true marca los nodos que se saltan manteniendo ESPACIO 1 s. Reemplazar por el texto final.",
+  "_notes": "Contenido PROVISIONAL (borrador, marcado con _placeholder): INTRO_LLAMADA_LUCIA, PASCO_*, y los textos 'verdict'/'headline' de endings. Las traducciones (translation) y los subtítulos de stakes también son borrador. 'cinematic': true marca los nodos que se saltan manteniendo ESPACIO 1 s. Reemplazar por el texto final. Animaciones de los modelos: cada línea puede traer 'anim' (la animación que hace quien habla; por defecto 'talk') y cada nodo 'poses' {HABLANTE: animación} (la pose que mantiene ese personaje mientras dura el nodo, hable o no).",
   "gameTitle": "GRAND THEORY AUTO: CERRO DE PASCO",
   "speakers": {
     "NASH": {
@@ -406,7 +406,8 @@
         {
           "id": "PAR_LOURDES_03",
           "speaker": "LOURDES",
-          "text": "Eso dicen todos."
+          "text": "Eso dicen todos.",
+          "anim": "thoughtful_head_shake"
         }
       ]
     },
@@ -441,7 +442,8 @@
         {
           "id": "SALA_01_01",
           "speaker": "VALDIVIA",
-          "text": "…sí, señor. Cuatro por ciento, ni un sol más. Entendido."
+          "text": "…sí, señor. Cuatro por ciento, ni un sol más. Entendido.",
+          "anim": "phone"
         },
         {
           "id": "SALA_01_02",
@@ -466,12 +468,14 @@
         {
           "id": "SALA_LUCIA_02",
           "speaker": "VALDIVIA",
-          "text": "Señorita Quispe, no estamos en la feria para regatear."
+          "text": "Señorita Quispe, no estamos en la feria para regatear.",
+          "anim": "argue"
         },
         {
           "id": "SALA_LUCIA_03",
           "speaker": "LUCIA",
-          "text": "No, pues. En la feria por lo menos te dan la yapa. Mi viejo se dejó los pulmones treinta años en ese tajo pa' que ustedes vengan a ofrecernos cuatro por ciento como si fuera limosna."
+          "text": "No, pues. En la feria por lo menos te dan la yapa. Mi viejo se dejó los pulmones treinta años en ese tajo pa' que ustedes vengan a ofrecernos cuatro por ciento como si fuera limosna.",
+          "anim": "argue"
         },
         {
           "id": "SALA_LUCIA_04",
@@ -486,7 +490,8 @@
         {
           "id": "SALA_VISION_01",
           "speaker": "NASH",
-          "text": "Ella amenaza con huelga. Y lo hace bien: casi le creo. Pero si le ofrecen cuatro, la huelga le cuesta quince. No va a parar. Su amenaza no es creíble."
+          "text": "Ella amenaza con huelga. Y lo hace bien: casi le creo. Pero si le ofrecen cuatro, la huelga le cuesta quince. No va a parar. Su amenaza no es creíble.",
+          "anim": "point"
         }
       ],
       "vision": true,
@@ -554,7 +559,8 @@
         {
           "id": "SALA_PROPUESTA_01",
           "speaker": "NASH",
-          "text": "Ocho por ciento. Pero no como regalo. A cambio, el sindicato firma una cláusula de productividad y dos años de paz laboral. Ante el MTPE. Y SUNAFIL fiscaliza que se cumpla."
+          "text": "Ocho por ciento. Pero no como regalo. A cambio, el sindicato firma una cláusula de productividad y dos años de paz laboral. Ante el MTPE. Y SUNAFIL fiscaliza que se cumpla.",
+          "anim": "point"
         },
         {
           "id": "SALA_PROPUESTA_02",
@@ -624,7 +630,10 @@
       ],
       "duration": 9,
       "cinematic": true,
-      "focus": false
+      "focus": false,
+      "poses": {
+        "VALDIVIA": "handshake"
+      }
     },
     "END_PAZFRIA": {
       "lines": [

@@ -5,6 +5,8 @@ extends Node
 ##  * mueve la boca mientras dice una línea suya. Un PENSAMIENTO (`thought: true` en el JSON) NO mueve la boca: se oye
 ##    "dentro de la cabeza" y se ve en cursiva (ver subtitles.gd y el bus de voz interior de DialogueManager).
 ## La boca es una caja pequeña que se arma sola sobre el nodo "Head" del cuerpo (no hace falta ponerla en la escena).
+## Si el cuerpo trae un modelo (CharacterModel: Meshy + Mixamo), no hay caja: el modelo hace su animación de hablar (o la
+## que pida la línea, campo "anim" del JSON) y mantiene la pose del nodo (campo "poses").
 
 ## Clave del hablante en Dialogues.json ("WILMER", "LUCIA"...).
 @export var speaker_id := ""
@@ -20,14 +22,17 @@ extends Node
 var speaking := false
 
 var _mouth: MeshInstance3D
+var _model: CharacterModel
 var _talk_time := 0.0
 
 
 func _ready() -> void:
 	add_to_group("speaker_actors")
-	if has_mouth:
+	_model = _find_model()
+	if has_mouth and _model == null:
 		_build_mouth()
 	DialogueManager.line_started.connect(_on_line_started)
+	DialogueManager.poses_changed.connect(_on_poses_changed)
 	DialogueManager.line_ended.connect(func(_s: String) -> void: _stop_talking())
 	DialogueManager.dialogue_stopped.connect(_stop_talking)
 	set_process(false)
@@ -59,7 +64,14 @@ func front_direction() -> Vector3:
 
 ## Escala vertical actual de la boca (1 = reposo). Lo lee la prueba.
 func mouth_scale() -> float:
+	if _model != null:  # con modelo animado "boca abierta" = está haciendo su animación de hablar
+		return 2.0 if speaking else 0.5
 	return _mouth.scale.y if _mouth != null else 0.0
+
+
+## El modelo animado de este personaje (null si es de blockout).
+func model() -> CharacterModel:
+	return _model
 
 
 func _on_line_started(speaker: String, _text: String, _duration: float, thought: bool) -> void:
@@ -67,12 +79,28 @@ func _on_line_started(speaker: String, _text: String, _duration: float, thought:
 		_stop_talking()
 		return
 	speaking = true
+	if _model != null:
+		_model.start_line(StringName(DialogueManager.current_line_anim))
+		return
 	_talk_time = randf() * 3.0
 	set_process(true)
 
 
+func _on_poses_changed(poses: Dictionary, _node_id: String) -> void:
+	if _model != null:
+		_model.set_pose(StringName(str(poses.get(speaker_id, ""))))
+
+
+## El modelo animado del personaje (el primer CharacterModel bajo el cuerpo), si lo tiene.
+func _find_model() -> CharacterModel:
+	var found := get_parent().find_children("*", "CharacterModel", true, false)
+	return found[0] as CharacterModel if not found.is_empty() else null
+
+
 func _stop_talking() -> void:
 	speaking = false
+	if _model != null:
+		_model.stop_line()
 	set_process(false)
 	if _mouth != null:
 		_mouth.scale.y = 0.5

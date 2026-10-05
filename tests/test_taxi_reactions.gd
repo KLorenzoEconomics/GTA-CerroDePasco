@@ -57,18 +57,23 @@ func _ready() -> void:
 	for vehicle in traffic:
 		var kind := str(vehicle.get_meta("kind", ""))
 		var bump_size: Vector3 = (vehicle.get_node("Bump").get_child(0).shape as BoxShape3D).size
+		var shell := vehicle.get_node_or_null("Body/Shell") as Node3D
+		if shell == null or shell.get_node_or_null("Model/Body") == null:
+			return _fail("el %s del tráfico debía ser un modelo de Meshy (Body/Shell/Model/Body)" % kind)
+		var body_mesh := shell.get_node("Model/Body") as MeshInstance3D
+		var length := ((shell.get_node("Model") as Node3D).transform * body_mesh.mesh.get_aabb()).size.z
 		if kind == "bus":
 			buses += 1
 			bus_bump = bump_size.z
-			if (vehicle.get_node("Body/Shell") as Node3D).get_child(0).mesh.size.z < 8.0:
-				return _fail("un bus debía ser largo (más de 8 m)")
+			if length < 8.0:
+				return _fail("un bus debía ser largo (más de 8 m, mide %.1f)" % length)
 		elif kind == "car":
 			cars += 1
 			car_bump = bump_size.z
-			var shell: BoxMesh = vehicle.get_node("Body/Shell").get_child(0).mesh
-			var wilmer_shell: BoxMesh = _car.get_node("Visual/TaxiBody").get_child(0).mesh
-			if shell.size != wilmer_shell.size:
-				return _fail("un auto chico del tráfico debía tener el casco del taxi de Wilmer (%s vs %s)" % [shell.size, wilmer_shell.size])
+			if length < 3.8 or length > 5.2:
+				return _fail("un auto chico del tráfico debía medir como el taxi de Wilmer (mide %.1f m)" % length)
+			if _car.get_node_or_null("Visual/TaxiModel") == null or _car.get_node_or_null("Visual/Driver") == null:
+				return _fail("el taxi de Wilmer debía ser el modelo de Meshy con Wilmer al volante")
 	if buses < 3 or cars < 3 or bus_bump <= car_bump * 1.8:
 		return _fail("el tráfico debía tener buses (%d) y autos chicos (%d) y la zona de choque del bus mayor que la del auto" % [buses, cars])
 

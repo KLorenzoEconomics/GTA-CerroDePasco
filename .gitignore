@@ -26,3 +26,8 @@ _shots/
 # Python
 __pycache__/
 *.pyc
+
+# OBJ originales de Meshy (25-50 MB c/u): el juego usa la malla de Mixamo (base.fbx), no estos
+assets/characters/**/Meshy_*.obj
+assets/characters/**/Meshy_*.obj.import
+assets/characters/**/Meshy_*.mtl

@@ -56,7 +56,7 @@ static func build(b: Node) -> void:
 	crowd_node.set("seed_value", 4338)
 	ext.add_child(crowd_node)
 	b._interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 24), Vector3(16, 3, 6), "", true, true)
-	b._npc(ext, "Lourdes", Vector3(3, 0, 6), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0)
+	b._npc(ext, "Lourdes", Vector3(3, 0, 6), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0, "lourdes")
 	b._interactable(ext, "InteractLourdes", "PAR_LOURDES", Vector3(3, 1.5, 6), Vector3(5, 3, 5), "Hablar", false, true)
 
 	# --- Lobby de mármol ---
@@ -98,9 +98,9 @@ static func build(b: Node) -> void:
 	b._wall(sala, "WindowCollision", Vector3(18, 5, 0.4), Vector3(0, SALA_Y + 2.5, -38.3))
 	b._box(sala, "Ceiling", Vector3(18, 0.3, 12), Vector3(0, SALA_Y + 5.15, -32), Color(0.3, 0.3, 0.34), false)
 	b._box(sala, "Table", Vector3(6, 0.8, 2.2), Vector3(0, SALA_Y + 0.4, -31.5), Color(0.35, 0.2, 0.1))
-	b._npc(sala, "Valdivia", Vector3(-3.8, SALA_Y, -31.5), Color(0.08, 0.08, 0.1), "4 % = 120 · 8 % = 100", "VALDIVIA", -90.0)
-	b._npc(sala, "Lucia", Vector3(3.8, SALA_Y, -31.5), Color(0.95, 0.5, 0.1), "Huelga = 55 · Negociar = 70", "LUCIA", 90.0)
-	b._npc(sala, "LourdesSala", Vector3(0, SALA_Y, -29.6), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0)
+	b._npc(sala, "Valdivia", Vector3(-3.8, SALA_Y, -31.5), Color(0.08, 0.08, 0.1), "4 % = 120 · 8 % = 100", "VALDIVIA", -90.0, "valdivia")
+	b._npc(sala, "Lucia", Vector3(3.8, SALA_Y, -31.5), Color(0.95, 0.5, 0.1), "Huelga = 55 · Negociar = 70", "LUCIA", 90.0, "lucia")
+	b._npc(sala, "LourdesSala", Vector3(0, SALA_Y, -29.6), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0, "lourdes")
 	var board := Node3D.new()
 	board.name = "MatrixBoard"
 	board.set_script(load(SCRIPT_DIR + "matrix_board.gd"))

@@ -31,6 +31,7 @@ $tests = @(
   @{ Name = "Elecciones y apuestas";     Scene = "res://tests/TestChoices.tscn";           Extra = @() },
   @{ Name = "UI (retratos, llamada...)"; Scene = "res://tests/TestUiFlow.tscn";            Extra = @() },
   @{ Name = "Assets y MultiMesh";        Scene = "res://tests/TestSceneAssets.tscn";       Extra = @() },
+  @{ Name = "Modelos (personajes, autos)"; Scene = "res://tests/TestModels.tscn";            Extra = $fixed },
   @{ Name = "Sala: ventanal y protesta"; Scene = "res://tests/TestSala.tscn";              Extra = $fixed },
   @{ Name = "Panel de la Visión (Q, 8 s)"; Scene = "res://tests/TestStakesPanel.tscn";     Extra = $fixed },
   @{ Name = "Carteles de la protesta";   Scene = "res://tests/TestSigns.tscn";             Extra = @() },

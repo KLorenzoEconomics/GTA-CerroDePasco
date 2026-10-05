@@ -134,23 +134,21 @@ func _walk_away() -> void:
 	_board.visible = false
 	_player.global_position = walk_from
 	_player.get_node("Visual").rotation.y = 0.0  # camina hacia el norte (-Z)
+	_player.scripted_motion = true
+	if _player.model != null:
+		_player.model.locomote(true, false)  # la animación de caminar hace el paso (sin rebote falso)
 	_protest.set_intensity(1.0)
 	_ensure_walk_light()
 	_ending_cam.make_current()
 	_place_ending_camera(0.0)
 	await _fade_to(0.0, 0.7)
 	var elapsed := 0.0
-	var step := 0.0
 	while elapsed < walk_seconds:
 		await get_tree().process_frame
 		# con el avance rápido (ESPACIO mantenido) el plano también corre más rápido
 		elapsed += get_process_delta_time() * (40.0 if DialogueManager.fast_forward else 1.0)
 		var t := clampf(elapsed / walk_seconds, 0.0, 1.0)
-		step += get_process_delta_time()
-		var pos := walk_from.lerp(walk_to, t)
-		pos.y += absf(sin(step * 5.2)) * 0.05  # paso tranquilo
-		pos.x += sin(step * 2.6) * 0.04
-		_player.global_position = pos
+		_player.global_position = walk_from.lerp(walk_to, t)
 		_place_ending_camera(t)
 
 

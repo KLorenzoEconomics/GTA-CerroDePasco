@@ -16,6 +16,10 @@ extends CharacterBody3D
 
 var _base_fov := 70.0
 var is_running := false
+## El modelo animado de Nash (idle / walk / run; al hablar lo anima su SpeakerActor).
+var model: CharacterModel
+## Una cinemática mueve a Nash por su cuenta (llegada, final): entonces ella elige walk / idle, no este script.
+var scripted_motion := false
 
 
 const SpeakerActor := preload("res://scripts/speaker_actor.gd")
@@ -24,6 +28,7 @@ const SpeakerActor := preload("res://scripts/speaker_actor.gd")
 func _ready() -> void:
 	add_to_group("player")
 	_base_fov = _camera.fov
+	model = _visual.get_node_or_null("Model") as CharacterModel
 	# Nash en los planos de diálogo: su cara y hacia dónde mira (el modelo "Visual"); se arma aquí para no tocar Player.tscn
 	var actor := Node.new()
 	actor.set_script(SpeakerActor)
@@ -70,6 +75,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = direction.z * current_speed
 	move_and_slide()
 
+	if model != null and not scripted_motion:
+		model.locomote(direction.length() > 0.1, is_running)
 	if direction.length() > 0.1:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
 	# Al correr el campo de visión se abre un poco (sensación de velocidad, sin carteles)

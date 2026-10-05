@@ -1,9 +1,10 @@
 extends Node
 ## Capturas de pantalla para revisar el aspecto sin abrir el editor (requiere ventana, NO headless).
 ## Ejecutar:  Godot --path . [--fixed-fps 60 --disable-vsync] res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>
-## Nombres: terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, route, sala, loading, credits,
+## Nombres: perf (fotogramas por segundo y triángulos de las escenas con los modelos), terminal, subtitles, call, stakes, zoom, paragsha, intro, arrival, drive, route, sala, loading, credits,
 ##          dawn_<VERDADERO|PAZFRIA|APAGADA|ORGULLO>, worth, walk, signs, wilmer (planos de los diálogos), thought
-##          (pensamiento de Wilmer), late (reloj en rojo)
+##          (pensamiento de Wilmer), late (reloj en rojo), chars (los cinco personajes animados en escena: Nash caminando y
+##          corriendo, Wilmer apoyado y al volante, Lourdes, Valdivia y Lucía hablando)
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 		"wilmer": await _shot_wilmer(shot)
 		"thought": await _shot_thought(shot)
 		"late": await _shot_late(shot)
+		"chars": await _shot_chars(shot)
+		"perf": await _shot_perf(shot)
 		"salafocus": await _shot_salafocus(shot)
 		_: push_error("captura desconocida: " + shot)
 	get_tree().quit()
@@ -469,3 +472,124 @@ func _shot_salafocus(_shot: String) -> void:
 	DialogueManager.skip_line()
 	await _wait(1.5)
 	await _snap("salafocus_f_lourdes")
+
+
+var _spoken := ""
+
+
+func _track_speaker() -> void:
+	DialogueManager.line_started.connect(func(speaker: String, _t: String, _d: float, _th: bool) -> void: _spoken = speaker)
+	DialogueManager.line_ended.connect(func(_s: String) -> void: _spoken = "")
+
+
+## Los cinco personajes animados dentro de sus escenas (capturas chars_*): Nash caminando y corriendo y Wilmer apoyado en su
+## taxi (terminal), Wilmer al volante (taxi), Lourdes afuera y Valdivia, Lucía y Lourdes discutiendo en la sala.
+func _shot_chars(_shot: String) -> void:
+	_track_speaker()
+	# 1. Terminal: Nash camina, corre y se detiene
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(4.0, 0.1, 6.0), 0.0)
+	await _wait(0.6)
+	Input.action_press("move_forward")
+	await _wait(0.9)
+	await _snap("chars_nash_camina")
+	Input.action_press("run")
+	await _wait(1.0)
+	await _snap("chars_nash_corre")
+	Input.action_release("run")
+	Input.action_release("move_forward")
+	await _wait(0.8)
+	# Wilmer apoyado en su taxi (plano de diálogo) y hablando
+	_place_player(level, Vector3(-33.5, 0.1, 40.0), 0.0)
+	await _wait(0.8)
+	DialogueManager.play_node("TERM_TAXI")
+	await _until(func() -> bool: return _spoken == "WILMER", 12.0)
+	await _wait(0.9)
+	await _snap("chars_wilmer_apoyado")
+	DialogueManager.stop_dialogue()
+	# 2. Taxi: Wilmer al volante, visto por la ventanilla
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	taxi.add_child(cam)
+	var car: Node3D = taxi.get_node("DriveTaxi")
+	Input.action_press("move_forward")
+	await _wait(1.2)
+	cam.reparent(car, false)  # la cámara viaja con el auto y mira al conductor por la ventanilla izquierda
+	cam.position = Vector3(-2.5, 1.45, 0.4)
+	cam.look_at(car.global_position + car.global_transform.basis * Vector3(-0.42, 1.0, 0.0), Vector3.UP)
+	cam.make_current()
+	await _wait(0.2)
+	await _snap("chars_wilmer_volante")
+	Input.action_release("move_forward")
+	taxi.queue_free()
+	await get_tree().process_frame
+	# 3. Paragsha: Lourdes en la garita
+	level = await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0.0, 0.1, 12.0), 0.0)
+	await _wait(0.6)
+	DialogueManager.play_node("PAR_LOURDES")
+	await _until(func() -> bool: return _spoken == "LOURDES", 12.0)
+	await _wait(1.0)
+	await _snap("chars_lourdes")
+	DialogueManager.stop_dialogue()
+	# 4. Sala: Lucía, Valdivia discutiendo, Lourdes y Nash
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("SALA_LUCIA")
+	for who: Array in [["LUCIA", "chars_lucia"], ["VALDIVIA", "chars_valdivia_discute"], ["LUCIA", "chars_lucia_discute"], ["LOURDES", "chars_lourdes_sala"]]:
+		await _until(func() -> bool: return _spoken == who[0], 40.0)
+		await _wait(1.2)
+		await _snap(who[1])
+		await _until(func() -> bool: return _spoken != who[0], 40.0)
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("SALA_01")
+	await _until(func() -> bool: return _spoken == "VALDIVIA", 12.0)
+	await _wait(1.0)
+	await _snap("chars_valdivia_telefono")
+	DialogueManager.stop_dialogue()
+	DialogueManager.play_node("END_VERDADERO")
+	await _until(func() -> bool: return _spoken == "LUCIA", 12.0)
+	await _wait(0.8)
+	await _snap("chars_valdivia_apreton")
+	DialogueManager.stop_dialogue()
+
+
+## Rendimiento con ventana real (correr con --disable-vsync, SIN --fixed-fps): fps medio y mínimo, triángulos y llamadas de dibujo.
+func _shot_perf(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(-3.5, 0.1, 12.5), 0.0)
+	await _measure("terminal (inicio)")
+	_place_player(level, Vector3(-30.0, 0.1, 40.0), PI)
+	await _measure("terminal (avenida con taxis, buses y combis)")
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	Input.action_press("move_forward")
+	await _measure("taxi manejando (tráfico con modelos)")
+	Input.action_release("move_forward")
+	taxi.queue_free()
+	await get_tree().process_frame
+	level = await _load_level("res://scenes/Paragsha.tscn")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	await _measure("sala (Valdivia, Lucía, Lourdes y Nash)")
+
+
+func _measure(label: String) -> void:
+	await _wait(1.5)
+	var frames := 0
+	var min_fps := 9999.0
+	var total_fps := 0.0
+	var elapsed := 0.0
+	while elapsed < 5.0:
+		await get_tree().process_frame
+		elapsed += get_process_delta_time()
+		var fps := Engine.get_frames_per_second()
+		frames += 1
+		total_fps += fps
+		min_fps = minf(min_fps, fps)
+	var tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	print("PERF %s: %.0f fps medio, %.0f mínimo, %d triángulos, %d llamadas de dibujo" % [label, total_fps / frames, min_fps, tris, calls])

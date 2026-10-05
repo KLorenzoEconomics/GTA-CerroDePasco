@@ -235,9 +235,9 @@ static func _build_extras(b: Node, gate: Node3D) -> void:
 		car.position = Vector3(spec[0], 0.0, spec[1])
 		car.rotation_degrees.y = float(spec[2])
 		gate.add_child(car)
-		b._box(car, "Shell", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, 0), spec[3], false)
-		b._box(car, "Cabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, 0.3), Color(0.8, 0.84, 0.88), false)
-		b._box(car, "Tail", Vector3(1.4, 0.15, 0.05), Vector3(0, 0.9, 2.2), Color(1.0, 0.1, 0.06), false, 3.0)
+		var parked: Node3D = b._model(car, ["auto_trafico", "taxi", "auto_negro"][n % 3], "Model")
+		b._tint_vehicle(parked, spec[3])
+		b._lamp_pairs(car, 4.5, 0.7, 0.62)
 		n += 1
 	# torre de alta tensión al fondo a la derecha (la silueta de las fotos)
 	var pylon := Node3D.new()
