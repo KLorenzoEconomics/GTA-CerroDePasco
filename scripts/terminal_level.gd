@@ -6,12 +6,15 @@ extends "res://scripts/level.gd"
 ## Mientras dura la llegada el reloj de la misión (MissionClock) está detenido.
 
 const TIMINGS_PATH := "res://Content/Data/intro_timings.tres"
-## El auto viene por la calle del sur (entra desde lejos, fuera de la vista) y se detiene en CAR_STOP, mirando al norte.
-const CAR_START := Vector3(4.5, 0.0, 112.0)
-const CAR_STOP := Vector3(4.5, 0.0, 35.0)
+## El auto viene por la calle que sube hasta el arco azul del sur (x = -20), entra al patio y se detiene en CAR_STOP (centro-sur),
+## mirando al noreste. El recorrido es una recta hasta ARCH_IN y una curva (Bézier cuadrática) hasta CAR_STOP.
+const CAR_START := Vector3(-20.0, 0.0, 125.0)
+const ARCH_IN := Vector3(-20.0, 0.0, 34.0)
+const CAR_TURN := Vector3(-20.0, 0.0, 28.0)
+const CAR_STOP := Vector3(-6.0, 0.0, 20.0)
 ## Dónde queda Nash al bajar (junto a la puerta trasera izquierda) y a dónde camina.
-const DOOR_POS := Vector3(2.7, 0.1, 35.7)
-const EXIT_POS := Vector3(1.0, 0.1, 29.5)
+const DOOR_POS := Vector3(-7.4, 0.1, 18.5)
+const EXIT_POS := Vector3(-3.5, 0.1, 12.5)
 const DOOR_OPEN_DEGREES := -72.0
 
 var timings: Resource
@@ -22,6 +25,9 @@ var arrival_done := false
 var car_left := false
 
 var _look := Vector3.ZERO
+## Recorrido del auto muestreado: posiciones y largo acumulado.
+var _path: PackedVector3Array = PackedVector3Array()
+var _path_len: PackedFloat32Array = PackedFloat32Array()
 
 @onready var _player: CharacterBody3D = $Player
 @onready var _arrival_cam: Camera3D = $ArrivalCam
@@ -33,6 +39,7 @@ func _ready() -> void:
 	timings = load(TIMINGS_PATH)
 	super._ready()
 	_car.visible = false
+	_build_path()
 	if GameFlow.consume_arrival():
 		_arrival()
 
@@ -51,7 +58,7 @@ func _arrival() -> void:
 	var total: float = maxf(walk0 + timings.nash_exit_seconds, leave0 + timings.car_leave_seconds)
 
 	_car.visible = true
-	_car.position = CAR_START
+	_place_car(0.0)
 	_door.rotation_degrees.y = 0.0
 	_player.visible = false
 	_player.global_position = DOOR_POS
@@ -68,14 +75,14 @@ func _arrival() -> void:
 		# 1. el auto entra y frena suave
 		if elapsed < arrive:
 			var t := elapsed / arrive
-			_car.position = CAR_START.lerp(CAR_STOP, 1.0 - pow(1.0 - t, 2.4))
+			_place_car(1.0 - pow(1.0 - t, 2.4))
 		# 2. la puerta de atrás se abre; 3. al cerrar, el auto arranca en reversa
 		var open_t := clampf((elapsed - opens) / maxf(float(timings.door_open_seconds), 0.01), 0.0, 1.0)
 		var close_t := clampf((elapsed - leave0 + 0.4) / 0.5, 0.0, 1.0)
 		_door.rotation_degrees.y = DOOR_OPEN_DEGREES * smoothstep(0.0, 1.0, open_t) * (1.0 - smoothstep(0.0, 1.0, close_t))
 		if elapsed >= leave0:
 			var back := clampf((elapsed - leave0) / maxf(float(timings.car_leave_seconds), 0.01), 0.0, 1.0)
-			_car.position = CAR_STOP.lerp(CAR_START, back * back)  # acelera hacia atrás
+			_place_car(1.0 - back * back)  # acelera hacia atrás, por el mismo camino
 		# Nash aparece con la puerta ya abierta y camina a su lugar
 		if open_t > 0.5:
 			_player.visible = true
@@ -103,6 +110,31 @@ func _arrival() -> void:
 		_end_arrival()
 
 
+func _build_path() -> void:
+	_path = PackedVector3Array([CAR_START, ARCH_IN])
+	for i in range(1, 25):
+		var t := float(i) / 24.0
+		_path.append(ARCH_IN.lerp(CAR_TURN, t).lerp(CAR_TURN.lerp(CAR_STOP, t), t))
+	_path_len = PackedFloat32Array([0.0])
+	for i in range(1, _path.size()):
+		_path_len.append(_path_len[i - 1] + _path[i].distance_to(_path[i - 1]))
+
+
+## Pone el auto a la fracción `f` (0 = lejos, 1 = estacionado) del recorrido, con el frente hacia donde avanza.
+func _place_car(f: float) -> void:
+	if _path.is_empty():
+		_build_path()
+	var dist := clampf(f, 0.0, 1.0) * _path_len[_path_len.size() - 1]
+	var i := 1
+	while i < _path.size() - 1 and _path_len[i] < dist:
+		i += 1
+	var seg := maxf(_path_len[i] - _path_len[i - 1], 0.001)
+	var k := clampf((dist - _path_len[i - 1]) / seg, 0.0, 1.0)
+	_car.position = _path[i - 1].lerp(_path[i], k)
+	var tangent := _path[i] - _path[i - 1]
+	_car.rotation.y = atan2(-tangent.x, -tangent.z)
+
+
 func _skip_arrival() -> void:
 	if not arrival_running:
 		return
@@ -116,7 +148,7 @@ func _skip_arrival() -> void:
 
 func _hide_car() -> void:
 	_car.visible = false
-	_car.position = CAR_START
+	_place_car(0.0)
 	car_left = true
 
 

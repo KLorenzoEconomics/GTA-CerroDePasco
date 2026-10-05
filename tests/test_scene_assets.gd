@@ -21,10 +21,11 @@ func _ready() -> void:
 			return _fail("%s no tiene textura" % quad_name)
 	if terminal.get_node_or_null("PosterWall") == null:
 		return _fail("falta la pared del afiche")
-	var poster_z: float = terminal.get_node("PosterLucia").position.z
-	var wall_z: float = terminal.get_node("PosterWall").position.z
-	if poster_z <= wall_z:
-		return _fail("el afiche debe ir delante de la pared (hacia +Z, donde mira el jugador)")
+	# El afiche va sobre el muro oeste del patio: delante de la pared, hacia +X (donde está el patio)
+	var poster_x: float = terminal.get_node("PosterLucia").position.x
+	var wall_x: float = terminal.get_node("PosterWall").position.x
+	if poster_x <= wall_x:
+		return _fail("el afiche debe ir delante de la pared (hacia +X, el lado del patio)")
 	var quiosco: Dictionary = DialogueManager.nodes["TERM_QUIOSCO"]
 	if str(quiosco["zoom"]["texture"]) != "res://assets/newspapers/FRONT_KIOSCO.png":
 		return _fail("el quiosco debe ampliar la portada FRONT_KIOSCO.png")

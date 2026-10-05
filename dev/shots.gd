@@ -107,15 +107,36 @@ func _test_images(dir: String, names: Array) -> void:
 
 func _shot_terminal(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Terminal.tscn")
-	_place_player(level, Vector3(-3, 0.1, 30))
-	await _wait(0.8)
-	await _snap("terminal_quiosco")
-	_place_player(level, Vector3(-8, 0.1, 25))
-	await _wait(0.8)
-	await _snap("terminal_afiche")
-	_place_player(level, Vector3(0, 0.1, 33))
-	await _wait(0.8)
-	await _snap("terminal_inicio")
+	# Vistas desde el jugador (cámara de juego)
+	for view: Array in [
+		["terminal_inicio", Vector3(-3.5, 0.1, 12.5), 0.0],  # centro-sur, mirando al norte
+		["terminal_arco", Vector3(-20, 0.1, 26), PI],  # hacia el arco azul y la avenida
+				["terminal_quiosco", Vector3(-12, 0.1, 10), PI / 2.0],
+		["terminal_anticuchera", Vector3(-22, 0.1, -10), 0.0],
+		["terminal_este", Vector3(10, 0.1, 5), -PI / 2.0],
+	]:
+		_place_player(level, view[1], view[2])
+		await _wait(0.8)
+		await _snap(view[0])
+	# Vistas de cámara libre: de pájaro, la avenida desde enfrente y el pasaje de carpas
+	for view: Array in [
+		["terminal_aereo", Vector3(0, 95, 70), Vector3(0, 0, 8), 60.0],
+		["terminal_croquis", Vector3(0, 150, 18), Vector3(0, 0, 14), 52.0],
+		["terminal_arco_de_frente", Vector3(-20, 3.0, 68), Vector3(-20, 4.5, 39), 60.0],
+		["terminal_wilmer", Vector3(-29.5, 1.6, 43.8), Vector3(-33.5, 1.4, 47.0), 62.0],
+		["terminal_taxi", Vector3(-20, 2.0, 56), Vector3(-33.5, 1.4, 48), 58.0],
+		["terminal_avenida", Vector3(-45, 4.0, 62), Vector3(-8, 2.5, 50), 70.0],
+		["terminal_pasaje", Vector3(-1, 2.2, -30), Vector3(-1, 3.0, -70), 62.0],
+	]:
+		var cam := Camera3D.new()
+		level.add_child(cam)
+		cam.global_position = view[1]
+		cam.look_at(view[2], Vector3.UP)
+		cam.fov = view[3]
+		cam.make_current()
+		await _wait(0.4)
+		await _snap(view[0])
+		cam.queue_free()
 
 
 func _shot_subtitles(_shot: String) -> void:

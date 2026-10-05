@@ -8,7 +8,7 @@ extends RefCounted
 static func build_black_car(b: Node, root: Node3D) -> void:
 	var car := Node3D.new()
 	car.name = "BlackCar"
-	car.position = Vector3(4.5, 0.0, 118.0)
+	car.position = Vector3(-20.0, 0.0, 125.0)
 	root.add_child(car)
 	var paint := Color(0.018, 0.019, 0.022)
 	b._box(car, "Chassis", Vector3(1.9, 0.7, 4.7), Vector3(0, 0.62, 0), paint, false, 0.0, 0.22)
@@ -45,18 +45,16 @@ static func build_black_car(b: Node, root: Node3D) -> void:
 	car.add_child(door)
 	b._box(door, "Panel", Vector3(0.06, 0.78, 1.08), Vector3(0, 0, 0.54), paint, false, 0.0, 0.22)
 	b._box(door, "Window", Vector3(0.07, 0.34, 0.9), Vector3(0, 0.3, 0.54), Color(0.045, 0.055, 0.075), false, 0.0, 0.1)
-	# La calle por donde llega (al sur del terminal, fuera del área jugable)
-	b._box(root, "AccessRoad", Vector3(9.0, 0.3, 110.0), Vector3(4.5, -0.15, 95.0), Color(0.07, 0.09, 0.11), false, 0.0, 0.25)
-	b._lamp(root, "AccessLamp1", Vector3(-1.4, 5.0, 52.0))
-	b._lamp(root, "AccessLamp2", Vector3(10.4, 5.0, 74.0))
 
 
 ## Don Wilmer, apoyado en su taxi esperando pasajeros (antes de que Nash suba): de espaldas a la puerta, mirando hacia el
 ## terminal, brazos cruzados, gorro de lana negro. Un pivote ("Lean") lo inclina contra el auto; su cara (Head) mira a +Z.
-static func build_wilmer_leaning(b: Node, root: Node3D, car_pos: Vector3) -> void:
+static func build_wilmer_leaning(b: Node, root: Node3D, car_pos: Vector3, offset := Vector3(1.42, 0.0, 0.6), yaw_degrees := 0.0,
+		head_yaw_degrees := 180.0) -> void:
 	var wilmer := StaticBody3D.new()
 	wilmer.name = "Wilmer"
-	wilmer.position = Vector3(car_pos.x + 1.42, 0.0, car_pos.z + 0.6)
+	wilmer.position = car_pos + offset
+	wilmer.rotation_degrees.y = yaw_degrees
 	root.add_child(wilmer)
 	var shape_node := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -82,7 +80,7 @@ static func build_wilmer_leaning(b: Node, root: Node3D, car_pos: Vector3) -> voi
 	var head: MeshInstance3D = b._mesh_node(head_mesh, Color(0.72, 0.52, 0.4))
 	head.name = "Head"
 	head.position.y = 1.85
-	head.rotation_degrees.y = 180.0  # la cara (-Z de la cabeza) mira a +Z, hacia el terminal
+	head.rotation_degrees.y = head_yaw_degrees  # 180: la cara (-Z de la cabeza) mira a +Z, hacia el terminal
 	lean.add_child(head)
 	var cap_mesh := SphereMesh.new()
 	cap_mesh.radius = 0.215

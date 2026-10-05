@@ -10,6 +10,7 @@ extends Node
 const SCRIPT_DIR := "res://scripts/"
 const BuildIntro := preload("res://dev/build_intro.gd")
 const TerminalExtras := preload("res://dev/build_terminal_extras.gd")
+const TerminalTown := preload("res://dev/build_terminal_town.gd")
 const BuildTaxi := preload("res://dev/build_taxi.gd")
 const BuildParagsha := preload("res://dev/build_paragsha.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
@@ -1147,73 +1148,55 @@ func _build_terminal() -> void:
 	root.set_script(load(SCRIPT_DIR + "terminal_level.gd"))
 	root.set("default_state", 1)  # TERMINAL (la intro ahora vive en su propia escena)
 	_world(root)
+	# Menos niebla que en otras escenas: hay que ver los edificios de atrás (sigue siendo exponencial simple)
+	(root.get_node("WorldEnvironment") as WorldEnvironment).environment.fog_density = 0.013
 
-	var asphalt := Color(0.07, 0.09, 0.11)
-	_box(root, "Ground", Vector3(60, 0.4, 80), Vector3(0, -0.2, 0), asphalt, true, 0.0, 0.25)
-	_box(root, "Platform", Vector3(14, 0.3, 64), Vector3(-17, 0.15, 7), Color(0.18, 0.2, 0.22))
-	# Límites invisibles del área jugable (~60 x 80 m)
-	_wall(root, "WallN", Vector3(60, 6, 1), Vector3(0, 3, -40.5))
-	_wall(root, "WallS", Vector3(60, 6, 1), Vector3(0, 3, 40.5))
-	_wall(root, "WallE", Vector3(1, 6, 80), Vector3(30.5, 3, 0))
-	_wall(root, "WallW", Vector3(1, 6, 80), Vector3(-30.5, 3, 0))
+	# Patio, edificios, arco azul, avenida, buses, pasaje de carpas amarillas, cables y farolas (fieles a reference/terminal/)
+	TerminalTown.build(self, root)
 
-	# Dos buses en el andén
-	_box(root, "Bus1", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, -12), Color(0.15, 0.25, 0.5))
-	_box(root, "Bus2", Vector3(3.2, 3.2, 12), Vector3(-17, 1.9, 10), Color(0.6, 0.15, 0.12))
-	_label3d(root, "Bus1Sign", "LIMA", Vector3(-15.3, 3.0, -12), 60, Color.WHITE, PI / 2.0)
-	_label3d(root, "Bus2Sign", "HUANCAYO", Vector3(-15.3, 3.0, 10), 60, Color.WHITE, PI / 2.0)
-	# Llegada estilo Resident Evil 4: un auto negro viejo entra por el sur, deja a Nash y se va (terminal_level.gd lo mueve)
+	# Llegada estilo Resident Evil 4: un auto negro viejo entra por el arco, deja a Nash en el centro-sur del patio y se va
 	TerminalExtras.build_black_car(self, root)
 	var arrival_cam := Camera3D.new()
 	arrival_cam.name = "ArrivalCam"
-	arrival_cam.position = Vector3(-2.6, 1.3, 25.0)
-	arrival_cam.basis = Basis.looking_at((Vector3(4.5, 1.0, 36.0) - arrival_cam.position).normalized(), Vector3.UP)
+	arrival_cam.position = Vector3(-13.0, 1.5, 7.0)
+	arrival_cam.basis = Basis.looking_at((Vector3(-6.0, 1.0, 20.0) - arrival_cam.position).normalized(), Vector3.UP)
 	arrival_cam.fov = 56.0
 	root.add_child(arrival_cam)
 
-	# Carpas amarillas de comida
-	var tents := [Vector3(10, 1.5, 18), Vector3(10, 1.5, 10), Vector3(10, 1.5, 2), Vector3(18, 1.5, 14)]
-	for i in tents.size():
-		_box(root, "Tent%d" % (i + 1), Vector3(5, 3, 4), tents[i], Color(0.95, 0.75, 0.1), true, 0.15)
+	# Anticuchera al noroeste, junto a los buses estacionados
+	_box(root, "AnticuchoStand", Vector3(2.4, 1.0, 1.0), Vector3(-31, 0.5, -20), Color(0.35, 0.2, 0.12), true, 0.15)
+	_box(root, "AnticuchoGlow", Vector3(1.6, 0.1, 0.1), Vector3(-31, 1.0, -19.4), Color(1.0, 0.45, 0.1), false, 2.5)
+	_npc(root, "Anticuchera", Vector3(-31, 0, -18.6), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0)
+	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(-31, 1.5, -19.5), Vector3(5, 3, 5), "Hablar")
 
-	# Puesto de anticuchos + anticuchera
-	_box(root, "AnticuchoStand", Vector3(2.4, 1.0, 1.0), Vector3(5.5, 0.5, 26), Color(0.35, 0.2, 0.12), true, 0.1)
-	_npc(root, "Anticuchera", Vector3(5.5, 0, 27.4), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0)
-	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(5.5, 1.5, 26), Vector3(5, 3, 5), "Hablar")
-
-	# Quiosco de periódicos
-	_box(root, "Kiosk", Vector3(2.5, 2.5, 2.0), Vector3(-3, 1.25, 22), Color(0.2, 0.45, 0.35))
-	# Portada del periódico con la foto de Lucía en el frente del quiosco (textura placeholder)
+	# Quiosco de periódicos (con la portada de Lucía hacia el este, de donde llega Nash)
+	_box(root, "Kiosk", Vector3(2.0, 2.5, 2.5), Vector3(-22, 1.25, 10), Color(0.2, 0.45, 0.35))
 	_textured_quad(root, "KioskCover", "res://assets/newspapers/FRONT_KIOSCO.png", Vector2(0.95, 1.27),
-		Vector3(-3, 1.5, 23.03))
-	# Pared del terminal con el afiche de Lucía (textura placeholder)
-	_box(root, "PosterWall", Vector3(8, 5, 0.5), Vector3(-8, 2.5, 17), Color(0.28, 0.27, 0.26))
+		Vector3(-20.97, 1.5, 10), PI / 2.0)
+	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-19.5, 1.5, 10), Vector3(5, 3, 5), "Mirar")
+	# Afiche de Lucía sobre el muro oeste del patio (textura placeholder)
+	_box(root, "PosterWall", Vector3(0.3, 5, 8), Vector3(-44.8, 2.5, 14), Color(0.28, 0.27, 0.26))
 	_textured_quad(root, "PosterLucia", "res://assets/posters/POSTER_LUCIA.png", Vector2(2.7, 3.6),
-		Vector3(-8, 2.4, 17.27))
-	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-3, 1.5, 21), Vector3(5, 3, 5), "Mirar")
+		Vector3(-44.6, 2.6, 14), PI / 2.0)
 
-	# Tres jaladores + trigger automático
-	_npc(root, "Jalador1", Vector3(-2, 0, 6), Color(0.85, 0.5, 0.1), "Mismo: 0\nSuyo: 1", "JALADOR_1", 180.0)
-	_npc(root, "Jalador2", Vector3(0, 0, 5), Color(0.2, 0.55, 0.3), "Mismo: 0\nSuyo: 1", "JALADOR_2", 180.0)
-	_npc(root, "Jalador3", Vector3(2, 0, 6), Color(0.3, 0.35, 0.8), "Mismo: 0\nSuyo: 1", "JALADOR_3", 180.0)
-	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(0, 1.5, 10), Vector3(14, 3, 3),
+	# Tres jaladores (todos tras el mismo pasajero) en el camino al arco + trigger automático
+	_npc(root, "Jalador1", Vector3(-14, 0, 27), Color(0.85, 0.5, 0.1), "Mismo: 0
+Suyo: 1", "JALADOR_1", 0.0)
+	_npc(root, "Jalador2", Vector3(-11, 0, 26), Color(0.2, 0.55, 0.3), "Mismo: 0
+Suyo: 1", "JALADOR_2", 0.0)
+	_npc(root, "Jalador3", Vector3(-8, 0, 27), Color(0.3, 0.35, 0.8), "Mismo: 0
+Suyo: 1", "JALADOR_3", 0.0)
+	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(-11, 1.5, 21), Vector3(16, 3, 3),
 		"", true, true)
 
-	# Taxi + salida a la calle
-	_box(root, "TaxiBody", Vector3(1.9, 0.9, 4.4), Vector3(0, 0.75, -34), Color(0.9, 0.9, 0.92))
-	_box(root, "TaxiCabin", Vector3(1.7, 0.8, 2.4), Vector3(0, 1.55, -34.3), Color(0.85, 0.88, 0.9), false)
-	_box(root, "TaxiSign", Vector3(0.7, 0.25, 0.3), Vector3(0, 2.1, -34.3), Color(1.0, 0.85, 0.2), false, 1.0)
-	_label3d(root, "TaxiLabel", "TAXI", Vector3(0, 2.7, -34.3), 50, Color(1.0, 0.85, 0.2))
-	TerminalExtras.build_wilmer_leaning(self, root, Vector3(0, 0, -34))  # espera apoyado en su taxi, afuera: Nash todavía no sube
-	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(0, 1.5, -31), Vector3(6, 3, 5), "Tomar el taxi", false, true)
+	# Salida por el arco: Wilmer espera afuera, en la avenida, apoyado en su station wagon blanca
+	var taxi_pos := Vector3(-33.5, 0, 48.3)
+	TerminalTown.taxi(self, root, taxi_pos)
+	# Wilmer entre el taxi y el patio: de espaldas al auto, la cara hacia el terminal (norte)
+	TerminalExtras.build_wilmer_leaning(self, root, taxi_pos, Vector3(0, 0, -1.45), 90.0, -90.0)
+	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(-32.5, 1.5, 46.0), Vector3(8, 3, 6), "Tomar el taxi", false, true)
 
-	# Farolas sodio
-	_lamp(root, "Lamp1", Vector3(-5, 5, 24))
-	_lamp(root, "Lamp2", Vector3(5, 5, 4))
-	_lamp(root, "Lamp3", Vector3(-5, 5, -16))
-	_lamp(root, "Lamp4", Vector3(2, 5, -30))
-
-	_spawn_player(root, Vector3(0, 0.1, 33))
+	_spawn_player(root, Vector3(-3.5, 0.1, 12.5))
 	_save(root, "res://scenes/Terminal.tscn")
 
 

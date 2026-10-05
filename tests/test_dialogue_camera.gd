@@ -1,6 +1,6 @@
 extends Node
 ## Cámara cinematográfica de los diálogos y Wilmer fuera del auto:
-##  * Wilmer espera apoyado en su taxi, afuera, y su cara mira al terminal;
+##  * Wilmer espera apoyado en su taxi, afuera, y su cara mira al terminal (norte);
 ##  * en cada línea la cámara hace un plano cerrado sobre quien habla (Nash, Wilmer, los jaladores...), mirándole la cara, y al
 ##    terminar el diálogo vuelve a la cámara del juego; mientras dura el plano el jugador queda quieto;
 ##  * un pensamiento de Wilmer NO mueve la boca (sí cuando habla); quien no está en escena (locutor) o un nodo con "focus": false
@@ -28,7 +28,7 @@ func _ready() -> void:
 	var game_cam: Camera3D = _player.get_node("CameraYaw/CameraPitch/Arm/Camera3D")
 	game_cam.make_current()
 
-	# 1. Wilmer: afuera, apoyado en su taxi (inclinado hacia el auto), con gorro, y su cara mira al terminal
+	# 1. Wilmer: afuera, apoyado en su taxi (inclinado hacia el auto), con gorro, y su cara mira al terminal (norte)
 	var wilmer: Node3D = _terminal.get_node("Wilmer")
 	var taxi_body: Node3D = _terminal.get_node("TaxiBody")
 	var lean: Node3D = wilmer.get_node("Lean")
@@ -39,8 +39,8 @@ func _ready() -> void:
 	if wilmer.get_node_or_null("Lean/Head/Beanie") == null or wilmer.get_node_or_null("SpeakerActor") == null:
 		return _fail("Wilmer debía llevar su gorro de lana y ser un hablante")
 	var wilmer_actor: Node = wilmer.get_node("SpeakerActor")
-	if wilmer_actor.front_direction().z < 0.5:
-		return _fail("la cara de Wilmer debía mirar hacia el terminal (+Z), mira %s" % [wilmer_actor.front_direction()])
+	if wilmer_actor.front_direction().z > -0.5:  # está en la avenida, al sur del patio: el terminal queda al norte (-Z)
+		return _fail("la cara de Wilmer debía mirar hacia el terminal (-Z), mira %s" % [wilmer_actor.front_direction()])
 	var nash_actor: Node = _player.get_node("SpeakerActor")
 	if wilmer_actor.get("speaker_id") != "WILMER" or nash_actor.get("speaker_id") != "NASH":
 		return _fail("Wilmer y Nash debían ser hablantes WILMER y NASH")
@@ -48,7 +48,7 @@ func _ready() -> void:
 		return _fail("Wilmer no debía estar dentro del auto antes de que Nash suba")
 
 	# 2. Plano sobre Nash al hablar (TERM_TAXI_01); el jugador queda quieto
-	_player.global_position = Vector3(0.0, 0.1, -27.0)
+	_player.global_position = Vector3(-30.5, 0.1, 44.2)
 	await get_tree().physics_frame
 	DialogueManager.play_node("TERM_TAXI")
 	await _wait(1.2)
