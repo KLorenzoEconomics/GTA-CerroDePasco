@@ -36,7 +36,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if not phone.get_node("%CallPanel").visible or phone.get_node("%CallStatus").text != "LLAMADA ENTRANTE…":
 		return _fail("la tarjeta de llamada no apareció sonando")
-	if phone.get_node("%CallName").text != "Lucía Quispe" or phone.get_node("%CallRole").text != "Secretaria general del sindicato":
+	if phone.get_node("%CallName").text != "LUCÍA QUISPE" or phone.get_node("%CallRole").text != "Sec. General · Sindicato Cráter":
 		return _fail("la tarjeta no muestra nombre y cargo de Lucía")
 	if phone.get_node("%CallPortrait").texture == null:
 		return _fail("la tarjeta no tiene retrato")
@@ -74,7 +74,7 @@ func _ready() -> void:
 	if translation.visible:
 		return _fail("la traducción se mostró sin Visión")
 	GameFlow.set_vision_active(true)
-	if not translation.visible or not translation.text.begins_with("En simple:"):
+	if not translation.visible or translation.text == "" or translation.text.begins_with("En simple") or not subtitles.get_node("%SubtitleBox/TextBox/TranslationRow/TranslationTag").is_visible_in_tree():
 		return _fail("la traducción no apareció al activar la Visión: '%s'" % translation.text)
 	await _until_finished("TERM_JALADORES")
 	GameFlow.set_vision_active(false)

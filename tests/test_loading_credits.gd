@@ -79,15 +79,14 @@ func _ready() -> void:
 	if GameFlow._loading_image.visible or GameFlow._loading_label.text != "PASCO, 6:00 A.M." or GameFlow._loading_label.modulate.a < 0.99:
 		return _fail("sin imagen debía verse el título sobre negro")
 	await _wait(0.8)
-	# el cartel largo de la empresa cabe en una sola línea dentro de la pantalla
+	# el cartel de la empresa (hoja de estilo "Ubicación"): abajo a la derecha, alineado a la derecha, en una o dos líneas y dentro de la pantalla
 	var company: String = GameFlow.LOADING_TITLES[GameFlow.State.PARAGSHA]
 	GameFlow._show_loading(null, company)
 	await _wait(0.9)
 	var label: Label = GameFlow._loading_label
-	var font := label.get_theme_default_font()
-	var text_width := font.get_string_size(company, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
-	if label.text != company or text_width > label.size.x or label.get_theme_font_size("font_size") >= 64:
-		return _fail("el cartel largo debía caber en una línea con letra más chica (ancho %.0f de %.0f)" % [text_width, label.size.x])
+	var screen := Rect2(Vector2.ZERO, label.get_viewport_rect().size)
+	if label.text != company or label.horizontal_alignment != HORIZONTAL_ALIGNMENT_RIGHT or label.get_line_count() > 2 			or not screen.encloses(label.get_global_rect()) or label.get_theme_font_size("font_size") >= 64:
+		return _fail("el cartel largo debía quedar abajo a la derecha, en máximo dos líneas y dentro de la pantalla (líneas %d, rect %s)" % [label.get_line_count(), label.get_global_rect()])
 	await _wait(0.8)
 
 	# --- Créditos con imágenes: se aceleran los tiempos del nodo CREDITS para la prueba

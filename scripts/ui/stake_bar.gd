@@ -17,16 +17,17 @@ var marker := -1.0:
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 22)
+	custom_minimum_size = Vector2(0, 14)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _draw() -> void:
-	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, Color(0.10, 0.11, 0.14))
+	# barra fina de la hoja (5 px) centrada en la caja, sobre un riel tenue
+	var thickness := 5.0
+	var y := (size.y - thickness) / 2.0
+	draw_rect(Rect2(0, y, size.x, thickness), UiStyle.TRACK)
 	var width := size.x * clampf(value / maxf(max_value, 0.001), 0.0, 1.0)
-	draw_rect(Rect2(0, 0, width, size.y), fill_color)
-	draw_rect(rect, Color(0.55, 0.57, 0.62), false, 2.0)
+	draw_rect(Rect2(0, y, width, thickness), fill_color)
 	if marker >= 0.0:
 		var x := size.x * clampf(marker / maxf(max_value, 0.001), 0.0, 1.0)
-		draw_rect(Rect2(x - 2.0, -5.0, 4.0, size.y + 10.0), Color(0.95, 0.2, 0.2))
+		draw_rect(Rect2(x - 1.5, y - 4.0, 3.0, thickness + 8.0), Color(0.95, 0.2, 0.2))

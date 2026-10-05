@@ -172,6 +172,18 @@ func get_speaker_role(speaker: String) -> String:
 	return str(get_speaker_info(speaker).get("role", ""))
 
 
+## Nombre corto para el subtítulo ("Lucía"); si el JSON no trae `short`, el nombre completo.
+func get_speaker_short(speaker: String) -> String:
+	var info := get_speaker_info(speaker)
+	return str(info.get("short", info.get("name", speaker)))
+
+
+## Cargo abreviado de la tarjeta de llamada (`cardRole`); si falta, el cargo completo.
+func get_speaker_card_role(speaker: String) -> String:
+	var info := get_speaker_info(speaker)
+	return str(info.get("cardRole", info.get("role", "")))
+
+
 ## Retrato 2D de res://assets/portraits/<SPEAKER>.png, o null si no existe.
 func get_portrait(speaker: String) -> Texture2D:
 	if _portraits.has(speaker):

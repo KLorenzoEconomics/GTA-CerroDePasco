@@ -5,11 +5,11 @@ extends CanvasLayer
 
 ## Estilos: tamaño de letra, color, separación entre letras y negrita (FontVariation).
 const STYLES := {
-	"title": {"size": 92, "color": Color(1, 1, 1), "spacing": 16, "bold": 0.6},
-	"sub": {"size": 54, "color": Color(0.86, 0.89, 0.93), "spacing": 8, "bold": 0.2},
-	"clock": {"size": 128, "color": Color(1, 1, 1), "spacing": 10, "bold": 0.5},
-	"body": {"size": 34, "color": Color(0.9, 0.92, 0.95), "spacing": 2, "bold": 0.0},
-	"game_title": {"size": 80, "color": Color(1.0, 0.85, 0.3), "spacing": 9, "bold": 0.7},
+	"title": {"font": "title", "size": 92, "color": Color(1, 1, 1), "spacing": 10, "bold": 0.0},
+	"sub": {"font": "cond_semi", "size": 54, "color": Color(0.86, 0.89, 0.93), "spacing": 8, "bold": 0.0},
+	"clock": {"font": "cond_bold", "size": 128, "color": Color(1, 1, 1), "spacing": 6, "bold": 0.0},
+	"body": {"font": "semi", "size": 34, "color": Color(0.9, 0.92, 0.95), "spacing": 2, "bold": 0.0},
+	"game_title": {"font": "title", "size": 80, "color": UiStyle.AMBER, "spacing": 6, "bold": 0.0},
 }
 
 @onready var _box: Control = %CardBox
@@ -72,17 +72,18 @@ func _apply(text: String, style: String) -> void:
 	_style_label(_main, main_text, cfg)
 	_sub.visible = sub_text != ""
 	if sub_text != "":
-		_style_label(_sub, sub_text, {"size": int(int(cfg["size"]) * 0.58), "color": Color(1, 1, 1), "spacing": 14, "bold": 0.4})
+		_style_label(_sub, sub_text, {"font": "cond_semi", "size": int(int(cfg["size"]) * 0.58), "color": Color(1, 1, 1), "spacing": 12, "bold": 0.0})
 
 
 func _style_label(label: Label, text: String, cfg: Dictionary) -> void:
 	label.text = text
 	var font := FontVariation.new()
-	font.base_font = label.get_theme_default_font()
+	font.base_font = UiStyle.named(str(cfg.get("font", "body"))) if cfg.has("font") else label.get_theme_default_font()
 	font.spacing_glyph = int(cfg["spacing"])
 	font.variation_embolden = float(cfg["bold"])
 	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", int(cfg["size"]))
+	var size := int(cfg["size"])
+	label.add_theme_font_size_override("font_size", UiStyle.title_px(size) if cfg.get("font", "") == "title" else size)
 	label.add_theme_color_override("font_color", cfg["color"])
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	label.add_theme_constant_override("outline_size", 8)

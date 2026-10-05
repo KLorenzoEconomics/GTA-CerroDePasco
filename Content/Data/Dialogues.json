@@ -4,22 +4,28 @@
   "speakers": {
     "NASH": {
       "name": "Jon Nash",
+      "short": "Nash",
       "role": "Inversionista"
     },
     "WILMER": {
       "name": "Don Wilmer",
+      "short": "Wilmer",
       "role": "Taxista"
     },
     "LUCIA": {
       "name": "Lucía Quispe",
-      "role": "Secretaria general del sindicato"
+      "short": "Lucía",
+      "role": "Secretaria general del sindicato",
+      "cardRole": "Sec. General · Sindicato Cráter"
     },
     "VALDIVIA": {
       "name": "Ing. Valdivia",
+      "short": "Valdivia",
       "role": "Gerente de operaciones"
     },
     "LOURDES": {
       "name": "Lourdes Ccanto",
+      "short": "Lourdes",
       "role": "Conciliadora del MTPE"
     },
     "LOCUTOR": {

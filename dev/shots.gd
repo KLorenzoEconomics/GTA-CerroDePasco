@@ -25,6 +25,7 @@ func _ready() -> void:
 		"terminal": await _shot_terminal(shot)
 		"subtitles": await _shot_subtitles(shot)
 		"call": await _shot_call(shot)
+		"hud": await _shot_hud(shot)
 		"stakes": await _shot_stakes(shot)
 		"zoom": await _shot_zoom(shot)
 		"paragsha": await _shot_paragsha(shot)
@@ -161,6 +162,16 @@ func _shot_call(_shot: String) -> void:
 	await _snap("llamada_timbre")
 	await _wait(4.5)
 	await _snap("llamada_conectada")
+
+
+## HUD de la hoja de estilo: aviso de memoria, termómetro alto y el indicador de saltar con el anillo a medias.
+func _shot_hud(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(0, 0.1, 33))
+	ConsequenceManager.memory_notice.emit("Lucía recordará esto.")
+	GameFlow.skip_progress.emit(0.6)
+	await _wait(0.8)
+	await _snap("hud_memoria_saltar")
 
 
 func _shot_zoom(_shot: String) -> void:

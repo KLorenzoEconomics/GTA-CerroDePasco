@@ -24,6 +24,10 @@ MissionClock="*res://scripts/autoload/mission_clock.gd"
 DialogueCamera="*res://scripts/autoload/dialogue_camera.gd"
 MusicManager="*res://scripts/autoload/music_manager.gd"
 
+[gui]
+
+theme/custom="res://Content/Data/ui_theme.tres"
+
 [display]
 
 window/size/viewport_width=1280

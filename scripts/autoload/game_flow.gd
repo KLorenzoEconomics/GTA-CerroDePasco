@@ -330,8 +330,6 @@ func _show_loading(image: Texture2D, title: String) -> void:
 	_loading_image.texture = image
 	_loading_image.visible = image != null
 	_loading_label.text = title if image == null else ""
-	# los títulos largos ("EMPRESA ADMINISTRADORA – CRÁTER S.A.A.") bajan de tamaño para caber en una línea
-	_loading_label.add_theme_font_size_override("font_size", 64 if title.length() <= 24 else 46)
 	var fade_in := create_tween().set_parallel(true)
 	fade_in.tween_property(_loading_image, "modulate:a", 1.0, 0.5)
 	fade_in.tween_property(_loading_label, "modulate:a", 1.0, 0.5)
@@ -388,13 +386,22 @@ func _setup_loading_layer() -> void:
 	_loading_image.visible = false
 	layer.add_child(_loading_image)
 	_loading_label = Label.new()
-	_loading_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_loading_label.offset_left = 60.0
-	_loading_label.offset_right = -60.0
-	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # por si un título no cabe en una línea
-	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_loading_label.add_theme_font_size_override("font_size", 64)
+	# Cartel de ubicación (reference/ui/ "10 · Ubicación"): abajo a la derecha, alineado a la derecha, fuente de títulos
+	# blanca con contorno negro grueso; los nombres largos ("EMPRESA ADMINISTRADORA – CRÁTER S.A.A.") bajan a una segunda línea.
+	_loading_label.anchor_left = 1.0
+	_loading_label.anchor_right = 1.0
+	_loading_label.anchor_top = 1.0
+	_loading_label.anchor_bottom = 1.0
+	_loading_label.offset_right = -54.0
+	_loading_label.offset_left = -54.0 - 350.0
+	_loading_label.offset_bottom = -62.0
+	_loading_label.offset_top = -63.0
+	_loading_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	UiStyle.style(_loading_label, UiStyle.title(), UiStyle.title_px(UiStyle.px(46)), UiStyle.WHITE, 9, Color.BLACK)
+	_loading_label.add_theme_constant_override("line_spacing", -4)
 	_loading_label.modulate.a = 0.0
 	_loading_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_loading_label)

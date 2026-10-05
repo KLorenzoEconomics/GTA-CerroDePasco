@@ -14,9 +14,9 @@ extends CanvasLayer
 const StakeBar := preload("res://scripts/ui/stake_bar.gd")
 ## [clave de pago, nombre, color]. "pasco" = valor social = Empresa + Trabajadores.
 const ROWS := [
-	["company", "Empresa", Color(0.35, 0.6, 1.0)],
-	["workers", "Trabajadores", Color(1.0, 0.65, 0.2)],
-	["pasco", "Pasco", Color(0.4, 0.85, 0.5)],
+	["company", "Empresa", UiStyle.ORANGE],
+	["workers", "Trabajadores", UiStyle.AMBER],
+	["pasco", "Pasco", UiStyle.WHITE],
 ]
 ## Segundos del fundido de entrada, de las barras al llenarse y del fundido de salida (se dividen por speed_scale).
 ## El panel "terminó de aparecer" cuando termina la última barra (BARS_FILL).
@@ -45,7 +45,23 @@ var _fade_tween: Tween
 var _min_timer := Timer.new()
 
 
+## Mismo lenguaje que la tarjeta de resultado de la hoja: fondo oscuro, rótulos en Barlow Condensed con separación,
+## cifras en el color de su barra y barras finas sobre un riel tenue.
+func _apply_style() -> void:
+	_panel.offset_left = -290.0
+	_panel.offset_right = 290.0
+	_panel.add_theme_stylebox_override("panel", UiStyle.box(UiStyle.PANEL_BG, UiStyle.ORANGE, 3, Vector4(18, 12, 18, 14)))
+	var vbox: VBoxContainer = _panel.get_child(0)
+	vbox.add_theme_constant_override("separation", 7)
+	var title: Label = vbox.get_node("StakesTitle")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	UiStyle.style(title, UiStyle.cond_bold(1.0), UiStyle.px(34), UiStyle.WHITE, 0)
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	UiStyle.style(_subtitle, UiStyle.body(), UiStyle.px(24), UiStyle.TEXT_DIM, 0)
+
+
 func _ready() -> void:
+	_apply_style()
 	_panel.hide()
 	_min_timer.one_shot = true
 	_min_timer.timeout.connect(_on_min_elapsed)
@@ -92,12 +108,13 @@ func _on_stakes_presented(stakes: Dictionary, node_id: String) -> void:
 		var hbox := HBoxContainer.new()
 		hbox.add_theme_constant_override("separation", 12)
 		var name_label := Label.new()
-		name_label.text = row[1]
-		name_label.custom_minimum_size = Vector2(160, 0)
-		name_label.add_theme_font_size_override("font_size", 21)
+		name_label.text = (row[1] as String).to_upper()
+		name_label.custom_minimum_size = Vector2(112, 0)
+		UiStyle.style(name_label, UiStyle.cond_semi(1.5), UiStyle.px(22), UiStyle.WHITE, 0)
 		var value_label := Label.new()
-		value_label.custom_minimum_size = Vector2(190, 0)
-		value_label.add_theme_font_size_override("font_size", 21)
+		value_label.custom_minimum_size = Vector2(112, 0)
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		UiStyle.style(value_label, UiStyle.cond_bold(), UiStyle.px(26), row[2], 0)
 		var target := _metric(value_ending, key)
 		value_label.text = "%d" % target
 		if bar.marker >= 0.0:

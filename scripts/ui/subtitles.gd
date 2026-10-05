@@ -11,12 +11,16 @@ extends CanvasLayer
 @onready var _translation: Label = %TranslationLabel
 @onready var _screen: Label = %ScreenTextLabel
 
-## Un pensamiento no se confunde con una frase dicha: cursiva, violeta pálido y el retrato apagado.
-const THOUGHT_COLOR := Color(0.82, 0.74, 1.0)
-const THOUGHT_NAME_COLOR := Color(0.72, 0.64, 0.95)
-const THOUGHT_PORTRAIT := Color(0.8, 0.75, 1.0, 0.85)
+## Un pensamiento no se confunde con una frase dicha (hoja de estilo): cursiva gris azulado, nombre con "(piensa)" y el
+## aro del retrato también gris azulado en vez de naranja.
+const THOUGHT_COLOR := UiStyle.THOUGHT
+const THOUGHT_NAME_COLOR := UiStyle.THOUGHT_NAME
+const PORTRAIT_SIZE := 64.0
+const RING_WIDTH := 3
 
-var _italic := FontVariation.new()
+var _ring: Panel
+var _tag: Label
+var _translation_row: HBoxContainer
 var _hide_timer := Timer.new()
 var _translation_text := ""
 var _speaker_color := Color.WHITE
@@ -24,13 +28,11 @@ var _line_color := Color.WHITE
 
 
 func _ready() -> void:
+	_apply_style()
 	_box.hide()
 	_screen.hide()
 	_translation.hide()
-	_italic.base_font = _line.get_theme_default_font()
-	_italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.25, 1), Vector2.ZERO)
-	_speaker_color = _speaker.get_theme_color("font_color")
-	_line_color = _line.get_theme_color("font_color")
+	_translation_row.hide()
 	_hide_timer.one_shot = true
 	_hide_timer.timeout.connect(_box.hide)  # respaldo: si nadie avisa que la línea terminó
 	add_child(_hide_timer)
@@ -43,6 +45,69 @@ func _ready() -> void:
 	DialogueManager.translation_changed.connect(func(text: String, _id: String) -> void: _set_translation(text))
 	GameFlow.vision_changed.connect(func(_active: bool) -> void: _refresh_translation())
 	DialogueManager.fast_forward_changed.connect(_on_fast_forward)
+
+
+## Aspecto de la hoja: retrato circular con aro naranja, nombre en Barlow Condensed Bold con separación, texto en Barlow SemiBold
+## y la línea "EN SIMPLE:" en ámbar. El bloque queda pegado abajo y crece hacia arriba con el texto.
+func _apply_style() -> void:
+	_box.offset_left = -300.0
+	_box.offset_right = 300.0
+	_box.offset_bottom = -36.0
+	_box.offset_top = -37.0
+	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_box.add_theme_constant_override("separation", 12)
+
+	var circle := StyleBoxFlat.new()
+	circle.bg_color = Color(0.06, 0.05, 0.09)
+	circle.set_corner_radius_all(int(PORTRAIT_SIZE / 2.0))
+	_portrait_frame.add_theme_stylebox_override("panel", circle)
+	_portrait_frame.custom_minimum_size = Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE)
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_portrait_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW  # el retrato se recorta al círculo
+	_portrait.custom_minimum_size = Vector2.ZERO
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_ring = Panel.new()
+	_ring.name = "Ring"
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait_frame.add_child(_ring)  # el aro va encima del retrato
+
+	_speaker.get_parent().alignment = BoxContainer.ALIGNMENT_BEGIN
+	_speaker.get_parent().add_theme_constant_override("separation", 2)
+	UiStyle.style(_speaker, UiStyle.cond_bold(2.0), UiStyle.px(28), UiStyle.ORANGE, 0)
+	UiStyle.style(_line, UiStyle.semi(), UiStyle.px(30), UiStyle.WHITE, 3, Color(0, 0, 0, 0.55))
+	_line.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_line.add_theme_constant_override("shadow_offset_y", 2)
+	UiStyle.style(_screen, UiStyle.title(), UiStyle.px(66), UiStyle.WHITE, 8)
+
+	# línea "EN SIMPLE:" — rótulo ámbar condensado + texto ámbar normal (solo con la Visión activa)
+	var text_box: Control = _translation.get_parent()
+	_translation_row = HBoxContainer.new()
+	_translation_row.name = "TranslationRow"
+	_translation_row.add_theme_constant_override("separation", 8)
+	_translation_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_box.add_child(_translation_row)
+	_tag = Label.new()
+	_tag.name = "TranslationTag"
+	_tag.text = "EN SIMPLE:"
+	_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.style(_tag, UiStyle.cond_bold(2.0), UiStyle.px(22), UiStyle.AMBER, 0)
+	_translation_row.add_child(_tag)
+	_translation.reparent(_translation_row)
+	_translation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiStyle.style(_translation, UiStyle.body(), UiStyle.px(22), UiStyle.AMBER, 0)
+
+	_speaker_color = UiStyle.ORANGE
+	_line_color = UiStyle.WHITE
+	_set_ring(UiStyle.ORANGE, RING_WIDTH)
+
+
+func _set_ring(color: Color, width: int) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.set_border_width_all(width)
+	sb.border_color = color
+	sb.set_corner_radius_all(int(PORTRAIT_SIZE / 2.0))
+	_ring.add_theme_stylebox_override("panel", sb)
 
 
 func _on_node_started(_node_id: String) -> void:
@@ -65,7 +130,7 @@ func _on_fast_forward(active: bool) -> void:
 func _on_line_started(speaker: String, text: String, duration: float, thought: bool) -> void:
 	if DialogueManager.fast_forward:
 		return
-	_speaker.text = DialogueManager.get_speaker_name(speaker) + (" · piensa" if thought else "")
+	_speaker.text = DialogueManager.get_speaker_short(speaker).to_upper() + (" (piensa)" if thought else "")
 	_line.text = text
 	apply_thought_style(thought)
 
@@ -86,15 +151,12 @@ func _on_line_ended(_speaker_id: String) -> void:
 	_hide_timer.stop()
 
 
-## Pensamiento = cursiva + otro color (nombre, texto y retrato); frase dicha = estilo normal.
+## Pensamiento = Barlow Italic gris azulado + nombre y aro del mismo tono; frase dicha = estilo normal.
 func apply_thought_style(thought: bool) -> void:
-	if thought:
-		_line.add_theme_font_override("font", _italic)
-	else:
-		_line.remove_theme_font_override("font")
+	_line.add_theme_font_override("font", UiStyle.italic() if thought else UiStyle.semi())
 	_line.add_theme_color_override("font_color", THOUGHT_COLOR if thought else _line_color)
 	_speaker.add_theme_color_override("font_color", THOUGHT_NAME_COLOR if thought else _speaker_color)
-	_portrait_frame.modulate = THOUGHT_PORTRAIT if thought else Color.WHITE
+	_set_ring(THOUGHT_NAME_COLOR if thought else UiStyle.ORANGE, 2 if thought else RING_WIDTH)
 
 
 func _on_screen_text(lines: Array, _node_id: String) -> void:
@@ -108,5 +170,10 @@ func _set_translation(text: String) -> void:
 
 
 func _refresh_translation() -> void:
-	_translation.text = _translation_text
+	# el rótulo "EN SIMPLE:" ya lo pone la etiqueta aparte (la hoja lo estiliza distinto del texto)
+	var shown := _translation_text
+	if shown.to_lower().begins_with("en simple:"):
+		shown = shown.substr("en simple:".length()).strip_edges()
+	_translation.text = shown
 	_translation.visible = GameFlow.vision_active and _translation_text != ""
+	_translation_row.visible = _translation.visible

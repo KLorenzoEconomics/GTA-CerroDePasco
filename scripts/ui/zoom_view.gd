@@ -12,6 +12,7 @@ var _tween: Tween
 
 func _ready() -> void:
 	hide()
+	_caption.add_theme_font_override("font", UiStyle.semi())
 	DialogueManager.zoom_requested.connect(_on_zoom_requested)
 	DialogueManager.node_started.connect(func(id: String) -> void: if id != _node_id: _hide())
 	DialogueManager.node_finished.connect(func(id: String) -> void: if id == _node_id: _hide())

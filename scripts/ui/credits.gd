@@ -92,8 +92,9 @@ func _build_card(lines: Array) -> void:
 		label.text = str(lines[i])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 54 if i == 0 else 28)
-		label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if i == 0 else Color(0.9, 0.92, 0.95))
+		label.add_theme_font_override("font", UiStyle.title(4.0) if i == 0 else UiStyle.semi())
+		label.add_theme_font_size_override("font_size", UiStyle.title_px(54) if i == 0 else 28)
+		label.add_theme_color_override("font_color", UiStyle.AMBER if i == 0 else Color(0.9, 0.92, 0.95))
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 8)
 		_card.add_child(label)
