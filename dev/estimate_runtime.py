@@ -32,8 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # --- supuestos de juego (segundos): ajústalos aquí ---
-WALK_TERMINAL = 20.0       # caminar del andén a los jaladores y de ahí al taxi
-WALK_PARAGSHA = 10.0       # exterior -> lobby -> ascensor
+WALK_TERMINAL = 40.0       # caminar del andén a los jaladores y de ahí al taxi
+WALK_PARAGSHA = 20.0       # exterior -> lobby -> ascensor
 ELEVATOR = 2.2             # fundido a negro, subida y fundido de vuelta (paragsha_level.gd)
 DECISION_AVG = 3.0         # lo que tarda un jugador en decidir (el máximo es el timeLimit del JSON)
 LOADING_FADE_IN = 0.5      # fundidos de la pantalla de carga (GameFlow._show_loading)

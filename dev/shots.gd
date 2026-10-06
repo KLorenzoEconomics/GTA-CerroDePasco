@@ -397,7 +397,9 @@ func _shot_walk(_shot: String) -> void:
 	DialogueManager.stop_dialogue()
 	level._lucia_present()
 	DialogueManager.play_node("END_VERDADERO")
-	await _wait(2.0)
+	await _wait(3.5)
+	await _snap("final_a0_firma_camina")
+	await _wait(3.0)
 	await _snap("final_a_firma")
 	await _until(func() -> bool: return level.ending_phase == "walk", 10.0)
 	await _wait(2.2)
@@ -761,6 +763,12 @@ func _shot_feet(_shot: String) -> void:
 	cam = _free_cam(level, Vector3(-4.0, 5.0, -33.0), Vector3(-1.75, 4.8, -31.8), 36.0)
 	await _wait(0.4)
 	await _snap("feet_f_nash_sala")
+	cam = _free_cam(level, Vector3(-0.3, 5.4, -33.2), Vector3(1.8, 5.0, -31.8), 34.0)
+	await _wait(0.4)
+	await _snap("feet_g_lourdes_de_frente")
+	cam = _free_cam(level, Vector3(1.8, 5.1, -34.6), Vector3(1.8, 4.9, -31.8), 40.0)
+	await _wait(0.4)
+	await _snap("feet_h_lourdes_perfil")
 
 
 ## El plano del vidrio: Nash escribe la matriz (SALA_VISION), la cámara se toma su tiempo y recién después salen apuestas y opciones.

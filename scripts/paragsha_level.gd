@@ -41,6 +41,9 @@ const LOBBY_ELEV := Vector3(8.0, 0.1, -13.6)
 const LOBBY_DOOR := Vector3(0.0, 0.1, 7.5)
 const PLAZA_STOP := Vector3(0.0, 0.1, 18.0)
 const WALK_SPEED := 1.7
+## El apretón de manos de la firma, junto a la cabecera norte de la mesa (lado este).
+const HANDSHAKE_VALDIVIA := Vector3(1.5, 4.5, -35.7)
+const HANDSHAKE_LUCIA := Vector3(2.4, 4.5, -35.7)
 
 @onready var _board: Node3D = $Sala/MatrixBoard
 @onready var _elevator: Area3D = $Lobby/ElevatorTrigger
@@ -68,6 +71,7 @@ var ending_outside := false
 var ending_reached_cover := false
 
 var _door_closed := {}
+var _handshake_done := true
 ## Segundos que lleva Nash en la plaza (mueve la cámara que sube hacia el tajo).
 var _plaza_time := 0.0
 
@@ -192,6 +196,7 @@ func _on_node_started(node_id: String) -> void:
 		"END_VERDADERO":
 			_protest.set_intensity(1.0)  # los mineros estallan de alegría
 			_show_reflection(false)
+			_handshake()
 
 
 func _on_node_finished(node_id: String) -> void:
@@ -313,15 +318,80 @@ func _ensure_walk_light() -> void:
 # Final verdadero
 # ======================================================================
 
+## Firma: Lucía rodea la mesa por el lado este y Valdivia sale a su encuentro junto a la cabecera norte; se dan la mano
+## (de verdad: se miran de frente a ~1 m, no es un saludo al aire).
+func _handshake() -> void:
+	_handshake_done = false
+	var valdivia := get_node_or_null("Sala/Valdivia") as Node3D
+	if valdivia == null:
+		_handshake_done = true
+		return
+	var v_model := valdivia.get_node_or_null("Model") as CharacterModel
+	var l_model := _lucia.get_node_or_null("Model") as CharacterModel
+	var route: Array[Vector3] = [_lucia.global_position, Vector3(3.4, SALA_FLOOR_Y, -28.2), Vector3(3.4, SALA_FLOOR_Y, -35.0), HANDSHAKE_LUCIA]
+	var length := _path_length(route)
+	var v_from := valdivia.global_position
+	var seconds := length / 2.3
+	var elapsed := 0.0
+	if l_model != null:
+		l_model.set_pose(&"walk")
+	while elapsed < seconds and is_inside_tree():
+		await get_tree().process_frame
+		elapsed += _ending_dt()
+		_move_along(_lucia, route, length * clampf(elapsed / seconds, 0.0, 1.0))
+		if elapsed > seconds - 1.3:  # Valdivia sale a su encuentro al final
+			if v_model != null:
+				v_model.set_pose(&"walk")
+			var t := clampf((elapsed - (seconds - 1.3)) / 1.3, 0.0, 1.0)
+			_face_and_move(valdivia, v_from, HANDSHAKE_VALDIVIA, t, valdivia)
+	if l_model != null:
+		l_model.set_pose(&"")
+	valdivia.global_position = HANDSHAKE_VALDIVIA
+	valdivia.rotation.y = -PI / 2.0  # mira a +X, hacia Lucía
+	_lucia.global_position = HANDSHAKE_LUCIA
+	_lucia.rotation.y = PI / 2.0
+	if v_model != null:
+		v_model.set_pose(&"handshake")
+	await _wait(2.2)
+	if v_model != null:
+		v_model.set_pose(&"")
+	_handshake_done = true
+
+
+func _path_length(points: Array[Vector3]) -> float:
+	var total := 0.0
+	for i in range(1, points.size()):
+		total += points[i].distance_to(points[i - 1])
+	return total
+
+
+## Coloca `body` a `dist` metros del inicio de la ruta, mirando hacia donde va.
+func _move_along(body: Node3D, points: Array[Vector3], dist: float) -> void:
+	var left := dist
+	for i in range(1, points.size()):
+		var leg := points[i].distance_to(points[i - 1])
+		if left <= leg or i == points.size() - 1:
+			var dir := points[i] - points[i - 1]
+			dir.y = 0.0
+			body.global_position = points[i - 1].lerp(points[i], clampf(left / maxf(leg, 0.001), 0.0, 1.0))
+			if dir.length() > 0.01:
+				body.rotation.y = atan2(-dir.x, -dir.z)
+			return
+		left -= leg
+
+
 ## Tras la firma: Nash se va hacia el ascensor; a medio camino Lucía lo alcanza por detrás y se detiene.
 func _ending_walk_to_elevator() -> void:
 	ending_phase = "walk"
+	while not _handshake_done and is_inside_tree():  # el apretón de manos termina primero
+		await get_tree().process_frame
 	_prepare_ending_cam(52.0)
 	var nash_from := _player.global_position
 	_player.scripted_motion = true
 	var seconds := nash_from.distance_to(CHAT_NASH) / WALK_SPEED
-	var lucia_from := _lucia.global_position
-	var lucia_seconds := lucia_from.distance_to(CHAT_LUCIA) / (WALK_SPEED * 1.35)
+	var lucia_route: Array[Vector3] = [_lucia.global_position, Vector3(-2.0, SALA_FLOOR_Y, -35.9), CHAT_LUCIA]
+	var lucia_length := _path_length(lucia_route)
+	var lucia_seconds := lucia_length / (WALK_SPEED * 1.35)
 	var lucia_model := _lucia.get_node_or_null("Model") as CharacterModel
 	_player.model.locomote(true, false)
 	var elapsed := 0.0
@@ -335,7 +405,7 @@ func _ending_walk_to_elevator() -> void:
 				lucia_started = true
 				if lucia_model != null:
 					lucia_model.set_pose(&"walk")
-			_face_and_move(_lucia, lucia_from, CHAT_LUCIA, clampf((elapsed - 1.2) / lucia_seconds, 0.0, 1.0), _lucia)
+			_move_along(_lucia, lucia_route, lucia_length * clampf((elapsed - 1.2) / lucia_seconds, 0.0, 1.0))
 		_ending_cam.global_position = Vector3(4.4, 6.3, -31.0)
 		_ending_cam.look_at(_player.global_position + Vector3(-0.8, 1.5, -0.2), Vector3.UP)
 	_player.model.locomote(false, false)

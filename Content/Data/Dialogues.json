@@ -609,12 +609,9 @@
       }
     },
     "END_VERDADERO": {
-      "duration": 4,
+      "duration": 8,
       "cinematic": true,
-      "focus": false,
-      "poses": {
-        "VALDIVIA": "handshake"
-      }
+      "focus": false
     },
     "END_VERDADERO_ADIOS": {
       "lines": [
