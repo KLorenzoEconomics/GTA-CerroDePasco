@@ -94,7 +94,7 @@ func set_pose(anim: StringName) -> void:
 
 ## Le pone un celular en la mano (hueso `bone`) que solo se ve durante la animación de hablar por teléfono.
 ## `grip` es su posición/rotación respecto de la mano, en metros reales (se compensa la escala del esqueleto).
-func attach_phone(bone := "mixamorig_RightHand", grip := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-20.0), 0.0, deg_to_rad(90.0))), Vector3(0.03, 0.09, 0.03))) -> void:
+func attach_phone(bone := "mixamorig_LeftHand", grip := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-20.0), 0.0, deg_to_rad(-90.0))), Vector3(-0.03, 0.09, 0.03))) -> void:
 	if _phone != null:
 		return
 	var skeleton := find_child("Skeleton3D", true, false) as Skeleton3D

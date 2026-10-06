@@ -30,6 +30,10 @@ const CHARACTERS := {
 ## se deformaba al animarla). Se quitan todas las pistas (rotación, posición y escala) de esos huesos.
 const LOCKED_BONES := {
 	"lourdes": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
+	# los cobradores también deformaban la cara al gritar
+	"cobrador_1": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
+	"cobrador_2": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
+	"cobrador_3": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
 }
 ## Animaciones de otro personaje que se suman a las suyas (mismo esqueleto de Mixamo): { personaje: { nombre: ruta } }.
 ## Lourdes no tiene "sentada": se toma la de Nash (la sala la sienta junto a la mesa).

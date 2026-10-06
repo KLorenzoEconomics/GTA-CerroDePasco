@@ -1,9 +1,9 @@
 extends Node
 ## Wilmer reacciona al manejo y el tráfico tiene buses y autos chicos como el de Wilmer:
-##  * tráfico en el camino -> "¡Muévete, pe, cojudo!" y "¡Ya pues, gil, maneja!" (se alternan);
-##  * frenada fuerte -> "¡Miércoles!";
-##  * choque -> "Oiga, joven, ¡despacio pe!" / "¡Este carro es mi chamba, causa!" y Nash responde "Con más cuidado." /
-##    "Eso fue innecesario." (nunca groserías);
+##  * tráfico en el camino -> "¡Avanza, pues, que ahí no hay nada que mirar!" y "¡Ya, ya, hermano, que la pista es para todos!" (se alternan);
+##  * frenada fuerte -> "¡Uy, de la que nos salvamos!";
+##  * choque -> "¡Despacito, joven, que este carro no es nuevo!" / "¡Este carro es mi sustento, joven!" y Nash responde "Tranquilo, don Wilmer. Llegamos igual." /
+##    "Disculpe, don Wilmer. Siga con calma." (nunca groserías);
 ##  * el QTE tiene prioridad: mientras está activo Wilmer no comenta nada.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestTaxiReactions.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
@@ -93,7 +93,7 @@ func _ready() -> void:
 	await _wait(0.4)
 	if _said().slice(0, 2) != ["TAXI_TRAFICO_1", "TAXI_TRAFICO_2"]:
 		return _fail("la segunda queja debía ser TAXI_TRAFICO_2 (dijo %s)" % [_said()])
-	if _lines[0][1] != "¡Muévete, pe, cojudo!" or _lines[1][1] != "¡Ya pues, gil, maneja!":
+	if _lines[0][1] != "¡Avanza, pues, que ahí no hay nada que mirar!" or _lines[1][1] != "¡Ya, ya, hermano, que la pista es para todos!":
 		return _fail("las quejas del tráfico: %s" % [_lines])
 	# a un auto lejos no le dice nada
 	DialogueManager.stop_dialogue()
@@ -101,10 +101,10 @@ func _ready() -> void:
 	_lines.clear()
 	_place(where.x - 60.0, where.y, 15.0)
 	await _wait(0.3)
-	if not _lines.is_empty() and _lines[0][1] != "¡Muévete, pe, cojudo!" and _lines[0][1] != "¡Ya pues, gil, maneja!":
+	if not _lines.is_empty() and _lines[0][1] != "¡Avanza, pues, que ahí no hay nada que mirar!" and _lines[0][1] != "¡Ya, ya, hermano, que la pista es para todos!":
 		return _fail("dijo algo inesperado: %s" % [_lines])
 
-	# 3. Frenada fuerte: ¡Miércoles!
+	# 3. Frenada fuerte: ¡Uy, de la que nos salvamos!
 	DialogueManager.stop_dialogue()
 	for vehicle in traffic:
 		vehicle.visible = false  # que el tráfico no sea la causa del comentario
@@ -115,8 +115,8 @@ func _ready() -> void:
 	Input.action_press("move_back")
 	await _wait(0.5)
 	Input.action_release("move_back")
-	if not _lines.any(func(l: Array) -> bool: return l[1] == "¡Miércoles!"):
-		return _fail("al frenar fuerte Wilmer debía decir '¡Miércoles!' (dijo %s)" % [_lines])
+	if not _lines.any(func(l: Array) -> bool: return l[1] == "¡Uy, de la que nos salvamos!"):
+		return _fail("al frenar fuerte Wilmer debía decir '¡Uy, de la que nos salvamos!' (dijo %s)" % [_lines])
 	# frenar suave no dice nada
 	DialogueManager.stop_dialogue()
 	await _wait(0.6)
@@ -126,8 +126,8 @@ func _ready() -> void:
 	await _wait(0.12)
 	Input.action_release("move_back")
 	await _wait(0.3)
-	if _lines.any(func(l: Array) -> bool: return l[1] == "¡Miércoles!"):
-		return _fail("un toque de freno no debía arrancar el '¡Miércoles!'")
+	if _lines.any(func(l: Array) -> bool: return l[1] == "¡Uy, de la que nos salvamos!"):
+		return _fail("un toque de freno no debía arrancar el '¡Uy, de la que nos salvamos!'")
 
 	# 4. Choques: Wilmer protesta y Nash responde sin groserías; las dos versiones se alternan
 	DialogueManager.stop_dialogue()
@@ -141,16 +141,16 @@ func _ready() -> void:
 	where = _put_on_road(bumper, 30.0, 2.6)
 	_place(where.x, where.y, 20.0)
 	await _wait(0.6)
-	if _lines.size() < 2 or _lines[0] != ["WILMER", "Oiga, joven, ¡despacio pe!"] or _lines[1] != ["NASH", "Con más cuidado."]:
-		return _fail("primer choque: Wilmer 'Oiga, joven, ¡despacio pe!' y Nash 'Con más cuidado.' (hubo %s)" % [_lines])
+	if _lines.size() < 2 or _lines[0] != ["WILMER", "¡Despacito, joven, que este carro no es nuevo!"] or _lines[1] != ["NASH", "Tranquilo, don Wilmer. Llegamos igual."]:
+		return _fail("primer choque: Wilmer '¡Despacito, joven, que este carro no es nuevo!' y Nash 'Tranquilo, don Wilmer. Llegamos igual.' (hubo %s)" % [_lines])
 	await _wait(0.8)  # que terminen las dos líneas
 	_lines.clear()
 	_place(where.x - 40.0, 0.0, 10.0)  # se aleja y vuelve a chocar (el área solo avisa al entrar)
 	await _wait(0.8)
 	_place(where.x, where.y, 20.0)
 	await _wait(0.6)
-	if _lines.size() < 2 or _lines[0] != ["WILMER", "¡Este carro es mi chamba, causa!"] or _lines[1] != ["NASH", "Eso fue innecesario."]:
-		return _fail("segundo choque: Wilmer '¡Este carro es mi chamba, causa!' y Nash 'Eso fue innecesario.' (hubo %s)" % [_lines])
+	if _lines.size() < 2 or _lines[0] != ["WILMER", "¡Este carro es mi sustento, joven!"] or _lines[1] != ["NASH", "Disculpe, don Wilmer. Siga con calma."]:
+		return _fail("segundo choque: Wilmer '¡Este carro es mi sustento, joven!' y Nash 'Disculpe, don Wilmer. Siga con calma.' (hubo %s)" % [_lines])
 	# también un riel cuenta como choque
 	DialogueManager.stop_dialogue()
 	await _wait(0.6)
@@ -164,7 +164,7 @@ func _ready() -> void:
 		return _fail("con el QTE activo Wilmer no debía comentar (dijo %s)" % [_lines])
 	_taxi._qte.cancel()
 
-	print("PASS  taxi: buses y autos chicos como el de Wilmer; quejas del tráfico alternadas, '¡Miércoles!' al frenar fuerte, choques con Nash sin groserías y el QTE con prioridad")
+	print("PASS  taxi: buses y autos chicos como el de Wilmer; quejas del tráfico alternadas, '¡Uy, de la que nos salvamos!' al frenar fuerte, choques con Nash sin groserías y el QTE con prioridad")
 	_done = true
 	get_tree().quit(0)
 

@@ -162,9 +162,9 @@ func _ready() -> void:
 	if landmarks.get_node_or_null("RoadText") == null:
 		return _fail("falta el rótulo de la avenida pintado en la calzada")
 
-	# Castillo (torre blanca) con ventanas encendidas y garita al final
+	# Castillo (castillo de ficción) con ventanas encendidas y garita al final
 	var castle_node := taxi.get_node_or_null("CastilloDeLourdes") as Node3D
-	if castle_node == null or castle_node.get_node_or_null("Windows") == null:
+	if castle_node == null or castle_node.get_node_or_null("Gate") == null:
 		return _fail("falta el Castillo de Lourdes con sus ventanas")
 	if Vector2(castle_node.global_position.x, castle_node.global_position.z).distance_to(RouteBuilder.CASTLE_XZ) > 0.5:
 		return _fail("el castillo debía estar en RouteBuilder.CASTLE_XZ")

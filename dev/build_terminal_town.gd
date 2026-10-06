@@ -393,7 +393,7 @@ static func _avenue(b: Node, root: Node3D, rnd: RandomNumberGenerator) -> void:
 	building(b, root, "StreetW", Vector3(14, 11, 50), Vector2(-34, 112), ["+x"], "facade_brick", 40.0, false, Color(0.35, 0.18, 0.12))
 	building(b, root, "StreetE", Vector3(14, 12, 50), Vector2(-6, 112), ["-x"], "facade_tall", 20.0, false, Color(0.4, 0.4, 0.4))
 	# Faroles y postes de la avenida
-	for x in [-62.0, -34.0, -6.0, 22.0, 50.0]:
+	for x in [-62.0, -48.0, -6.0, 22.0, 50.0]:
 		b._lamp(root, "AvenueLamp%d" % int(x), Vector3(x, 6.5, 45.4), 2.2, 20.0)
 		b._glow(root, "AvenueHalo%d" % int(x), Vector3(x, 6.5, 45.4), 3.0, Color(1.0, 0.6, 0.25, 0.7))
 	for x in [-70.0, -44.0, 16.0, 44.0]:

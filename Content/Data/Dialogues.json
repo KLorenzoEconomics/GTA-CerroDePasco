@@ -247,7 +247,7 @@
         {
           "id": "TAXI_CHICHA_01",
           "speaker": "WILMER",
-          "text": "Música pa' cambiarle lo malo al tiempo, ¿no?"
+          "text": "Con música se hace más corto el camino, ¿no, joven?"
         }
       ],
       "onStart": "chicha_on"
@@ -257,7 +257,7 @@
         {
           "id": "TAXI_TRAFICO_1_01",
           "speaker": "WILMER",
-          "text": "¡Muévete, pe, cojudo!",
+          "text": "¡Avanza, pues, que ahí no hay nada que mirar!",
           "shout": true
         }
       ]
@@ -267,7 +267,7 @@
         {
           "id": "TAXI_TRAFICO_2_01",
           "speaker": "WILMER",
-          "text": "¡Ya pues, gil, maneja!",
+          "text": "¡Ya, ya, hermano, que la pista es para todos!",
           "shout": true
         }
       ]
@@ -277,7 +277,7 @@
         {
           "id": "TAXI_FRENO_01",
           "speaker": "WILMER",
-          "text": "¡Miércoles!",
+          "text": "¡Uy, de la que nos salvamos!",
           "shout": true
         }
       ]
@@ -287,13 +287,13 @@
         {
           "id": "TAXI_CHOQUE_1_01",
           "speaker": "WILMER",
-          "text": "Oiga, joven, ¡despacio pe!",
+          "text": "¡Despacito, joven, que este carro no es nuevo!",
           "shout": true
         },
         {
           "id": "TAXI_CHOQUE_1_02",
           "speaker": "NASH",
-          "text": "Con más cuidado."
+          "text": "Tranquilo, don Wilmer. Llegamos igual."
         }
       ]
     },
@@ -302,13 +302,13 @@
         {
           "id": "TAXI_CHOQUE_2_01",
           "speaker": "WILMER",
-          "text": "¡Este carro es mi chamba, causa!",
+          "text": "¡Este carro es mi sustento, joven!",
           "shout": true
         },
         {
           "id": "TAXI_CHOQUE_2_02",
           "speaker": "NASH",
-          "text": "Eso fue innecesario."
+          "text": "Disculpe, don Wilmer. Siga con calma."
         }
       ]
     },
@@ -317,7 +317,7 @@
         {
           "id": "TAXI_APURA_01",
           "speaker": "WILMER",
-          "text": "¡Se nos hace tarde, joven! ¡Ya casi son las diez y media!",
+          "text": "¡Joven, ya casi son las diez y media! ¡Hay que apurar!",
           "shout": true
         }
       ]
@@ -327,7 +327,7 @@
         {
           "id": "TAXI_LOURDES_01",
           "speaker": "NASH",
-          "text": "Esta ciudad construyó castillos con plata del subsuelo. La pregunta es quién se queda con la próxima."
+          "text": "Esta ciudad vive de lo que hay bajo sus pies. La pregunta es quién se queda con lo que sale."
         }
       ]
     },
@@ -336,7 +336,7 @@
         {
           "id": "TAXI_QTE_OK_01",
           "speaker": "WILMER",
-          "text": "¡Ahí vamos, carajo!"
+          "text": "¡Eso, joven, así se llega!"
         }
       ]
     },
@@ -345,7 +345,7 @@
         {
           "id": "TAXI_QTE_FAIL_01",
           "speaker": "WILMER",
-          "text": "¡Ya, ya, tranquilo, joven, que este carro tiene sus años!"
+          "text": "¡Tranquilo, joven! Este carrito ya tiene sus años."
         }
       ]
     },

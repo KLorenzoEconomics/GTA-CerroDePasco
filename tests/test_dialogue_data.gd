@@ -7,7 +7,7 @@ extends Node
 
 const KNOWN_EVENTS := ["start_drive", "chicha_on"]
 ## Groserías de la zona: las dice Wilmer; Nash no.
-const COARSE := ["cojudo", "gil", "carajo", "miércoles", "huevón", "mierda", "concha", "carajo"]
+const COARSE := ["cojudo", "gil", "carajo", "miércoles", "huevón", "mierda", "concha"]
 const GAME_TITLE := "GRAND THEORY AUTO: CERRO DE PASCO"
 
 
@@ -45,12 +45,12 @@ func _ready() -> void:
 		return _fail("al terminar 'Agárrese nomás, joven.' debía empezar el tramo manejable (onFinish: start_drive)")
 	# Frases de Wilmer con el lenguaje de la zona; Nash responde sin groserías al choque
 	var wanted_lines := {
-		"TAXI_CHICHA": [["WILMER", "Música pa' cambiarle lo malo al tiempo, ¿no?"]],
-		"TAXI_TRAFICO_1": [["WILMER", "¡Muévete, pe, cojudo!"]],
-		"TAXI_TRAFICO_2": [["WILMER", "¡Ya pues, gil, maneja!"]],
-		"TAXI_FRENO": [["WILMER", "¡Miércoles!"]],
-		"TAXI_CHOQUE_1": [["WILMER", "Oiga, joven, ¡despacio pe!"], ["NASH", "Con más cuidado."]],
-		"TAXI_CHOQUE_2": [["WILMER", "¡Este carro es mi chamba, causa!"], ["NASH", "Eso fue innecesario."]],
+		"TAXI_CHICHA": [["WILMER", "Con música se hace más corto el camino, ¿no, joven?"]],
+		"TAXI_TRAFICO_1": [["WILMER", "¡Avanza, pues, que ahí no hay nada que mirar!"]],
+		"TAXI_TRAFICO_2": [["WILMER", "¡Ya, ya, hermano, que la pista es para todos!"]],
+		"TAXI_FRENO": [["WILMER", "¡Uy, de la que nos salvamos!"]],
+		"TAXI_CHOQUE_1": [["WILMER", "¡Despacito, joven, que este carro no es nuevo!"], ["NASH", "Tranquilo, don Wilmer. Llegamos igual."]],
+		"TAXI_CHOQUE_2": [["WILMER", "¡Este carro es mi sustento, joven!"], ["NASH", "Disculpe, don Wilmer. Siga con calma."]],
 	}
 	for node_id: String in wanted_lines:
 		var node_lines: Array = nodes.get(node_id, {}).get("lines", [])

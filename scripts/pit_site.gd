@@ -15,10 +15,10 @@ const RoadModel := preload("res://scripts/road_model.gd")
 ## Segmentos angulares del pozo.
 @export var ring_segments := 72
 ## Cuántos bancos tiene el pozo (la profundidad total sale de RouteBuilder.PIT_DEPTH).
-@export var tiers := 9
+@export var tiers := 14
 ## Ancho horizontal de cada pared y de cada banco (m).
-@export var wall_run := 1.4
-@export var bench_run := 2.6
+@export var wall_run := 1.1
+@export var bench_run := 1.8
 @export var seed_value := 7788
 
 ## Centro (x, z) y radios del pozo; los llena _ready a partir de la ruta.
@@ -54,6 +54,7 @@ func _ready() -> void:
 	center = _arc["center"]
 	_rng.seed = seed_value
 	_build_pit()
+	_build_haul_road()
 	_build_floodlights()
 	_build_bench_lights()
 	_build_trucks()
@@ -87,8 +88,8 @@ func _rim_y(phi: float) -> float:
 
 ## Radio con irregularidad suave (no se ve un círculo perfecto); cada banco tiene la suya y el borde apenas.
 func _wobble(phi: float, tier: int) -> float:
-	var amp := 0.015 if tier == 0 else 0.045
-	return 1.0 + amp * (sin(3.0 * phi + tier * 1.7) + 0.6 * sin(5.0 * phi - tier * 0.9 + 1.3) + 0.4 * sin(9.0 * phi + tier))
+	var amp := 0.02 if tier == 0 else 0.085  # el contorno real es muy irregular: lóbulos y entrantes
+	return 1.0 + amp * (sin(2.0 * phi + tier * 1.7) + 0.8 * sin(5.0 * phi - tier * 0.9 + 1.3) + 0.5 * sin(9.0 * phi + tier) + 0.3 * sin(13.0 * phi - tier))
 
 
 func _build_pit() -> void:
@@ -155,21 +156,62 @@ func _build_pit() -> void:
 	add_child(mi)
 
 
+## La rampa de acarreo: una cinta clara que baja en espiral por las paredes hasta el fondo (como en las fotos del tajo).
+func _build_haul_road() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 220
+	var turns := 2.3
+	var phi0 := deg_to_rad(95.0)  # empieza al lado opuesto de la calle
+	var width := 2.6
+	var depth := RouteBuilder.PIT_DEPTH
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	for i in steps + 1:
+		var u := float(i) / float(steps)
+		var phi := phi0 + u * TAU * turns
+		var radius := lerpf(rim_radius - 4.0, 14.0, u) * _wobble(phi, 1 + int(u * 8.0))
+		var y := _rim_y(phi) - depth * u * 0.97 + 0.35
+		var dir := _dir(phi)
+		var pos := Vector3(center.x, y, center.z) + dir * radius
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var left := pos + side * width * 0.5
+		var right := pos - side * width * 0.5
+		if i > 0:
+			st.set_color(Color(0.38, 0.35, 0.32))
+			for v: Vector3 in [prev_l, prev_r, left, left, prev_r, right]:
+				st.add_vertex(v)
+		prev_l = left
+		prev_r = right
+	st.generate_normals()
+	var shader := Shader.new()
+	shader.code = ROCK_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("glow", 0.55)
+	var mi := MeshInstance3D.new()
+	mi.name = "HaulRoad"
+	mi.mesh = st.commit()
+	mi.material_override = material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## Color de la roca: paredes oscuras, bancos más claros (grava), vetas ocres en algunos tramos y más oscuro hacia el fondo.
 func _rock_color(kind: String, tier: int, phi: float) -> Color:
-	var base := Color(0.30, 0.27, 0.24)
+	var base := Color(0.20, 0.18, 0.16)
 	match kind:
 		"skirt", "rim":
-			base = Color(0.16, 0.14, 0.13)
+			base = Color(0.13, 0.115, 0.105)
 		"wall":
-			base = Color(0.17, 0.14, 0.12)
+			base = Color(0.09, 0.075, 0.07)   # paredes casi negras, como en las fotos del tajo
 		"bench":
-			base = Color(0.42, 0.37, 0.31)
+			base = Color(0.24, 0.205, 0.18)   # bancos de grava parda
 		"floor":
-			base = Color(0.10, 0.10, 0.11)
+			base = Color(0.07, 0.07, 0.08)
 	var vein := 0.5 + 0.5 * sin(phi * 4.0 + tier * 2.3)
 	if kind == "wall" and vein > 0.78:
-		base = base.lerp(Color(0.55, 0.42, 0.20), 0.55)  # veta ocre
+		base = base.lerp(Color(0.42, 0.26, 0.16), 0.5)  # veta cobriza
 	elif kind == "wall" and vein < 0.12:
 		base = base.lerp(Color(0.10, 0.10, 0.13), 0.5)   # banda de roca oscura
 	var shade := 0.85 + 0.3 * absf(sin(phi * 7.0 + tier * 1.3))
@@ -202,9 +244,9 @@ func _emissive(color: Color, energy: float) -> StandardMaterial3D:
 func _build_floodlights() -> void:
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.16, 0.16, 0.17)
-	var lamp_mat := _emissive(Color(1.0, 0.94, 0.78), 5.0)
+	var lamp_mat := _emissive(Color(1.0, 0.72, 0.32), 5.0)  # luz de sodio, amarilla como el resto de la calle
 	var beam_mat := StandardMaterial3D.new()
-	beam_mat.albedo_color = Color(1.0, 0.92, 0.7, 0.03)
+	beam_mat.albedo_color = Color(1.0, 0.72, 0.35, 0.03)
 	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -258,7 +300,7 @@ func _build_floodlights() -> void:
 			var lamp := OmniLight3D.new()
 			lamp.name = "FloodLight"
 			lamp.position = Vector3(0, pole_h + 1.0, 0) + facing * 2.0
-			lamp.light_color = Color(1.0, 0.93, 0.78)
+			lamp.light_color = Color(1.0, 0.72, 0.34)
 			lamp.light_energy = 5.0
 			lamp.omni_range = 44.0
 			lamp.shadow_enabled = false
@@ -295,7 +337,7 @@ func _build_bench_lights() -> void:
 			if _rng.randf() < 0.75:
 				var pos := _point_on_tier(deg_to_rad(phi_deg), t, 0.8)
 				transforms.append(Transform3D(Basis(), pos + Vector3(0, 0.4, 0)))
-				colors.append(Color(1.0, 0.82, 0.5) if _rng.randf() < 0.8 else Color(0.8, 0.9, 1.0))
+				colors.append(Color(1.0, 0.72, 0.3) if _rng.randf() < 0.85 else Color(1.0, 0.55, 0.2))
 			phi_deg += step_deg
 	bench_light_count = transforms.size()
 	mm.use_colors = true

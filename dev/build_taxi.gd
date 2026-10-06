@@ -258,27 +258,40 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 	var toward := Vector3(-25.0 - center_xz.x, 0.0, -70.0 - center_xz.z).normalized()  # hacia la salida
 	castle.transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), Vector3(center_xz.x, base_y, center_xz.z))
 	root.add_child(castle)
-	var stone := _white_material(Color(0.86, 0.88, 0.92))
-	var trim := _white_material(Color(0.6, 0.62, 0.68))
-	for spec: Array in [["Keep", Vector3(16, 14, 16), Vector3(0, 7, 0), stone], ["TowerA", Vector3(7, 40, 7), Vector3(-4.5, 20, -3), stone],
-			["TowerB", Vector3(5, 24, 5), Vector3(9.5, 12, 4), stone], ["CrownA", Vector3(8.4, 1.6, 8.4), Vector3(-4.5, 40.8, -3), trim],
-			["CrownB", Vector3(6.2, 1.2, 6.2), Vector3(9.5, 24.6, 4), trim], ["Plinth", Vector3(19, 1.2, 19), Vector3(0, 0.6, 0), trim]]:
-		var block := BoxMesh.new()
-		block.size = spec[1]
-		var block_mi := MeshInstance3D.new()
-		block_mi.name = spec[0]
-		block_mi.mesh = block
-		block_mi.material_override = spec[3]
-		block_mi.position = spec[2]
-		castle.add_child(block_mi)
+	# Un castillo de ficción (no la torre real): muro-fortaleza de piedra con almenas, cuatro torres redondas con techo cónico
+	# y un torreón central más alto, todo en piedra cálida y alumbrado.
+	var stone := _white_material(Color(0.62, 0.55, 0.45))
+	var trim := _white_material(Color(0.45, 0.4, 0.33))
+	var roof := _white_material(Color(0.42, 0.16, 0.12))
+	var keep := BoxMesh.new()
+	keep.size = Vector3(26, 13, 18)
+	_castle_piece(castle, "Keep", keep, Vector3(0, 6.5, 0), stone)
+	var plinth := BoxMesh.new()
+	plinth.size = Vector3(29, 1.2, 21)
+	_castle_piece(castle, "Plinth", plinth, Vector3(0, 0.6, 0), trim)
+	for i in 11:  # almenas en el borde del muro
+		for side in [-1.0, 1.0]:
+			var merlon := BoxMesh.new()
+			merlon.size = Vector3(1.6, 1.6, 1.6)
+			_castle_piece(castle, "Merlon%d_%d" % [i, int(side)], merlon, Vector3(-12.0 + i * 2.4, 13.8, side * 8.4), stone)
+	var corners := [Vector3(-13, 0, -9), Vector3(13, 0, -9), Vector3(-13, 0, 9), Vector3(13, 0, 9)]
+	for i in corners.size():
+		_castle_tower(castle, "Tower%d" % i, corners[i], 3.4, 22.0, 6.5, stone, trim, roof)
+	_castle_tower(castle, "Donjon", Vector3(0, 13, -2), 5.0, 22.0, 11.0, stone, trim, roof)
 	var glow := StandardMaterial3D.new()  # ventanas encendidas que atraviesan la niebla (el castillo es un faro de referencia)
 	glow.albedo_color = Color(1.0, 0.72, 0.32)
 	glow.emission_enabled = true
 	glow.emission = Color(1.0, 0.68, 0.28)
 	glow.emission_energy_multiplier = 2.2
 	glow.disable_fog = true
-	for spec: Array in [["Windows", Vector3(11, 2.6, 0.2), Vector3(0, 8, 8.1)], ["WindowsTowerA", Vector3(1.4, 3.0, 0.2), Vector3(-4.5, 30, 0.6)],
-			["WindowsTowerB", Vector3(1.4, 2.4, 0.2), Vector3(9.5, 18, 6.6)], ["WindowsHigh", Vector3(4.4, 1.6, 0.2), Vector3(-4.5, 37, 0.6)]]:
+	var windows: Array = [["Gate", Vector3(3.2, 5.0, 0.2), Vector3(0, 3.2, 9.1)]]
+	for i in 5:
+		windows.append(["Window%d" % i, Vector3(1.2, 2.4, 0.2), Vector3(-10.0 + i * 5.0, 8.5, 9.1)])
+	for i in corners.size():
+		windows.append(["TowerWindow%d" % i, Vector3(1.0, 2.2, 0.2), Vector3(corners[i].x * 0.9, 17.0, corners[i].z + 3.45)])
+	windows.append(["DonjonWindow", Vector3(1.6, 3.0, 0.2), Vector3(0, 30.0, -2.0 + 5.05)])
+	windows.append(["DonjonWindowHigh", Vector3(1.6, 2.4, 0.2), Vector3(0, 38.0, -2.0 + 5.05)])
+	for spec: Array in windows:
 		var quad := BoxMesh.new()
 		quad.size = spec[1]
 		var mi := MeshInstance3D.new()
@@ -287,7 +300,7 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 		mi.material_override = glow
 		mi.position = spec[2]
 		castle.add_child(mi)
-	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 46, 0), 80, Color(1, 0.8, 0.4))
+	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 52, 0), 80, Color(1, 0.8, 0.4))
 	# focos que la alumbran: dos reflectores al pie (brillan) y luces cálidas sobre las fachadas
 	var flood := StandardMaterial3D.new()
 	flood.albedo_color = Color(1.0, 0.96, 0.85)
@@ -313,6 +326,38 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 		lamp.omni_range = spec[3]
 		lamp.shadow_enabled = false
 		castle.add_child(lamp)
+
+
+static func _castle_piece(parent: Node3D, node_name: String, mesh: Mesh, pos: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+
+
+## Torre redonda de piedra con friso y techo cónico: `base` es el centro de su pie (x, y, z).
+static func _castle_tower(parent: Node3D, node_name: String, base: Vector3, radius: float, height: float, roof_height: float,
+		stone: Material, trim: Material, roof: Material) -> void:
+	var body := CylinderMesh.new()
+	body.top_radius = radius
+	body.bottom_radius = radius * 1.08
+	body.height = height
+	body.radial_segments = 14
+	_castle_piece(parent, node_name, body, base + Vector3(0, height * 0.5, 0), stone)
+	var ring := CylinderMesh.new()
+	ring.top_radius = radius * 1.18
+	ring.bottom_radius = radius * 1.18
+	ring.height = 0.9
+	ring.radial_segments = 14
+	_castle_piece(parent, node_name + "Ring", ring, base + Vector3(0, height, 0), trim)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = radius * 1.3
+	cone.height = roof_height
+	cone.radial_segments = 14
+	_castle_piece(parent, node_name + "Roof", cone, base + Vector3(0, height + roof_height * 0.5 + 0.4, 0), roof)
 
 
 ## Blanco iluminado: emite un poco y no se apaga con la niebla (la torre se ve blanca desde lejos, como en las fotos).

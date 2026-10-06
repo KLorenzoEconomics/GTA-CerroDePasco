@@ -69,6 +69,7 @@ func _arrival() -> void:
 	_place_car(0.0)
 	_door.rotation_degrees.y = 0.0
 	_player.visible = false
+	_set_rain(false)  # antes de que Nash baje del auto no llueve
 	_player.scripted_motion = true
 	_player.global_position = DOOR_POS
 	var face: Vector3 = EXIT_POS - DOOR_POS
@@ -95,6 +96,7 @@ func _arrival() -> void:
 		# Nash aparece con la puerta ya abierta y camina a su lugar
 		if open_t > 0.5:
 			_player.visible = true
+			_set_rain(true)
 		if elapsed >= walk0:
 			var walk := clampf((elapsed - walk0) / maxf(float(timings.nash_exit_seconds), 0.01), 0.0, 1.0)
 			_player.global_position = DOOR_POS.lerp(EXIT_POS, smoothstep(0.0, 1.0, walk))
@@ -119,6 +121,13 @@ func _arrival() -> void:
 			timings.title_fade_in, timings.title_hold, timings.title_fade_out)
 	if arrival_running:
 		_end_arrival()
+
+
+## La lluvia que sigue al jugador (Player/Rain).
+func _set_rain(on: bool) -> void:
+	var rain := _player.get_node_or_null("Rain") as GPUParticles3D
+	if rain != null:
+		rain.emitting = on
 
 
 func _build_path() -> void:
@@ -166,6 +175,7 @@ func _hide_car() -> void:
 func _end_arrival() -> void:
 	arrival_running = false
 	arrival_done = true
+	_set_rain(true)
 	_player.visible = true
 	_player.scripted_motion = false
 	(_player.get_node("CameraYaw/CameraPitch/Arm/Camera3D") as Camera3D).make_current()
