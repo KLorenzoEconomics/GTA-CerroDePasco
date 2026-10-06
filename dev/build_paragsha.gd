@@ -496,11 +496,11 @@ static func _sala(b: Node, root: Node3D) -> void:
 	b._npc(sala, "Valdivia", Vector3(0, SALA_Y, -35.9), Color(0.08, 0.08, 0.1), "4 % = 120 · 8 % = 100", "VALDIVIA", 180.0, "valdivia")
 	var lucia: Node3D = b._npc(sala, "Lucia", Vector3(5.0, SALA_Y, -26.7), Color(0.95, 0.5, 0.1), "Huelga = 55 · Negociar = 70", "LUCIA", 0.0, "lucia")
 	lucia.visible = false
-	var lourdes: Node3D = b._npc(sala, "LourdesSala", Vector3(1.9, SALA_Y + 0.09, -31.8), Color(0.5, 0.52, 0.56), "", "LOURDES", 90.0, "lourdes")
+	var lourdes: Node3D = b._npc(sala, "LourdesSala", Vector3(1.89, SALA_Y + 0.225, -31.8), Color(0.5, 0.52, 0.56), "", "LOURDES", 90.0, "lourdes")
 	var lourdes_model := lourdes.get_node("Model")
 	lourdes_model.set("rest_anim", &"sit")
 	lourdes_model.set("talk_anim", &"sit")  # sentada: habla sin levantarse (la boca la mueve SpeakerActor)
-	lourdes.get_node("SpeakerActor").set("focus_height", 1.3)
+	lourdes.get_node("SpeakerActor").set("focus_height", 1.08)  # la cabeza va a ~1.3 m del piso (sentada, subida a la silla)
 
 	# Ascensor de la sala (pared oeste, al sur de los cuadros): Nash se va por aquí en el final verdadero. Las puertas
 	# (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.

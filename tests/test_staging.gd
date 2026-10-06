@@ -67,6 +67,17 @@ func _ready() -> void:
 		return _fail("Lourdes debía estar sentada")
 	if lucia.visible:
 		return _fail("Lucía debía entrar por la puerta (empieza oculta)")
+	# Lourdes de verdad sobre la silla: la base de sus nalgas y muslos (malla ya deformada por la animación) toca el asiento
+	# (sin quedar en el aire ni hundida) y la espalda queda delante del respaldo, no atravesándolo.
+	for i in 6:
+		await get_tree().process_frame
+	var seat_top: float = float(level.get_node("Sala/ChairLourdes/Seat").global_position.y) + 0.05
+	var seat_x: float = level.get_node("Sala/ChairLourdes").global_position.x
+	var contact := _seat_contact(lourdes.get_node("Model"), seat_x)
+	if absf(float(contact["underside_y"]) - seat_top) > 0.03:
+		return _fail("Lourdes no toca el asiento: la base de sus muslos está a %.3f y el asiento a %.3f" % [contact["underside_y"], seat_top])
+	if float(contact["back_x"]) > seat_x + 0.24 or float(contact["back_x"]) < seat_x + 0.05:
+		return _fail("la espalda de Lourdes debía quedar delante del respaldo (x=%.2f, asiento en %.2f)" % [contact["back_x"], seat_x])
 
 	# 3. Lourdes recibe a Nash en el lobby; sin eso el ascensor no sube; sube con él y queda en la sala
 	var lobby_lourdes := level.get_node("Lobby/Lourdes") as Node3D
@@ -133,6 +144,43 @@ func _ready() -> void:
 		return _fail("los carteles debían ir a distintas alturas (%d alturas)" % heights.size())
 	print("PASS  puesta en escena: lobby corporativo, Lourdes recibe, sube y se sienta, sala con los cuatro y plano/contraplano, cara de Lourdes sin pistas de cabeza, mineros de Meshy, intro enfocada en Nash, reloj (llega hacia las %s)" % MissionClock.format_minutes(arrival))
 	get_tree().quit(0)
+
+
+## Malla de `model` ya deformada por su esqueleto, en el mundo: la altura más baja de nalgas y muslos sobre el asiento
+## (puntos bajo su pelvis, de 0.28 m delante a 0.1 m detrás del origen del modelo, sin las pantorrillas) y la x más lejana de su espalda.
+func _seat_contact(model: Node3D, seat_x: float) -> Dictionary:
+	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var mi: MeshInstance3D = null
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).skin != null and (c as MeshInstance3D).mesh != null:
+			mi = c
+	var skin := mi.skin
+	var poses := []
+	for b in skin.get_bind_count():
+		var idx := skin.get_bind_bone(b)
+		if idx < 0:
+			idx = skeleton.find_bone(skin.get_bind_name(b))
+		poses.append(skeleton.global_transform * skeleton.get_bone_global_pose(idx) * skin.get_bind_pose(b))
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / verts.size()
+	var floor_y := model.global_position.y - 0.225  # el piso de la sala (el modelo va subido a la silla)
+	var low := 99.0
+	var back := -99.0
+	for v in verts.size():
+		var p := Vector3.ZERO
+		for k in per:
+			var w := weights[v * per + k]
+			if w > 0.0:
+				p += (poses[bones[v * per + k]] as Transform3D) * verts[v] * w
+		if p.x > model.global_position.x - 0.28 and p.x < model.global_position.x + 0.1 and absf(p.z - model.global_position.z) < 0.25 \
+				and p.y > floor_y + 0.25 and p.y < floor_y + 0.8:
+			low = minf(low, p.y)
+		if p.y > floor_y + 0.55 and p.y < floor_y + 1.2:
+			back = maxf(back, p.x)
+	return {"underside_y": low, "back_x": back}
 
 
 func _until(condition: Callable, timeout: float) -> void:

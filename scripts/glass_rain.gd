@@ -31,23 +31,24 @@ float hash(vec2 p) {
 }
 
 // Una capa de gotas que resbalan: `cols` columnas por altura de ventana; devuelve (estela, cabeza).
+// Estela fina y recta, cabeza chiquita apenas alargada: así resbala el agua en un vidrio (nada de gotas con cola ondulada).
 vec2 layer(vec2 uv, float cols, float seed, float speed) {
 	float u = uv.x * aspect * cols;
 	float id = floor(u);
 	float fx = fract(u) - 0.5;
 	float r = hash(vec2(id, seed));
 	float r2 = hash(vec2(id + 17.0, seed + 3.0));
-	if (r > wetness) {
+	if (r > wetness * 0.55) {
 		return vec2(0.0);
 	}
-	float cx = (r2 - 0.5) * 0.55;
+	float cx = (r2 - 0.5) * 0.5;
 	float head_v = fract(TIME * speed * (0.35 + r2) + r * 13.0);
 	float dv = (uv.y - head_v) * cols;          // por encima de la cabeza (más arriba) es estela
-	float dx = (fx - cx - 0.04 * sin(uv.y * 40.0 + r * 9.0)) ;
-	float head = smoothstep(0.17, 0.0, length(vec2(dx, dv * 1.0 + 0.04)));
-	float len = 0.9 + r * 1.6;                   // largo de la estela (en celdas)
-	float trail = smoothstep(0.045, 0.0, abs(dx)) * smoothstep(-len, 0.0, dv) * step(dv, 0.0);
-	return vec2(trail * (0.5 + 0.5 * r2), head);
+	float dx = fx - cx;
+	float head = smoothstep(0.08, 0.0, length(vec2(dx, (dv + 0.06) * 0.5)));
+	float len = 0.6 + r * 1.2;                   // largo de la estela (en celdas)
+	float trail = smoothstep(0.028, 0.0, abs(dx)) * smoothstep(-len, 0.0, dv) * step(dv, 0.0);
+	return vec2(trail * (0.45 + 0.4 * r2), head);
 }
 
 void fragment() {
@@ -56,11 +57,11 @@ void fragment() {
 	vec2 b = layer(uv, 24.0, 7.0, 0.11);
 	vec2 c = layer(uv + vec2(0.37, 0.0), 9.0, 13.0, 0.05);
 	// gotitas quietas
-	vec2 g = uv * vec2(aspect, 1.0) * 28.0;
+	vec2 g = uv * vec2(aspect, 1.0) * 34.0;
 	vec2 gid = floor(g);
 	float gr = hash(gid + 5.0);
-	float dot_r = 0.07 + 0.2 * hash(gid + 11.0);
-	float still = step(gr, wetness * 0.22) * smoothstep(dot_r, dot_r * 0.4, length(fract(g) - 0.5 - (vec2(hash(gid + 2.0), hash(gid + 9.0)) - 0.5) * 0.5));
+	float dot_r = 0.05 + 0.12 * hash(gid + 11.0);
+	float still = step(gr, wetness * 0.12) * smoothstep(dot_r, dot_r * 0.4, length(fract(g) - 0.5 - (vec2(hash(gid + 2.0), hash(gid + 9.0)) - 0.5) * 0.5));
 	float trail = max(max(a.x, b.x), c.x) * 0.45;
 	float head = max(max(a.y, b.y), c.y);
 	float clear = clamp(max(head * 1.5, still * 1.2), 0.0, 1.0);          // las gotas son lupas: ahí se ve nítido
