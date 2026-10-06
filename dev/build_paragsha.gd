@@ -303,11 +303,16 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	# Paredes (crema con zócalo de madera), ventanal frontal con la puerta, techo con luces
 	_piece(b, lobby, "WallL", Vector3(0.5, 6, 24), Vector3(-11, 3, -4), wall_mat, true)
 	_piece(b, lobby, "WallR", Vector3(0.5, 6, 24), Vector3(11, 3, -4), wall_mat, true)
-	_piece(b, lobby, "WallBack", Vector3(22, 6, 0.5), Vector3(0, 3, -16), wall_mat, true)
+	# muro del fondo con dos huecos (los ascensores: cada uno con su cabina detrás del muro)
+	_piece(b, lobby, "WallBackL", Vector3(14.35, 6, 0.5), Vector3(-3.825, 3, -16), wall_mat, true)
+	_piece(b, lobby, "WallBackM", Vector3(0.9, 6, 0.5), Vector3(6.3, 3, -16), wall_mat, true)
+	_piece(b, lobby, "WallBackR", Vector3(1.75, 6, 0.5), Vector3(10.125, 3, -16), wall_mat, true)
+	_piece(b, lobby, "WallBackTop", Vector3(5.9, 2.7, 0.5), Vector3(6.3, 4.65, -16), wall_mat)
 	for side in [-1.0, 1.0]:
 		_piece(b, lobby, "Wainscot%d" % int(side), Vector3(0.12, 1.2, 23.4), Vector3(side * 10.7, 0.7, -4), wood)
 		_piece(b, lobby, "Trim%d" % int(side), Vector3(0.14, 0.06, 23.4), Vector3(side * 10.7, 1.33, -4), gold)
-	_piece(b, lobby, "WainscotBack", Vector3(21.4, 1.2, 0.12), Vector3(0, 0.7, -15.7), wood)
+	_piece(b, lobby, "WainscotBackL", Vector3(14.05, 1.2, 0.12), Vector3(-3.675, 0.7, -15.7), wood)
+	_piece(b, lobby, "WainscotBackR", Vector3(1.45, 1.2, 0.12), Vector3(9.975, 0.7, -15.7), wood)
 	_piece(b, lobby, "Ceiling", Vector3(22, 0.3, 24), Vector3(0, 6.15, -4), _pbr(Color(0.88, 0.84, 0.78), 0.9))
 	for x in [-6.0, 0.0, 6.0]:  # tiras de luz cálida empotradas
 		_piece(b, lobby, "CeilingStrip%d" % int(x), Vector3(0.3, 0.05, 20.0), Vector3(x, 5.97, -4), _pbr(Color(1.0, 0.86, 0.6), 0.5, 0.0, 1.5))
@@ -353,10 +358,10 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	# Ascensores de puertas metálicas (pared del fondo, a la derecha)
 	for x in [4.6, 8.0]:
 		var tag := "A" if x < 6.0 else "B"
-		_piece(b, lobby, "ElevatorFrame" + tag, Vector3(2.5, 3.0, 0.3), Vector3(x, 1.5, -15.78), _pbr(Color(0.3, 0.3, 0.34), 0.3, 0.8))
-		_piece(b, lobby, "ElevatorDoorL" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x - 0.55, 1.4, -15.58), steel)
-		_piece(b, lobby, "ElevatorDoorR" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x + 0.55, 1.4, -15.58), steel)
-		_piece(b, lobby, "ElevatorSeam" + tag, Vector3(0.025, 2.7, 0.02), Vector3(x, 1.4, -15.54), _pbr(Color(0.04, 0.04, 0.05), 0.5))
+		_elevator_cabin(b, lobby, "Cabin" + tag, Transform3D(Basis(), Vector3(x, 0.1, -15.58)), 2.7)
+		_piece(b, lobby, "ElevatorDoorL" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x - 0.55, 1.4, -15.53), steel)
+		_piece(b, lobby, "ElevatorDoorR" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x + 0.55, 1.4, -15.53), steel)
+		_piece(b, lobby, "ElevatorSeam" + tag, Vector3(0.025, 2.7, 0.02), Vector3(x, 1.4, -15.49), _pbr(Color(0.04, 0.04, 0.05), 0.5))
 		_piece(b, lobby, "ElevatorIndicator" + tag, Vector3(0.6, 0.2, 0.04), Vector3(x, 3.15, -15.6), _pbr(Color(0.05, 0.05, 0.06), 0.4))
 		b._label3d(lobby, "ElevatorFloor" + tag, "▲ 1" if tag == "A" else "▼ 2", Vector3(x, 3.15, -15.56), 34, Color(1.0, 0.55, 0.12), 0.0)
 		_piece(b, lobby, "ElevatorButton" + tag, Vector3(0.12, 0.2, 0.04), Vector3(x + 1.5, 1.3, -15.6), _pbr(Color(1.0, 0.7, 0.2), 0.4, 0.0, 2.2))
@@ -422,6 +427,32 @@ static func _lobby(b: Node, root: Node3D) -> void:
 # ======================================================================
 # Sala de directorio
 # ======================================================================
+
+## Cabina de ascensor para que, al abrirse las puertas, se vea un interior iluminado y no un hueco negro. `origin` es el centro
+## del plano de las puertas, a ras de piso; +Z local mira hacia la sala y la cabina se extiende 2.2 m hacia -Z. Lleva marco
+## (dos pilares y un dintel), paredes de nogal y acero, piso oscuro, techo con panel de luz, pasamanos y una luz cálida.
+static func _elevator_cabin(b: Node, parent: Node, node_name: String, origin: Transform3D, door_h: float) -> void:
+	var cabin := Node3D.new()
+	cabin.name = node_name
+	cabin.transform = origin
+	parent.add_child(cabin)
+	var steel := _pbr(Color(0.78, 0.8, 0.84), 0.25, 0.7, 0.12)
+	var walnut := _pbr(WALNUT, 0.35)
+	var frame := _pbr(Color(0.3, 0.3, 0.34), 0.3, 0.8)
+	var panel := _pbr(Color(1.0, 0.9, 0.7), 0.5, 0.0, 2.2)
+	var h := door_h
+	for side in [-1.0, 1.0]:
+		_piece(b, cabin, "Pillar%d" % int(side), Vector3(0.3, h + 0.1, 0.2), Vector3(side * 1.25, h * 0.5, -0.1), frame)
+		_piece(b, cabin, "SideWall%d" % int(side), Vector3(0.1, h + 0.1, 2.1), Vector3(side * 1.25, h * 0.5, -1.1), walnut)
+	_piece(b, cabin, "Header", Vector3(2.8, 0.55, 0.2), Vector3(0, h + 0.22, -0.1), frame)
+	_piece(b, cabin, "Indicator", Vector3(0.6, 0.2, 0.04), Vector3(0, h + 0.22, 0.02), _pbr(Color(1.0, 0.55, 0.12), 0.4, 0.0, 2.2))
+	_piece(b, cabin, "BackWall", Vector3(2.4, h + 0.1, 0.1), Vector3(0, h * 0.5, -2.15), steel)
+	_piece(b, cabin, "Floor", Vector3(2.4, 0.1, 2.1), Vector3(0, -0.04, -1.1), _pbr(Color(0.2, 0.19, 0.18), 0.1), true)  # con colisión: Nash se para dentro
+	_piece(b, cabin, "Ceiling", Vector3(2.6, 0.1, 2.3), Vector3(0, h + 0.05, -1.1), steel)
+	_piece(b, cabin, "CeilingLight", Vector3(1.4, 0.03, 1.3), Vector3(0, h - 0.01, -1.1), panel)
+	_piece(b, cabin, "Handrail", Vector3(2.0, 0.05, 0.05), Vector3(0, 0.95, -2.05), _pbr(Color(0.85, 0.7, 0.35), 0.3, 0.85))
+	_light(cabin, "CabinLight", Vector3(0, h - 0.4, -0.9), 1.6, 4.5)
+
 
 static func _chair(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_degrees: float) -> void:
 	var chair := Node3D.new()
@@ -504,12 +535,11 @@ static func _sala(b: Node, root: Node3D) -> void:
 
 	# Ascensor de la sala (pared oeste, al sur de los cuadros): Nash se va por aquí en el final verdadero. Las puertas
 	# (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.
+	# La cabina sale de la pared (2.2 m hacia la sala); las puertas (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.
 	var steel := _pbr(Color(0.86, 0.88, 0.92), 0.3, 0.7, 0.18)
-	_piece(b, sala, "SalaElevFrame", Vector3(0.3, 2.9, 2.6), Vector3(-8.68, SALA_Y + 1.45, ELEV_Z), _pbr(Color(0.3, 0.3, 0.34), 0.3, 0.8))
-	_piece(b, sala, "SalaElevDoorL", Vector3(0.06, 2.6, 1.05), Vector3(-8.5, SALA_Y + 1.35, ELEV_Z + 0.53), steel)
-	_piece(b, sala, "SalaElevDoorR", Vector3(0.06, 2.6, 1.05), Vector3(-8.5, SALA_Y + 1.35, ELEV_Z - 0.53), steel)
-	_piece(b, sala, "SalaElevIndicator", Vector3(0.04, 0.2, 0.6), Vector3(-8.5, SALA_Y + 3.05, ELEV_Z), _pbr(Color(1.0, 0.55, 0.12), 0.4, 0.0, 2.2))
-	_light(sala, "SalaElevLight", Vector3(-7.2, SALA_Y + 3.2, ELEV_Z), 0.9, 5.0)
+	_elevator_cabin(b, sala, "SalaCabin", Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-6.5, SALA_Y, ELEV_Z)), 2.7)
+	_piece(b, sala, "SalaElevDoorL", Vector3(0.06, 2.6, 1.05), Vector3(-6.42, SALA_Y + 1.35, ELEV_Z + 0.53), steel)
+	_piece(b, sala, "SalaElevDoorR", Vector3(0.06, 2.6, 1.05), Vector3(-6.42, SALA_Y + 1.35, ELEV_Z - 0.53), steel)
 	# El tajo a lo lejos, al norte de la protesta (se enciende en cascada al final del final verdadero)
 	var tajo := Node3D.new()
 	tajo.name = "TajoLights"

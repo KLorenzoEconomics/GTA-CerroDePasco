@@ -258,39 +258,50 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 	var toward := Vector3(-25.0 - center_xz.x, 0.0, -70.0 - center_xz.z).normalized()  # hacia la salida
 	castle.transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), Vector3(center_xz.x, base_y, center_xz.z))
 	root.add_child(castle)
-	# Un castillo de ficción (no la torre real): muro-fortaleza de piedra con almenas, cuatro torres redondas con techo cónico
-	# y un torreón central más alto, todo en piedra cálida y alumbrado.
-	var stone := _white_material(Color(0.62, 0.55, 0.45))
-	var trim := _white_material(Color(0.45, 0.4, 0.33))
-	var roof := _white_material(Color(0.42, 0.16, 0.12))
-	var keep := BoxMesh.new()
-	keep.size = Vector3(26, 13, 18)
-	_castle_piece(castle, "Keep", keep, Vector3(0, 6.5, 0), stone)
-	var plinth := BoxMesh.new()
-	plinth.size = Vector3(29, 1.2, 21)
-	_castle_piece(castle, "Plinth", plinth, Vector3(0, 0.6, 0), trim)
-	for i in 11:  # almenas en el borde del muro
-		for side in [-1.0, 1.0]:
-			var merlon := BoxMesh.new()
-			merlon.size = Vector3(1.6, 1.6, 1.6)
-			_castle_piece(castle, "Merlon%d_%d" % [i, int(side)], merlon, Vector3(-12.0 + i * 2.4, 13.8, side * 8.4), stone)
-	var corners := [Vector3(-13, 0, -9), Vector3(13, 0, -9), Vector3(-13, 0, 9), Vector3(13, 0, 9)]
-	for i in corners.size():
-		_castle_tower(castle, "Tower%d" % i, corners[i], 3.4, 22.0, 6.5, stone, trim, roof)
-	_castle_tower(castle, "Donjon", Vector3(0, 13, -2), 5.0, 22.0, 11.0, stone, trim, roof)
-	var glow := StandardMaterial3D.new()  # ventanas encendidas que atraviesan la niebla (el castillo es un faro de referencia)
+	# El Castillo de Lourdes tal como es en la foto (reference/): una torre alta de concreto gris-beige, con una caja blanca
+	# más ancha en la cima (franja oscura debajo, ventanitas y el letrero amarillo), una antena, un galpón de calamina a la
+	# izquierda y un edificio blanco a la derecha. Todo emite un poco y no se apaga con la niebla.
+	var concrete := _white_material(Color(0.60, 0.58, 0.50))
+	var white := _white_material(Color(0.92, 0.93, 0.95))
+	var dark := _white_material(Color(0.10, 0.10, 0.11))
+	var shed_mat := _white_material(Color(0.58, 0.58, 0.55))
+	var roof_mat := _white_material(Color(0.36, 0.30, 0.25))
+	var door_mat := _white_material(Color(0.20, 0.50, 0.50))
+	var shaft := BoxMesh.new()
+	shaft.size = Vector3(7.0, 34.0, 7.0)
+	_castle_piece(castle, "Shaft", shaft, Vector3(0, 17.0, 0), concrete)
+	var cabin := BoxMesh.new()
+	cabin.size = Vector3(10.0, 9.0, 8.4)
+	_castle_piece(castle, "Cabin", cabin, Vector3(0, 39.0, 0), white)
+	var band := BoxMesh.new()
+	band.size = Vector3(10.4, 1.0, 8.8)
+	_castle_piece(castle, "CabinBand", band, Vector3(0, 34.5, 0), dark)
+	var mast := CylinderMesh.new()
+	mast.top_radius = 0.08
+	mast.bottom_radius = 0.12
+	mast.height = 9.0
+	_castle_piece(castle, "Antenna", mast, Vector3(-3.0, 48.5, 0), dark)
+	var shed := BoxMesh.new()
+	shed.size = Vector3(17.0, 6.0, 9.0)
+	_castle_piece(castle, "Shed", shed, Vector3(-14.0, 3.0, 3.0), shed_mat)
+	var shed_roof := BoxMesh.new()
+	shed_roof.size = Vector3(18.0, 0.5, 10.5)
+	_castle_piece(castle, "ShedRoof", shed_roof, Vector3(-14.0, 6.6, 3.0), roof_mat).rotation_degrees.z = 6.0
+	var shed_door := BoxMesh.new()
+	shed_door.size = Vector3(2.2, 3.6, 0.2)
+	_castle_piece(castle, "ShedDoor", shed_door, Vector3(-9.0, 1.8, 7.6), door_mat)
+	var annex := BoxMesh.new()
+	annex.size = Vector3(10.0, 9.0, 10.0)
+	_castle_piece(castle, "Annex", annex, Vector3(12.5, 4.5, 3.0), white)
+	var glow := StandardMaterial3D.new()  # ventanas y letrero encendidos que atraviesan la niebla (la torre es un faro de referencia)
 	glow.albedo_color = Color(1.0, 0.72, 0.32)
 	glow.emission_enabled = true
 	glow.emission = Color(1.0, 0.68, 0.28)
 	glow.emission_energy_multiplier = 2.2
 	glow.disable_fog = true
-	var windows: Array = [["Gate", Vector3(3.2, 5.0, 0.2), Vector3(0, 3.2, 9.1)]]
-	for i in 5:
-		windows.append(["Window%d" % i, Vector3(1.2, 2.4, 0.2), Vector3(-10.0 + i * 5.0, 8.5, 9.1)])
-	for i in corners.size():
-		windows.append(["TowerWindow%d" % i, Vector3(1.0, 2.2, 0.2), Vector3(corners[i].x * 0.9, 17.0, corners[i].z + 3.45)])
-	windows.append(["DonjonWindow", Vector3(1.6, 3.0, 0.2), Vector3(0, 30.0, -2.0 + 5.05)])
-	windows.append(["DonjonWindowHigh", Vector3(1.6, 2.4, 0.2), Vector3(0, 38.0, -2.0 + 5.05)])
+	var windows: Array = [["Windows", Vector3(1.0, 1.0, 0.2), Vector3(-1.6, 40.0, 4.3)], ["WindowsB", Vector3(1.0, 1.0, 0.2), Vector3(1.6, 40.0, 4.3)],
+		["Sign", Vector3(1.2, 4.0, 0.2), Vector3(4.4, 41.0, 4.3)], ["WindowsShaft", Vector3(0.9, 2.0, 0.2), Vector3(0, 24.0, 3.6)],
+		["WindowsAnnex", Vector3(6.0, 1.6, 0.2), Vector3(12.5, 5.0, 8.1)]]
 	for spec: Array in windows:
 		var quad := BoxMesh.new()
 		quad.size = spec[1]
@@ -300,7 +311,7 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 		mi.material_override = glow
 		mi.position = spec[2]
 		castle.add_child(mi)
-	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 52, 0), 80, Color(1, 0.8, 0.4))
+	b._label3d(castle, "CastleLabel", "CASTILLO DE LOURDES", Vector3(0, 56, 0), 80, Color(1, 0.8, 0.4))
 	# focos que la alumbran: dos reflectores al pie (brillan) y luces cálidas sobre las fachadas
 	var flood := StandardMaterial3D.new()
 	flood.albedo_color = Color(1.0, 0.96, 0.85)
@@ -328,36 +339,14 @@ static func _build_castle(b: Node, root: Node3D, center_xz: Vector3, base_y: flo
 		castle.add_child(lamp)
 
 
-static func _castle_piece(parent: Node3D, node_name: String, mesh: Mesh, pos: Vector3, mat: Material) -> void:
+static func _castle_piece(parent: Node3D, node_name: String, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = pos
 	parent.add_child(mi)
-
-
-## Torre redonda de piedra con friso y techo cónico: `base` es el centro de su pie (x, y, z).
-static func _castle_tower(parent: Node3D, node_name: String, base: Vector3, radius: float, height: float, roof_height: float,
-		stone: Material, trim: Material, roof: Material) -> void:
-	var body := CylinderMesh.new()
-	body.top_radius = radius
-	body.bottom_radius = radius * 1.08
-	body.height = height
-	body.radial_segments = 14
-	_castle_piece(parent, node_name, body, base + Vector3(0, height * 0.5, 0), stone)
-	var ring := CylinderMesh.new()
-	ring.top_radius = radius * 1.18
-	ring.bottom_radius = radius * 1.18
-	ring.height = 0.9
-	ring.radial_segments = 14
-	_castle_piece(parent, node_name + "Ring", ring, base + Vector3(0, height, 0), trim)
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = radius * 1.3
-	cone.height = roof_height
-	cone.radial_segments = 14
-	_castle_piece(parent, node_name + "Roof", cone, base + Vector3(0, height + roof_height * 0.5 + 0.4, 0), roof)
+	return mi
 
 
 ## Blanco iluminado: emite un poco y no se apaga con la niebla (la torre se ve blanca desde lejos, como en las fotos).

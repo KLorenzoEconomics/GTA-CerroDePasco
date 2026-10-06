@@ -45,12 +45,13 @@ func _ready() -> void:
 		return _fail("al terminar 'Agárrese nomás, joven.' debía empezar el tramo manejable (onFinish: start_drive)")
 	# Frases de Wilmer con el lenguaje de la zona; Nash responde sin groserías al choque
 	var wanted_lines := {
-		"TAXI_CHICHA": [["WILMER", "Con música se hace más corto el camino, ¿no, joven?"]],
-		"TAXI_TRAFICO_1": [["WILMER", "¡Avanza, pues, que ahí no hay nada que mirar!"]],
-		"TAXI_TRAFICO_2": [["WILMER", "¡Ya, ya, hermano, que la pista es para todos!"]],
-		"TAXI_FRENO": [["WILMER", "¡Uy, de la que nos salvamos!"]],
-		"TAXI_CHOQUE_1": [["WILMER", "¡Despacito, joven, que este carro no es nuevo!"], ["NASH", "Tranquilo, don Wilmer. Llegamos igual."]],
-		"TAXI_CHOQUE_2": [["WILMER", "¡Este carro es mi sustento, joven!"], ["NASH", "Disculpe, don Wilmer. Siga con calma."]],
+		"TAXI_CHICHA": [["WILMER", "¿Qué lo trae a La Cruz a esta hora, joven?"],
+			["NASH", "Una negociación. Si fracasa, los mineros paran a las seis."]],
+		"TAXI_TRAFICO_1": [["WILMER", "Están ensanchando esta pista para los camiones nuevos de la minera. Por eso está hecha un colador."]],
+		"TAXI_TRAFICO_2": [["WILMER", "Cada bus de estos lleva mineros al turno. Si hay huelga mañana, esta pista queda vacía."]],
+		"TAXI_FRENO": [["WILMER", "¡Uy, esta bajada engaña! Aguante, joven."]],
+		"TAXI_CHOQUE_1": [["WILMER", "¡Ay, mi carro! Es lo único que tengo, joven."], ["NASH", "Tranquilo, don Wilmer. Lo importante es llegar."]],
+		"TAXI_CHOQUE_2": [["WILMER", "Perdone, joven. Estas pistas en obra están hechas un colador."], ["NASH", "No se preocupe. Siga con calma, don Wilmer."]],
 	}
 	for node_id: String in wanted_lines:
 		var node_lines: Array = nodes.get(node_id, {}).get("lines", [])

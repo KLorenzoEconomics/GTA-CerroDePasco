@@ -247,7 +247,12 @@
         {
           "id": "TAXI_CHICHA_01",
           "speaker": "WILMER",
-          "text": "Con música se hace más corto el camino, ¿no, joven?"
+          "text": "¿Qué lo trae a La Cruz a esta hora, joven?"
+        },
+        {
+          "id": "TAXI_CHICHA_02",
+          "speaker": "NASH",
+          "text": "Una negociación. Si fracasa, los mineros paran a las seis."
         }
       ],
       "onStart": "chicha_on"
@@ -257,7 +262,7 @@
         {
           "id": "TAXI_TRAFICO_1_01",
           "speaker": "WILMER",
-          "text": "¡Avanza, pues, que ahí no hay nada que mirar!",
+          "text": "Están ensanchando esta pista para los camiones nuevos de la minera. Por eso está hecha un colador.",
           "shout": true
         }
       ]
@@ -267,7 +272,7 @@
         {
           "id": "TAXI_TRAFICO_2_01",
           "speaker": "WILMER",
-          "text": "¡Ya, ya, hermano, que la pista es para todos!",
+          "text": "Cada bus de estos lleva mineros al turno. Si hay huelga mañana, esta pista queda vacía.",
           "shout": true
         }
       ]
@@ -277,7 +282,7 @@
         {
           "id": "TAXI_FRENO_01",
           "speaker": "WILMER",
-          "text": "¡Uy, de la que nos salvamos!",
+          "text": "¡Uy, esta bajada engaña! Aguante, joven.",
           "shout": true
         }
       ]
@@ -287,13 +292,13 @@
         {
           "id": "TAXI_CHOQUE_1_01",
           "speaker": "WILMER",
-          "text": "¡Despacito, joven, que este carro no es nuevo!",
+          "text": "¡Ay, mi carro! Es lo único que tengo, joven.",
           "shout": true
         },
         {
           "id": "TAXI_CHOQUE_1_02",
           "speaker": "NASH",
-          "text": "Tranquilo, don Wilmer. Llegamos igual."
+          "text": "Tranquilo, don Wilmer. Lo importante es llegar."
         }
       ]
     },
@@ -302,13 +307,13 @@
         {
           "id": "TAXI_CHOQUE_2_01",
           "speaker": "WILMER",
-          "text": "¡Este carro es mi sustento, joven!",
+          "text": "Perdone, joven. Estas pistas en obra están hechas un colador.",
           "shout": true
         },
         {
           "id": "TAXI_CHOQUE_2_02",
           "speaker": "NASH",
-          "text": "Disculpe, don Wilmer. Siga con calma."
+          "text": "No se preocupe. Siga con calma, don Wilmer."
         }
       ]
     },
@@ -336,7 +341,7 @@
         {
           "id": "TAXI_QTE_OK_01",
           "speaker": "WILMER",
-          "text": "¡Eso, joven, así se llega!"
+          "text": "¡Eso, joven! Ya se ven las luces de la minera."
         }
       ]
     },
@@ -345,7 +350,7 @@
         {
           "id": "TAXI_QTE_FAIL_01",
           "speaker": "WILMER",
-          "text": "¡Tranquilo, joven! Este carrito ya tiene sus años."
+          "text": "Tranquilo, joven, que por esta pista se llega entero, no rápido."
         }
       ]
     },

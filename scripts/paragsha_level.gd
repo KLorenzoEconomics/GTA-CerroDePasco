@@ -33,11 +33,11 @@ const LOURDES_AT_ELEVATOR := Vector3(4.6, 0.0, -12.2)
 
 ## Final verdadero: dónde queda cada quien. El ascensor de la sala está en la pared oeste; Nash se detiene a medio camino
 ## cuando Lucía lo alcanza; el ascensor del lobby (el de la derecha) lo deja de cara al salón y la puerta da a la plaza.
-const SALA_ELEV_FRONT := Vector3(-6.7, 4.5, -28.0)
-const SALA_ELEV_INSIDE := Vector3(-8.0, 4.5, -28.0)
-const CHAT_NASH := Vector3(-5.2, 4.5, -28.7)
-const CHAT_LUCIA := Vector3(-3.0, 4.5, -28.3)
-const LOBBY_ELEV := Vector3(8.0, 0.1, -13.6)
+const SALA_ELEV_FRONT := Vector3(-5.6, 4.5, -28.0)
+const SALA_ELEV_INSIDE := Vector3(-7.9, 4.5, -28.0)
+const CHAT_NASH := Vector3(-4.0, 4.5, -28.7)
+const CHAT_LUCIA := Vector3(-1.8, 4.5, -28.3)
+const LOBBY_ELEV := Vector3(8.0, 0.1, -17.0)  # dentro de la cabina, detrás del muro
 const LOBBY_DOOR := Vector3(0.0, 0.1, 7.5)
 const PLAZA_STOP := Vector3(0.0, 0.1, 18.0)
 const WALK_SPEED := 1.7
@@ -463,9 +463,11 @@ func _chat_shot(speaker: String) -> void:
 ## Nash baja en el ascensor, cruza el lobby y sale bajo la lluvia; las luces del tajo se encienden; después la portada.
 func _ending_exit() -> void:
 	ending_phase = "elevator"
+	_elevator.set_deferred("monitoring", false)  # el aviso "Subir" no debe asomar en la cinemática
+	GameFlow.hide_prompt()
 	_ending_cam.fov = 46.0
-	_ending_cam.global_position = Vector3(-2.2, 6.1, -31.6)
-	_ending_cam.look_at(Vector3(-8.0, 5.7, -28.0), Vector3.UP)
+	_ending_cam.global_position = Vector3(-1.6, 6.1, -31.4)
+	_ending_cam.look_at(Vector3(-6.9, 5.7, -28.0), Vector3.UP)
 	var turner := _player.get_node("Visual") as Node3D
 	await _walk_to(_player, SALA_ELEV_FRONT, WALK_SPEED, turner)
 	await _slide_doors("Sala/SalaElevDoorL", "Sala/SalaElevDoorR", 1.0, 0.9, true)
