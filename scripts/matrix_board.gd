@@ -72,7 +72,9 @@ func play_backward_induction() -> void:
 	var tween := create_tween()
 	# Se apagan las ramas dominadas, de abajo hacia arriba.
 	for key in ["4-huelga", "8-huelga", "8-negocia"]:
+		tween.tween_callback(Sfx.play.bind("swipe_off", -9.0))
 		tween.tween_property(cells[key], "modulate", DIM, 0.6)
+	tween.tween_callback(Sfx.play.bind("ping_ok", -7.0))
 	tween.tween_property(cells["4-negocia"], "modulate", COLOR_EQUILIBRIUM, 0.6)
 	await tween.finished
 
@@ -81,6 +83,7 @@ func show_pareto_deal() -> void:
 	for key: String in cells:
 		cells[key].modulate = DIM
 	cells["4-negocia"].modulate = COLOR_EQUILIBRIUM
+	Sfx.play("chime_pareto", -7.0)
 	var tween := create_tween()
 	tween.tween_property(_pareto, "modulate", COLOR_PARETO, 0.8)
 	await tween.finished

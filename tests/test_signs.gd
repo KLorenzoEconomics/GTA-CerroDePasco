@@ -59,9 +59,10 @@ func _ready() -> void:
 	get_tree().root.add_child(level)
 	await get_tree().process_frame
 	DialogueManager.stop_dialogue()
-	var exterior: Node = level.get_node("Exterior/MinersCrowd")
 	var protest: Node = level.get_node("Protest/ProtestCrowd")
-	for crowd: Node in [exterior, protest]:
+	if level.get_node_or_null("Exterior/MazeRow0_0") == null:
+		return _fail("la entrada debía llevar el laberinto de mineros con carteles")
+	for crowd: Node in [protest]:
 		var problem := _check_crowd(crowd, crowd.count, designs)
 		if problem != "":
 			return _fail("%s: %s" % [crowd.name, problem])
@@ -75,8 +76,8 @@ func _ready() -> void:
 	if moved < 0.03:
 		return _fail("los carteles de la protesta debían moverse con los mineros (%.3f m)" % moved)
 
-	print("PASS  carteles: 5 textos, cartón roto con letra irregular, secos y mojados; %d en la garita y %d bajo el ventanal (no todos los llevan)" % [
-		exterior.signs.size(), protest.signs.size()])
+	print("PASS  carteles: 5 textos, cartón roto con letra irregular, secos y mojados; %d bajo el ventanal (el exterior ya no lleva mineros) (no todos los llevan)" % [
+		protest.signs.size()])
 	get_tree().quit(0)
 
 

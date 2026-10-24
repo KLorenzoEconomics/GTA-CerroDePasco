@@ -41,6 +41,7 @@ var audio_started := false
 var _done := false
 var _time := 0.0
 var _audio := AudioStreamPlayer.new()
+var _audio_handed_over := false
 var _audio_tween: Tween
 var _cam_base := Transform3D.IDENTITY
 ## Plano en curso (índice de SHOTS) y cuánto lleva; los lee la prueba de la intro.
@@ -51,6 +52,7 @@ var shot_log: Array[String] = []
 @onready var _black: ColorRect = %Black
 @onready var _outside: Node3D = $Outside
 @onready var _cam: Camera3D = $CarCam
+@onready var _wipers: Node = get_node_or_null("Car/Wipers")
 
 
 func _ready() -> void:
@@ -58,6 +60,8 @@ func _ready() -> void:
 	super._ready()
 	_black.color.a = 1.0
 	_outside.speed = timings.car_speed
+	if _wipers != null:
+		_wipers.set("audible", false)  # mientras es negro con tarjetas no se oye el interior; entra con el fundido
 	_apply_shot(0.0)
 	shot_log.append(str(SHOTS[0]["name"]))
 	add_child(_audio)
@@ -77,6 +81,9 @@ func _process(delta: float) -> void:
 		shot_log.append(str(SHOTS[shot_index]["name"]))
 	_apply_shot(shot_time / float(SHOTS[shot_index]["seconds"]))
 	var motion := clampf(_outside.speed / maxf(float(timings.car_speed), 0.1), 0.0, 1.0)
+	if Sfx.loop_active("car_hum"):  # el motor baja de tono al frenar
+		Sfx.set_loop("car_hum", -15.0 - 5.0 * (1.0 - motion), lerpf(0.58, 0.86, motion))
+		Sfx.set_loop("car_road", -28.0 - 20.0 * (1.0 - motion), lerpf(0.6, 0.85, motion))
 	_cam.transform = _cam_base
 	_cam.rotation += Vector3(sin(_time * 1.3) * 0.0025, sin(_time * 0.9) * 0.0035, sin(_time * 1.7) * 0.002) * (0.4 + 0.6 * motion)
 	_cam.position.y += sin(_time * 9.0) * 0.004 * motion
@@ -92,7 +99,8 @@ func _apply_shot(t: float) -> void:
 	_cam.fov = shot["fov"]
 
 
-## Negro -> textos -> auto -> radio. Lo que sigue (la llamada y la llegada) lo dirigen las señales del diálogo.
+## Negro -> textos -> auto -> radio (entra mientras el auto todavía se funde). Lo que sigue (la llamada y la llegada) lo dirigen las
+## señales del diálogo.
 func _run() -> void:
 	await _wait(timings.black_hold)
 	for card: Dictionary in DialogueManager.get_cards("INTRO_00"):
@@ -110,11 +118,12 @@ func _run() -> void:
 	shot_index = 0  # el primer plano visible es el del rostro
 	shot_time = 0.0
 	shot_log = [str(SHOTS[0]["name"])]
-	await _fade_black(0.0, timings.interior_fade_in)  # fundido lento al interior del auto
+	_start_car_sound()
+	_fade_black(0.0, timings.interior_fade_in)  # fundido al interior del auto (sin esperarlo: la radio entra a mitad)
 	await _wait(timings.interior_settle)
 	if skipped:
 		return
-	_fade_audio(timings.intro_audio_fade_out)  # la radio corta el tema
+	_duck_audio(timings.intro_audio_fade_out)  # la radio entra y el tema baja, sigue por debajo
 	DialogueManager.play_node("INTRO_01")  # locutor -> INTRO_LLAMADA_LUCIA
 
 
@@ -127,10 +136,12 @@ func _on_node_finished(node_id: String) -> void:
 func _arrive() -> void:
 	var start_speed: float = _outside.speed
 	var elapsed := 0.0
+	Sfx.play("car_brake_squeal", -9.0)
 	while elapsed < timings.arrival_brake and not skipped:
 		await get_tree().process_frame
 		elapsed += get_process_delta_time()
 		_outside.speed = lerpf(start_speed, 0.0, smoothstep(0.0, 1.0, elapsed / maxf(float(timings.arrival_brake), 0.01)))
+	Sfx.play("car_stop_thud", -8.0)
 	await _wait(timings.arrival_hold)
 	await _fade_black(1.0, timings.arrival_fade_out)
 	if not skipped:
@@ -145,6 +156,7 @@ func skip() -> void:
 	if GameFlow.title_cards != null:
 		GameFlow.title_cards.cancel()
 	DialogueManager.stop_dialogue()
+	Sfx.stop_scene_loops(0.3)
 	_fade_audio(0.3)
 	_black.color.a = 1.0
 	_finish(true)
@@ -158,6 +170,8 @@ func _finish(was_skipped: bool) -> void:
 	GameFlow.arrival_pending = not was_skipped
 	GameFlow.next_fade_in_seconds = 0.4 if was_skipped else float(timings.terminal_fade_in)
 	finished.emit(was_skipped)
+	if not was_skipped:
+		_hand_over_audio()
 	GameFlow.set_state(GameFlow.State.TERMINAL)
 
 
@@ -179,23 +193,108 @@ func _fade_black(to_alpha: float, seconds: float) -> void:
 		_black.color.a = to_alpha
 
 
+# ---------- sonido del auto ----------
+
+## Entra con el fundido al interior: el motor ronco del auto viejo, el ruido de la calle mojada y el limpiaparabrisas.
+func _start_car_sound() -> void:
+	Sfx.loop("car_hum", "engine_idle", -15.0, 0.86, 2.0, Sfx.BUS_INTERIOR)
+	Sfx.loop("car_road", "tire_hiss", -28.0, 0.85, 2.0, Sfx.BUS_INTERIOR)
+	if _wipers != null:
+		_wipers.set("audible", true)
+
+
 # ---------- audio de la intro (opcional) ----------
 
 func _start_audio() -> void:
-	var stream := AssetFolder.load_audio(AssetFolder.find_file(audio_dir, "intro", AssetFolder.AUDIO_EXTS))
+	var path := AssetFolder.find_file(audio_dir, "intro", AssetFolder.AUDIO_EXTS)
+	if path == "":
+		path = AssetFolder.find_file(audio_dir + "/efectos", "INICIO", AssetFolder.AUDIO_EXTS)  # el tema de assets/audio/efectos/INICIO.mp3
+	var stream := AssetFolder.load_audio(path)
 	if stream == null:
 		return  # sin archivo: la intro sigue en silencio
+	# Un bus propio con filtro paso-bajo para los efectos de entrada y de corte
+	if AudioServer.get_bus_index("IntroMusic") < 0:
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, "IntroMusic")
+		AudioServer.set_bus_send(index, "Master")
+		AudioServer.add_bus_effect(index, AudioEffectLowPassFilter.new())
+	_set_cutoff(timings.intro_audio_open_hz)
+	_audio.bus = "IntroMusic"
 	_audio.stream = stream
-	_audio.volume_db = timings.intro_audio_volume_db
+	_audio.volume_db = -45.0
 	_audio.play()
 	audio_started = true
+	# Efecto de entrada: el tema emerge de la oscuridad, apagado, y se va abriendo y subiendo
+	Sfx.play("whoosh_soft", -16.0, 0.8)
+	if _audio_tween:
+		_audio_tween.kill()
+	_audio_tween = create_tween().set_parallel(true)
+	_audio_tween.tween_property(_audio, "volume_db", timings.intro_audio_volume_db, timings.intro_audio_swell).set_ease(Tween.EASE_OUT)
+	_audio_tween.tween_method(_set_cutoff, timings.intro_audio_open_hz, 20500.0, timings.intro_audio_swell).set_ease(Tween.EASE_IN)
 
 
+func _set_cutoff(hz: float) -> void:
+	var bus := AudioServer.get_bus_index("IntroMusic")
+	if bus >= 0:
+		(AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter).cutoff_hz = hz
+
+
+func _exit_tree() -> void:
+	var bus := AudioServer.get_bus_index("IntroMusic")
+	if bus >= 0 and not _audio_handed_over:
+		_audio.stop()
+		AudioServer.remove_bus(bus)
+
+
+## El tema baja por debajo de la radio y la llamada (con el filtro algo cerrado, como sonando en otra habitación) y sigue.
+func _duck_audio(seconds: float) -> void:
+	if not _audio.playing:
+		return
+	if _audio_tween:
+		_audio_tween.kill()
+	var span := maxf(seconds, 0.05)
+	_audio_tween = create_tween().set_parallel(true)
+	_audio_tween.tween_property(_audio, "volume_db", timings.intro_audio_duck_db, span)
+	_audio_tween.tween_method(_set_cutoff, 20500.0, 2500.0, span)
+	Sfx.play("radio_tune", -12.0)
+
+
+## Al terminar la intro el tema no se corta: pasa a la raíz (sobrevive al cambio de escena) y se apaga despacio durante la llegada, de modo
+## que termina de sonar justo cuando aparece el título en el terminal.
+func _hand_over_audio() -> void:
+	if not _audio.playing:
+		return
+	if DisplayServer.get_name() == "headless":
+		return  # las pruebas no deben dejar audio vivo al cerrar (lo apaga _exit_tree)
+	_audio_handed_over = true
+	_audio.reparent(get_tree().root)
+	var tail := _audio.create_tween().set_parallel(true)
+	tail.tween_property(_audio, "volume_db", -60.0, timings.intro_audio_tail).set_ease(Tween.EASE_IN)
+	tail.tween_method(func(hz: float) -> void:
+		var bus_index := AudioServer.get_bus_index("IntroMusic")
+		if bus_index >= 0:
+			(AudioServer.get_bus_effect(bus_index, 0) as AudioEffectLowPassFilter).cutoff_hz = hz, 2500.0, 700.0, timings.intro_audio_tail)
+	var audio := _audio
+	tail.chain().tween_callback(func() -> void:
+		audio.stop()
+		var bus := AudioServer.get_bus_index("IntroMusic")
+		if bus >= 0:
+			AudioServer.remove_bus(bus)
+		audio.queue_free())
+
+
+## Efecto de corte: el filtro se cierra, el tono cae como una cinta que se frena, el volumen se apaga y suena un chasquido de radio.
 func _fade_audio(seconds: float) -> void:
 	if not _audio.playing:
 		return
 	if _audio_tween:
 		_audio_tween.kill()
-	_audio_tween = create_tween()
-	_audio_tween.tween_property(_audio, "volume_db", -60.0, maxf(seconds, 0.05))
-	_audio_tween.tween_callback(_audio.stop)
+	var span := maxf(seconds, 0.05)
+	_audio_tween = create_tween().set_parallel(true)
+	_audio_tween.tween_property(_audio, "volume_db", -60.0, span).set_ease(Tween.EASE_IN)
+	_audio_tween.tween_property(_audio, "pitch_scale", timings.intro_audio_cut_pitch, span).set_ease(Tween.EASE_IN)
+	_audio_tween.tween_method(_set_cutoff, 20500.0, timings.intro_audio_open_hz * 0.7, span * 0.8)
+	_audio_tween.chain().tween_callback(_audio.stop)
+	if span > 0.1:
+		Sfx.play("radio_tune", -12.0)

@@ -27,7 +27,6 @@ func _ready() -> void:
 
 	var cam: Camera3D = level.get_node("Sala/SalaCam")
 	var crowd: Node3D = level.get_node("Protest/ProtestCrowd")
-	var banner: Node3D = level.get_node("Protest/BannerCloth")
 	var lourdes: Node3D = level.get_node("Sala/LourdesSala")
 	var board: Node3D = level.get_node("Sala/MatrixBoard")
 	var size := get_viewport().get_visible_rect().size
@@ -39,8 +38,8 @@ func _ready() -> void:
 		var mm: MultiMesh = crowd.get_node(part).multimesh
 		if mm.instance_count != crowd.count or crowd.count < 40:
 			return _fail("%s debía tener %d instancias (tiene %d)" % [part, crowd.count, mm.instance_count])
-	if (level.get_node("Protest/BannerText") as Label3D).text != "8 % O PARAMOS":
-		return _fail("la banderola debía decir '8 % O PARAMOS'")
+	if level.get_node_or_null("Protest/BannerCloth") != null:
+		return _fail("ya no debe haber banderola roja afuera, bajo el ventanal")
 
 	# 1. Subir a la sala
 	level._on_elevator_used(null)
@@ -52,14 +51,7 @@ func _ready() -> void:
 	if not level.in_sala or not cam.current:
 		return _fail("tras el ascensor la cámara de la sala debía estar activa")
 
-	# 2. Plano abierto: banderola dentro de la imagen y por encima de la cabeza de Lourdes
-	var banner_px := _screen(cam, banner.global_position, size)
-	if banner_px.x < 0.0:
-		return _fail("la banderola no se ve en el plano abierto (%s)" % [cam.unproject_position(banner.global_position)])
-	var to_banner := (banner.global_position - cam.global_position).normalized()
-	var to_head := (lourdes.global_position + Vector3(0, 1.75, 0) - cam.global_position).normalized()
-	if to_banner.angle_to(to_head) < deg_to_rad(8.0):
-		return _fail("Lourdes tapa la banderola desde el plano abierto (%.1f°)" % rad_to_deg(to_banner.angle_to(to_head)))
+	# 2. Plano abierto (sin banderola roja afuera)
 	var lit_wide := _visible_lamps(cam, crowd, size, Rect2(Vector2.ZERO, size))
 	if lit_wide < 15:
 		return _fail("en el plano abierto debían verse linternas por el ventanal (%d)" % lit_wide)
@@ -71,18 +63,29 @@ func _ready() -> void:
 	if not cam.glass_shot:
 		return _fail("antes de las apuestas la cámara debía quedarse en el plano del vidrio (lingerSeconds)")
 	waited = 0.0
-	while not cam.window_shot and waited < 8.0:
+	while not GameFlow.choice_walk and waited < 8.0:
 		await _wait(0.25)
 		waited += 0.25
-	if not cam.window_shot:
-		return _fail("al mostrarse las apuestas la cámara debía pasar al plano del ventanal")
+	if not GameFlow.choice_walk:
+		return _fail("al mostrarse las apuestas Nash debía poder caminar mientras decide")
 	await _wait(1.0)
-	if cam.blend < 0.99 or crowd.intensity < 0.95:
-		return _fail("tras 1.4 s: plano del ventanal %.2f, intensidad de la protesta %.2f" % [cam.blend, crowd.intensity])
-	if board.visible:
-		return _fail("la matriz del cristal debía ocultarse para no tapar a los mineros")
+	if crowd.intensity < 0.95:
+		return _fail("la protesta debía agitarse mientras se decide (intensidad %.2f)" % crowd.intensity)
+	if not board.visible:
+		return _fail("la matriz del cristal debe mantenerse visible durante las decisiones")
+	if not GameFlow.vision_active:
+		return _fail("la Visión de Equilibrio (efecto celeste) debía estar activa mientras se decide")
+	var nash := get_tree().get_first_node_in_group("player") as Node3D
+	if GameFlow.is_player_locked() or get_viewport().get_camera_3d() == cam:
+		return _fail("mientras decide el jugador debía tener el control y su propia cámara")
+	var start := nash.global_position
+	Input.action_press("move_forward")
+	await _wait(0.6)
+	Input.action_release("move_forward")
+	if nash.global_position.distance_to(start) < 0.3:
+		return _fail("Nash debía poder caminar mientras decide (se movió %.2f m)" % nash.global_position.distance_to(start))
 
-	# 4. Con el panel arriba y las opciones abajo, la franja del medio muestra banderola y linternas
+	# 4. Con el panel arriba y las opciones abajo no se salen de la pantalla
 	waited = 0.0
 	while not GameFlow.choice_lock and waited < 6.0:
 		await _wait(0.25)
@@ -94,18 +97,10 @@ func _ready() -> void:
 		return _fail("debían estar a la vez el panel de apuestas y las opciones (choice_lock %s, apuestas %s, opciones %s, nodo '%s', espera %s, timer %.2f)" % [
 			GameFlow.choice_lock, stakes_rect, choices_rect, DialogueManager.current_node_id, DialogueManager._awaiting_choice,
 			DialogueManager._stakes_timer.time_left])
-	banner_px = _screen(cam, banner.global_position, size)
-	if banner_px.x < 0.0:
-		return _fail("la banderola no se ve en el plano del ventanal")
-	# el panel de apuestas va en la columna derecha (tarjeta de la hoja): el cuadro libre es lo que queda a su izquierda, sobre las opciones
 	var free := Rect2(0.0, 0.0, stakes_rect.position.x, choices_rect.position.y)
+	var lit := 0
 	if free.size.y < 150.0 or free.size.x < 400.0 or stakes_rect.end.x > size.x + 0.5:
 		return _fail("el panel de apuestas debía quedar dentro de la pantalla y dejar libre el resto (libre %s, panel %s)" % [free, stakes_rect])
-	if not free.has_point(banner_px):
-		return _fail("la banderola (%s) quedó tapada por los paneles; franja libre %s" % [banner_px, free])
-	var lit := _visible_lamps(cam, crowd, size, free)
-	if lit < 15:
-		return _fail("en la franja libre debían verse al menos 15 linternas (%d)" % lit)
 	for rect in [stakes_rect, choices_rect]:
 		if rect.position.x < 0.0 or rect.end.x > size.x or rect.end.y > size.y:
 			return _fail("un panel se sale de la pantalla: %s" % [rect])
@@ -122,11 +117,13 @@ func _ready() -> void:
 	# 6. Al elegir, la cámara vuelve al plano abierto y la protesta se calma
 	DialogueManager.choose(2)
 	await _wait(1.4)
-	if cam.window_shot or cam.blend > 0.01 or absf(crowd.intensity - calm) > 0.05 or not board.visible:
-		return _fail("tras elegir: ventanal %s, mezcla %.2f, intensidad %.2f, matriz visible %s" % [
-			cam.window_shot, cam.blend, crowd.intensity, board.visible])
+	if GameFlow.choice_walk or GameFlow.vision_active or absf(crowd.intensity - calm) > 0.05 or not board.visible:
+		return _fail("tras elegir: caminar %s, visión %s, intensidad %.2f, matriz visible %s" % [
+			GameFlow.choice_walk, GameFlow.vision_active, crowd.intensity, board.visible])
+	if get_viewport().get_camera_3d() != cam:
+		return _fail("tras elegir la cámara debía volver a la de la sala")
 	DialogueManager.stop_dialogue()
-	print("PASS  sala: banderola y %d linternas visibles en la franja libre %s, mineros en movimiento (%.2f m) y vuelta al plano abierto" % [lit, free, moved])
+	print("PASS  sala: al decidir Nash camina con la Visión activa, paneles dentro de la pantalla (libre %s), mineros en movimiento (%.2f m) y vuelta al plano abierto" % [free, moved])
 	get_tree().quit(0)
 
 

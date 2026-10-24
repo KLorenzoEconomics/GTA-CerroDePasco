@@ -27,38 +27,39 @@ albedo_color = Color(0.7, 0.8, 0.95, 0.45)
 material = SubResource("StandardMaterial3D_6eyey")
 size = Vector3(0.015, 0.5, 0.015)
 
-[node name="Player" type="CharacterBody3D" unique_id=1460768754]
+[node name="Player" type="CharacterBody3D" unique_id=497416069]
 collision_layer = 2
 script = ExtResource("1_mdl7e")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=262659270]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1345264160]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_khinc")
 
-[node name="Visual" type="Node3D" parent="." unique_id=1839353802]
+[node name="Visual" type="Node3D" parent="." unique_id=101039842]
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=1521573479 instance=ExtResource("2_qu4a1")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=1645808476 instance=ExtResource("2_qu4a1")]
 script = ExtResource("3_70d11")
 character_id = "nash"
 
-[node name="CameraYaw" type="Node3D" parent="." unique_id=451283180]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+[node name="CameraYaw" type="Node3D" parent="." unique_id=463579571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
 
-[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=194233021]
-transform = Transform3D(1, 0, 0, 0, 0.9689124, 0.24740396, 0, -0.24740396, 0.9689124, 0, 0, 0)
+[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=846792117]
+transform = Transform3D(1, 0, 0, 0, 0.9800666, 0.19866933, 0, -0.19866933, 0.9800666, 0, 0, 0)
 
-[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=778705662]
-spring_length = 3.5
+[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=282711610]
+spring_length = 2.3
 margin = 0.2
 
-[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1886640822]
+[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1914184304]
+h_offset = 0.5
 current = true
-fov = 70.0
+fov = 62.0
 
-[node name="EquilibriumVision" type="Node" parent="." unique_id=923260018]
+[node name="EquilibriumVision" type="Node" parent="." unique_id=1490156002]
 script = ExtResource("4_cw2d6")
 
-[node name="Rain" type="GPUParticles3D" parent="." unique_id=45024257 groups=["rain"]]
+[node name="Rain" type="GPUParticles3D" parent="." unique_id=559998588 groups=["rain"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 amount = 800
 preprocess = 1.0

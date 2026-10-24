@@ -13,12 +13,12 @@ const RoadModel := preload("res://scripts/road_model.gd")
 
 @export var path: Path3D
 ## Segmentos angulares del pozo.
-@export var ring_segments := 72
+@export var ring_segments := 160
 ## Cuántos bancos tiene el pozo (la profundidad total sale de RouteBuilder.PIT_DEPTH).
-@export var tiers := 14
+@export var tiers := 22
 ## Ancho horizontal de cada pared y de cada banco (m).
-@export var wall_run := 1.1
-@export var bench_run := 1.8
+@export var wall_run := 0.9
+@export var bench_run := 1.3
 @export var seed_value := 7788
 
 ## Centro (x, z) y radios del pozo; los llena _ready a partir de la ruta.
@@ -29,18 +29,47 @@ var road: RefCounted
 var floodlight_count := 0
 var bench_light_count := 0
 
+## Roca del tajo (como en las fotos aéreas: paredes oscuras con capas finas, manchas de óxido pardo-rojizo y tierra gris en los bancos):
+## el color por vértice se mezcla con capas por altura, manchas de ruido y las paredes verticales más oscuras que los bancos.
 const ROCK_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
-uniform float glow = 0.8;
+uniform float glow = 0.85;
+uniform float detail = 1.0;
+varying vec3 wpos;
+varying vec3 wnorm;
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	vec3 c = COLOR.rgb;
+	float layers = 0.5 + 0.5 * sin(wpos.y * 2.4 + vnoise(wpos.xz * 0.12) * 5.0);
+	float fine = vnoise(vec2(wpos.y * 1.6, 0.0) + wpos.xz * 0.5);  // estratos suaves (sin rayas finas que parpadean de lejos)
+	float patch = vnoise(wpos.xz * 0.28 + vec2(wpos.y * 0.15, 0.0));
+	float grain = vnoise(wpos.xz * 2.3 + vec2(wpos.y * 1.7, 0.0));
+	float steep = 1.0 - clamp(abs(wnorm.y), 0.0, 1.0);
+	vec3 rust = vec3(0.55, 0.26, 0.11);
+	vec3 shaded = c * (0.62 + 0.5 * layers) * (0.85 + 0.3 * fine) * (0.78 + 0.35 * grain);
+	shaded = mix(shaded, rust * (0.35 + 0.35 * layers), smoothstep(0.64, 0.86, patch) * 0.6 * steep);
+	shaded *= 1.0 - 0.35 * steep;
+	c = mix(c, shaded, detail);
+	ALBEDO = c;
 	ROUGHNESS = 0.95;
-	EMISSION = COLOR.rgb * glow;
+	EMISSION = c * glow;
 }
 """
 
 var _arc: Dictionary
+## +1 si la curva del tajo gira a la izquierda, -1 si gira a la derecha (el pozo se arma en un marco espejado).
+var _m := 1.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -52,6 +81,7 @@ func _ready() -> void:
 	var route: Dictionary = RouteBuilder.build()
 	_arc = (route["arcs"] as Array)[RouteBuilder.PIT_ARC_INDEX]
 	center = _arc["center"]
+	_m = -1.0 if float(_arc["degrees"]) < 0.0 else 1.0
 	_rng.seed = seed_value
 	_build_pit()
 	_build_haul_road()
@@ -59,18 +89,24 @@ func _ready() -> void:
 	_build_bench_lights()
 	_build_trucks()
 	_build_barriers()
+	# el zumbido de la mina: maquinaria y generadores, que se oye desde toda la curva del tajo
+	var hum := Node3D.new()
+	hum.name = "PitHum"
+	hum.position = center
+	add_child(hum)
+	Sfx.attach_loop_3d(hum, "industrial_hum", -2.0, 1.0, 170.0, 30.0)
 
 
 # ---------------------------------------------------------------- geometría del pozo
 
 ## Ángulo (rad) de un punto del plano visto desde el centro del pozo: 0 = este, crece hacia el norte (-Z).
 func _phi_of(point: Vector3) -> float:
-	return atan2(-(point.z - center.z), point.x - center.x)
+	return atan2(-(point.z - center.z), (point.x - center.x) * _m)
 
 
 ## Dirección horizontal de un ángulo `phi`.
 func _dir(phi: float) -> Vector3:
-	return Vector3(cos(phi), 0.0, -sin(phi))
+	return Vector3(_m * cos(phi), 0.0, -sin(phi))
 
 
 ## Altura del borde del pozo en la dirección `phi`: sigue a la calle mientras esta lo bordea y vuelve suave al otro lado.
@@ -89,7 +125,13 @@ func _rim_y(phi: float) -> float:
 ## Radio con irregularidad suave (no se ve un círculo perfecto); cada banco tiene la suya y el borde apenas.
 func _wobble(phi: float, tier: int) -> float:
 	var amp := 0.02 if tier == 0 else 0.085  # el contorno real es muy irregular: lóbulos y entrantes
-	return 1.0 + amp * (sin(2.0 * phi + tier * 1.7) + 0.8 * sin(5.0 * phi - tier * 0.9 + 1.3) + 0.5 * sin(9.0 * phi + tier) + 0.3 * sin(13.0 * phi - tier))
+	return _stretch(phi) * (1.0 + amp * (sin(2.0 * phi + tier * 1.7) + 0.8 * sin(5.0 * phi - tier * 0.9 + 1.3) + 0.5 * sin(9.0 * phi + tier) + 0.3 * sin(13.0 * phi - tier)))
+
+
+## El tajo de verdad es un óvalo largo: del lado de la calle conserva su radio (la calle lo bordea) y hacia el lado opuesto se alarga.
+func _stretch(phi: float) -> float:
+	var far := maxf(cos(phi - deg_to_rad(215.0)), 0.0)
+	return 1.0 + 0.5 * far * far
 
 
 func _build_pit() -> void:
@@ -138,9 +180,15 @@ func _build_pit() -> void:
 		for j in a.size() - 1:
 			var kind := str((profile[j + 1] as Array)[2])
 			var tier := int((profile[j + 1] as Array)[3])
-			st.set_color(_rock_color(kind, tier, phi_mid))
-			for v: Vector3 in [a[j], b[j], a[j + 1], a[j + 1], b[j], b[j + 1]]:
-				st.add_vertex(v)
+			# color por vértice (suave a lo largo del anillo): sin los bloques de color por cuadro de antes
+			var phi_a := TAU * float(i) / float(ring_segments)
+			var phi_b := TAU * float(i + 1) / float(ring_segments)
+			var col_a := _rock_color(kind, tier, phi_a)
+			var col_b := _rock_color(kind, tier, phi_b)
+			var verts := [[a[j], col_a], [b[j], col_b], [a[j + 1], col_a], [a[j + 1], col_a], [b[j], col_b], [b[j + 1], col_b]]
+			for item: Array in verts:
+				st.set_color(item[1])
+				st.add_vertex(item[0])
 	st.generate_normals()
 	var mesh := st.commit()
 	# Las paredes no se pierden en la oscuridad (las alumbran los focos): el color de cada tramo también se emite, atenuado
@@ -189,6 +237,7 @@ func _build_haul_road() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("glow", 0.55)
+	material.set_shader_parameter("detail", 0.0)  # el camino de acarreo es una cinta lisa y clara
 	var mi := MeshInstance3D.new()
 	mi.name = "HaulRoad"
 	mi.mesh = st.commit()
@@ -202,13 +251,13 @@ func _rock_color(kind: String, tier: int, phi: float) -> Color:
 	var base := Color(0.20, 0.18, 0.16)
 	match kind:
 		"skirt", "rim":
-			base = Color(0.13, 0.115, 0.105)
+			base = Color(0.17, 0.145, 0.125)
 		"wall":
-			base = Color(0.09, 0.075, 0.07)   # paredes casi negras, como en las fotos del tajo
+			base = Color(0.19, 0.125, 0.085)   # paredes pardo-grisáceas oscuras, con capas y óxido (lo añade el shader)
 		"bench":
-			base = Color(0.24, 0.205, 0.18)   # bancos de grava parda
+			base = Color(0.31, 0.245, 0.19)   # bancos de grava gris
 		"floor":
-			base = Color(0.07, 0.07, 0.08)
+			base = Color(0.08, 0.08, 0.09)
 	var vein := 0.5 + 0.5 * sin(phi * 4.0 + tier * 2.3)
 	if kind == "wall" and vein > 0.78:
 		base = base.lerp(Color(0.42, 0.26, 0.16), 0.5)  # veta cobriza
@@ -241,6 +290,20 @@ func _emissive(color: Color, energy: float) -> StandardMaterial3D:
 	return m
 
 
+## Banco ficticio de las torres que van sobre la vereda del tajo, junto a la calle (ver `_sidewalk_point`).
+const ROAD_SIDE := -2
+
+
+## Punto de la vereda del lado del tajo para el ángulo `phi` (mientras la calle bordea el pozo): un poco más allá del cerco de malla.
+func _sidewalk_point(phi: float) -> Vector3:
+	var arc_phi := deg_to_rad(absf(float(_arc["degrees"])))
+	var s := lerpf(float(_arc["s0"]), float(_arc["s1"]), clampf(fposmod(phi, TAU) / arc_phi, 0.0, 1.0))
+	var pos: Vector3 = road.position_at(s)
+	var toward := center - pos
+	toward.y = 0.0
+	return pos + toward.normalized() * (RouteBuilder.ROAD_HALF_WIDTH + 1.1)
+
+
 func _build_floodlights() -> void:
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.16, 0.16, 0.17)
@@ -253,7 +316,7 @@ func _build_floodlights() -> void:
 	beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	# [ángulo (grados), banco (-1 = borde), altura del poste, con luz real]
 	var specs := [
-		[14.0, -1, 11.0, true], [34.0, -1, 12.0, false], [54.0, -1, 11.0, true],
+		[8.0, ROAD_SIDE, 8.5, true], [22.0, ROAD_SIDE, 8.5, false], [36.0, ROAD_SIDE, 8.5, true], [50.0, ROAD_SIDE, 8.5, false],  # sobre la vereda del tajo, tras el cerco
 		[110.0, 1, 9.0, true], [150.0, 0, 10.0, false], [185.0, 1, 10.0, true], [225.0, 0, 11.0, false],
 		[262.0, 2, 10.0, false], [300.0, 0, 11.0, false], [335.0, 1, 10.0, false],
 	]
@@ -263,7 +326,9 @@ func _build_floodlights() -> void:
 		var tier: int = int(spec[1])
 		var pole_h: float = float(spec[2])
 		var base := _point_on_tier(phi, tier, 1.5) if tier >= 0 else center + _dir(phi) * (rim_radius + 4.0)
-		if tier < 0:
+		if tier == ROAD_SIDE:
+			base = _sidewalk_point(phi)
+		elif tier < 0:
 			base.y = _rim_y(phi)
 		var tower := Node3D.new()
 		tower.name = "Floodlight%d" % floodlight_count
@@ -281,7 +346,7 @@ func _build_floodlights() -> void:
 		var toward_pit := (center - base)
 		toward_pit.y = 0.0
 		var facing := toward_pit.normalized() if tier < 0 else -toward_pit.normalized()
-		if tier >= 0:
+		if tier >= 0 or tier == ROAD_SIDE:
 			facing = toward_pit.normalized()  # los de los bancos alumbran el pozo (hacia el centro) y la pared de enfrente
 		# panel de 2x2 reflectores mirando hacia el pozo
 		for ix in 2:
@@ -305,7 +370,7 @@ func _build_floodlights() -> void:
 			lamp.omni_range = 44.0
 			lamp.shadow_enabled = false
 			tower.add_child(lamp)
-		if tier < 0 or tier == 0:  # haz tenue hacia el pozo
+		if (tier < 0 and tier != ROAD_SIDE) or tier == 0:  # haz tenue hacia el pozo
 			var beam := CylinderMesh.new()
 			beam.top_radius = 0.4
 			beam.bottom_radius = 3.5
@@ -334,7 +399,7 @@ func _build_bench_lights() -> void:
 		var step_deg := 7.0 + t * 0.6
 		var phi_deg := _rng.randf_range(0.0, step_deg)
 		while phi_deg < 360.0:
-			if _rng.randf() < 0.75:
+			if t % 3 == 0 and _rng.randf() < 0.75:  # con tantos bancos, luces solo en uno de cada tres
 				var pos := _point_on_tier(deg_to_rad(phi_deg), t, 0.8)
 				transforms.append(Transform3D(Basis(), pos + Vector3(0, 0.4, 0)))
 				colors.append(Color(1.0, 0.72, 0.3) if _rng.randf() < 0.85 else Color(1.0, 0.55, 0.2))
@@ -372,7 +437,7 @@ func _build_trucks() -> void:
 		var pos := _point_on_tier(phi, int(spec[1]), 1.3)
 		var truck := Node3D.new()
 		truck.name = "PitTruck%d" % n
-		var tangent := Vector3(-sin(phi), 0.0, -cos(phi))
+		var tangent := Vector3(-_m * sin(phi), 0.0, -cos(phi))
 		truck.transform = Transform3D(Basis.looking_at(tangent, Vector3.UP), pos)
 		add_child(truck)
 		for part: Array in [["Bed", Vector3(3.6, 1.6, 6.0), Vector3(0, 2.3, 1.0), body_mat], ["Cab", Vector3(3.0, 1.8, 2.2), Vector3(0, 2.4, -3.0), body_mat],
@@ -417,7 +482,7 @@ func _build_barriers() -> void:
 		var pos: Vector3 = road.position_at(s)
 		var right: Vector3 = road.right_at(s)
 		var yaw: float = road.yaw_at(s)
-		var at: Vector3 = pos - right * 5.25 + Vector3(0, 0.28, 0)
+		var at: Vector3 = pos + right * RouteBuilder.PIT_SIDE * 5.25 + Vector3(0, 0.28, 0)
 		block_t.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)), at))
 		if int(s / 7.0) % 2 == 0:
 			beacon_t.append(Transform3D(Basis(), at + Vector3(0, 0.45, 0)))

@@ -6,11 +6,12 @@ extends Node3D
 ## No estorba: no tiene colisión (ni Nash ni el taxi lo golpean) y, si el jugador pasa a menos de `yield_radius`, solo el modelo
 ## se aparta unos pasos (el peatón sigue su ruta). Las posiciones de la ruta están en el espacio local del padre.
 
-## Variantes de color de la ropa (0 = la original): el joven cambia de textura y la señorita de malla (colores de vértice).
+## Variantes de color de la ropa (0 = la original): el joven y la señorita cambian de malla (colores de vértice: la textura de Meshy es un atlas de islas sueltas y no admite reducir la malla).
 ## Se cargan al instanciar (no hay Resource en const/static: quedarían vivos al cerrar).
-const JOVEN_TEXTURE := "res://assets/characters/npc/joven/joven_albedo_%d.png"
+const JOVEN_MESH := "res://assets/characters/npc/joven/joven_mesh_%d.res"
 const SENORITA_MESH := "res://assets/characters/npc/señorita/senorita_mesh_%d.res"
 const VARIANTS := 2
+## (El celular se calcula en `joven_phone_grip()`: en la mano derecha del joven, entre las dos manos, con la pantalla hacia su cara.)
 
 ## Modelo (scenes/models/<id>.scn) y variante de color de este peatón.
 @export var model_id := ""
@@ -46,11 +47,20 @@ var _player: Node3D
 func _ready() -> void:
 	model = get_node_or_null("Model") as CharacterModel
 	apply_variant(model, model_id, variant)
+	if model != null and model_id == "npc_joven":  # el joven mira un celular cuando suena su animación de escribir mensajes
+		model.attach_phone("mixamorig_RightHand", joven_phone_grip(), [&"phone", &"texting_while_standing"])
 	if route.size() < 2:
 		set_process(false)
 		return
 	_place_on_route()
 	_walk()
+
+
+## Dónde queda el celular respecto de la mano derecha del joven mientras escribe (hueso de Mixamo: +Y hacia los dedos, +X hacia arriba,
+## +Z hacia el centro del cuerpo; m): a lo largo de los dedos, hacia la otra mano y con la pantalla inclinada hacia su cara.
+static func joven_phone_grip() -> Transform3D:
+	var upright := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+	return Transform3D(upright * Basis(Vector3.RIGHT, deg_to_rad(-20.0)), Vector3(0.025, 0.07, 0.075))
 
 
 ## Pone a `model` (un modelo de npc_joven / npc_senorita) la ropa de su variante de color (0 o fuera de rango: la original).
@@ -63,9 +73,7 @@ static func apply_variant(model: Node, id: String, variant: int) -> void:
 	if variant > VARIANTS:
 		return
 	if id == "npc_joven":
-		var material := (body.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-		material.albedo_texture = load(JOVEN_TEXTURE % variant)
-		body.material_override = material
+		body.mesh = load(JOVEN_MESH % variant)
 	elif id == "npc_senorita":
 		body.mesh = load(SENORITA_MESH % variant)
 

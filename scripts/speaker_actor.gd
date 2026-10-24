@@ -14,6 +14,10 @@ extends Node
 @export var focus_height := 1.75
 ## Nodo (ruta relativa a este, p. ej. "../Visual") cuyo -Z es el frente del personaje; vacío = el cuerpo (el padre).
 @export var front_node := NodePath("")
+## Ruta (relativa a este nodo) del CharacterModel cuando no cuelga del cuerpo del actor; vacío = el primero bajo el cuerpo.
+@export var model_node := NodePath("")
+## true = la cara se toma del hueso de la cabeza del modelo en vez de `focus_height` (personajes sentados).
+@export var track_head := false
 @export var has_mouth := true
 ## Qué tanto se abre la boca al hablar (escala vertical máxima).
 @export var mouth_open_scale := 2.4
@@ -23,6 +27,8 @@ var speaking := false
 
 var _mouth: MeshInstance3D
 var _model: CharacterModel
+var _skeleton: Skeleton3D
+var _head_bone := -1
 var _talk_time := 0.0
 
 
@@ -46,10 +52,27 @@ func _process(delta: float) -> void:
 		_mouth.scale.y = lerpf(0.5, mouth_open_scale, clampf(wave, 0.0, 1.0))
 
 
-## Posición de la cara en el mundo.
+## Posición de la cara en el mundo (con `track_head`, donde está el hueso de la cabeza: sirve sentado, al volante, etc.).
 func focus_point() -> Vector3:
+	if track_head and _model != null:
+		var head := _head_position()
+		if head != Vector3.INF:
+			return head
 	var body := get_parent() as Node3D
 	return body.global_position + Vector3(0.0, focus_height, 0.0)
+
+
+func _head_position() -> Vector3:
+	if _skeleton == null:
+		_skeleton = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if _skeleton != null:
+			for i in _skeleton.get_bone_count():
+				if _skeleton.get_bone_name(i).to_lower().ends_with("head"):
+					_head_bone = i
+	if _skeleton == null or _head_bone < 0:
+		return Vector3.INF
+	var pos := _skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone).origin
+	return pos + Vector3(0.0, 0.1, 0.0)  # el hueso está en la base del cráneo: la cara queda un poco más arriba
 
 
 ## Hacia dónde mira (horizontal, unitario).
@@ -93,6 +116,8 @@ func _on_poses_changed(poses: Dictionary, _node_id: String) -> void:
 
 ## El modelo animado del personaje (el primer CharacterModel bajo el cuerpo), si lo tiene.
 func _find_model() -> CharacterModel:
+	if not model_node.is_empty():  # el modelo está en otro lado (los ocupantes del taxi, hermanos del actor)
+		return get_node_or_null(model_node) as CharacterModel
 	var found := get_parent().find_children("*", "CharacterModel", true, false)
 	return found[0] as CharacterModel if not found.is_empty() else null
 

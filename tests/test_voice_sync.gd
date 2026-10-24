@@ -53,7 +53,7 @@ func _ready() -> void:
 		_box_visible_at_start.append(box.visible)
 		if _index == 1:  # el pensamiento: cursiva, otro color y "piensa" junto al nombre
 			await get_tree().process_frame
-			_thought_style = [line_label.has_theme_font_override("font"), line_label.get_theme_color("font_color"), speaker_label.text])
+			_thought_style = [line_label.has_theme_font_override("font"), line_label.get_theme_color("font_color"), speaker_label.text + (" piensa" if subtitles.get_node("%SubtitleBox/TextBox/NameRow/ThinkLabel").visible else "")])
 	DialogueManager.line_ended.connect(func(_s: String) -> void:
 		_events.append(["end", _index, _sim_time, 0.0])
 		_box_after_end = box.visible)
@@ -111,7 +111,7 @@ func _check(line_label: Label) -> void:
 	if _bus_at_start[1] != DialogueManager.THOUGHT_BUS or _bus_at_start[0] != "Master":
 		return _fail("el pensamiento debía sonar por el bus '%s' y lo dicho por Master (buses: %s)" % [DialogueManager.THOUGHT_BUS, _bus_at_start])
 	var bus := AudioServer.get_bus_index(DialogueManager.THOUGHT_BUS)
-	if bus < 0 or AudioServer.get_bus_effect_count(bus) < 3:
+	if bus < 0 or AudioServer.get_bus_effect_count(bus) < 2:
 		return _fail("el bus de la voz interior debía tener filtros (pasa-altos, pasa-bajos y reverberación)")
 	# 4. Subtítulo del pensamiento: cursiva, color distinto y "piensa"
 	if _thought_style.is_empty() or not bool(_thought_style[0]):

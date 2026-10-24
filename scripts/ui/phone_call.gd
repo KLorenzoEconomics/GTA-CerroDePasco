@@ -9,7 +9,7 @@ const TOP := 237.0
 const PORTRAIT_SIZE := Vector2(79, 77)
 const SHOWN_LEFT := 54.0
 const HIDDEN_LEFT := -340.0
-const RINGING_COLOR := UiStyle.ORANGE
+const RINGING_COLOR := UiStyle.NAME_RED
 const CONNECTED_COLOR := UiStyle.GREEN
 const ENDED_COLOR := UiStyle.RED
 
@@ -47,7 +47,7 @@ func _apply_style() -> void:
 	_panel.offset_top = TOP
 	_panel.offset_bottom = TOP
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
-	_panel.add_theme_stylebox_override("panel", UiStyle.box(Color(0.045, 0.035, 0.065, 0.93), UiStyle.ORANGE, 3, Vector4(0, 0, 0, 0)))
+	_panel.add_theme_stylebox_override("panel", UiStyle.box(Color(0.059, 0.063, 0.086, 0.93), UiStyle.ACCENT, 4, Vector4(0, 0, 0, 0)))
 	var row: HBoxContainer = _panel.get_child(0)
 	row.add_theme_constant_override("separation", 0)
 	var frame_box := StyleBoxEmpty.new()

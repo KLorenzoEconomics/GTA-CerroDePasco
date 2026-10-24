@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#FF4D5E}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="HUD conducción" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;color:#F5F5F5;font-family:'Barlow Condensed',sans-serif">
+
+  <img src="assets/conduccion-escena-v5.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">
+  <div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(to top, rgba(8,13,23,0.82), rgba(8,13,23,0.4) 55%, rgba(8,13,23,0));pointer-events:none"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:200px;background:linear-gradient(to bottom, rgba(8,13,23,0.6), rgba(8,13,23,0));pointer-events:none"></div>
+
+  <div style="position:absolute;left:64px;top:48px;display:flex;flex-direction:column;gap:6px">
+    <div style="font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.8;text-shadow:0 1px 4px rgba(0,0,0,0.9)">04 · OBJETIVO DE MISIÓN</div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="width:4px;height:34px;background:#E51B32"></div>
+      <div style="font-weight:600;font-size:32px;line-height:1.1;letter-spacing:0.02em;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Lleva al pasajero a La Cruz</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;right:64px;top:48px;font-weight:700;font-size:48px;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,0.9)">9:21 p.m.</div>
+
+  <div style="position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center;pointer-events:none">
+    <div ref="{{ alertRef }}" role="status" aria-live="polite" style="display:flex;align-items:center;gap:14px;padding:8px 22px 8px 16px;background:rgba(8,13,23,0.78);border:1px solid rgba(229,27,50,0.7);opacity:0;transform:translateY(-8px);transition:opacity 0.6s ease, transform 0.6s ease">
+      <i class="ph-fill ph-warning" aria-hidden="true" style="font-size:28px;color:#E51B32"></i>
+      <div style="font-weight:700;font-size:40px;line-height:1;letter-spacing:0.08em;color:#F5F5F5;text-shadow:0 2px 8px rgba(0,0,0,0.8)">¡MÁS RÁPIDO!</div>
+    </div>
+  </div>
+
+  <div ref="{{ dlgRef }}" style="position:absolute;left:64px;bottom:56px;display:flex;align-items:center;gap:28px;padding:16px 40px 16px 32px;background:linear-gradient(90deg, rgba(8,13,23,0.8), rgba(8,13,23,0.55));max-width:1000px;box-sizing:border-box;transition:opacity 0.5s ease">
+    <div style="width:104px;height:104px;border-radius:50%;border:3px solid #E51B32;overflow:hidden;flex:none;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,0.7)">
+      <img src="assets/nash-retrato.png" alt="Nash" style="width:100%;height:100%;object-fit:cover;display:block">
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:baseline;gap:14px">
+        <div style="font-weight:700;font-size:28px;line-height:1;letter-spacing:0.08em;color:#FF4D5E;text-shadow:0 2px 6px rgba(0,0,0,0.9)">NASH</div>
+        <div style="font-family:Inter,system-ui,Arial,sans-serif;font-weight:500;font-size:18px;color:#D5D7DA;opacity:0.85">Inversionista</div>
+      </div>
+      <div style="font-family:Inter,system-ui,'Segoe UI',Arial,sans-serif;font-weight:500;font-size:30px;line-height:1.4;max-width:720px;color:#F5F5F5;text-wrap:pretty;text-shadow:0 2px 8px rgba(0,0,0,0.95)">Esta ciudad vive de lo que hay bajo sus pies. La pregunta es quién se queda con lo que sale.</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;right:64px;bottom:56px;display:flex;align-items:baseline;gap:12px;text-shadow:0 2px 10px rgba(0,0,0,0.9)">
+    <div style="font-weight:600;font-size:104px;line-height:0.9;letter-spacing:0.01em;font-variant-numeric:tabular-nums">91</div>
+    <div style="font-weight:500;font-size:30px;letter-spacing:0.08em;color:#D5D7DA">km/h</div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  stageRef = React.createRef(); alertRef = React.createRef(); dlgRef = React.createRef();
+  componentDidMount() {
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.fitIv = setInterval(this.fit, 250);
+    const show = on => { const a = this.alertRef.current; if (!a) return; if (rm) a.style.transition = 'none'; a.style.opacity = on ? 1 : 0; a.style.transform = on ? 'translateY(0)' : 'translateY(-8px)'; };
+    const cycle = () => { show(true); this.t1 = setTimeout(() => show(false), 6000); };
+    this.t0 = setTimeout(cycle, 1200); this.iv = setInterval(cycle, 16000);
+  }
+  componentWillUnmount() { clearInterval(this.fitIv); clearInterval(this.iv); clearTimeout(this.t0); clearTimeout(this.t1); removeEventListener('resize', this.fit); }
+  renderVals() { return { stageRef: this.stageRef, alertRef: this.alertRef, dlgRef: this.dlgRef }; }
+}
+</script>
+</body>
+</html>

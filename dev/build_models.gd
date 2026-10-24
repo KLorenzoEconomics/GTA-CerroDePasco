@@ -36,9 +36,15 @@ const LOCKED_BONES := {
 	"cobrador_3": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
 }
 ## Animaciones de otro personaje que se suman a las suyas (mismo esqueleto de Mixamo): { personaje: { nombre: ruta } }.
-## Lourdes no tiene "sentada": se toma la de Nash (la sala la sienta junto a la mesa).
+## Lourdes no tiene "sentada": se toma la de Nash (la sala la sienta junto a la mesa). Valdivia no tiene caminata: la de Nash
+## (se aparta del ventanal cuando Nash escribe la matriz y sale a darle la mano a Lucía en la firma).
+## Personajes que reposan con el "Breathing Idle" de otro (se pasa a su esqueleto como una caminata prestada de un NPC).
+const BREATHING_LOAN := {
+	# (Nash ya no usa el Breathing Idle: se veía raro; su reposo es el generado de "talking")
+}
 const BORROWED_ANIMS := {
 	"lourdes": {"sitting_idle": "res://assets/characters/nash/anims/Sitting Idle.fbx"},
+	"valdivia": {"walking": "res://assets/characters/nash/anims/Walking.fbx"},
 }
 
 ## NPC con esqueleto (assets/characters/npc/<carpeta>/: un OBJ de Meshy y anims/*.fbx de Mixamo). Si algún FBX trae la malla con
@@ -47,12 +53,21 @@ const BORROWED_ANIMS := {
 const NPC_CHAR_MAX_TRIS := 12000
 const NPC_ROOT := "res://assets/characters/npc/"
 const NPC_CHARACTERS := {
-	"cobrador_1": {"title": "Cobrador1", "dir": "cobrador_1", "talk": "yell", "borrow": "cobrador_3"},
-	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3"},
-	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": ""},
-	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros"},
-	"senorita": {"title": "Senorita", "dir": "señorita", "talk": "talk", "borrow": "mineros", "auto_skin": true,
-		"bake": true, "variants": [[0.6, 0.5], [0.97, 0.55]]},
+	"cobrador_1": {"title": "Cobrador1", "dir": "cobrador_1", "talk": "yell", "borrow": "", "idle_from": "waving",  # el reposo prestado de cobrador_3 le dejaba los brazos a la espalda y las manos delante
+		 "max_tris": 10000, "head_texture": true, "fist_hands": true},
+	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3",
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
+	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
+	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros",
+		"bake": true, "max_tris": 9000, "head_texture": true, "variants": [[0.5, 0.8], [0.15, 0.8]]},
+	# Minero animado (el mismo OBJ de Meshy de las mallas estaticas, con casco y chaleco): Breathing Idle, Cheering, Fist Pump y Shouting propios; camina con la caminata prestada.
+	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
+	# El vigilante del lobby: el mismo OBJ y el mismo arreglo, con gorra y chaleco azul marino (respira detrás del mostrador).
+	"guardia": {"title": "Guardia", "dir": "mineros", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "guard", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
+	"anticuchera": {"title": "Anticuchera", "dir": "anticuchera", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 9000, "head_texture": true, "head_y": 0.77, "variants": []},
+	"senorita": {"title": "Senorita", "dir": "señorita", "talk": "talk", "borrow": "mineros", "auto_skin": true, "keep_rotations": true,
+		"bake": true, "max_tris": 9000, "head_texture": true, "variants": [[0.6, 0.5], [0.97, 0.55]]},
 }
 ## Qué se toma prestado y con qué nombre: { carpeta de origen: { nombre: archivo } }.
 const NPC_LOANS := {
@@ -71,13 +86,17 @@ const ARM_ANGLE := -43.0
 ## Cuánto se gira el brazo (grados, antihorario del lado +X): bajado, y en alto.
 const ARM_DOWN := -34.0
 const ARM_UP := 123.0
+## Altura de la línea de los brazos del esqueleto de Mixamo del minero en pose T (hombro, codo y muñeca).
+const T_POSE_ARM_Y := 1.346
+## Distancia al eje del brazo (m) que se sube entera / hasta donde se sube algo: la manga ancha de la chamarra cuelga bajo el brazo.
+const T_POSE_REACH := Vector2(0.17, 0.25)
 
 ## Alias canónicos -> nombre de la animación del archivo (el primero que exista). El controlador usa estos nombres.
 const ALIASES := {
 	"idle": ["breathing_idle", "idle"],
 	"walk": ["walking", "walking_left_turn"],
 	"run": ["running"],
-	"talk": ["talking", "telling_a_secret"],
+	"talk": ["talking", "talking_(1)", "telling_a_secret"],
 	"laugh": ["laughing"],
 	"argue": ["standing_arguing"],
 	"phone": ["talking_on_phone", "texting_while_standing"],
@@ -87,6 +106,9 @@ const ALIASES := {
 	"sit": ["sitting_idle"],
 	"yell": ["yelling", "yelling_out"],
 	"wave": ["waving"],
+	"cheer": ["cheering"],
+	"fist": ["fist_pump"],
+	"shout": ["shouting"],
 	"look": ["nervously_look_around"],
 }
 ## Vehículos: largo real (m), giro en Y para que el frente quede en -Z (según hacia dónde mira el .glb) y techo de triángulos.
@@ -316,7 +338,14 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	player.name = "AnimationPlayer"
 	root.add_child(player)
 	player.root_node = NodePath("../Pivot")
-	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id))
+	var loans := {}
+	var dst_rig := {}
+	if BREATHING_LOAN.has(id):  # su reposo es el "Breathing Idle" de Mixamo (respira, cambia el peso, mueve la cabeza), no un cuadro congelado
+		loans["breathing_idle"] = BREATHING_LOAN[id]
+		dst_rig = _rig_info(base)
+	_foot_fix = _make_foot_fix(skeleton) if id == "nash" else {}
+	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans))
+	_foot_fix = {}
 	_save_scene(root, OUT_DIR + id + ".scn")
 
 
@@ -340,9 +369,18 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 			scene.free()
 			continue
 		var anim := ap.get_animation(ap.get_animation_list()[0]).duplicate() as Animation
-		anim.loop_mode = Animation.LOOP_LINEAR
+		anim.loop_mode = Animation.LOOP_NONE if "jump" in key else Animation.LOOP_LINEAR  # el salto suena una vez
 		if not dst_rig.is_empty() and loans.has(key) and loans[key] == sources[key]:
-			_retarget_hips(anim, _rig_info(scene), dst_rig)
+			var src_rig := _rig_info(scene)
+			for t in range(anim.get_track_count() - 1, -1, -1):  # huesos que este esqueleto no tiene (dedos): fuera esas pistas
+				if not (dst_rig["rests"] as Dictionary).has(str(anim.track_get_path(t)).get_slice(":", 1)):
+					anim.remove_track(t)
+			_retarget_hips(anim, src_rig, dst_rig)
+			if not dst_rig.get("skip_rot", false):
+				print("    %s: %d pistas de rotación pasadas al reposo de este esqueleto" % [key, _retarget_rotations(anim, src_rig, dst_rig)])
+		if "jump" in key:
+			_raise_hips(anim, JUMP_HIPS_Y)  # el FBX del salto trae la cadera en el suelo (y = 0.008): el cuerpo se hundía
+		_straighten_feet(anim)
 		var removed := _lock_bones(anim, LOCKED_BONES.get(id, []))
 		library.add_animation(key, anim)
 		print("    animación %s (%.1f s, %d pistas%s)" % [key, anim.length, anim.get_track_count(),
@@ -356,6 +394,49 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 		library.add_animation("idle", _make_idle(library.get_animation(idle_from)))
 		print("    idle generado desde ", idle_from)
 	return library
+
+
+## Altura de la cadera de pie (m), la de las caminatas de Mixamo de este esqueleto.
+const JUMP_HIPS_Y := 0.95
+## Giro (grados, sobre la vertical) con el que se endereza cada pie de Nash: sus pies miran ~17° hacia afuera en reposo.
+const FOOT_STRAIGHTEN_DEG := 14.0
+## Pistas de rotación de los pies -> corrección local (la llena `_build_character` con la pose de reposo; vacío = sin corrección).
+var _foot_fix: Dictionary = {}
+
+
+## Sube toda la pista de posición de la cadera para que su primer fotograma quede a `height`.
+func _raise_hips(anim: Animation, height: float) -> void:
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) != Animation.TYPE_POSITION_3D or not str(anim.track_get_path(t)).ends_with("mixamorig_Hips"):
+			continue
+		var delta: float = height - (anim.track_get_key_value(t, 0) as Vector3).y
+		for k in anim.track_get_key_count(t):
+			anim.track_set_key_value(t, k, (anim.track_get_key_value(t, k) as Vector3) + Vector3(0.0, delta, 0.0))
+
+
+## Gira cada pie un poco hacia adentro (rotación local = G⁻¹·R·G con G la pose global de reposo del pie y R el giro vertical).
+func _straighten_feet(anim: Animation) -> void:
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := str(anim.track_get_path(t)).get_slice(":", 1)
+		if not _foot_fix.has(bone):
+			continue
+		var corr: Quaternion = _foot_fix[bone]
+		for k in anim.track_get_key_count(t):
+			anim.track_set_key_value(t, k, (anim.track_get_key_value(t, k) as Quaternion) * corr)
+
+
+func _make_foot_fix(skeleton: Skeleton3D) -> Dictionary:
+	var fix := {}
+	for entry in [["mixamorig_LeftFoot", -1.0], ["mixamorig_RightFoot", 1.0]]:
+		var bone := skeleton.find_bone(entry[0])
+		if bone < 0:
+			continue
+		var g := skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion()
+		var r := Quaternion(Vector3.UP, deg_to_rad(FOOT_STRAIGHTEN_DEG) * float(entry[1]))
+		fix[entry[0]] = g.inverse() * r * g
+	return fix
 
 
 ## Quita de `anim` todas las pistas de los huesos `bones`: ahí el modelo conserva la pose del esqueleto. Devuelve cuántas quitó.
@@ -407,7 +488,10 @@ func _rig_info(scene: Node) -> Dictionary:
 	var low := hips_y
 	for b in sk.get_bone_count():
 		low = minf(low, sk.get_bone_global_rest(b).origin.y)
-	return {"hips": sk.get_bone_rest(hips).origin, "height": maxf(hips_y - low, 0.1)}
+	var rests := {}  # hueso -> rotación local de su pose de reposo
+	for b in sk.get_bone_count():
+		rests[sk.get_bone_name(b)] = sk.get_bone_rest(b).basis.get_rotation_quaternion()
+	return {"hips": sk.get_bone_rest(hips).origin, "height": maxf(hips_y - low, 0.1), "rests": rests}
 
 
 ## La pista de posición de la cadera de una animación de otro esqueleto. Las animaciones de Mixamo miden la cadera desde los
@@ -419,6 +503,30 @@ func _retarget_hips(anim: Animation, src: Dictionary, dst: Dictionary) -> void:
 			continue
 		for key in anim.track_get_key_count(t):
 			anim.track_set_key_value(t, key, (anim.track_get_key_value(t, key) as Vector3) * k)
+
+
+## Las rotaciones de una animación de Mixamo son absolutas (locales a cada hueso), así que solo sirven tal cual en un esqueleto con la
+## misma pose de reposo. Si el del personaje que las recibe tiene otra (brazos en T o en A, muñecas giradas), los brazos y las manos
+## salen torcidos al caminar. Se pasa cada rotación al reposo del destino: nueva = reposo_destino * reposo_origen^-1 * rotación.
+func _retarget_rotations(anim: Animation, src: Dictionary, dst: Dictionary) -> int:
+	var src_rests: Dictionary = src["rests"]
+	var dst_rests: Dictionary = dst["rests"]
+	var fixed := 0
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := str(anim.track_get_path(t)).get_slice(":", 1)
+		if not src_rests.has(bone) or not dst_rests.has(bone):
+			continue
+		var from_rest: Quaternion = src_rests[bone]
+		var to_rest: Quaternion = dst_rests[bone]
+		var change := to_rest * from_rest.inverse()
+		if change.angle_to(Quaternion.IDENTITY) < deg_to_rad(1.0):
+			continue
+		for key in anim.track_get_key_count(t):
+			anim.track_set_key_value(t, key, (change * (anim.track_get_key_value(t, key) as Quaternion)).normalized())
+		fixed += 1
+	return fixed
 
 
 func _build_npc_character(id: String, cfg: Dictionary) -> void:
@@ -443,11 +551,25 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 		else:
 			candidate.free()
 	var mesh: ArrayMesh
+	var hand_surface: ArrayMesh = null
+	var head_surface: ArrayMesh = null  # cara y pelo con su textura original (cfg "head_texture"): el resto va en colores de vértice
 	var mesh_path := folder + id + "_mesh.res"
 	if base != null:
 		if fallback != null:
 			fallback.free()
-		mesh = _save_mesh(_simplify(body.mesh as ArrayMesh, NPC_CHAR_MAX_TRIS), mesh_path)
+		if cfg.get("head_texture", false):  # cabeza completa con su textura + cuerpo reducido, los dos con los pesos del FBX
+			var fbx_parts := _split_head(body.mesh as ArrayMesh, cfg.get("head_y", 0.86))
+			mesh = _simplify(fbx_parts["body"], cfg.get("max_tris", NPC_CHAR_MAX_TRIS))
+			if cfg.get("fist_hands", false):  # manos nuevas como superficie aparte (la del cuerpo conserva su textura y sus pesos)
+				var split := _split_fist_hands(mesh, base.get_node("Skeleton3D") as Skeleton3D, body.skin)
+				mesh = split["body"]
+				hand_surface = split["hands"]
+			head_surface = fbx_parts["head"]
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head_surface.surface_get_arrays(0))
+			if hand_surface != null:
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hand_surface.surface_get_arrays(0))
+		else:
+			mesh = _save_mesh(_simplify(body.mesh as ArrayMesh, NPC_CHAR_MAX_TRIS), mesh_path)
 	else:
 		base = fallback
 		for leftover in _all(base):  # un FBX con la malla original (señorita): se descarta, la malla va reducida y skineada aparte
@@ -461,13 +583,38 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 				obj_file = file
 		print("  sin skin en los FBX: skinning automático de ", obj_file)
 		var obj_mesh := load(folder + obj_file) as ArrayMesh
+		if cfg.get("a_pose", false):  # el OBJ viene en pose A y el esqueleto de Mixamo en pose T: se suben los brazos antes de skinear
+			var t_pose := ArrayMesh.new()
+			t_pose.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _pose_arms(obj_mesh.surface_get_arrays(0), -ARM_ANGLE, -ARM_ANGLE, T_POSE_ARM_Y - SHOULDER.y, T_POSE_REACH))
+			obj_mesh = t_pose
 		var simple: ArrayMesh
 		if cfg.get("bake", false):
 			var image := Image.load_from_file(ProjectSettings.globalize_path(folder + obj_file.get_basename() + ".png"))
-			simple = _bake_vertex_colors(obj_mesh, image, NPC_CHAR_MAX_TRIS)
+			var body_source := obj_mesh
+			if cfg.get("head_texture", false):  # la cabeza conserva todos sus triángulos y su textura: la cara se ve nítida
+				var parts := _split_head(obj_mesh, cfg.get("head_y", 0.86))
+				body_source = parts["body"]
+				head_surface = parts["head"]
+			simple = _bake_vertex_colors(body_source, image, cfg.get("max_tris", NPC_CHAR_MAX_TRIS))
+		elif cfg.get("weld_uv", false):  # suelda solo lo que comparte punto y UV: la cara conserva su textura
+			simple = _simplify_welded(obj_mesh, NPC_CHAR_MAX_TRIS, true)
 		else:
 			simple = _simplify(obj_mesh, NPC_CHAR_MAX_TRIS)
-		mesh = _save_mesh(_auto_skin(simple, skeleton), mesh_path)
+		if cfg.get("gear", "") != "":  # el chaleco sigue el cuerpo (colores de vértice), no una caja: naranja el minero, azul marino el vigilante
+			simple = _tint_vest(simple, GUARD_NAVY if cfg["gear"] == "guard" else MINER_ORANGE)
+		mesh = _auto_skin(simple, skeleton)
+		if cfg.get("fist_hands", false):  # las manos de Meshy son palas planas: se cambian por manos simples (palma y pulgar)
+			mesh = _fist_hands(mesh, skeleton)
+		if head_surface != null:
+			var head_skinned := _auto_skin(head_surface, skeleton)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head_skinned.surface_get_arrays(0))
+		if cfg.get("gear", "") != "":  # casco o gorra (geometria con color por vertice) como ultima superficie, skineada igual
+			var gear_mesh := ArrayMesh.new()
+			var gear_arrays := _guard_gear(false, MINER_HELMET_LIFT) if cfg["gear"] == "guard" else _miner_gear(false, MINER_HELMET_LIFT)
+			gear_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gear_arrays)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _auto_skin(gear_mesh, skeleton).surface_get_arrays(0))
+		if head_surface == null:
+			mesh = _save_mesh(mesh, mesh_path)
 		body = MeshInstance3D.new()
 		skeleton.add_child(body)
 		var skin := Skin.new()
@@ -481,16 +628,61 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 		mat.vertex_color_use_as_albedo = true
 		mat.vertex_color_is_srgb = true
 		var variants: Array = cfg["variants"]
+		if head_surface != null:  # materiales por superficie: colores de vértice en el cuerpo, la textura original en la cabeza
+			var head_mat := StandardMaterial3D.new()
+			head_mat.resource_name = id + "_head"
+			head_mat.albedo_texture = load(folder + dir_name + "_head.jpg")
+			head_mat.roughness = 0.9
+			mesh.surface_set_material(0, mat)
+			mesh.surface_set_material(1, head_mat)
+			if cfg.get("gear", "") != "":  # el casco (media esfera) se ve por dentro y por fuera: su propio material sin descarte de caras
+				_miner_material(mat)
+				var gear_mat := StandardMaterial3D.new()
+				gear_mat.resource_name = id + "_casco"
+				gear_mat.vertex_color_use_as_albedo = true
+				gear_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				gear_mat.roughness = 0.5
+				if cfg["gear"] == "miner":  # como el casco de la multitud: se lee de noche (la gorra del vigilante, bajo techo, no brilla)
+					gear_mat.emission_enabled = true
+					gear_mat.emission = Color(0.55, 0.4, 0.2)
+					gear_mat.emission_energy_multiplier = 0.5
+				mesh.surface_set_material(2, gear_mat)
+			_save_mesh(mesh, mesh_path)
 		for i in variants.size():  # mallas con la ropa de otro color: el nivel las cambia sobre la misma piel y el mismo esqueleto
-			_save_mesh(_recolor_mesh(mesh, variants[i][0], variants[i][1]), folder + id + "_mesh_%d.res" % (i + 1))
+			var variant_mesh := _recolor_mesh(mesh, variants[i][0], variants[i][1])
+			if head_surface != null:
+				variant_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(1))
+				variant_mesh.surface_set_material(0, mat)
+				var variant_head := (mesh.surface_get_material(1) as StandardMaterial3D).duplicate() as StandardMaterial3D
+				variant_head.albedo_texture = load(folder + dir_name + "_head_%d.jpg" % (i + 1))
+				variant_mesh.surface_set_material(1, variant_head)
+			_save_mesh(variant_mesh, folder + id + "_mesh_%d.res" % (i + 1))
 	else:
 		mat.albedo_texture = load(folder + dir_name + "_albedo.png")
+		if head_surface != null:  # cuerpo con su textura de 512 px y cabeza con la original (FBX con skin)
+			var head_mat2 := StandardMaterial3D.new()
+			head_mat2.resource_name = id + "_head"
+			head_mat2.albedo_texture = load(folder + dir_name + "_head.jpg")
+			head_mat2.roughness = 0.9
+			mat.roughness = 0.9
+			mesh.surface_set_material(0, mat)
+			mesh.surface_set_material(1, head_mat2)
+			if hand_surface != null:
+				var hand_mat := StandardMaterial3D.new()
+				hand_mat.resource_name = id + "_hands"
+				hand_mat.vertex_color_use_as_albedo = true
+				hand_mat.vertex_color_is_srgb = true
+				hand_mat.roughness = 0.9
+				mesh.surface_set_material(2, hand_mat)
+			_save_mesh(mesh, mesh_path)
 	mat.roughness = 0.9
 	body.mesh = mesh
-	body.material_override = mat
+	if head_surface == null:
+		body.material_override = mat
 	body.name = "Body"
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rig := _rig_info(base)
+	rig["skip_rot"] = cfg.get("keep_rotations", false)  # las rotaciones prestadas ya sirven tal cual (ver NPC_CHARACTERS)
 	var root := Node3D.new()
 	root.name = cfg["title"]
 	root.set_script(load(CHAR_SCRIPT))
@@ -513,8 +705,30 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 	if lender != "":
 		for key: String in NPC_LOANS[lender]:
 			loans[key] = NPC_ROOT + lender + "/anims/" + NPC_LOANS[lender][key]
-	player.add_animation_library("", _animation_library(folder, "yelling", id, rig, loans))
+	player.add_animation_library("", _animation_library(folder, cfg.get("idle_from", "yelling"), id, rig, loans))
 	_save_scene(root, OUT_DIR + "npc_" + id + ".scn")
+
+
+## Separa la cabeza (los triángulos cuyo centro queda por encima de `frac` de la altura: de la barbilla para arriba) del resto. Cada
+## parte conserva sus vértices, normales y UV originales.
+func _split_head(source: ArrayMesh, frac: float) -> Dictionary:
+	var arrays := source.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var low := INF
+	var high := -INF
+	for v in verts:
+		low = minf(low, v.y)
+		high = maxf(high, v.y)
+	var cut := low + (high - low) * frac
+	var head_indices := PackedInt32Array()
+	var body_indices := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var centroid_y := (verts[indices[t]].y + verts[indices[t + 1]].y + verts[indices[t + 2]].y) / 3.0
+		var target := head_indices if centroid_y >= cut else body_indices
+		target.append_array([indices[t], indices[t + 1], indices[t + 2]])
+	print("    cabeza: %d triángulos sobre y = %.2f (cuerpo: %d)" % [head_indices.size() / 3, cut, body_indices.size() / 3])
+	return {"head": _compact(arrays, head_indices), "body": _compact(arrays, body_indices)}
 
 
 ## Una malla soldada por posición con el color de la textura en cada vértice (promedio de los vértices soldados), reducida a
@@ -590,6 +804,220 @@ func _recolor_mesh(source: ArrayMesh, hue: float, sat: float) -> ArrayMesh:
 	return mesh
 
 
+## Dónde está un hueso en el espacio de la malla: en la pose de enlace del Skin (FBX con skin: la malla puede estar en otra pose que el
+## reposo del esqueleto) o, si no hay, en su reposo.
+func _bone_origin(skeleton: Skeleton3D, binds: Dictionary, bone: int) -> Vector3:
+	if binds.has(bone):
+		return (binds[bone] as Transform3D).origin
+	return skeleton.get_bone_global_rest(bone).origin
+
+
+## Cambia las manos de una malla con textura por las manos simples de `_fist_hands`, pero como superficie aparte: el cuerpo conserva sus UV
+## (sin las manos originales) y las manos nuevas van con colores de vértice. Devuelve {"body", "hands"}.
+func _split_fist_hands(source: ArrayMesh, skeleton: Skeleton3D, skin: Skin) -> Dictionary:
+	var arrays := source.surface_get_arrays(0)
+	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var tinted := arrays.duplicate()
+	var per_vertex: int = (arrays[Mesh.ARRAY_BONES] as PackedInt32Array).size() / count
+	if per_vertex != 4:  # el FBX trae 8 influencias por vértice: para armar las manos se usan las 4 mayores (el cuerpo conserva las suyas)
+		var old_bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+		var old_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+		var new_bones := PackedInt32Array()
+		var new_weights := PackedFloat32Array()
+		new_bones.resize(count * 4)
+		new_weights.resize(count * 4)
+		for v in count:
+			var order: Array[int] = []
+			for k in per_vertex:
+				order.append(k)
+			order.sort_custom(func(x: int, y: int) -> bool: return old_weights[v * per_vertex + x] > old_weights[v * per_vertex + y])
+			var total := 0.0
+			for k in 4:
+				total += old_weights[v * per_vertex + order[k]]
+			for k in 4:
+				new_bones[v * 4 + k] = old_bones[v * per_vertex + order[k]]
+				new_weights[v * 4 + k] = old_weights[v * per_vertex + order[k]] / maxf(total, 0.0001)
+		tinted[Mesh.ARRAY_BONES] = new_bones
+		tinted[Mesh.ARRAY_WEIGHTS] = new_weights
+	var colors := PackedColorArray()
+	colors.resize(count)
+	colors.fill(Color(0.57, 0.42, 0.365))  # tono de piel de partida (_fist_hands lo apaga un poco)
+	tinted[Mesh.ARRAY_COLOR] = colors
+	var tinted_mesh := ArrayMesh.new()
+	tinted_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tinted)
+	var binds := {}
+	var bind_of_bone := {}
+	for i in skin.get_bind_count():
+		var bone := skin.get_bind_bone(i)
+		if bone < 0:
+			bone = skeleton.find_bone(skin.get_bind_name(i))
+		if bone >= 0:
+			binds[bone] = skin.get_bind_pose(i).affine_inverse()
+			bind_of_bone[bone] = i
+	var result := _fist_hands(tinted_mesh, skeleton, binds).surface_get_arrays(0)
+	var result_bones := result[Mesh.ARRAY_BONES] as PackedInt32Array
+	for v in range(count, result_bones.size() / 4):  # los huesos del Skin van por índice de enlace, no por índice del esqueleto
+		result_bones[v * 4] = bind_of_bone.get(result_bones[v * 4], result_bones[v * 4])
+	result[Mesh.ARRAY_BONES] = result_bones
+	var indices := result[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var body_indices := PackedInt32Array()
+	var hand_indices := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var target := hand_indices if indices[t] >= count else body_indices
+		target.append_array([indices[t], indices[t + 1], indices[t + 2]])
+	return {"body": _compact(arrays, body_indices), "hands": _compact(result, hand_indices)}
+
+
+## Cambia las manos de la malla por una mano simple por lado. Las manos de Meshy son palas planas con los dedos fundidos (y a veces el
+## hueso de la muñeca queda lejos de donde la malla tiene la mano). Se quita todo lo que pasa del plano de la muñeca (en la T-pose los
+## brazos van por X) y se arma ahí una palma, cuatro dedos y un pulgar achatados, pegados 100 % al hueso de la mano. Los puños de la
+## chamarra (antes de la muñeca) no se tocan. El color es el de la piel de la mano original (o el de sus guantes si no hay piel).
+func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {}) -> ArrayMesh:
+	var arrays := skinned.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var colors := arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+	var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+	var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var hand_bones: Array[int] = []
+	for b in skeleton.get_bone_count():
+		var bone_name := skeleton.get_bone_name(b)
+		if bone_name.ends_with("LeftHand") or bone_name.ends_with("RightHand"):
+			hand_bones.append(b)
+	var is_hand := PackedByteArray()
+	is_hand.resize(verts.size())
+	var owner_of := PackedInt32Array()  # a qué mano pertenece cada vértice quitado
+	owner_of.resize(verts.size())
+	var hand_dir := {}  # hueso de la mano -> hacia dónde van los dedos
+	for hb in hand_bones:
+		var wrist := _bone_origin(skeleton, binds, hb)
+		var dir := Vector3(signf(wrist.x), 0, 0)
+		for child in skeleton.get_bone_children(hb):
+			if "Middle1" in skeleton.get_bone_name(child):
+				dir = (_bone_origin(skeleton, binds, child) - wrist).normalized()
+		var elbow := skeleton.get_bone_parent(hb)
+		if elbow >= 0:  # la mano sigue el eje del antebrazo (con los brazos algo caídos el dedo medio se desvía hacia afuera)
+			dir = (wrist - _bone_origin(skeleton, binds, elbow)).normalized()
+		hand_dir[hb] = dir
+		for v in verts.size():
+			var d := verts[v] - wrist
+			if signf(verts[v].x) == signf(wrist.x) and d.dot(dir) > 0.0 and absf(d.y) < 0.22 and absf(d.z) < 0.22 and absf(d.x) < 0.4:
+				is_hand[v] = 1
+				owner_of[v] = hb
+	var kept := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		if is_hand[indices[t]] == 1 or is_hand[indices[t + 1]] == 1 or is_hand[indices[t + 2]] == 1:
+			continue
+		kept.append_array([indices[t], indices[t + 1], indices[t + 2]])
+	var out_verts := verts.duplicate()
+	var out_normals := normals.duplicate()
+	var out_colors := colors.duplicate()
+	var out_bones := bones.duplicate()
+	var out_weights := weights.duplicate()
+	for hb in hand_bones:
+		var skin := Color(0, 0, 0, 0)
+		var skin_n := 0
+		var all := Color(0, 0, 0, 0)
+		var all_n := 0
+		for v in verts.size():
+			if is_hand[v] == 1 and owner_of[v] == hb:
+				all += colors[v]
+				all_n += 1
+				if colors[v].r > 0.25 and colors[v].r - colors[v].b > 0.07:
+					skin += colors[v]
+					skin_n += 1
+		var tint := Color(0.62, 0.45, 0.35)
+		if skin_n > all_n * 0.3 and skin_n > 0:
+			tint = skin / float(skin_n)
+		elif all_n > 0:
+			tint = all / float(all_n)  # guantes u otra tela
+		tint.a = 1.0
+		tint = tint.lerp(Color(0.40, 0.27, 0.22), 0.3)  # un poco más apagada, cerca del tono de la cara
+		var wrist := _bone_origin(skeleton, binds, hb)
+		var f: Vector3 = hand_dir[hb]  # hacia donde apuntan los dedos
+		var side := (Vector3.BACK - f * Vector3.BACK.dot(f)).normalized()  # hacia el pulgar (al frente en la T-pose, palmas abajo)
+		var palm := (Vector3.DOWN - f * Vector3.DOWN.dot(f) - side * Vector3.DOWN.dot(side)).normalized()  # hacia la palma
+		# el puño de la manga puede terminar antes que el hueso de la muñeca (la malla de Meshy): la palma arranca ahí para no dejar hueco
+		var cuff := -0.05
+		for v in verts.size():
+			if is_hand[v] == 1 or signf(verts[v].x) != signf(wrist.x):
+				continue
+			var d := verts[v] - wrist
+			var along := d.dot(f)
+			if along < -0.001 and along > cuff and (d - f * along).length() < 0.1:
+				cuff = along
+		print("    manga termina a %.3f m de la muñeca" % cuff)
+		var base := wrist + f * (minf(cuff, -0.02) - 0.03)  # y se mete un poco en la manga
+		var reach := (wrist + f * 0.085 - base).length()  # la palma llega hasta donde antes
+		# cada pieza: [centro, eje largo, eje lateral, medio largo, medio ancho, medio grueso]; las piezas son elipsoides
+		var parts: Array = [[base + f * reach * 0.5, f, side, reach * 0.5, 0.042, 0.019]]  # palma
+		# dedos (índice a meñique): posición lateral, largo, apertura hacia afuera. Cada uno son dos falanges que se curvan hacia la palma
+		for finger: Array in [[0.032, 0.086, 0.03], [0.011, 0.096, 0.0], [-0.010, 0.088, -0.025], [-0.030, 0.070, -0.055]]:
+			var origin: Vector3 = wrist + f * 0.079 + side * float(finger[0])
+			var total: float = finger[1]
+			var spread: float = finger[2]
+			for phalanx in 2:
+				var curl := deg_to_rad(10.0 if phalanx == 0 else 32.0)
+				var run := total * (0.56 if phalanx == 0 else 0.44)
+				var dir := ((f * cos(spread) + side * sin(spread)) * cos(curl) + palm * sin(curl)).normalized()
+				var lateral := (side - dir * side.dot(dir)).normalized()
+				parts.append([origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.011, 0.0112, 0.0106])  # las falanges se solapan: dedos continuos
+				origin += dir * run
+		# pulgar: sale del lado de la palma, abierto hacia el frente, con la punta doblada hacia los dedos
+		var thumb_origin := wrist + f * 0.01 + side * 0.028 + palm * 0.004
+		for segment in 2:
+			var run := 0.046 if segment == 0 else 0.038
+			var dir := (f * 0.67 + side * 0.55 + palm * 0.1).normalized() if segment == 0 else (f * 0.9 + side * 0.35 + palm * 0.25).normalized()
+			var lateral := (palm - dir * palm.dot(dir)).normalized()
+			parts.append([thumb_origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.005, 0.0125, 0.0115])
+			thumb_origin += dir * run
+		for part: Array in parts:
+			var center: Vector3 = part[0]
+			var ax: Vector3 = part[1]
+			var ay: Vector3 = part[2]
+			var az := ax.cross(ay).normalized()
+			ay = az.cross(ax).normalized()
+			var half_len: float = part[3]
+			var half_wide: float = part[4]
+			var half_thick: float = part[5]
+			var base_index := out_verts.size()
+			var lat := 6
+			var lon := 8
+			for i in lat + 1:
+				var theta := PI * float(i) / lat
+				for j in lon:
+					var phi := TAU * float(j) / lon
+					var unit := Vector3(cos(theta), sin(theta) * cos(phi), sin(theta) * sin(phi))  # x = largo, y = ancho, z = grueso
+					# más cuadrada que un elipsoide (la palma no parece un plato)
+					var boxy := Vector3(signf(unit.x) * pow(absf(unit.x), 0.8), signf(unit.y) * pow(absf(unit.y), 0.6), signf(unit.z) * pow(absf(unit.z), 0.6))
+					out_verts.append(center + ax * boxy.x * half_len + ay * boxy.y * half_wide + az * boxy.z * half_thick)
+					out_normals.append((ax * unit.x / half_len + ay * unit.y / half_wide + az * unit.z / half_thick).normalized())
+					out_colors.append(tint)
+					out_bones.append_array([hb, 0, 0, 0])
+					out_weights.append_array([1.0, 0.0, 0.0, 0.0])
+			for i in lat:
+				for j in lon:
+					var va := base_index + i * lon + j
+					var vb := base_index + i * lon + (j + 1) % lon
+					var vc := base_index + (i + 1) * lon + j
+					var vd := base_index + (i + 1) * lon + (j + 1) % lon
+					kept.append_array([va, vb, vc, vb, vd, vc])  # sentido horario: cara exterior hacia afuera
+	var result_arrays := arrays.duplicate()
+	for stale in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:  # no se extienden con la mano nueva
+		result_arrays[stale] = null
+	result_arrays[Mesh.ARRAY_VERTEX] = out_verts
+	result_arrays[Mesh.ARRAY_NORMAL] = out_normals
+	result_arrays[Mesh.ARRAY_COLOR] = out_colors
+	result_arrays[Mesh.ARRAY_BONES] = out_bones
+	result_arrays[Mesh.ARRAY_WEIGHTS] = out_weights
+	result_arrays[Mesh.ARRAY_INDEX] = kept
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, result_arrays)
+	print("    manos simples: %d vértices de las manos originales reemplazados" % is_hand.count(1))
+	return mesh
+
+
 ## Skinea `source` (en el espacio del esqueleto) al esqueleto de Mixamo sin pintar pesos: cada vértice se pega a los huesos
 ## más cercanos (distancia al segmento hueso→hijo, peso 1/d^4, hasta 4 huesos). Los huesos de un lado (Left/Right) no
 ## influyen en los vértices del otro (si no, la cara interna de un muslo seguiría a la otra pierna).
@@ -616,6 +1044,26 @@ func _auto_skin(source: ArrayMesh, skeleton: Skeleton3D) -> ArrayMesh:
 		side.append(1 if "Left" in bone_name else (-1 if "Right" in bone_name else 0))
 		if not bone_name.ends_with("_End"):
 			usable.append(b)
+	# hueso -> su mano (la propia mano o el hueso de un dedo cuelga de ella); -1 si no es de la mano
+	var hand_bone := PackedInt32Array()
+	hand_bone.resize(count)
+	for b in count:
+		hand_bone[b] = -1
+		var cursor := b
+		while cursor >= 0:
+			var cursor_name := skeleton.get_bone_name(cursor)
+			if cursor_name.ends_with("LeftHand") or cursor_name.ends_with("RightHand"):
+				hand_bone[b] = cursor
+				break
+			cursor = skeleton.get_bone_parent(cursor)
+	var hand_along := {}  # hueso de la mano -> hacia dónde van los dedos (hacia el nudillo del dedo medio)
+	for b in count:
+		if hand_bone[b] == b:
+			var dir := Vector3.RIGHT
+			for child in skeleton.get_bone_children(b):
+				if "Middle1" in skeleton.get_bone_name(child):
+					dir = (skeleton.get_bone_global_rest(child).origin - skeleton.get_bone_global_rest(b).origin).normalized()
+			hand_along[b] = dir
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	bones.resize(verts.size() * 4)
@@ -640,6 +1088,17 @@ func _auto_skin(source: ArrayMesh, skeleton: Skeleton3D) -> ArrayMesh:
 					best_b[slot] = cand_b
 					cand_d = swap_d
 					cand_b = swap_b
+		# Manos rígidas: lo que queda más cerca de la mano o de un dedo va 100 % a la mano. Con pesos repartidos entre los dedos de
+		# Mixamo los dedos se retuercen en picos (la mano "se bugea"); así la mano se mueve entera, como un guante.
+		# En la muñeca el paso del antebrazo a la mano es gradual (el puño de la chamarra se dobla con las dos, sin abrirse).
+		var hand := hand_bone[best_b[0]]
+		var hand_blend := 1.0
+		if hand >= 0:
+			var reach := (v - skeleton.get_bone_global_rest(hand).origin).dot(hand_along[hand])
+			hand_blend = clampf((reach + 0.05) / 0.09, 0.0, 1.0)
+			var forearm := skeleton.get_bone_parent(hand)
+			best_b = [hand, forearm, hand, hand]
+			best_d = [0.01, 0.01, INF, INF]
 		var w: Array[float] = []
 		for slot in 4:
 			w.append(0.0 if best_d[slot] == INF else 1.0 / pow(best_d[slot] * best_d[slot] + 0.0004, 2.0))
@@ -651,6 +1110,11 @@ func _auto_skin(source: ArrayMesh, skeleton: Skeleton3D) -> ArrayMesh:
 		for slot in 4:
 			bones[vi * 4 + slot] = best_b[slot]
 			weights[vi * 4 + slot] = w[slot] / total
+		if hand >= 0:
+			weights[vi * 4] = hand_blend
+			weights[vi * 4 + 1] = 1.0 - hand_blend
+			weights[vi * 4 + 2] = 0.0
+			weights[vi * 4 + 3] = 0.0
 	var out := arrays.duplicate()
 	out[Mesh.ARRAY_BONES] = bones
 	out[Mesh.ARRAY_WEIGHTS] = weights
@@ -698,7 +1162,72 @@ func _build_vehicle(id: String, cfg: Dictionary) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(mi)
+	if id == "taxi":
+		_add_dusty_glass(root)
 	_save_scene(root, OUT_DIR + id + ".scn")
+
+
+## Vidrios del taxi: la malla de Meshy no los trae (las ventanas son huecos). Cinco paneles translúcidos, grisáceos y empolvados (polvo
+## en manchas, chorreaduras de lluvia más limpias y grano), a ras de los marcos, en el marco de `root` (el largo real, frente a -Z).
+func _add_dusty_glass(root: Node3D) -> void:
+	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 4338
+	noise.frequency = 0.035
+	var grain := FastNoiseLite.new()
+	grain.seed = 77
+	grain.frequency = 0.6
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 91
+	var streaks: Array[Vector3] = []  # x, ancho, largo de cada chorreadura (más limpia)
+	for i in 16:
+		streaks.append(Vector3(rng.randf_range(0.0, 256.0), rng.randf_range(1.5, 4.5), rng.randf_range(60.0, 220.0)))
+	for y in 256:
+		for x in 256:
+			var dust := noise.get_noise_2d(x, y) * 0.5 + 0.5
+			var a := 0.10 + dust * 0.12 + grain.get_noise_2d(x, y) * 0.03  # vidrio claro: se ve el interior
+			for s in streaks:
+				if absf(x - s.x - sin(y * 0.05 + s.x) * 1.5) < s.y and y < s.z:
+					a *= 0.45
+			a += clampf(float(y) / 256.0 - 0.8, 0.0, 0.2) * 0.35  # el polvo se junta abajo
+			a += clampf(0.12 - float(y) / 256.0, 0.0, 0.12) * 1.6  # franja tintada arriba
+			var tone := Color(0.20, 0.25, 0.28).lerp(Color(0.38, 0.35, 0.30), dust * 0.6)  # gris azulado con un velo pardo
+			image.set_pixel(x, y, Color(tone.r, tone.g, tone.b, clampf(a, 0.06, 0.45)))
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "vidrio_empolvado"
+	mat.albedo_texture = ImageTexture.create_from_image(image)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.12  # brillo de vidrio (reflejos de las luces) bajo un velo leve de polvo
+	mat.metallic_specular = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [a, b, c, d]: esquinas de cada panel (a-b abajo, c-d arriba); x se espeja en los laterales
+	var panels := [
+		# laterales inclinados hacia adentro (el techo es más angosto que la cintura: x 0.77 abajo -> 0.62 arriba), uno por ventana:
+		# el vidrio no cruza los pilares (medidas tomadas de la silueta del modelo: puerta delantera, puerta trasera y ventana de carga)
+		[Vector3(-0.77, 0.99, -0.78), Vector3(-0.77, 0.99, 0.10), Vector3(-0.62, 1.45, 0.10), Vector3(-0.62, 1.45, -0.46)],  # puerta delantera izq.
+		[Vector3(0.77, 0.99, -0.78), Vector3(0.77, 0.99, 0.10), Vector3(0.62, 1.45, 0.10), Vector3(0.62, 1.45, -0.46)],  # puerta delantera der.
+		[Vector3(-0.77, 0.99, 0.17), Vector3(-0.77, 0.99, 0.98), Vector3(-0.62, 1.45, 0.98), Vector3(-0.62, 1.45, 0.17)],  # puerta trasera izq.
+		[Vector3(0.77, 0.99, 0.17), Vector3(0.77, 0.99, 0.98), Vector3(0.62, 1.45, 0.98), Vector3(0.62, 1.45, 0.17)],  # puerta trasera der.
+		[Vector3(-0.77, 1.00, 1.05), Vector3(-0.76, 1.00, 1.84), Vector3(-0.62, 1.42, 1.62), Vector3(-0.62, 1.42, 1.05)],  # ventana de carga izq.
+		[Vector3(0.77, 1.00, 1.05), Vector3(0.76, 1.00, 1.84), Vector3(0.62, 1.42, 1.62), Vector3(0.62, 1.42, 1.05)],  # ventana de carga der.
+		[Vector3(-0.66, 1.03, -0.93), Vector3(0.66, 1.03, -0.93), Vector3(0.58, 1.50, -0.36), Vector3(-0.58, 1.50, -0.36)],  # parabrisas
+		[Vector3(-0.68, 1.12, 1.90), Vector3(0.68, 1.12, 1.90), Vector3(0.58, 1.45, 1.58), Vector3(-0.58, 1.45, 1.58)],  # luneta
+	]
+	for p: Array in panels:
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			for i in tri:
+				st.set_uv(uvs[i])
+				st.add_vertex(p[i])
+	st.generate_normals()
+	var glass := MeshInstance3D.new()
+	glass.name = "Glass"
+	glass.mesh = st.commit()
+	glass.material_override = mat
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(glass)
 
 
 # ----------------------------------------------------------------------
@@ -708,8 +1237,13 @@ func _build_vehicle(id: String, cfg: Dictionary) -> void:
 func _build_miners() -> void:
 	print("== mineros")
 	var source := load(NPC_DIR + NPC_SOURCE + ".obj") as ArrayMesh
-	var base := _simplify_welded(source, NPC_MAX_TRIS)
-	var arrays := base.surface_get_arrays(0)
+	# los de la multitud: colores de vértice horneados de la textura y el chaleco pintado sobre el torso (como el minero animado, que
+	# se mezcla con ellos), solo el casco como geometría aparte
+	var full := Image.load_from_file(ProjectSettings.globalize_path(NPC_DIR + NPC_SOURCE + ".png"))
+	var arrays := _tint_vest(_bake_vertex_colors(source, full, NPC_MAX_TRIS), MINER_ORANGE).surface_get_arrays(0)
+	var crowd_mat := StandardMaterial3D.new()
+	crowd_mat.resource_name = "minero"
+	_miner_material(crowd_mat)
 	var image := Image.load_from_file(ProjectSettings.globalize_path(NPC_DIR + NPC_SOURCE + ".png"))
 	image.resize(NPC_TEXTURE_SIZE, NPC_TEXTURE_SIZE, Image.INTERPOLATE_LANCZOS)
 	image.generate_mipmaps()
@@ -721,13 +1255,14 @@ func _build_miners() -> void:
 	gear_mat.resource_name = "equipo"
 	gear_mat.vertex_color_use_as_albedo = true
 	gear_mat.roughness = 0.55
+	gear_mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # el casco es media esfera: sin caras perdidas
 	gear_mat.emission_enabled = true  # el casco y el chaleco se leen de noche aunque la luz sea poca
 	gear_mat.emission = Color(0.55, 0.4, 0.2)
 	gear_mat.emission_energy_multiplier = 0.5
 	# pose: ángulo del brazo +X y del -X (el del -X es el espejo: gira al revés)
 	var poses := {"relaxed": [ARM_DOWN, ARM_DOWN], "fist": [ARM_UP, ARM_DOWN], "cheer": [ARM_UP, ARM_UP]}
 	for pose: String in poses:
-		_save_npc_mesh("minero_%s_mesh.res" % pose, _pose_arms(arrays, poses[pose][0], poses[pose][1]), _miner_gear(), body_mat, gear_mat)
+		_save_npc_mesh("minero_%s_mesh.res" % pose, _pose_arms(arrays, poses[pose][0], poses[pose][1]), _miner_gear(false, MINER_HELMET_LIFT), crowd_mat, gear_mat)
 	# el vigilante es uno solo y se ve de cerca: malla detallada (con sus costuras)
 	var detail := _simplify(source, 20000).surface_get_arrays(0)
 	_save_npc_mesh("vigilante_mesh.res", _pose_arms(detail, ARM_DOWN, ARM_DOWN), _guard_gear(), body_mat, gear_mat)
@@ -746,7 +1281,7 @@ func _save_npc_mesh(file: String, body: Array, gear: Array, body_mat: Material, 
 
 ## Copia de `arrays` con el brazo +X girado `angle_pos` grados y el -X (espejo) `angle_neg`, alrededor del hombro.
 ## Pesa por la distancia al eje del brazo para no arrastrar el torso (los vértices del costado se mueven poco).
-func _pose_arms(arrays: Array, angle_pos: float, angle_neg: float) -> Array:
+func _pose_arms(arrays: Array, angle_pos: float, angle_neg: float, y_shift := 0.0, reach := Vector2(0.11, 0.17)) -> Array:
 	var verts := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
 	var normals := (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
 	var axis := Vector2(cos(deg_to_rad(ARM_ANGLE)), sin(deg_to_rad(ARM_ANGLE)))
@@ -756,12 +1291,12 @@ func _pose_arms(arrays: Array, angle_pos: float, angle_neg: float) -> Array:
 		var local := Vector2(absf(v.x), v.y) - SHOULDER  # el lado -X se espeja sobre el +X
 		var along := local.dot(axis)
 		var perp := absf(local.x * axis.y - local.y * axis.x)
-		var w := smoothstep(0.0, 0.14, along) * (1.0 - smoothstep(0.11, 0.17, perp))
+		var w := smoothstep(0.0, 0.14, along) * (1.0 - smoothstep(reach.x, reach.y, perp))
 		if w <= 0.0:
 			continue
 		var angle := deg_to_rad(angle_pos if side > 0.0 else angle_neg) * w
 		var rotated := SHOULDER + local.rotated(angle)
-		verts[i] = Vector3(side * rotated.x, rotated.y, v.z)
+		verts[i] = Vector3(side * rotated.x, rotated.y + y_shift * w, v.z)
 		var n := Vector2(normals[i].x * side, normals[i].y).rotated(angle)
 		normals[i] = Vector3(side * n.x, n.y, normals[i].z)
 	var out := arrays.duplicate()
@@ -821,16 +1356,50 @@ func _dome(radius: float) -> SphereMesh:
 	var m := SphereMesh.new()
 	m.radius = radius
 	m.height = radius * 2.0
-	m.radial_segments = 12
-	m.rings = 6
+	m.radial_segments = 16
+	m.rings = 7  # impar: el ecuador cae en un borde de anillo y la media esfera sale con el borde parejo (sin dientes)
 	return m
 
 
 ## Casco amarillo con ala, chaleco naranja con dos bandas reflectivas y la linterna del casco.
-func _miner_gear() -> Array:
+## Material de los mineros con colores de vértice (la multitud y el animado): un poco de brillo propio para que la ropa oscura no se pierda
+## de noche (un material de colores de vértice no puede emitir su propia textura, así que es un tono apagado parejo).
+const MINER_HELMET_LIFT := 0.04
+func _miner_material(mat: StandardMaterial3D) -> void:
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.9
+	mat.emission_enabled = true
+	mat.emission = Color(0.1, 0.08, 0.065)
+	mat.emission_energy_multiplier = 1.0
+
+
+## Pinta de naranja el torso de una malla con colores de vértice (chaleco); conserva algo del sombreado original. Sin bandas reflectivas:
+## con tan pocos vértices una franja fina sale como manchones blancos.
+const MINER_ORANGE := Color(0.95, 0.42, 0.06)
+const GUARD_NAVY := Color(0.09, 0.12, 0.22)
+func _tint_vest(source: ArrayMesh, vest := MINER_ORANGE) -> ArrayMesh:
+	var arrays := source.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var colors := (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	for i in verts.size():
+		var v := verts[i]
+		if v.y < 1.0 or v.y > 1.38 or absf(v.x) > 0.205:
+			continue
+		var shade := clampf(colors[i].get_luminance() * 2.2 + 0.55, 0.55, 1.0)
+		var c := vest * shade
+		c.a = 1.0
+		colors[i] = c
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+func _miner_gear(with_vest := true, lift := 0.0) -> Array:
 	var gear := _gear_new()
 	var yellow := Color(0.98, 0.78, 0.08)
-	var head := Vector3(0.0, 1.575, 0.0)
+	var head := Vector3(0.0, 1.575 + lift, 0.0)
 	_gear_add(gear, _dome(1.0), Transform3D(Basis().scaled(Vector3(0.125, 0.14, 0.145)), head), yellow, 0.0)
 	var brim := CylinderMesh.new()
 	brim.top_radius = 0.15
@@ -839,6 +1408,8 @@ func _miner_gear() -> Array:
 	brim.radial_segments = 14
 	_gear_add(gear, brim, Transform3D(Basis().scaled(Vector3(0.95, 1.0, 1.12)), head + Vector3(0.0, 0.0, 0.015)), yellow)
 	_gear_add(gear, _box(Vector3(0.05, 0.05, 0.05)), Transform3D(Basis(), head + Vector3(0.0, 0.07, 0.14)), Color(0.9, 0.9, 0.85))
+	if not with_vest:
+		return gear
 	var orange := Color(1.0, 0.4, 0.03)
 	var silver := Color(0.88, 0.9, 0.92)
 	_gear_add(gear, _box(Vector3(0.43, 0.43, 0.29)), Transform3D(Basis(), Vector3(0.0, 1.2, 0.0)), orange)
@@ -848,12 +1419,14 @@ func _miner_gear() -> Array:
 
 
 ## Vigilante: gorra azul marino y chaleco oscuro con una placa dorada.
-func _guard_gear() -> Array:
+func _guard_gear(with_vest := true, lift := 0.0) -> Array:
 	var gear := _gear_new()
 	var navy := Color(0.05, 0.07, 0.14)
-	var head := Vector3(0.0, 1.585, 0.0)
+	var head := Vector3(0.0, 1.585 + lift, 0.0)
 	_gear_add(gear, _dome(1.0), Transform3D(Basis().scaled(Vector3(0.12, 0.1, 0.14)), head), navy, 0.0)
 	_gear_add(gear, _box(Vector3(0.2, 0.012, 0.09)), Transform3D(Basis(), head + Vector3(0.0, 0.0, 0.14)), navy)
+	if not with_vest:
+		return gear
 	_gear_add(gear, _box(Vector3(0.42, 0.42, 0.28)), Transform3D(Basis(), Vector3(0.0, 1.2, 0.0)), Color(0.07, 0.09, 0.15))
 	_gear_add(gear, _box(Vector3(0.07, 0.08, 0.02)), Transform3D(Basis(), Vector3(0.11, 1.3, 0.145)), Color(0.9, 0.72, 0.2))
 	return gear

@@ -9,6 +9,7 @@ extends Node3D
 ## Los MultiMesh se rellenan aquí, al arrancar (un MultiMesh guardado desde headless pierde sus instancias).
 
 const ProtestSigns := preload("res://scripts/protest_signs.gd")
+const CrowdMiners := preload("res://scripts/crowd_miners.gd")
 
 @export var count := 70
 @export var x_range := Vector2(-28, 28)
@@ -20,6 +21,9 @@ const ProtestSigns := preload("res://scripts/protest_signs.gd")
 @export_range(0.0, 0.5) var sign_share := 0.2
 @export_range(0.0, 1.0) var wet_share := 0.45
 @export var calm_intensity := 0.35
+## Cuántos son el minero animado (con esqueleto) en vez de la malla quieta: los más cercanos al pasillo central, por donde camina Nash en
+## el final verdadero. En calma respiran o gritan; con la consigna (intensity > HYPE_FROM) festejan o levantan el puño.
+@export var animated_count := 26
 @export var intensity := 0.35
 ## Desde esta intensidad los mineros levantan los puños.
 const HYPE_FROM := 0.55
@@ -40,6 +44,8 @@ var _cheer: Array[bool] = []  # al festejar: true = los dos brazos en alto, fals
 var _poses: Array[Vector3] = []  # última posición de cada minero (las pruebas la leen: un MultiMesh no se puede leer en headless)
 var _tween: Tween
 var _sign_cache := {}
+var _models := {}  # índice -> CharacterModel
+var _model_anims := {}  # índice -> [animación en calma, animación con la consigna]
 
 @onready var _bodies: MultiMesh = $Bodies.multimesh
 @onready var _bodies_fist: MultiMesh = $BodiesFist.multimesh
@@ -64,7 +70,33 @@ func _ready() -> void:
 		_cheer.append(rng.randf() < 0.4)
 		_poses.append(_base[i])
 	_make_signs(seed_value + 1)
+	_spawn_animated(rng)
 	_update()
+
+
+## Los `animated_count` sin cartel más cercanos al pasillo central pasan a ser modelos con esqueleto.
+func _spawn_animated(rng: RandomNumberGenerator) -> void:
+	if not is_visible_in_tree():
+		return  # la protesta está oculta (hoy no se ve por el ventanal): no se cargan esqueletos que nadie ve
+	var free: Array[int] = []
+	for i in _base.size():
+		if not _holders.has(i):
+			free.append(i)
+	free.sort_custom(func(a: int, b: int) -> bool: return absf(_base[a].x) < absf(_base[b].x))
+	for k in mini(animated_count, free.size()):
+		var i: int = free[k]
+		var calm: StringName = [&"idle", &"shout", &"idle"][rng.randi() % 3]
+		var hype: StringName = &"cheer" if _cheer[i] else &"fist"
+		var model := CrowdMiners.spawn(self, calm, rng)
+		if model == null:
+			return
+		_models[i] = model
+		_model_anims[i] = [calm, hype]
+
+
+## Cuántos mineros animados hay (las pruebas lo piden).
+func animated_total() -> int:
+	return _models.size()
 
 
 func _make_signs(sign_seed: int) -> void:
@@ -113,6 +145,19 @@ func _update() -> void:
 		# se inclinan hacia donde se mecen; cada uno mira un poco distinto y tiene su estatura
 		var basis := Basis(Vector3(0, 0, 1), -sway * 0.35) * Basis(Vector3.UP, _yaw[i]).scaled(Vector3.ONE * _scale[i])
 		var xf := Transform3D(basis, pos)
+		if _models.has(i):  # el modelo animado ocupa su lugar: la animación ya se mueve (sin balanceo ni saltitos a mano)
+			var model := _models[i] as CharacterModel
+			model.position = _base[i]
+			model.rotation.y = _yaw[i] + PI  # el modelo con esqueleto mira a -Z con giro 0; la malla, a +Z (el edificio)
+			model.scale = Vector3.ONE * _scale[i]
+			var wanted: StringName = _model_anims[i][1] if hype else _model_anims[i][0]
+			if model.current() != wanted:  # solo al cambiar: play() cada cuadro le quitaría su compás propio (speed_scale)
+				model.play(wanted, 0.35)
+			_bodies.set_instance_transform(i, hidden)
+			_bodies_fist.set_instance_transform(i, hidden)
+			_bodies_cheer.set_instance_transform(i, hidden)
+			_lamps.set_instance_transform(i, Transform3D(Basis(), _base[i] + HEAD_LAMP * _scale[i]))
+			continue
 		# qué malla se ve: brazos abajo; con la consigna, un puño o los dos brazos en alto; el del cartel siempre un brazo en alto
 		var kind := 0
 		if _holders.has(i):

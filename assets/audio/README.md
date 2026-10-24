@@ -5,6 +5,8 @@ El audio final (intro y soundtrack) se agrega después. **El juego funciona sin 
 | Archivo | Quién lo usa |
 |---|---|
 | `intro.ogg` (o `.wav` / `.mp3`) | Reproductor de la intro (`scripts/intro_level.gd`). Empieza con la pantalla negra y se desvanece cuando entra la radio del bus. |
+| `efectos/<nombre>.ogg` (o `.wav` / `.mp3`) | Efectos de sonido (`scripts/autoload/sfx_manager.gd`, autoload `Sfx`). Hoy: `WALK` y `RUN` (pasos de Nash; el sonido se reinicia cada vez que empieza a caminar o a correr), `lluvia_recortada` (lluvia de fondo) y `protesta` (mineros). Un archivo con el nombre de un efecto sintético de `sfx/` lo **reemplaza**. |
+| `sfx/<nombre>.wav` | Efectos sintéticos generados por `python Tools/make_sfx.py` (`--list` muestra los nombres). No se editan a mano: se reemplazan poniendo un archivo del mismo nombre en `efectos/`. |
 | `music/<clave>.ogg` | Música por escena (`scripts/autoload/music_manager.gd`). Ver `music/README.md`. |
 
 Para recortar un tema con fundidos y dejarlo en `.ogg`:

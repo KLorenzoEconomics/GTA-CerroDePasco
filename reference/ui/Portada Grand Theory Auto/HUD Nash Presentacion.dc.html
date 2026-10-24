@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#FF4D5E}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="Presentación de Nash" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;color:#F5F5F5;font-family:'Barlow Condensed',sans-serif">
+
+  <div ref="{{ sceneRef }}" style="position:absolute;inset:0;will-change:transform;transform-origin:35% 60%">
+    <img src="assets/nash-escena.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+  </div>
+  <div ref="{{ dimRef }}" style="position:absolute;inset:0;background:radial-gradient(ellipse 65% 70% at 34% 55%, rgba(8,13,23,0) 40%, rgba(8,13,23,0.55) 100%);opacity:0.6;pointer-events:none"></div>
+  <div ref="{{ shadeRef }}" style="position:absolute;right:0;bottom:0;width:1100px;height:620px;background:radial-gradient(ellipse 80% 80% at 85% 100%, rgba(8,13,23,0.92), rgba(8,13,23,0.6) 45%, rgba(8,13,23,0) 75%);opacity:0;pointer-events:none"></div>
+
+  <div style="position:absolute;right:80px;bottom:80px;width:760px;height:300px">
+    <div ref="{{ slabRef }}" style="position:absolute;right:-50px;bottom:-30px;width:900px;height:340px;transform-origin:100% 50%;transform:scaleX(0) skewX(-10deg);background:linear-gradient(270deg, rgba(8,13,23,0.82), rgba(8,13,23,0.6) 70%, rgba(8,13,23,0));border-top:3px solid #E51B32"></div>
+
+    <div style="position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:34px">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div ref="{{ kickRef }}" style="font-weight:600;font-size:20px;letter-spacing:0.32em;color:#D5D7DA;opacity:0;text-shadow:0 2px 6px rgba(0,0,0,0.9)">NUEVO PERSONAJE</div>
+        <div style="overflow:hidden;padding:0 10px">
+          <div ref="{{ nameRef }}" style="font-weight:800;font-size:176px;line-height:0.9;letter-spacing:0.03em;color:#F5F5F5;transform:translateX(60px);opacity:0;text-shadow:0 4px 0 rgba(0,0,0,0.55), 0 8px 30px rgba(0,0,0,0.8)">NASH</div>
+        </div>
+        <div ref="{{ lineRef }}" style="height:3px;width:100%;transform-origin:100% 50%;transform:scaleX(0);background:linear-gradient(270deg, #E51B32, #E51B32 55%, rgba(229,27,50,0))"></div>
+        <div ref="{{ roleRef }}" style="margin-top:8px;font-weight:700;font-size:40px;letter-spacing:0.5em;color:#FF4D5E;opacity:0;text-shadow:0 2px 8px rgba(0,0,0,0.9);margin-right:-0.5em">INVERSIONISTA</div>
+      </div>
+      <div ref="{{ portRef }}" style="width:200px;height:240px;overflow:hidden;position:relative;flex:none;opacity:0;transform:translateY(20px);box-shadow:0 10px 30px rgba(0,0,0,0.7);border-bottom:4px solid #E51B32;order:2">
+        <img src="assets/nash-retrato.png" alt="Nash" style="width:100%;height:100%;object-fit:cover;display:block;filter:contrast(1.08) brightness(0.95)">
+        <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(8,13,23,0.55), rgba(8,13,23,0) 45%)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:80px;bottom:56px;font-weight:500;font-size:18px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7;text-shadow:0 1px 4px rgba(0,0,0,0.9)">R · REPETIR PRESENTACIÓN</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  stageRef = React.createRef(); sceneRef = React.createRef(); dimRef = React.createRef(); shadeRef = React.createRef();
+  slabRef = React.createRef(); kickRef = React.createRef(); nameRef = React.createRef(); lineRef = React.createRef(); roleRef = React.createRef(); portRef = React.createRef();
+  componentDidMount() {
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.fitIv = setInterval(this.fit, 250);
+    this.onKey = e => { if (e.key === 'r' || e.key === 'R') this.t0 = performance.now(); };
+    addEventListener('keydown', this.onKey);
+    const cl = v => Math.min(1, Math.max(0, v));
+    const ph = (t, a, b) => cl((t - a) / (b - a));
+    const eo = x => 1 - Math.pow(1 - x, 3);
+    const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    this.t0 = performance.now(); const LOOP = 12;
+    const loop = now => {
+      this.fit();
+      const t = ((now - this.t0) / 1000) % LOOP;
+      const out = 1 - eio(ph(t, 8.2, 9.2));
+      const slab = eo(ph(t, 0.3, 1.0)) * out, shade = eo(ph(t, 0.1, 1.2)) * out;
+      const R = (r, f) => { if (r.current) f(r.current.style); };
+      if (rm) { R(this.slabRef, s => s.transform = 'scaleX(1) skewX(-10deg)'); R(this.shadeRef, s => s.opacity = 1); R(this.kickRef, s => s.opacity = 1); R(this.nameRef, s => { s.opacity = 1; s.transform = 'none'; }); R(this.lineRef, s => s.transform = 'scaleX(1)'); R(this.roleRef, s => s.opacity = 1); R(this.portRef, s => { s.opacity = 1; s.transform = 'none'; }); }
+      else {
+        R(this.slabRef, s => { s.transform = `scaleX(${slab}) skewX(-10deg)`; });
+        R(this.shadeRef, s => s.opacity = shade);
+        R(this.portRef, s => { const p = eo(ph(t, 0.6, 1.4)); s.opacity = p * out; s.transform = `translateY(${(1 - p) * 20}px)`; });
+        R(this.kickRef, s => s.opacity = eo(ph(t, 1.0, 1.6)) * out * 0.85);
+        R(this.nameRef, s => { const p = eo(ph(t, 0.8, 1.6)); s.opacity = p * out; s.transform = `translateX(${(1 - p) * 60}px)`; });
+        R(this.lineRef, s => s.transform = `scaleX(${eo(ph(t, 1.4, 2.2)) * out})`);
+        R(this.roleRef, s => { const p = eo(ph(t, 1.8, 2.8)); s.opacity = p * out; s.letterSpacing = `${0.5 - 0.18 * p}em`; });
+        R(this.sceneRef, s => s.transform = `scale(${1 + 0.035 * (t / LOOP)})`);
+      }
+      R(this.dimRef, s => s.opacity = 0.6 + 0.3 * shade);
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.fitIv); removeEventListener('resize', this.fit); removeEventListener('keydown', this.onKey); }
+  renderVals() { const r = this; return { stageRef: r.stageRef, sceneRef: r.sceneRef, dimRef: r.dimRef, shadeRef: r.shadeRef, slabRef: r.slabRef, kickRef: r.kickRef, nameRef: r.nameRef, lineRef: r.lineRef, roleRef: r.roleRef, portRef: r.portRef }; }
+}
+</script>
+</body>
+</html>

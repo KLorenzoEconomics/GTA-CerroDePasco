@@ -31,8 +31,8 @@ func _ready() -> void:
 	for pair: Array in [[21 * 60 + 20, "9:20 p.m."], [22 * 60 + 30, "10:30 p.m."], [23 * 60 + 5, "11:05 p.m."], [24 * 60, "12:00 a.m."], [12 * 60, "12:00 p.m."]]:
 		if MissionClock.format_minutes(float(pair[0])) != pair[1]:
 			return _fail("formato de %d min: '%s' (esperado '%s')" % [pair[0], MissionClock.format_minutes(float(pair[0])), pair[1]])
-	if hud.get_node("ClockBox/ClockLabel").text != "9:20 p.m.":
-		return _fail("el HUD debía mostrar la hora (muestra '%s')" % hud.get_node("ClockBox/ClockLabel").text)
+	if hud.get_node("ClockBox/Row/ClockLabel").text != "9:20 p.m.":
+		return _fail("el HUD debía mostrar la hora (muestra '%s')" % hud.get_node("ClockBox/Row/ClockLabel").text)
 
 	# 2. Corre solo con el jugador en control: terminal, taxi y empresa; no en la intro ni sentado a negociar
 	GameFlow._enter_state(GameFlow.State.INTRO)
@@ -65,7 +65,7 @@ func _ready() -> void:
 	if MissionClock.is_late():
 		return _fail("a las 10:25 p.m. todavía no es tarde")
 	MissionClock.set_minutes(22 * 60 + 31)
-	if not MissionClock.is_late() or _late_signals != 1 or not "TARDE" in hud.get_node("ClockBox/ClockCaption").text:
+	if not MissionClock.is_late() or _late_signals != 1 or not "TARDE" in hud.get_node("ClockBox/Row/ClockCaption").text:
 		return _fail("pasadas las 10:30 p.m. debía marcar tarde (señal x%d)" % _late_signals)
 
 	# 4. Wilmer apura con el reloj en rojo y no apura con tiempo de sobra
@@ -103,6 +103,30 @@ func _ready() -> void:
 	if GameFlow.NODE_TRANSITIONS.get("PAR_LOURDES_TARDE", -1) != GameFlow.State.NEGOTIATION:
 		return _fail("el recibimiento tarde también debía llevar a la sala")
 	DialogueManager.stop_dialogue()
+
+	# 6b. Tarde en la parada del taxi: Wilmer pregunta "Ya es tarde, mister. ¿Aún quiere ir?"
+	var taxi_stop := Area3D.new()
+	taxi_stop.set_script(load("res://scripts/interactable.gd"))
+	taxi_stop.set("dialogue_node", "TERM_TAXI")
+	add_child(taxi_stop)
+	MissionClock.set_minutes(22 * 60 + 40)
+	taxi_stop._fire()
+	if DialogueManager.current_node_id != "TERM_TAXI_TARDE" or str(DialogueManager.nodes["TERM_TAXI_TARDE"]["lines"][0]["text"]) != "Ya es tarde, mister. ¿Aún quiere ir?":
+		return _fail("después de las 10:30 p.m. Wilmer debía decir '¿Aún quiere ir?' (suena '%s')" % DialogueManager.current_node_id)
+	DialogueManager.stop_dialogue()
+
+	# 6c. A las 12:00 a.m. ya no hay forma de resolverlo: aviso y final sin acuerdo
+	MissionClock.reset()
+	GameFlow._enter_state(GameFlow.State.TERMINAL)
+	MissionClock.set_minutes(float(MissionClock.MIDNIGHT_MINUTES) - 0.05)
+	await _wait(2.0)
+	if DialogueManager.current_node_id != "TIEMPO_AGOTADO" or ConsequenceManager.ending != "END_APAGADA":
+		return _fail("a medianoche debía sonar TIEMPO_AGOTADO y quedar el final sin acuerdo (suena '%s', final '%s', estado %d, transición %s, minutos %.2f)" % [
+			DialogueManager.current_node_id, ConsequenceManager.ending, GameFlow.state, GameFlow._transitioning, MissionClock.minutes])
+	if GameFlow.NODE_TRANSITIONS.get("TIEMPO_AGOTADO", -1) != GameFlow.State.EPILOGUE:
+		return _fail("TIEMPO_AGOTADO debía llevar al epílogo")
+	DialogueManager.stop_dialogue()
+	await GameFlow.screen_from_black(0.05)
 
 	# 7. Sentado a negociar el reloj se detiene
 	GameFlow._enter_state(GameFlow.State.NEGOTIATION)

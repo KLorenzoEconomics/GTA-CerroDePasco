@@ -10,9 +10,9 @@ extends Node
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
 const RouteBuilderRef := preload("res://scripts/route_builder.gd")
-const EXPECTED_ORDER := ["TAXI_AGARRESE", "drive_started", "drive_ended", "arrived", "TAXI_LLEGADA"]
+const EXPECTED_ORDER := ["drive_started", "TAXI_AGARRESE", "drive_ended", "arrived", "TAXI_LLEGADA"]  # ya se maneja desde el primer fotograma
 ## Mientras se maneja deben sonar (en cualquier orden): la chicha, el castillo y el QTE superado.
-const WHILE_DRIVING := ["TAXI_CHICHA", "TAXI_LOURDES", "TAXI_QTE_OK"]
+const WHILE_DRIVING := ["TAXI_CHICHA", "TAXI_QTE_OK"]  # TAXI_LOURDES ya no es obligatoria: el castillo recién aparece al salir del tramo urbano y la charla de la chicha puede ocupar ese momento
 const FORBIDDEN := ["TAXI_LLAMADA_WILMER", "TAXI_LLAMADA_WILMER_FIN", "TAXI_VOLQUETE"]  # ya no existen
 const MAX_SECONDS := 90.0  # tiempo simulado
 
@@ -21,6 +21,7 @@ var _sim_time := 0.0
 var _t_start := -1.0
 var _t_brake := -1.0
 var _t_arrived := -1.0
+var _arrival_framing := ""
 var _bumps := 0
 var _cinematic_frames := 0
 var _worst_step := 0.0
@@ -44,12 +45,17 @@ func _ready() -> void:
 		_t_start = _sim_time
 		_last_s = _car.s
 		_log.append("drive_started"))
+	if _taxi.mode == _taxi.Mode.DRIVE:  # el viaje arranca en _ready (antes de conectar la señal)
+		_t_start = _sim_time
+		_last_s = _car.s
+		_log.append("drive_started")
 	_taxi.drive_ended.connect(func() -> void:
 		_t_brake = _sim_time
 		_log.append("drive_ended")
 		_bot.release())
 	_taxi.arrived.connect(func() -> void:
 		_t_arrived = _sim_time
+		_arrival_framing = _check_arrival_shot()  # el plano general (las tomas siguientes se mueven por el ambiente)
 		_log.append("arrived"))
 
 
@@ -106,9 +112,12 @@ func _on_transition_started(_scene_path: String, target_state: int) -> void:
 	if not _taxi.chicha_on:
 		_fail("al poner la chicha el taxi debía quedar con la chicha puesta")
 		return
-	var framing := _check_arrival_shot()
-	if framing != "":
-		_fail(framing)
+	if _arrival_framing != "":
+		_fail(_arrival_framing)
+		return
+	# la llegada se ve solo desde afuera: la cámara de diálogos no entra al taxi
+	if DialogueCamera.shots > 0 or DialogueCamera.allow_in_taxi:
+		_fail("la llegada del taxi no debía usar planos dentro del auto (planos %d)" % DialogueCamera.shots)
 		return
 	var drive_seconds := _t_brake - _t_start
 	var total_seconds := _t_arrived - _t_start

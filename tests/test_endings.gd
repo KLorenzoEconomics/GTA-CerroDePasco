@@ -36,8 +36,8 @@ func _ready() -> void:
 		var zoom_checked := false
 		var waited := 0.0
 		while not _credits and waited < 20.0:
-			await get_tree().create_timer(0.1).timeout
-			waited += 0.1
+			await get_tree().process_frame  # cada fotograma: a velocidad ×50 algunas pantallas duran menos de 0.1 s
+			waited += get_process_delta_time()
 			if "VALIO_LA_PENA" in _started and not worth_checked and worth.visible:
 				worth_checked = true
 				var grid: GridContainer = worth.get_node("%WorthGrid")

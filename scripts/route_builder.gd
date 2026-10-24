@@ -10,21 +10,21 @@ extends RefCounted
 
 ## Tramos en planta: ["straight", metros] o ["arc", radio, grados]. Basada en las fotos de reference/ruta/ y comprimida a ~19 s:
 ##  1. URBANO (0-70 m): salida recta del terminal por la avenida, entre edificios de ladrillo y comercios.
-##  2. EL TAJO (70-230 m): la curva abierta a la izquierda (radio 62) RODEA el borde del tajo, que queda a la izquierda como un
+##  2. EL TAJO (70-230 m): la curva abierta a la derecha (radio 62) RODEA el borde del tajo, que queda a la derecha como un
 ##     abismo; después las dos horquillas cerradas suben el cerro y se ve el tajo desde arriba.
 ##  3. AVENIDA EL MINERO (230-380 m): la calle baja, se abre (bermas de tierra, árboles secos, postes, torres de alta
 ##     tensión, semáforo y la torre minera) y termina en una recta larga hasta la explanada de la garita de Cráter.
 const SEGMENTS := [
 	["straight", 70.0],      # urbano
-	["arc", 62.0, 70.0],     # curva abierta a la izquierda alrededor del tajo (centro = PIT_CENTER)
+	["arc", 62.0, -70.0],    # curva abierta a la derecha alrededor del tajo (centro = PIT_CENTER)
 	["straight", 10.0],
-	["arc", 16.0, -110.0],   # horquilla cerrada a la derecha
+	["arc", 16.0, 110.0],    # horquilla cerrada a la izquierda
 	["straight", 10.0],
-	["arc", 15.0, 115.0],    # horquilla cerrada a la izquierda, en lo alto
+	["arc", 15.0, -115.0],   # horquilla cerrada a la derecha, en lo alto
 	["straight", 16.0],
-	["arc", 45.0, -55.0],    # curva abierta a la derecha, ya bajando a la avenida
+	["arc", 45.0, 55.0],     # curva abierta a la izquierda, ya bajando a la avenida
 	["straight", 4.0],
-	["arc", 100.0, 12.0],    # ligera inflexión a la izquierda
+	["arc", 100.0, -12.0],   # ligera inflexión a la derecha
 	["straight", 70.0],      # recta final de la avenida hacia la garita (la zona de frenado cae aquí, no en una curva)
 ]
 ## Altura (m) del centro de la calle en cada distancia (m) recorrida. Entre nodos se suaviza (la pendiente es cero en
@@ -34,16 +34,18 @@ const ELEVATION := [[0.0, 0.0], [70.0, 0.0], [140.0, 6.0], [210.0, 10.0], [310.0
 const URBAN_END := 70.0
 const PIT_START := 56.0
 const AVENUE_START := 232.0
-## El tajo abierto: queda a la izquierda de la primera curva abierta (su centro es el centro de esa curva) y la calle lo bordea.
+## El tajo abierto: queda a la DERECHA de la primera curva abierta (su centro es el centro de esa curva) y la calle lo bordea.
 const PIT_ARC_INDEX := 0
+## Lado de la calle donde queda el tajo (+1 derecha, -1 izquierda): el cerro con parapeto queda al otro lado.
+const PIT_SIDE := 1.0
 const PIT_RIM_RADIUS := 55.0
 const PIT_DEPTH := 70.0
-## El Castillo de Lourdes: sobre un cerro delante de la salida, a ~150 m, un poco a la derecha. Se ve de frente al arrancar y
+## El Castillo de Lourdes: sobre un cerro delante de la salida, a ~150 m, un poco a la izquierda (la ruta está espejada: el tajo va a la derecha). Se ve de frente al arrancar y
 ## en las rectas del tramo urbano (la prueba test_route.gd comprueba desde dónde se ve). Posición (x, z), altura de la meseta
 ## respecto a la salida y distancia de la calle (m) donde Nash lo comenta.
-const CASTLE_XZ := Vector2(40.0, -150.0)
+const CASTLE_XZ := Vector2(-12.0, -205.0)
 const CASTLE_BASE_Y := 12.0
-const CASTLE_TRIGGER_S := 12.0
+const CASTLE_TRIGGER_S := 74.0
 ## Velocidad "normal" de referencia (m/s, 72 km/h): a esa velocidad la ruta no pasa de MAX_DRIVE_SECONDS.
 const NORMAL_SPEED := 20.0
 const MAX_DRIVE_SECONDS := 20.0

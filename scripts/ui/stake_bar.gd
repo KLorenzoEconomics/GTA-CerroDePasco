@@ -30,4 +30,5 @@ func _draw() -> void:
 	draw_rect(Rect2(0, y, width, thickness), fill_color)
 	if marker >= 0.0:
 		var x := size.x * clampf(marker / maxf(max_value, 0.001), 0.0, 1.0)
-		draw_rect(Rect2(x - 1.5, y - 4.0, 3.0, thickness + 8.0), Color(0.95, 0.2, 0.2))
+		draw_rect(Rect2(x - 2.5, y - 5.0, 5.0, thickness + 10.0), Color(0.03, 0.03, 0.05, 0.9))  # marca blanca con borde oscuro: se ve sobre barra roja y blanca
+		draw_rect(Rect2(x - 1.5, y - 4.0, 3.0, thickness + 8.0), Color(1, 1, 1))

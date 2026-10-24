@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # --- supuestos de juego (segundos): ajústalos aquí ---
-WALK_TERMINAL = 40.0       # caminar del andén a los jaladores y de ahí al taxi
+WALK_TERMINAL = 20.0       # caminar del punto de partida a los cobradores y de ahí al taxi (~45 m a 3.4 m/s, más el tiempo de mirar)
 WALK_PARAGSHA = 20.0       # exterior -> lobby -> ascensor
 ELEVATOR = 2.2             # fundido a negro, subida y fundido de vuelta (paragsha_level.gd)
 DECISION_AVG = 3.0         # lo que tarda un jugador en decidir (el máximo es el timeLimit del JSON)
@@ -45,7 +45,7 @@ MANIFEST = "manifest.json"  # {LineId: sha1(texto)[:12]}; una voz de otro texto 
 # Reloj de la misión (scripts/autoload/mission_clock.gd): empieza a las 9:20 p.m., límite 10:30 p.m.
 CLOCK_START_MIN = 21 * 60 + 20
 CLOCK_DEADLINE_MIN = 22 * 60 + 30
-CLOCK_SCALE = 12.0  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
+CLOCK_SCALE = 160.0 * 60.0 / 1320.0  # (22 min reales hasta las 12:00 a.m.)  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}  # como AssetFolder.IMAGE_EXTS
 GOLDEN_ENDING = "VERDADERO"
 KINDS = ("voz", "cine", "juego", "carga")
@@ -305,28 +305,29 @@ class Estimator:
         self.scene = SceneEstimate("intro", "Intro (auto negro bajo la lluvia)", "Intro.tscn")
         s = self.scene
         t = self.p.t
-        s.add("negro inicial", t("black_hold", 1.0), "cine")
+        s.add("negro inicial", t("black_hold", 0.3), "cine")
         cards = self.p.nodes["INTRO_00"].get("cards", [])
         card_total = 0.0
         for card in cards:
-            hold = t("long_card_hold", 3.6) if card.get("style") == "body" else t("card_hold", 1.2)
-            card_total += t("card_fade_in", 0.8) + hold + t("card_fade_out", 0.8) + t("card_gap", 0.3)
+            hold = t("long_card_hold", 2.8) if card.get("style") == "body" else t("card_hold", 0.7)
+            card_total += t("card_fade_in", 0.35) + hold + t("card_fade_out", 0.35) + t("card_gap", 0.1)
         s.add(f"tarjetas de texto ({len(cards)})", card_total, "cine")
-        s.add("negro tras las tarjetas", t("after_cards_black", 0.8), "cine")
-        s.add("fundido lento al interior del auto", t("interior_fade_in", 3.5) + t("interior_settle", 1.0), "cine")
+        s.add("negro tras las tarjetas", t("after_cards_black", 0.2), "cine")
+        # la radio entra a mitad del fundido al interior del auto: solo cuenta lo que pasa antes de que hable
+        s.add("fundido al interior del auto (la radio entra a mitad)", max(t("interior_settle", 0.5), 0.0), "cine")
         self.node("INTRO_01")
         self.node("INTRO_LLAMADA_LUCIA")
-        s.add("el auto frena y llega", t("arrival_brake", 3.0) + t("arrival_hold", 0.5) + t("arrival_fade_out", 1.2), "cine")
+        s.add("el auto frena y llega", t("arrival_brake", 1.6) + t("arrival_hold", 0.2) + t("arrival_fade_out", 0.6), "cine")
         return s
 
     def terminal(self) -> SceneEstimate:
         self.scene = SceneEstimate("terminal", "Terminal (andén y jaladores)", "Terminal.tscn")
         s = self.scene
         t = self.p.t
-        self.transition(False, t("terminal_fade_in", 1.2))
+        self.transition(False, t("terminal_fade_in", 0.7))
         s.add("llega el auto negro, Nash baja, el auto se va y aparece el título",
-              t("car_arrive_seconds", 4.5) + t("door_pause", 0.7) + t("door_open_seconds", 0.6) + t("nash_exit_seconds", 3.0)
-              + t("title_delay", 0.6) + t("title_fade_in", 1.4) + t("title_hold", 2.6) + t("title_fade_out", 1.4), "cine")
+              t("car_arrive_seconds", 2.8) + t("door_pause", 0.35) + t("door_open_seconds", 0.4) + t("nash_exit_seconds", 2.2)
+              + t("title_delay", 0.2) + t("title_fade_in", 0.8) + t("title_hold", 1.7) + t("title_fade_out", 0.8), "cine")
         s.clock_default = True  # desde aquí el jugador tiene control y corre el reloj de la misión
         s.add("caminar del andén a los jaladores y al taxi", WALK_TERMINAL, "juego")
         self.node("TERM_JALADORES")
@@ -376,9 +377,9 @@ class Estimator:
         if GOLDEN_ENDING == "VERDADERO":
             # firma, Nash camina al ascensor y Lucía lo alcanza, última conversación, ascensor, lobby, plaza, tajo, portada y cartel
             self.node("END_VERDADERO")
-            self.scene.add("Nash camina al ascensor y Lucía lo alcanza", 4.0, "cine")
+            self.scene.add("Nash camina al ascensor y Lucía lo alcanza", 1.5, "cine")
             self.node("END_VERDADERO_ADIOS")
-            self.scene.add("ascensor, lobby y salida bajo la lluvia (el tajo se enciende)", 33.0, "cine")
+            self.scene.add("ascensor, lobby y salida bajo la lluvia (el tajo se enciende)", 17.0, "cine")  # Nash a 3.4-4.2 m/s
         else:
             self.node("END_" + GOLDEN_ENDING)
         return self.scene

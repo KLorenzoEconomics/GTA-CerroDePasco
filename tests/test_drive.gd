@@ -27,21 +27,18 @@ func _ready() -> void:
 	car.bumped.connect(func() -> void: _bumps += 1)
 	var road: RefCounted = taxi.road
 
-	# 1. El auto de Wilmer está parado en la salida y NO obedece mientras él dice "Agárrese nomás, joven."
-	if not car.visible or car.s != 0.0 or taxi.mode != taxi.Mode.WAIT or hud.visible:
-		return _fail("el taxi debía esperar parado en la salida con el HUD oculto")
+	# 1. El viaje empieza ya manejando: sin espera ni plano de cambio; Wilmer dice "Agárrese nomás, joven." mientras tanto
+	if not car.visible or car.s != 0.0 or taxi.mode != taxi.Mode.DRIVE or not car.controllable or not hud.visible:
+		return _fail("el taxi debía arrancar ya manejable, con el HUD a la vista")
+	# 2. No se puede volver atrás de la salida: en reversa se queda en s = 0
+	Input.action_press("move_back")
+	await _wait(1.0)
+	if car.s > 0.01:
+		return _fail("el taxi no debía poder retroceder más allá de la salida (s = %.2f)" % car.s)
+	Input.action_release("move_back")
 	Input.action_press("move_forward")
-	await _wait(0.5)
-	if _started or car.speed > 0.5:
-		return _fail("el auto no debía responder antes de que termine la frase de Wilmer (velocidad %.1f)" % car.speed)
-
-	# 2. Al terminar "Agárrese nomás, joven." (onFinish: start_drive) el jugador toma el volante
+	_started = true
 	var waited := 0.0
-	while not _started and waited < 8.0:
-		await _wait(0.25)
-		waited += 0.25
-	if not _started or not car.controllable or taxi.mode != taxi.Mode.DRIVE or not hud.visible:
-		return _fail("tras 'Agárrese nomás, joven.' el jugador debía poder manejar, con el HUD a la vista")
 	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "Agárrese nomás, joven.":
 		return _fail("la frase de Wilmer debía ser 'Agárrese nomás, joven.'")
 	if GameFlow.is_cinematic():
@@ -105,14 +102,23 @@ func _ready() -> void:
 	# 7. Choque con el tráfico: pierde velocidad, se desplaza de lado y avisa
 	var traffic: PathFollow3D = taxi.get_node("TrafficPath/Traffic01")
 	var where: Vector2 = road.project(traffic.global_position)
-	_place(car, where.x, where.y, 20.0)
+	var cruise: float = traffic.speed
+	traffic.speed = 0.0
+	traffic.current_speed = 0.0
+	_place(car, where.x - 5.0, where.y, 20.0)  # viene de atrás y choca de frente contra el auto parado
 	_bumps = 0
-	await _wait(0.25)
+	await _wait(0.5)
 	if _bumps < 1 or car.speed > 12.0:
 		return _fail("el choque no frenó al auto (golpes=%d, velocidad=%.1f)" % [_bumps, car.speed])
+	var gap: float = road.project(traffic.global_position).x - car.s
+	if gap < 1.0:
+		return _fail("el taxi no debía atravesar al auto chocado (hueco %.1f m)" % gap)
+	traffic.speed = cruise
 
 	# 8. El tráfico da la vuelta en el bucle cerrado
 	var loop_length: float = (traffic.get_parent() as Path3D).curve.get_baked_length()
+	traffic.yields = false  # sin esperar a los que van delante: solo se mira que el bucle cierre
+	traffic.current_speed = traffic.speed
 	traffic.progress = loop_length - 1.0
 	await _wait(0.3)
 	if traffic.progress > 20.0:

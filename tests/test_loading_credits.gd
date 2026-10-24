@@ -35,8 +35,8 @@ func _ready() -> void:
 
 	# --- Qué niveles llevan pantalla de carga
 	var states: Array = GameFlow.LOADING_STATES
-	if states != [GameFlow.State.TAXI, GameFlow.State.PARAGSHA, GameFlow.State.EPILOGUE]:
-		return _fail("solo TAXI, PARAGSHA y EPILOGUE debían llevar pantalla de carga (%s)" % [states])
+	if not states.is_empty():
+		return _fail("entre niveles (terminal -> taxi...) solo hay fundido a negro: la pantalla de carga es la del arranque (%s)" % [states])
 
 	# --- El cartel de ubicación al llegar a la empresa
 	if GameFlow.LOADING_TITLES.get(GameFlow.State.PARAGSHA, "") != "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.":

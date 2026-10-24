@@ -1,0 +1,426 @@
+extends Control
+## OPCIONES del menú principal (se arma por código; lo abre main_menu.gd sobre el video de fondo).
+##   CONTROLES     los controles del juego a pie y manejando, con las teclas que el jugador tiene ahora;
+##   SENSIBILIDAD  la del ratón a pie y la de la cámara al manejar (deslizadores, se aplican al instante);
+##   BOTONES       cambiar la tecla de cada acción (clic y pulsar la nueva; Esc cancela; si la tecla ya la usaba otra acción, se intercambian).
+## Se guardan en user://settings.cfg (GameSettings). Teclado: ↑ ↓ para elegir, ← → para ajustar o cambiar de pestaña, Enter confirma,
+## Esc vuelve. El estilo es el del kit de la interfaz (reference/ui/): panel oscuro, filete rojo, rótulos en mayúsculas con espaciado.
+
+signal closed
+
+const TABS := ["CONTROLES", "SENSIBILIDAD", "BOTONES"]
+const PANEL_SIZE := Vector2(860.0, 560.0)
+const CHIP_BG := Color("1b1c26")
+const CHIP_BORDER := Color("454858")
+
+var tab := 0
+## Acción esperando una tecla nueva ("" = ninguna); la comprueban las pruebas.
+var capturing := ""
+
+var _tab_buttons: Array[Button] = []
+var _content: VBoxContainer
+var _footer: Label
+var _key_buttons := {}
+var _hint_default := "↑ ↓ elegir  ·  ← → ajustar  ·  Enter confirmar  ·  Esc volver"
+
+
+func _ready() -> void:
+	name = "Options"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.015, 0.03, 0.78)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.custom_minimum_size = PANEL_SIZE
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.offset_left = -PANEL_SIZE.x / 2.0
+	panel.offset_right = PANEL_SIZE.x / 2.0
+	panel.offset_top = -PANEL_SIZE.y / 2.0
+	panel.offset_bottom = PANEL_SIZE.y / 2.0
+	var style := UiStyle.box(Color(0.058, 0.063, 0.086, 0.96), Color(0, 0, 0, 0), 0, Vector4(34, 26, 34, 22))
+	style.border_color = UiStyle.RED
+	style.border_width_top = 3
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	panel.add_child(column)
+
+	var kicker := Label.new()
+	kicker.text = "MENÚ  ·  AJUSTES"
+	UiStyle.style(kicker, UiStyle.cond_semi(3.0), 15, UiStyle.CAPTION, 0)
+	column.add_child(kicker)
+	var title := Label.new()
+	title.text = "OPCIONES"
+	UiStyle.style(title, UiStyle.title(2.0), UiStyle.title_px(46), UiStyle.WHITE, 0)
+	column.add_child(title)
+
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	column.add_child(tabs)
+	for i in TABS.size():
+		var button := Button.new()
+		button.text = TABS[i]
+		button.flat = true
+		button.focus_mode = Control.FOCUS_ALL
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.custom_minimum_size = Vector2(190, 38)
+		button.pressed.connect(show_tab.bind(i))
+		tabs.add_child(button)
+		_tab_buttons.append(button)
+	var rule := ColorRect.new()
+	rule.color = Color(1, 1, 1, 0.12)
+	rule.custom_minimum_size = Vector2(0, 1)
+	column.add_child(rule)
+
+	_content = VBoxContainer.new()
+	_content.name = "Content"
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_content.custom_minimum_size = Vector2(0, 392)  # las tres pestañas ocupan lo mismo: el panel no salta al cambiar
+	_content.add_theme_constant_override("separation", 10)
+	column.add_child(_content)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 16)
+	column.add_child(bottom)
+	_footer = Label.new()
+	_footer.text = _hint_default
+	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.style(_footer, UiStyle.body(), 15, UiStyle.CAPTION, 0)
+	bottom.add_child(_footer)
+	var back := _flat_button("VOLVER", 130)
+	back.name = "Back"
+	back.pressed.connect(close)
+	bottom.add_child(back)
+
+	show_tab(0)
+
+
+## Muestra la pestaña i y deja el foco en su primer control.
+func show_tab(index: int) -> void:
+	tab = clampi(index, 0, TABS.size() - 1)
+	cancel_capture()
+	for i in _tab_buttons.size():
+		_style_tab(_tab_buttons[i], i == tab)
+	for child in _content.get_children():
+		_content.remove_child(child)
+		child.queue_free()
+	_key_buttons.clear()
+	match tab:
+		0:
+			_build_controls()
+		1:
+			_build_sensitivity()
+		2:
+			_build_buttons()
+
+
+func _style_tab(button: Button, active: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.9, 0.11, 0.2, 0.16) if active else Color(0, 0, 0, 0)
+	sb.border_color = UiStyle.RED if active else Color(0, 0, 0, 0)
+	sb.border_width_bottom = 3
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		button.add_theme_stylebox_override(state, sb)
+	var focus := sb.duplicate() as StyleBoxFlat
+	focus.border_color = UiStyle.RED
+	focus.bg_color = Color(0.9, 0.11, 0.2, 0.28)
+	button.add_theme_stylebox_override("focus", focus)
+	UiStyle.style(button, UiStyle.cond_bold(3.0), 20, UiStyle.WHITE if active else Color(0.72, 0.74, 0.8), 0)
+	for key in ["font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, UiStyle.WHITE)
+
+
+func _flat_button(text: String, width: float) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_ALL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.custom_minimum_size = Vector2(width, 36)
+	var normal := UiStyle.box(Color(1, 1, 1, 0.07), Color(0, 0, 0, 0), 0, Vector4(14, 4, 14, 4))
+	normal.border_color = Color(1, 1, 1, 0.2)
+	normal.border_width_bottom = 1
+	normal.border_width_top = 1
+	normal.border_width_left = 1
+	normal.border_width_right = 1
+	var hot := UiStyle.box(Color(0.9, 0.11, 0.2, 0.32), Color(0, 0, 0, 0), 0, Vector4(14, 4, 14, 4))
+	hot.border_color = UiStyle.RED
+	hot.border_width_bottom = 1
+	hot.border_width_top = 1
+	hot.border_width_left = 1
+	hot.border_width_right = 1
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hot)
+	button.add_theme_stylebox_override("pressed", hot)
+	button.add_theme_stylebox_override("focus", hot)
+	UiStyle.style(button, UiStyle.cond_bold(2.0), 18, UiStyle.WHITE, 0)
+	return button
+
+
+func _section(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	UiStyle.style(label, UiStyle.cond_semi(3.0), 15, UiStyle.RED.lightened(0.25), 0)
+	return label
+
+
+## Recuadro de una tecla.
+func _chip(text: String) -> Control:
+	var chip := PanelContainer.new()
+	var sb := UiStyle.box(CHIP_BG, Color(0, 0, 0, 0), 0, Vector4(9, 2, 9, 3))
+	sb.border_color = CHIP_BORDER
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 1
+	sb.border_width_bottom = 2
+	sb.corner_radius_top_left = 3
+	sb.corner_radius_top_right = 3
+	sb.corner_radius_bottom_left = 3
+	sb.corner_radius_bottom_right = 3
+	chip.add_theme_stylebox_override("panel", sb)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var label := Label.new()
+	label.text = text
+	UiStyle.style(label, UiStyle.cond_bold(1.0), 18, UiStyle.WHITE, 0)
+	chip.add_child(label)
+	return chip
+
+
+## Fila "teclas ........ descripción".
+func _bind_row(keys: Array, description: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.custom_minimum_size = Vector2(0, 30)
+	var holder := HBoxContainer.new()
+	holder.add_theme_constant_override("separation", 5)
+	holder.custom_minimum_size = Vector2(176, 0)
+	for key: String in keys:
+		holder.add_child(_chip(key))
+	row.add_child(holder)
+	var label := Label.new()
+	label.text = description
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiStyle.style(label, UiStyle.body(), 18, Color(0.9, 0.9, 0.94), 0)
+	row.add_child(label)
+	return row
+
+
+# ---------- CONTROLES ----------
+
+func _build_controls() -> void:
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 34)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_content.add_child(columns)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 9)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 9)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(right)
+
+	var k := GameSettings.key_label
+	left.add_child(_section("A PIE"))
+	left.add_child(_bind_row([k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")], "Moverse"))
+	left.add_child(_bind_row([k.call("run")], "Correr"))
+	left.add_child(_bind_row([k.call("advance")], "Saltar · pasar el diálogo"))
+	left.add_child(_bind_row([k.call("interact")], "Interactuar"))
+	left.add_child(_bind_row([k.call("vision")], "Visión de Equilibrio"))
+	left.add_child(_bind_row(["Ratón"], "Mirar alrededor"))
+	left.add_child(_bind_row(["1", "2", "3"], "Elegir una opción (o clic)"))
+	left.add_child(_bind_row([k.call("advance") + " (1 s)"], "Saltar la cinemática"))
+
+	right.add_child(_section("MANEJANDO"))
+	right.add_child(_bind_row([k.call("move_forward"), k.call("move_back")], "Acelerar y frenar"))
+	right.add_child(_bind_row([k.call("move_left"), k.call("move_right")], "Girar"))
+	right.add_child(_bind_row([k.call("advance")], "Freno de mano (derrape)"))
+	right.add_child(_bind_row([k.call("advance") + " ×3"], "¡MÁS RÁPIDO! (pulsa tres veces)"))
+	right.add_child(_bind_row(["Ratón"], "Mover la cámara"))
+	right.add_child(_section("EN LA NEGOCIACIÓN"))
+	right.add_child(_bind_row(["1", "2", "3"], "Elegir con el tiempo corriendo"))
+	right.add_child(_bind_row([k.call("vision")], "Ocultar o mostrar el panel de apuestas"))
+	_tab_buttons[0].grab_focus()
+
+
+# ---------- SENSIBILIDAD ----------
+
+func _build_sensitivity() -> void:
+	_content.add_child(_section("RATÓN"))
+	_content.add_child(_slider_row("look", "Cámara a pie", GameSettings.look_scale(), GameSettings.set_look_scale))
+	_content.add_child(_slider_row("drive", "Cámara al manejar", GameSettings.drive_scale(), GameSettings.set_drive_scale))
+	var note := Label.new()
+	note.text = "1.00× es la sensibilidad de fábrica. Se aplica al instante y se guarda sola."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.style(note, UiStyle.body(), 16, UiStyle.CAPTION, 0)
+	_content.add_child(note)
+	var reset := _flat_button("RESTABLECER", 170)
+	reset.name = "ResetSensitivity"
+	reset.pressed.connect(func() -> void:
+		GameSettings.set_look_scale(1.0)
+		GameSettings.set_drive_scale(1.0)
+		show_tab(1))
+	_content.add_child(reset)
+	(_content.get_node("look") as Control).get_node("Slider").grab_focus()
+
+
+func _slider_row(id: String, text: String, value: float, setter: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.name = id
+	row.add_theme_constant_override("separation", 16)
+	row.custom_minimum_size = Vector2(0, 48)
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size = Vector2(220, 0)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.style(label, UiStyle.semi(), 20, UiStyle.WHITE, 0)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.name = "Slider"
+	slider.min_value = GameSettings.LOOK_MIN
+	slider.max_value = GameSettings.LOOK_MAX
+	slider.step = 0.05
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.custom_minimum_size = Vector2(0, 28)
+	slider.focus_mode = Control.FOCUS_ALL
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.14)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = UiStyle.RED
+	fill.content_margin_top = 3
+	fill.content_margin_bottom = 3
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	row.add_child(slider)
+	var readout := Label.new()
+	readout.name = "Readout"
+	readout.custom_minimum_size = Vector2(82, 0)
+	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	readout.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	readout.text = "%.2f×" % value
+	UiStyle.style(readout, UiStyle.cond_bold(1.0), 24, UiStyle.WHITE, 0)
+	row.add_child(readout)
+	slider.value_changed.connect(func(v: float) -> void:
+		readout.text = "%.2f×" % v
+		setter.call(v))
+	return row
+
+
+# ---------- BOTONES ----------
+
+func _build_buttons() -> void:
+	_content.add_child(_section("CAMBIO DE BOTONES"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 30)
+	grid.add_theme_constant_override("v_separation", 6)
+	_content.add_child(grid)
+	for entry: Dictionary in GameSettings.REBINDABLE:
+		var id: String = entry["id"]
+		var label := Label.new()
+		label.text = entry["label"]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UiStyle.style(label, UiStyle.semi(), 19, UiStyle.WHITE, 0)
+		grid.add_child(label)
+		var button := _flat_button(GameSettings.key_label(id), 170)
+		button.name = "Key_" + id
+		button.pressed.connect(begin_capture.bind(id))
+		grid.add_child(button)
+		_key_buttons[id] = button
+	var reset := _flat_button("RESTABLECER TECLAS", 230)
+	reset.name = "ResetKeys"
+	reset.pressed.connect(func() -> void:
+		GameSettings.reset_bindings()
+		show_tab(2))
+	_content.add_child(reset)
+	(_key_buttons[GameSettings.REBINDABLE[0]["id"]] as Button).grab_focus()
+
+
+## Espera la próxima tecla para la acción `id` (Esc cancela).
+func begin_capture(id: String) -> void:
+	cancel_capture()
+	capturing = id
+	var button := _key_buttons.get(id) as Button
+	if button != null:
+		button.text = "Pulsa una tecla…"
+	_footer.text = "Pulsa la tecla nueva  ·  Esc cancela"
+
+
+func cancel_capture() -> void:
+	if capturing == "":
+		return
+	var button := _key_buttons.get(capturing) as Button
+	if button != null:
+		button.text = GameSettings.key_label(capturing)
+	capturing = ""
+	_footer.text = _hint_default
+
+
+func _input(event: InputEvent) -> void:
+	if capturing == "" or not (event is InputEventKey) or not event.pressed or event.is_echo():
+		return
+	get_viewport().set_input_as_handled()
+	var key := (event as InputEventKey).physical_keycode
+	if key == KEY_ESCAPE:
+		cancel_capture()
+		return
+	if not GameSettings.is_allowed(key):
+		_footer.text = "Esa tecla está reservada para los menús: elige otra  ·  Esc cancela"
+		return
+	var id := capturing
+	capturing = ""
+	var swapped := GameSettings.rebind(id, key)
+	for other: String in _key_buttons:
+		(_key_buttons[other] as Button).text = GameSettings.key_label(other)
+	_footer.text = _hint_default if swapped == "" else "Esa tecla la usaba otra acción: se intercambiaron"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+	elif event is InputEventKey and event.pressed and not event.is_echo():
+		# ← → sobre una pestaña con el foco cambia de pestaña
+		var focus := get_viewport().gui_get_focus_owner()
+		var index := _tab_buttons.find(focus)
+		if index != -1:
+			if (event as InputEventKey).keycode == KEY_RIGHT and index < TABS.size() - 1:
+				get_viewport().set_input_as_handled()
+				show_tab(index + 1)
+				_tab_buttons[tab].grab_focus()
+			elif (event as InputEventKey).keycode == KEY_LEFT and index > 0:
+				get_viewport().set_input_as_handled()
+				show_tab(index - 1)
+				_tab_buttons[tab].grab_focus()
+
+
+func close() -> void:
+	if capturing != "":
+		cancel_capture()
+		return
+	closed.emit()

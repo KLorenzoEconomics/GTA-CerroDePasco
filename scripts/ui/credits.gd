@@ -149,15 +149,6 @@ func _build_left() -> void:
 	frame.clip_contents = true
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(frame)
-	var border := Panel.new()
-	border.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.05, 0.7)
-	sb.border_color = UiStyle.AMBER
-	sb.set_border_width_all(UiStyle.px(4))
-	border.add_theme_stylebox_override("panel", sb)
-	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(border)
 	for i in 2:  # dos capas para el fundido cruzado
 		var art := TextureRect.new()
 		art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -276,14 +267,15 @@ func _on_credits_requested(credits: Dictionary, node_id: String) -> void:
 
 	var video := _find_video()
 	if video != null:
-		await _play_video(video, mine)
+		await _play_video(video, mine)  # el video de créditos va tal cual: sin tarjeta final después
 	else:
 		await _play_built(credits, fade, mine)
 	if mine != _token:
 		return
-	await _end_card(credits, fade, mine)
-	if mine != _token:
-		return
+	if video == null:
+		await _end_card(credits, fade, mine)
+		if mine != _token:
+			return
 	await _fade_to(1.0, fade, mine)
 	if mine == _token:
 		_finish()
@@ -308,6 +300,7 @@ func _play_video(stream: VideoStream, mine: int) -> void:
 	_backdrop.hide()
 	_video.stream = stream
 	_video.show()
+	_video.loop = false
 	_video.play()
 	while _video.is_playing() and mine == _token:
 		await get_tree().process_frame

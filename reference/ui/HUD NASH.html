@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#FF4D5E}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="HUD inversionista" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;color:#F5F5F5;font-family:'Barlow Condensed',sans-serif">
+  <img src="assets/escena-luna.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block;filter:contrast(1.05) saturate(0.95)">
+  <div style="position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(to bottom, rgba(8,13,23,0.78), rgba(8,13,23,0));pointer-events:none"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:380px;background:linear-gradient(to top, rgba(8,13,23,0.8), rgba(8,13,23,0));pointer-events:none"></div>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 50%, rgba(8,13,23,0) 55%, rgba(8,13,23,0.6) 100%);pointer-events:none"></div>
+
+  <div style="position:absolute;left:72px;top:56px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.8;text-shadow:0 1px 4px rgba(0,0,0,0.9)">04 · OBJETIVO DE MISIÓN</div>
+    <div style="display:flex;align-items:center;gap:14px"><div style="width:4px;height:34px;background:#E51B32"></div><div style="font-weight:600;font-size:32px;line-height:1.1;letter-spacing:0.02em;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Toma un taxi a La Cruz</div></div>
+  </div>
+
+  <div style="position:absolute;right:72px;top:48px;width:380px;display:flex;flex-direction:column;align-items:flex-end;gap:12px">
+    <div style="font-weight:700;font-size:60px;line-height:1;letter-spacing:0.01em;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,0.6), 0 8px 22px rgba(0,0,0,0.85)">{{ clock }}</div>
+    <div style="width:100%;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:0.12em;white-space:nowrap;color:{{ remColor }};text-shadow:0 2px 6px rgba(0,0,0,0.9)">
+          <i ref="{{ warnRef }}" class="ph-fill ph-warning" aria-hidden="true" style="font-size:20px;display:{{ warnShow }}"></i>{{ deadlineLabel }}
+        </div>
+        <div style="font-weight:700;font-size:28px;line-height:1;white-space:nowrap;color:{{ remColor }};font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,0.9)">{{ remText }}</div>
+      </div>
+      <div style="height:5px;background:rgba(213,215,218,0.22)"><div style="height:100%;width:{{ barW }};background:{{ barColor }};transition:width 0.9s linear, background 0.6s ease"></div></div>
+    </div>
+    <div style="width:100%;margin-top:6px;background:rgba(8,13,23,0.66);padding:10px 14px 6px 14px;display:flex;flex-direction:column;gap:3px;box-sizing:border-box;border-top:2px solid #E51B32">
+      <div style="display:flex;justify-content:space-between;font-weight:600;font-size:13px;letter-spacing:0.3em;color:#D5D7DA;opacity:0.85;margin-bottom:2px"><span>MERCADO</span><span>HOY</span></div>
+      <sc-for list="{{ stockRows }}" as="r" hint-placeholder-count="6">
+        <div style="display:block;margin-top:4px;font-weight:600;font-size:12px;letter-spacing:0.26em;color:#FF4D5E;display:{{ r.gd }}">{{ r.g }}</div>
+        <div style="display:flex;align-items:center;gap:8px;height:30px">
+          <div style="width:128px;font-weight:600;font-size:17px;letter-spacing:0.05em;color:#D5D7DA;white-space:nowrap">{{ r.s }}</div>
+          <svg width="56" height="22" style="display:block;flex:none"><path d="{{ r.d }}" style="fill:none;stroke:{{ r.col }};stroke-width:2;stroke-linejoin:round"></path></svg>
+          <div style="flex:1;text-align:right;font-weight:700;font-size:19px;color:#F5F5F5;font-variant-numeric:tabular-nums;white-space:nowrap">{{ r.price }}</div>
+          <div style="width:70px;text-align:right;font-weight:600;font-size:15px;color:{{ r.col }};font-variant-numeric:tabular-nums;white-space:nowrap">{{ r.chg }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:36px;bottom:36px;width:360px;height:230px;border-radius:8px;overflow:hidden;box-sizing:border-box;box-shadow:0 0 0 2px rgba(8,13,23,0.9), 0 10px 30px rgba(0,0,0,0.7);background:#0B1220">
+    <div ref="{{ radarRef }}" style="position:absolute;left:0;top:0;width:1400px;height:1080px;transform-origin:0 0">
+<div style="position:absolute;left:0;top:0;width:1400px;height:1080px;overflow:hidden;background:#0B1220">
+    <svg width="1400" height="1080" style="position:absolute;left:0;top:0;display:block">
+      <g style="fill:none;stroke:#26384A;stroke-width:1.2">
+        <sc-for list="{{ rings }}" as="r" hint-placeholder-count="1"><ellipse cx="{{ r.cx }}" cy="{{ r.cy }}" rx="{{ r.rx }}" ry="{{ r.ry }}" style="stroke-opacity:{{ r.op }}"></ellipse></sc-for>
+      </g>
+      <ellipse cx="173" cy="506" rx="132" ry="98" style="fill:#142231;stroke:#2F4A5E;stroke-width:1.5"></ellipse>
+      <ellipse cx="173" cy="506" rx="115" ry="84" style="fill:#1E3A4D;stroke:#3F6C86;stroke-width:2"></ellipse>
+      <g style="filter:drop-shadow(0 0 34px rgba(183,119,60,0.35))">
+        <g transform="rotate(-25 712 414)">
+          <sc-for list="{{ tajo }}" as="t" hint-placeholder-count="1"><ellipse cx="712" cy="414" rx="{{ t.rx }}" ry="{{ t.ry }}" style="fill:{{ t.fill }};stroke:rgba(8,13,23,0.55);stroke-width:1"></ellipse></sc-for>
+        </g>
+      </g>
+      <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
+        <path d="M384 989 H1368" style="stroke:#5A6978;stroke-width:7"></path>
+        <path d="M890 622 C1080 585 1290 640 1360 760 L1368 980" style="stroke:#4A5968;stroke-width:5"></path>
+        <path d="M1336 187 L896 668" style="stroke:#4A5968;stroke-width:5"></path>
+        <path d="M1090 195 L1190 228 L1272 214 M1190 228 L1204 266" style="stroke:#3D4C5B;stroke-width:4"></path>
+        <path d="M850 775 L1030 885 M790 870 L975 792 M1184 850 L1192 955 M1140 745 L1176 842 M1060 700 L1110 640 M1240 820 L1330 880" style="stroke:#3D4C5B;stroke-width:4"></path>
+      </g>
+      <path d="M456 0 C448 60 441 125 432 195 C423 265 412 340 395 420 C372 540 352 640 340 740 C325 880 250 990 120 1040 C70 1058 30 1066 0 1070" style="fill:none;stroke:#7A5A22;stroke-width:17;stroke-linecap:round"></path>
+      <path d="M456 0 C448 60 441 125 432 195 C423 265 412 340 395 420 C372 540 352 640 340 740 C325 880 250 990 120 1040 C70 1058 30 1066 0 1070" style="fill:none;stroke:#D2A044;stroke-width:11;stroke-linecap:round"></path>
+      <path d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#E51B32;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:0.22;filter:blur(5px)"></path>
+      <path d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#E51B32;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"></path>
+      <path d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#F5F5F5;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 17;opacity:0.9"></path>
+      <path d="{{ dotsDim }}" style="fill:#9A7236;fill-opacity:0.55"></path>
+      <path d="{{ dotsLit }}" style="fill:#F0A94A;fill-opacity:0.92;filter:drop-shadow(0 0 3px rgba(240,169,74,0.7))"></path>
+    </svg>
+
+    <div style="position:absolute;left:1366px;top:0;width:34px;height:1080px;background:repeating-linear-gradient(135deg, rgba(229,27,50,0.4) 0 3px, rgba(229,27,50,0) 3px 10px);border-left:2px solid #E51B32"></div>
+
+    <div style="position:absolute;left:712px;top:414px;transform:translate(-50%,-50%) rotate(-25deg);text-align:center;pointer-events:none">
+    </div>
+
+
+
+    <div style="position:absolute;left:715px;top:80px;width:84px;height:28px;transform:translate(-50%,-50%);background:#F5F5F5;border:3px solid #2E5FB8;box-sizing:border-box;box-shadow:0 0 14px rgba(240,169,74,0.4);display:flex;align-items:center;justify-content:center"><div style="width:60px;height:3px;background:#2E5FB8"></div></div>
+    <div style="position:absolute;left:896px;top:100px;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(245,245,245,0.1);display:flex;align-items:center;justify-content:center"><i class="ph-fill ph-castle-turret" style="font-size:30px;color:#F5F5F5"></i></div>
+
+    <div style="position:absolute;left:1013px;top:868px;transform:translate(-50%,-50%);width:64px;height:48px;background:#3A2A20;border:3px solid #C86F3A;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(200,111,58,0.4)"><i class="ph-fill ph-bus" style="font-size:26px;color:#F5F5F5"></i></div>
+    <div style="position:absolute;left:923px;top:755px;transform:translate(-50%,-50%);width:60px;height:44px;background:#2F5A41;border:2px solid #4E8A66;border-radius:3px;display:flex;align-items:center;justify-content:center"><i class="ph-fill ph-tree" style="font-size:24px;color:#BFE3CC"></i></div>
+
+    <sc-for list="{{ pois }}" as="p" hint-placeholder-count="3">
+      <div style="position:absolute;left:{{ p.x }}px;top:{{ p.y }}px;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:{{ p.c }};border:2px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.6)"><i class="ph-fill {{ p.i }}" style="font-size:17px;color:#F5F5F5"></i></div>
+    </sc-for>
+
+
+    <div style="position:absolute;left:1067px;top:863px;transform:translate(-50%,-50%)">
+      <div style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #F5F5F5"></div>
+      <i class="ph-fill ph-navigation-arrow" style="position:relative;font-size:26px;color:#F5F5F5;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8))"></i>
+    </div>
+
+    <div style="position:absolute;left:960px;top:900px;transform:translate(-50%,-50%)"><div style="position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid #E51B32"></div><div style="position:relative;width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">1</div></div>
+    <div style="position:absolute;left:372px;top:560px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">2</div>
+    <div style="position:absolute;left:781px;top:50px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">3</div>
+    <div style="position:absolute;left:978px;top:718px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#2F9E63;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">4</div>
+
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 78% at 50% 50%, rgba(11,18,32,0) 55%, rgba(8,13,23,0.7) 100%);pointer-events:none"></div>
+  </div>
+
+  
+    </div>
+    <div style="position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 30px rgba(8,13,23,0.85);pointer-events:none"></div>
+  </div>
+  <div style="position:absolute;right:36px;bottom:36px;display:flex;align-items:center;gap:26px;font-weight:600;font-size:17px;letter-spacing:0.16em;color:#D5D7DA;text-shadow:0 1px 4px rgba(0,0,0,0.9)">
+    <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border:2px solid #F5F5F5;border-radius:5px;font-weight:700;font-size:16px;letter-spacing:0.08em;box-sizing:border-box;color:#F5F5F5">M</span>MAPA</div>
+    <div style="display:flex;align-items:center;gap:10px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border:2px solid #F5F5F5;border-radius:5px;font-weight:700;font-size:16px;letter-spacing:0.08em;box-sizing:border-box;color:#F5F5F5">ESPACIO</span>SALTAR ANIMACIÓN</div>
+  </div>
+
+  <div style="position:absolute;inset:0;background:#0B1220;opacity:{{ mapOpacity }};pointer-events:{{ mapPe }};transition:opacity 0.3s ease">
+<div style="position:absolute;left:0;top:0;width:1400px;height:1080px;overflow:hidden;background:#0B1220">
+    <svg width="1400" height="1080" style="position:absolute;left:0;top:0;display:block">
+      <g style="fill:none;stroke:#26384A;stroke-width:1.2">
+        <sc-for list="{{ rings }}" as="r" hint-placeholder-count="1"><ellipse cx="{{ r.cx }}" cy="{{ r.cy }}" rx="{{ r.rx }}" ry="{{ r.ry }}" style="stroke-opacity:{{ r.op }}"></ellipse></sc-for>
+      </g>
+      <ellipse cx="173" cy="506" rx="132" ry="98" style="fill:#142231;stroke:#2F4A5E;stroke-width:1.5"></ellipse>
+      <ellipse cx="173" cy="506" rx="115" ry="84" style="fill:#1E3A4D;stroke:#3F6C86;stroke-width:2"></ellipse>
+      <g style="filter:drop-shadow(0 0 34px rgba(183,119,60,0.35))">
+        <g transform="rotate(-25 712 414)">
+          <sc-for list="{{ tajo }}" as="t" hint-placeholder-count="1"><ellipse cx="712" cy="414" rx="{{ t.rx }}" ry="{{ t.ry }}" style="fill:{{ t.fill }};stroke:rgba(8,13,23,0.55);stroke-width:1"></ellipse></sc-for>
+        </g>
+      </g>
+      <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
+        <path d="M384 989 H1368" style="stroke:#5A6978;stroke-width:7"></path>
+        <path d="M890 622 C1080 585 1290 640 1360 760 L1368 980" style="stroke:#4A5968;stroke-width:5"></path>
+        <path d="M1336 187 L896 668" style="stroke:#4A5968;stroke-width:5"></path>
+        <path d="M1090 195 L1190 228 L1272 214 M1190 228 L1204 266" style="stroke:#3D4C5B;stroke-width:4"></path>
+        <path d="M850 775 L1030 885 M790 870 L975 792 M1184 850 L1192 955 M1140 745 L1176 842 M1060 700 L1110 640 M1240 820 L1330 880" style="stroke:#3D4C5B;stroke-width:4"></path>
+      </g>
+      <path d="M456 0 C448 60 441 125 432 195 C423 265 412 340 395 420 C372 540 352 640 340 740 C325 880 250 990 120 1040 C70 1058 30 1066 0 1070" style="fill:none;stroke:#7A5A22;stroke-width:17;stroke-linecap:round"></path>
+      <path d="M456 0 C448 60 441 125 432 195 C423 265 412 340 395 420 C372 540 352 640 340 740 C325 880 250 990 120 1040 C70 1058 30 1066 0 1070" style="fill:none;stroke:#D2A044;stroke-width:11;stroke-linecap:round"></path>
+      <path d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#E51B32;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:0.22;filter:blur(5px)"></path>
+      <path d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#E51B32;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"></path>
+      <path ref="{{ flowRef }}" d="M1013 939 V982 H830 C640 982 450 930 340 740 C352 640 372 540 395 420 C412 340 423 265 432 195 L700 96 L760 70" style="fill:none;stroke:#F5F5F5;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 17;opacity:0.9"></path>
+      <path d="{{ dotsDim }}" style="fill:#9A7236;fill-opacity:0.55"></path>
+      <path d="{{ dotsLit }}" style="fill:#F0A94A;fill-opacity:0.92;filter:drop-shadow(0 0 3px rgba(240,169,74,0.7))"></path>
+    </svg>
+
+    <div style="position:absolute;left:1366px;top:0;width:34px;height:1080px;background:repeating-linear-gradient(135deg, rgba(229,27,50,0.4) 0 3px, rgba(229,27,50,0) 3px 10px);border-left:2px solid #E51B32"></div>
+    <div style="position:absolute;left:1383px;top:540px;transform:translate(-50%,-50%) rotate(-90deg);font-weight:700;font-size:20px;letter-spacing:0.5em;color:#FF4D5E;white-space:nowrap;text-shadow:0 0 6px #0B1220, 0 0 6px #0B1220">ZONA BLOQUEADA</div>
+
+    <div style="position:absolute;left:712px;top:414px;transform:translate(-50%,-50%) rotate(-25deg);text-align:center;pointer-events:none">
+      <div style="font-weight:800;font-size:54px;letter-spacing:0.1em;color:#EADBCB;text-shadow:0 2px 12px rgba(8,13,23,0.9);white-space:nowrap">TAJO LA ESPERANZA</div>
+      <div style="font-weight:600;font-size:22px;letter-spacing:0.28em;color:#E3A15A;text-shadow:0 2px 8px rgba(8,13,23,0.9);white-space:nowrap">ZONA DE VOLADURA · SIN ACCESO</div>
+    </div>
+
+    <div style="position:absolute;left:173px;top:506px;transform:translate(-50%,-50%);font-weight:600;font-size:24px;letter-spacing:0.22em;color:#9CC3D9">LAGUNA GRIS</div>
+    <div style="position:absolute;left:1176px;top:104px;transform:translateX(-50%);font-weight:600;font-size:34px;letter-spacing:0.34em;color:#D5D7DA;text-shadow:0 2px 8px #0B1220">LA CRUZ</div>
+    <div style="position:absolute;left:1064px;top:604px;transform:translateX(-50%);font-weight:600;font-size:36px;letter-spacing:0.34em;color:#D5D7DA;text-shadow:0 2px 8px #0B1220">CASCO VIEJO</div>
+    <div style="position:absolute;left:1296px;top:700px;transform:translateX(-50%);font-weight:600;font-size:24px;letter-spacing:0.22em;color:#C4CBD2;white-space:nowrap;text-shadow:0 0 6px #0B1220,0 0 6px #0B1220,0 0 10px #0B1220;">SAN TELMO</div>
+    <div style="position:absolute;left:150px;top:802px;transform:translateX(-50%);font-weight:600;font-size:34px;letter-spacing:0.3em;color:#D5D7DA;text-shadow:0 2px 8px #0B1220;white-space:nowrap">PAMPA ROJA</div>
+    <div style="position:absolute;left:700px;top:1040px;transform:translateX(-50%);font-weight:600;font-size:34px;letter-spacing:0.3em;color:#D5D7DA;text-shadow:0 2px 8px #0B1220;white-space:nowrap">VILLA ESCORIA</div>
+
+    <div style="position:absolute;left:500px;top:44px;font-weight:600;font-size:16px;letter-spacing:0.14em;color:#F0A94A;white-space:nowrap">↑ A VILLA ARRIBA</div>
+    <div style="position:absolute;left:700px;top:22px;transform:translateX(-50%);font-weight:600;font-size:16px;letter-spacing:0.12em;color:#D5D7DA;white-space:nowrap;text-shadow:0 0 6px #0B1220,0 0 6px #0B1220,0 0 10px #0B1220;">CRÁTER S.A.A. · GARITA</div>
+    <div style="position:absolute;left:896px;top:140px;transform:translateX(-50%);font-weight:500;font-size:16px;letter-spacing:0.08em;color:#C4CBD2;white-space:nowrap">Castillo de Lourdes</div>
+    <div style="position:absolute;left:248px;top:790px;transform:translate(-50%,-50%) rotate(-82deg);font-weight:500;font-size:16px;letter-spacing:0.18em;color:#EBC174;white-space:nowrap;display:none">Carretera del Cobre</div>
+    <div style="position:absolute;left:300px;top:700px;transform:translate(-50%,-50%) rotate(-80deg);font-weight:600;font-size:17px;letter-spacing:0.22em;color:#EBC174;white-space:nowrap;text-shadow:0 0 5px #0B1220, 0 0 5px #0B1220">CARRETERA DEL COBRE</div>
+    <div style="position:absolute;left:600px;top:996px;font-weight:600;font-size:17px;letter-spacing:0.2em;color:#C4CBD2;white-space:nowrap;text-shadow:0 0 6px #0B1220,0 0 6px #0B1220,0 0 10px #0B1220;">AV. LA VETA</div>
+    <div style="position:absolute;left:1030px;top:640px;transform:rotate(7deg);font-weight:500;font-size:16px;letter-spacing:0.18em;color:#AEB7C0;white-space:nowrap">AV. DEL ANILLO</div>
+    <div style="position:absolute;left:1013px;top:962px;transform:translateX(-50%);font-weight:700;font-size:17px;letter-spacing:0.14em;color:#F5F5F5;white-space:nowrap;text-shadow:0 2px 6px #0B1220">TERMINAL ALTIPLANO</div>
+
+    <div style="position:absolute;left:715px;top:80px;width:84px;height:28px;transform:translate(-50%,-50%);background:#F5F5F5;border:3px solid #2E5FB8;box-sizing:border-box;box-shadow:0 0 14px rgba(240,169,74,0.4);display:flex;align-items:center;justify-content:center"><div style="width:60px;height:3px;background:#2E5FB8"></div></div>
+    <div style="position:absolute;left:896px;top:100px;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(245,245,245,0.1);display:flex;align-items:center;justify-content:center"><i class="ph-fill ph-castle-turret" style="font-size:30px;color:#F5F5F5"></i></div>
+
+    <div style="position:absolute;left:1013px;top:868px;transform:translate(-50%,-50%);width:64px;height:48px;background:#3A2A20;border:3px solid #C86F3A;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(200,111,58,0.4)"><i class="ph-fill ph-bus" style="font-size:26px;color:#F5F5F5"></i></div>
+    <div style="position:absolute;left:923px;top:755px;transform:translate(-50%,-50%);width:60px;height:44px;background:#2F5A41;border:2px solid #4E8A66;border-radius:3px;display:flex;align-items:center;justify-content:center"><i class="ph-fill ph-tree" style="font-size:24px;color:#BFE3CC"></i></div>
+    <div style="position:absolute;left:1000px;top:732px;font-weight:600;font-size:17px;letter-spacing:0.1em;color:#9AD9B4;white-space:nowrap;display:none">PLAZA LOS MINEROS</div>
+    <div style="position:absolute;left:962px;top:742px;font-weight:600;font-size:17px;letter-spacing:0.12em;color:#9AD9B4;white-space:nowrap;text-shadow:0 0 6px #0B1220,0 0 6px #0B1220,0 0 10px #0B1220;">PLAZA LOS MINEROS</div>
+
+    <sc-for list="{{ pois }}" as="p" hint-placeholder-count="3">
+      <div style="position:absolute;left:{{ p.x }}px;top:{{ p.y }}px;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:{{ p.c }};border:2px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.6)"><i class="ph-fill {{ p.i }}" style="font-size:17px;color:#F5F5F5"></i></div>
+    </sc-for>
+
+    <div style="position:absolute;left:24px;top:690px;display:flex;align-items:center;gap:10px"><div style="width:24px;height:24px;border-radius:50%;background:#E51B32;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">B</div><div style="font-weight:500;font-size:17px;letter-spacing:0.06em;color:#E7EAEE;white-space:nowrap;text-shadow:0 0 6px #0B1220">EL TAJO: curva abierta y<br>2 horquillas</div></div>
+    <div style="position:absolute;left:36px;top:300px;display:flex;align-items:center;gap:10px"><div style="width:24px;height:24px;border-radius:50%;background:#E51B32;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">C</div><div style="font-weight:500;font-size:17px;letter-spacing:0.06em;color:#E7EAEE;white-space:nowrap;text-shadow:0 0 6px #0B1220">bajada a la garita</div></div>
+    <div style="position:absolute;left:1090px;top:944px;display:flex;align-items:center;gap:10px"><div style="width:24px;height:24px;border-radius:50%;background:#E51B32;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">A</div><div style="font-weight:500;font-size:17px;letter-spacing:0.06em;color:#E7EAEE;white-space:nowrap;text-shadow:0 0 6px #0B1220">URBANO (0–70 m)</div></div>
+
+    <div style="position:absolute;left:1067px;top:863px;transform:translate(-50%,-50%)">
+      <div ref="{{ nashRingRef }}" style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #F5F5F5"></div>
+      <i class="ph-fill ph-navigation-arrow" style="position:relative;font-size:26px;color:#F5F5F5;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8))"></i>
+    </div>
+
+    <div style="position:absolute;left:960px;top:900px;transform:translate(-50%,-50%)"><div ref="{{ m1RingRef }}" style="position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid #E51B32"></div><div style="position:relative;width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">1</div></div>
+    <div style="position:absolute;left:372px;top:560px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">2</div>
+    <div style="position:absolute;left:781px;top:50px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#E51B32;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">3</div>
+    <div style="position:absolute;left:978px;top:718px;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#2F9E63;border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;box-shadow:0 2px 10px rgba(0,0,0,0.6)">4</div>
+
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 78% at 50% 50%, rgba(11,18,32,0) 55%, rgba(8,13,23,0.7) 100%);pointer-events:none"></div>
+  </div>
+
+  
+<div style="position:absolute;left:1400px;top:0;width:520px;height:1080px;background:#080D17;border-left:3px solid #E51B32;box-sizing:border-box;padding:48px 44px 40px 44px;display:flex;flex-direction:column;gap:28px">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div style="font-weight:800;font-size:76px;line-height:0.95;letter-spacing:0.04em">MAPA</div>
+      <div style="font-weight:600;font-size:22px;letter-spacing:0.36em;color:#FF4D5E">CERRO DE PASCO</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+        <div style="display:flex;align-items:flex-start;gap:16px">
+          <div style="flex:none;width:38px;height:38px;border-radius:50%;background:{{ s.c }};border:3px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px">{{ s.n }}</div>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="font-weight:700;font-size:30px;line-height:1.05;letter-spacing:0.02em">{{ s.t }}</div>
+            <div style="font-family:Inter,system-ui,Arial,sans-serif;font-size:16px;line-height:1.35;color:#D5D7DA;opacity:0.85">{{ s.d }}</div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="height:1px;background:linear-gradient(90deg, rgba(213,215,218,0.35), rgba(213,215,218,0))"></div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;font-weight:500;font-size:22px;letter-spacing:0.06em;color:#D5D7DA">
+      <div style="display:flex;align-items:center;gap:16px"><div style="width:44px;height:6px;background:#E51B32"></div>Ruta de la misión</div>
+      <div style="display:flex;align-items:center;gap:16px"><div style="width:44px;height:8px;background:#D2A044"></div>Carretera del Cobre</div>
+      <div style="display:flex;align-items:center;gap:16px"><div style="width:44px;display:flex;justify-content:center"><i class="ph-fill ph-navigation-arrow" style="font-size:24px;color:#F5F5F5"></i></div>Nash / posición actual</div>
+      <div style="display:flex;align-items:center;gap:16px"><div style="width:44px;height:22px;box-sizing:border-box;border:2px solid #E51B32;background:repeating-linear-gradient(135deg, rgba(229,27,50,0.5) 0 2px, transparent 2px 7px)"></div>Zona bloqueada</div>
+      <div style="display:flex;align-items:center;gap:16px"><div style="width:44px;display:flex;justify-content:center;gap:4px"><div style="width:6px;height:6px;background:#F0A94A"></div><div style="width:6px;height:6px;background:#F0A94A;margin-top:6px"></div><div style="width:6px;height:6px;background:#9A7236"></div></div>Casas encendidas</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;font-weight:500;font-size:21px;letter-spacing:0.05em;color:#D5D7DA">
+      <sc-for list="{{ legend }}" as="l" hint-placeholder-count="7">
+        <div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;border-radius:50%;background:{{ l.c }};border:2px solid #F5F5F5;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><i class="ph-fill {{ l.i }}" style="font-size:16px;color:#F5F5F5"></i></div>{{ l.t }}</div>
+      </sc-for>
+    </div>
+
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+      <div style="font-weight:700;font-size:18px;letter-spacing:0.3em;color:#FF4D5E">NOTA</div>
+      <div style="font-family:Inter,system-ui,Arial,sans-serif;font-size:14px;line-height:1.45;color:#D5D7DA;opacity:0.8">Ciudad minera andina inspirada en Cerro de Pasco; nombres inventados. Esquema comprimido, no a escala.</div>
+    </div>
+  </div>
+
+    <div style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px;letter-spacing:0.18em;color:#D5D7DA"><span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:2px solid #F5F5F5;border-radius:6px;font-weight:700;font-size:22px;box-sizing:border-box">M</span>CERRAR MAPA</div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { t: 1302, mapOpen: false, stocks: (function () { var r = 7; function rn() { r = (r * 16807) % 2147483647; return r / 2147483647; } var defs = [['CRÁTER S.A.A.', 'S/ ', 18.40, 'MINERÍA', 0.014], ['COBRE', 'US$ ', 4.21, 'MINERÍA', 0.010], ['NASDAQ 100', '', 21300, 'TECNOLOGÍA', 0.010], ['SEMICONDUCTORES', '', 5400, 'TECNOLOGÍA', 0.016], ['S&P 500', '', 6050, 'ETFs', 0.005], ['MSCI MUNDO', '', 3850, 'ETFs', 0.004]]; return defs.map(function (d) { var p = d[2], hs = []; for (var i = 0; i < 24; i++) { p *= 1 + (rn() - 0.5) * d[4]; hs.push(p); } return { s: d[0], u: d[1], o: d[2], g: d[3], v: d[4], p: p, h: hs }; }); })() };
+  radarRef = React.createRef(); warnRef = React.createRef();
+  stageRef = React.createRef(); flowRef = React.createRef(); nashRingRef = React.createRef(); m1RingRef = React.createRef();
+  componentDidMount() {
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.fitIv = setInterval(this.fit, 250);
+    this.onKey2 = e => { var k = (e.key || '').toLowerCase(); if (k === 'm') this.setState(s => ({ mapOpen: !s.mapOpen })); else if (k === 'escape') this.setState({ mapOpen: false }); else if (k === 't') this.setState(s => ({ t: Math.min(1440, s.t + 30) })); else if (k === 'r') this.setState({ t: 1302 }); };
+    addEventListener('keydown', this.onKey2);
+    this.tick = setInterval(() => { this.setState(s => { var t = Math.min(1440, s.t + 1); var st = s.stocks.map(function (x) { var p = x.p * (1 + (Math.random() - 0.5) * x.v + (x.s === 'CRÁTER S.A.A.' ? -0.0004 : 0)); var hs = x.h.slice(1); hs.push(p); return Object.assign({}, x, { p: p, h: hs }); }); return { t: t, stocks: st }; }); }, 1000);
+    const t0 = performance.now();
+    const loop = now => {
+      this.fit(); const t = (now - t0) / 1000;
+      if (this.radarRef.current) this.radarRef.current.style.transform = 'translate(' + (180 - 1067 * 0.5 + Math.sin(t * 0.5) * 6) + 'px,' + (115 - 863 * 0.5 + Math.cos(t * 0.4) * 5) + 'px) scale(0.5)';
+      if (this.warnRef.current && !rm) this.warnRef.current.style.opacity = String(this.state.t >= 1380 ? 0.65 + 0.35 * Math.cos(t * 6) : 1);
+      if (!rm) {
+        if (this.flowRef.current) this.flowRef.current.style.strokeDashoffset = String(-t * 14);
+        const p = (t % 2) / 2;
+        const pulse = (r, base) => { if (!r.current) return; const s = 1 + p * 0.9; r.current.style.transform = `scale(${s})`; r.current.style.opacity = String(0.8 * (1 - p)); };
+        pulse(this.nashRingRef); pulse(this.m1RingRef);
+      }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.fitIv); clearInterval(this.tick); removeEventListener('keydown', this.onKey2); removeEventListener('resize', this.fit); }
+  extra() {
+    var s = this.state, t = s.t, rem = 1440 - t;
+    var hh = Math.floor(t / 60) % 24, mm = t % 60, h12 = hh % 12 || 12;
+    var clock = t >= 1440 ? '12:00 a.m.' : h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + (hh >= 12 ? 'p.m.' : 'a.m.');
+    var lvl = rem <= 0 ? 4 : rem <= 10 ? 3 : rem <= 30 ? 2 : rem <= 60 ? 1 : 0;
+    var labels = ['LÍMITE', 'POCO TIEMPO', 'CRÍTICO', 'ÚLTIMOS MINUTOS', 'AGOTADO'];
+    var cols = ['#F5F5F5', '#FF4D5E', '#FF4D5E', '#FF4D5E', '#FF4D5E'], bars = ['#D5D7DA', '#FF4D5E', '#E51B32', '#E51B32', '#E51B32'];
+    var remText = rem <= 0 ? '00:00' : rem >= 60 ? Math.floor(rem / 60) + ' h ' + (rem % 60 < 10 ? '0' : '') + (rem % 60) + ' min' : rem + ' min';
+    var rows = s.stocks.map(function (x, idx, arr) {
+      var chg = (x.p - x.o) / x.o * 100, up = chg >= 0, mn = Math.min.apply(null, x.h), mx = Math.max.apply(null, x.h), rg = (mx - mn) || 1;
+      var d = x.h.map(function (v, i) { return (i ? 'L' : 'M') + (i / (x.h.length - 1) * 56).toFixed(1) + ' ' + (20 - (v - mn) / rg * 18).toFixed(1); }).join('');
+      var first = idx === 0 || arr[idx - 1].g !== x.g;
+      return { s: x.s, g: x.g, gd: first ? 'block' : 'none', d: d, col: up ? '#4FD1A5' : '#FF6B6B', price: x.u + x.p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), chg: (up ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(1) + ' %' };
+    });
+    return { mapOpacity: s.mapOpen ? 1 : 0, mapPe: s.mapOpen ? 'auto' : 'none', radarRef: this.radarRef, warnRef: this.warnRef, clock: clock, deadlineLabel: labels[lvl] + ' · 12:00 a.m.', remText: remText, remColor: cols[lvl], barColor: bars[lvl], barW: Math.max(0, rem / 138 * 100) + '%', warnShow: lvl >= 1 ? 'inline-block' : 'none', stockRows: rows };
+  }
+  renderVals() {
+    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const clusters = [[1176,209,150,100,300],[1024,800,200,120,560],[150,835,125,110,230],[752,1052,240,55,170],[1255,745,95,75,120],[1250,560,125,100,170],[715,116,48,22,44]];
+    const lit = [], dim = [], seen = new Set();
+    for (const [cx, cy, rx, ry, n] of clusters) for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.283, r = Math.pow(rnd(), 0.65);
+      const x = Math.round((cx + Math.cos(a) * rx * r) / 6) * 6, y = Math.round((cy + Math.sin(a) * ry * r) / 6) * 6;
+      const k = x + ',' + y; if (seen.has(k)) continue; seen.add(k);
+      (rnd() < 0.7 ? lit : dim).push(`M${x} ${y}h3v3h-3z`);
+    }
+    const rings = [];
+    [[896,100,[70,100,135,175]],[173,506,[160,200,250]],[100,120,[120,170,230,300]],[1176,209,[190,240]]].forEach(([cx, cy, rs]) => rs.forEach((r, i) => rings.push({ cx, cy, rx: r, ry: r * 0.78, op: 0.9 - i * 0.12 })));
+    [380, 440, 500, 560].forEach((r, i) => rings.push({ cx: 712, cy: 414, rx: r * 1.1, ry: r * 0.72, op: 0.5 - i * 0.08 }));
+    const fills = ['#2A2E36', '#7A6A5E', '#6E5F54', '#826F61', '#65564C', '#756254', '#594B42', '#6B5A4D', '#4B3E37', '#5C4C42', '#3E332E', '#4A3C35'];
+    const tajo = fills.map((f, i) => { const k = 1 - i * 0.082; return { rx: 345 * k + 4, ry: 215 * k + 4, fill: f }; });
+    const pois = [
+      { x: 134, y: 730, c: '#2E86C1', i: 'ph-scissors' }, { x: 984, y: 807, c: '#2E86C1', i: 'ph-scissors' },
+      { x: 1128, y: 284, c: '#2F9E63', i: 'ph-storefront' }, { x: 882, y: 862, c: '#2F9E63', i: 'ph-storefront' }, { x: 900, y: 1042, c: '#2F9E63', i: 'ph-storefront' },
+      { x: 1214, y: 728, c: '#C2338F', i: 'ph-music-notes' }, { x: 91, y: 922, c: '#C2338F', i: 'ph-music-notes' },
+      { x: 1229, y: 628, c: '#D98B2B', i: 'ph-t-shirt' }, { x: 1091, y: 808, c: '#D98B2B', i: 'ph-t-shirt' },
+      { x: 1150, y: 815, c: '#2E5FB8', i: 'ph-shield-check' }, { x: 242, y: 963, c: '#E51B32', i: 'ph-first-aid' }, { x: 782, y: 873, c: '#737D83', i: 'ph-crosshair' }
+    ];
+    const steps = [
+      { n: 1, c: '#E51B32', t: 'Terminal Altiplano', d: 'Llegada, jaladores, taxis' },
+      { n: 2, c: '#E51B32', t: 'El tajo y la subida', d: 'Tramo manejable en taxi' },
+      { n: 3, c: '#E51B32', t: 'Cráter S.A.A.', d: 'Garita, lobby y sala de negociación' },
+      { n: 4, c: '#2F9E63', t: 'Plaza Los Mineros', d: 'Epílogo: PASCO, 6:00 a.m.' }
+    ];
+    const legend = [
+      { c: '#2E86C1', i: 'ph-scissors', t: 'Barbería' }, { c: '#2F9E63', i: 'ph-storefront', t: 'Tienda 24/7' }, { c: '#C2338F', i: 'ph-music-notes', t: 'Club nocturno' },
+      { c: '#2E5FB8', i: 'ph-shield-check', t: 'Comisaría' }, { c: '#E51B32', i: 'ph-first-aid', t: 'Hospital' }, { c: '#D98B2B', i: 'ph-t-shirt', t: 'Tienda de ropa' }, { c: '#737D83', i: 'ph-crosshair', t: 'Armería' }
+    ];
+    return Object.assign(this.extra(), { stageRef: this.stageRef, flowRef: this.flowRef, nashRingRef: this.nashRingRef, m1RingRef: this.m1RingRef, dotsLit: lit.join(''), dotsDim: dim.join(''), rings, tajo, pois, steps, legend });
+  }
+}
+</script>
+</body>
+</html>

@@ -25,17 +25,20 @@ func _ready() -> void:
 	GameFlow.loading_seconds = 100.0
 	match shot.split("_")[0]:
 		"terminal": await _shot_terminal(shot)
+		"nash": await _shot_nash(shot)
 		"subtitles": await _shot_subtitles(shot)
 		"call": await _shot_call(shot)
 		"hud": await _shot_hud(shot)
 		"stakes": await _shot_stakes(shot)
 		"zoom": await _shot_zoom(shot)
 		"paragsha": await _shot_paragsha(shot)
+		"mineros": await _shot_mineros(shot)
 		"intro": await _shot_intro(shot)
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
 		"route": await _shot_route(shot)
 		"pit": await _shot_pit(shot)
+		"castle": await _shot_castle(shot)
 		"lobby": await _shot_lobby(shot)
 		"sala": await _shot_sala(shot)
 		"walk": await _shot_walk(shot)
@@ -50,6 +53,7 @@ func _ready() -> void:
 		"wilmer": await _shot_wilmer(shot)
 		"thought": await _shot_thought(shot)
 		"late": await _shot_late(shot)
+		"map": await _shot_map(shot)
 		"chars": await _shot_chars(shot)
 		"npcs": await _shot_npcs(shot)
 		"perf": await _shot_perf(shot)
@@ -57,6 +61,17 @@ func _ready() -> void:
 		"feet": await _shot_feet(shot)
 		"glass": await _shot_glass(shot)
 		"tajo": await _shot_tajo(shot)
+		"lourdeswalk": await _shot_lourdes_walk(shot)
+		"glassframe": await _shot_glass_frame(shot)
+		"avenue": await _shot_avenue(shot)
+		"taxiint": await _shot_taxi_interior(shot)
+		"taxiarrival": await _shot_taxi_arrival(shot)
+		"taxidamage": await _shot_taxi_damage(shot)
+		"menuplay": await _shot_menuplay(shot)
+		"options": await _shot_options(shot)
+		"decision": await _shot_decision(shot)
+		"hudqte": await _shot_hudqte(shot)
+		"taxiglass": await _shot_taxi_glass(shot)
 		_: push_error("captura desconocida: " + shot)
 	get_tree().quit()
 
@@ -99,6 +114,38 @@ func _load_level(path: String) -> Node:
 	return level
 
 
+## Nash de frente y de cerca en reposo (respiración, pies): la cámara del jugador se gira a su frente.
+func _shot_nash(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	var player: Node3D = level.get_node("Player")
+	_place_player(level, Vector3(0.0, 0.1, 10.0), 0.0)
+	player.get_node("Visual").rotation.y = 0.0  # mira al norte (-Z)
+	player.get_node("CameraYaw").rotation.y = PI  # la cámara queda al norte, de frente a Nash
+	player.get_node("CameraYaw/CameraPitch").rotation.x = -0.05
+	await _wait(1.0)
+	await _snap("nash_a_frente")
+	await _wait(2.0)
+	await _snap("nash_b_frente")
+	player.get_node("CameraYaw/CameraPitch").rotation.x = 0.2
+	player.get_node("CameraYaw/CameraPitch/Arm").spring_length = 1.7
+	await _wait(0.5)
+	await _snap("nash_c_pies")
+	player.get_node("CameraYaw").rotation.y = 0.0  # de espaldas
+	player.get_node("CameraYaw/CameraPitch").rotation.x = 0.05
+	player.get_node("CameraYaw/CameraPitch/Arm").spring_length = 2.6
+	await _wait(0.6)
+	await _snap("nash_d_espalda")
+	player.get_node("CameraYaw").rotation.y = PI * 0.5  # de perfil, para el salto
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_SPACE
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	Input.parse_input_event(key)
+	for item: Array in [["nash_e_salto_1", 0.12], ["nash_f_salto_2", 0.2], ["nash_g_salto_3", 0.2], ["nash_h_salto_4", 0.3]]:
+		await _wait(float(item[1]))
+		await _snap(str(item[0]))
+
+
 func _place_player(level: Node, pos: Vector3, yaw := 0.0) -> void:
 	var player: Node3D = level.get_node("Player")
 	player.global_position = pos
@@ -122,10 +169,11 @@ func _shot_terminal(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Terminal.tscn")
 	# Vistas desde el jugador (cámara de juego)
 	for view: Array in [
-		["terminal_inicio", Vector3(-3.5, 0.1, 12.5), 0.0],  # centro-sur, mirando al norte
+		["terminal_inicio", Vector3(-3.0, 0.1, 14.5), 0.65],  # donde Nash recibe el control, mirando al noroeste (cobradores, buses, quioscos)
 		["terminal_arco", Vector3(-20, 0.1, 26), PI],  # hacia el arco azul y la avenida
-				["terminal_quiosco", Vector3(-12, 0.1, 10), PI / 2.0],
-		["terminal_anticuchera", Vector3(-22, 0.1, -10), 0.0],
+		["terminal_quiosco", Vector3(-9.0, 0.1, -9.5), 0.0],  # el quiosco de periódicos junto a la reja oeste
+		["terminal_quiosco2", Vector3(7.0, 0.1, -9.5), 0.0],  # el quiosco junto a la reja este
+		["terminal_anticuchera", Vector3(-7.0, 0.1, -8.5), 0.0],  # la anticuchera, entre los dos quioscos
 		["terminal_este", Vector3(10, 0.1, 5), -PI / 2.0],
 	]:
 		_place_player(level, view[1], view[2])
@@ -133,13 +181,67 @@ func _shot_terminal(_shot: String) -> void:
 		await _snap(view[0])
 	# Vistas de cámara libre: de pájaro, la avenida desde enfrente y el pasaje de carpas
 	for view: Array in [
-		["terminal_aereo", Vector3(0, 95, 70), Vector3(0, 0, 8), 60.0],
-		["terminal_croquis", Vector3(0, 150, 18), Vector3(0, 0, 14), 52.0],
+		["terminal_aereo", Vector3(0, 80, 62), Vector3(5, 0, 12), 60.0],
+		["terminal_croquis", Vector3(5, 130, 20), Vector3(5, 0, 16), 52.0],
+		["terminal_vereda", Vector3(-20, 1.6, 40.5), Vector3(-20, 0.2, 46.0), 62.0],
 		["terminal_arco_de_frente", Vector3(-20, 3.0, 68), Vector3(-20, 4.5, 39), 60.0],
 		["terminal_wilmer", Vector3(-29.5, 1.6, 43.8), Vector3(-33.5, 1.4, 47.0), 62.0],
+		["terminal_carpa", Vector3(-20.0, 1.7, 41.5), Vector3(-26.9, 1.3, 46.2), 60.0],
+		["terminal_carpa_este", Vector3(-6.0, 1.7, 42.0), Vector3(-12.6, 1.3, 46.2), 60.0],
 		["terminal_taxi", Vector3(-20, 2.0, 56), Vector3(-33.5, 1.4, 48), 58.0],
+		["terminal_taxi_vidrio", Vector3(-30.5, 1.5, 51.5), Vector3(-33.5, 1.2, 48.3), 55.0],
+		["nash_frente", Vector3(-4.6, 1.0, 12.6), Vector3(-3.0, 0.85, 14.5), 50.0],
+		["nash_pies", Vector3(-4.2, 0.5, 13.0), Vector3(-3.0, 0.3, 14.5), 45.0],
+		["terminal_taxi_lado", Vector3(-26.0, 1.3, 48.3), Vector3(-33.5, 1.2, 48.3), 45.0],
 		["terminal_avenida", Vector3(-45, 4.0, 62), Vector3(-8, 2.5, 50), 70.0],
-		["terminal_pasaje", Vector3(-1, 2.2, -30), Vector3(-1, 3.0, -70), 62.0],
+		["terminal_esquina_oeste", Vector3(-20, 30.0, 70), Vector3(-40, 3.0, 40), 70.0],
+		["terminal_calle_lejos", Vector3(30, 1.7, 52), Vector3(160, 4.0, 62), 62.0],  # el extremo este de la avenida: no acaba en negro
+		["terminal_subida_este", Vector3(10, 1.7, 55), Vector3(80, 15.0, 60), 70.0],
+		["terminal_subida_oeste", Vector3(-10, 1.7, 55), Vector3(-80, 15.0, 60), 70.0],
+		["terminal_calle_acceso", Vector3(-20, 1.7, 70), Vector3(-20, 5.0, 150), 62.0],  # la calle de acceso hacia el sur, como la foto
+		["terminal_wilmer_alto", Vector3(-28, 6.0, 53), Vector3(-34, 1.0, 45), 62.0],
+		["terminal_calle", Vector3(-70, 1.7, 63), Vector3(10, 4.0, 60), 62.0],  # a lo largo de la avenida, como la foto de referencia
+		["terminal_calle_norte", Vector3(-10, 1.7, 52), Vector3(60, 4.0, 62), 62.0],
+		["terminal_pasaje", Vector3(-1, 2.2, -12), Vector3(-1, 3.0, -52), 62.0],
+		["terminal_boleteria", Vector3(24, 2.2, -4), Vector3(32, 1.6, -15.5), 62.0],
+		["terminal_arribo", Vector3(-3, 3.0, 12), Vector3(-15, 1.4, 0), 62.0],  # los cobradores del noroeste
+		["terminal_anticuchera_cerca", Vector3(-6.0, 2.0, -11.0), Vector3(-7.0, 1.3, -16.0), 55.0],
+		["terminal_joven", Vector3(-13.6, 1.7, -6.1), Vector3(-11.2, 1.25, -4.5), 36.0],
+		["terminal_senorita", Vector3(-13.0, 1.5, 1.1), Vector3(-16.2, 1.25, -0.9), 36.0],
+		["terminal_cara_joven", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_cobrador1", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_mano1", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_mano2", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_mano3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_handzoom3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_handzoomw3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_cobradores_ne", Vector3(10.0, 2.2, 0.5), Vector3(17.0, 1.2, -12.0), 62.0],
+		["terminal_cara_anticuchera", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_mercado", Vector3(-1.0, 1.7, -14.0), Vector3(-1.0, 3.0, -45.0), 62.0],
+		["terminal_mercado_dentro", Vector3(-1.0, 1.7, -27.0), Vector3(-1.0, 3.0, -55.0), 70.0],
+		["terminal_autos_sur", Vector3(1.4, 2.6, 18.0), Vector3(1.4, 1.0, 33.0), 62.0],
+		["terminal_rejas", Vector3(-20.0, 2.0, 22.0), Vector3(-20.0, 1.3, 33.0), 62.0],
+		["terminal_garita", Vector3(-13.8, 2.0, 20.0), Vector3(-13.8, 1.5, 33.0), 55.0],
+		["terminal_reposo1", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_reposo2", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_reposo3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_saludo1", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_saludo2", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_saludo3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_gritar1", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_gritar2", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_gritar3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_cobrador2", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_cobrador3", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_cara_senorita", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_reposo_senorita", Vector3(0, 3, 0), Vector3(1, 3, 0), 40.0],
+		["terminal_norte", Vector3(-4, 3.0, 9), Vector3(-6, 1.8, -14.5), 64.0],
+		["terminal_reja", Vector3(-1.0, 1.7, -11.5), Vector3(-1.0, 1.3, -21.0), 62.0],  # la reja abierta de la boca del pasaje  # quioscos, anticuchera y autos del norte
+		["terminal_buses", Vector3(-4, 3.0, 10), Vector3(-24, 1.8, -5), 62.0],
+		["terminal_lado_oeste", Vector3(12, 5.0, 14), Vector3(-26, 1.5, 0), 66.0],
+		["terminal_poste", Vector3(-12, 2.4, 4.0), Vector3(-26.0, 7.0, -14.0), 62.0],  # poste de la esquina noroeste
+		["terminal_cielo", Vector3(-3, 1.7, 14.5), Vector3(14.0, 22.0, 47.0), 64.0],  # la luna al sureste
+		["terminal_cielo_alto", Vector3(-3, 1.7, 14.5), Vector3(-10, 40.0, 0), 80.0],  # estrellas y nubes
 	]:
 		var cam := Camera3D.new()
 		level.add_child(cam)
@@ -147,14 +249,110 @@ func _shot_terminal(_shot: String) -> void:
 		cam.look_at(view[2], Vector3.UP)
 		cam.fov = view[3]
 		cam.make_current()
-		await _wait(0.4)
+		if view[0] == "terminal_joven":  # el joven escribiendo en el celular (ya con las manos arriba: a los 5 s de la animación)
+			var texting := level.get_node_or_null("People/Pasajero1") as Pedestrian
+			if texting != null:
+				texting.set_process(false)  # que no se vaya caminando mientras se le saca la foto
+				texting.model.play(&"phone", 0.0)
+				texting.model.player.seek(5.0, true)
+				await _wait(0.3)
+				var hand := texting.model.get_node("Pivot/Skeleton3D/PhoneAttach") as Node3D
+				var front := -texting.global_transform.basis.z
+				cam.global_position = hand.global_position + front * 0.8 + Vector3(0, 0.3, 0) + texting.global_transform.basis.x * -0.1
+				cam.look_at(hand.global_position + texting.global_transform.basis.x * -0.07, Vector3.UP)
+		if str(view[0]).begins_with("terminal_cara_"):  # primer plano de la cara de un peatón (de frente, a la altura de los ojos)
+			var who := level.get_node_or_null("People/" + ("Pasajero1" if view[0] == "terminal_cara_joven" else "Pasajera1")) as Pedestrian
+			if who != null:
+				who.set_process(false)
+				who.model.play(&"idle", 0.0)
+				await _wait(0.2)
+				var look := who.global_position + Vector3(0, 1.62, 0)
+				cam.global_position = look + (-who.global_transform.basis.z) * 0.85 + Vector3(0, 0.02, 0)
+				cam.look_at(look, Vector3.UP)
+				cam.fov = 28.0
+		if str(view[0]) == "terminal_cara_anticuchera":  # primer plano de la cara de la anticuchera
+			var vendedora := level.get_node_or_null("Anticuchera") as Node3D
+			if vendedora != null:
+				var vc: Vector3 = vendedora.global_position + Vector3(0, 1.15, 0)
+				cam.global_position = vc + (-vendedora.global_transform.basis.z) * 0.7 + Vector3(0, 0.05, 0)
+				cam.look_at(vc, Vector3.UP)
+				cam.fov = 30.0
+		if str(view[0]).begins_with("terminal_cobrador"):  # primer plano de la cara de un cobrador (de frente, a la altura de los ojos)
+			var cobrador := level.get_node_or_null("Jalador" + str(view[0]).right(1)) as Node3D
+			if cobrador != null:
+				cobrador.set_process(false)
+				var actor := cobrador.get_node_or_null("SpeakerActor")
+				var look: Vector3 = actor.call("focus_point") if actor != null else cobrador.global_position + Vector3(0, 1.62, 0)
+				cam.global_position = look + (-cobrador.global_transform.basis.z) * 0.8
+				cam.look_at(look, Vector3.UP)
+				cam.fov = 28.0
+		var chase_node := level.get_node_or_null("JaladoresChase")
+		if chase_node != null and (str(view[0]).begins_with("terminal_reposo") or str(view[0]).begins_with("terminal_saludo") or str(view[0]).begins_with("terminal_gritar") or str(view[0]).begins_with("terminal_mano") or str(view[0]).begins_with("terminal_handzoom")):
+			chase_node.set_process(false)  # sin las animaciones al azar de los cobradores
+		if str(view[0]) == "terminal_reposo_senorita":  # la señorita parada con su reposo
+			var sen := level.get_node_or_null("People/Pasajera2") as Node3D
+			if sen != null:
+				sen.set_process(false)
+				var sm := sen.find_children("*", "CharacterModel", true, false)[0] as CharacterModel
+				sm.play(&"idle", 0.0)
+				sm.player.seek(float(OS.get_environment("SEEK") if OS.get_environment("SEEK") != "" else "2.0"), true)
+				await _wait(0.3)
+				var sc := sen.global_position + Vector3(0, 1.0, 0)
+				cam.global_position = sc + (-sen.global_transform.basis.z) * 3.0 + Vector3(0, 0.3, 0)
+				cam.look_at(sc, Vector3.UP)
+				cam.fov = 45.0
+		if str(view[0]).begins_with("terminal_reposo") or str(view[0]).begins_with("terminal_saludo"):  # cobrador quieto (reposo) o llamando con el brazo (saludo)
+			var quieto := level.get_node_or_null("Jalador" + str(view[0]).right(1)) as Node3D
+			if quieto != null:
+				quieto.set_process(false)
+				var qm := quieto.find_children("*", "CharacterModel", true, false)[0] as CharacterModel
+				qm.play(&"idle" if str(view[0]).begins_with("terminal_reposo") else &"wave", 0.0)
+				qm.player.seek(float(OS.get_environment("SEEK") if OS.get_environment("SEEK") != "" else "2.0"), true)
+				await _wait(0.3)
+				var qc := quieto.global_position + Vector3(0, 1.1, 0)
+				cam.global_position = qc + (-quieto.global_transform.basis.z) * 2.2 + Vector3(0, 0.15, 0)
+				cam.look_at(qc, Vector3.UP)
+				cam.fov = 45.0
+		if str(view[0]).begins_with("terminal_mano") or str(view[0]).begins_with("terminal_gritar"):  # cuerpo de un cobrador caminando (mano) o gritando (gritar)
+			var jalador := level.get_node_or_null("Jalador" + str(view[0]).right(1)) as Node3D
+			if jalador != null:
+				jalador.set_process(false)
+				var model := jalador.find_children("*", "CharacterModel", true, false)[0] as CharacterModel
+				var walking := str(view[0]).begins_with("terminal_mano")
+				model.play(&"walk" if walking else &"yell", 0.0)
+				model.player.seek(0.25 * int(str(view[0]).right(1)) if walking else 1.5 * int(str(view[0]).right(1)), true)
+				await _wait(0.3)
+				var chest := jalador.global_position + Vector3(0, 1.25, 0)
+				cam.global_position = chest + (-jalador.global_transform.basis.z) * 2.0 + Vector3(0, 0.15, 0)
+				cam.look_at(chest, Vector3.UP)
+				cam.fov = 45.0
+		if str(view[0]).begins_with("terminal_handzoom"):  # primer plano de las manos de un cobrador (reposo o caminando)
+			var cob := level.get_node_or_null("Jalador" + str(view[0]).right(1)) as Node3D
+			if cob != null:
+				cob.set_process(false)
+				var cm := cob.find_children("*", "CharacterModel", true, false)[0] as CharacterModel
+				var walk_pose := str(view[0]).begins_with("terminal_handzoomw")
+				cm.play(&"walk" if walk_pose else &"idle", 0.0)
+				cm.player.seek(0.5, true)
+				await _wait(0.3)
+				var sk := cm.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+				var hp: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_RightHand")).origin
+				for bn in ["RightArm", "RightForeArm", "RightHand"]:
+					var bi := sk.find_bone("mixamorig_" + bn)
+					print("DBG ", bn, " pose ", sk.get_bone_global_pose(bi).origin, " rest ", sk.get_bone_global_rest(bi).origin)
+				var out_dir := Vector3(hp.x - cob.global_position.x, 0, hp.z - cob.global_position.z).normalized()
+				var front := -cob.global_transform.basis.z
+				cam.global_position = hp + (front * 0.55 + out_dir * 0.15) + Vector3(0, 0.05, 0)  # de frente y un poco de costado
+				cam.look_at(hp - Vector3(0, 0.05, 0), Vector3.UP)
+				cam.fov = 32.0
+		await _wait(0.3)
 		await _snap(view[0])
 		cam.queue_free()
 
 
 func _shot_subtitles(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Terminal.tscn")
-	_place_player(level, Vector3(6, 0.1, 31))
+	_place_player(level, Vector3(-16.5, 0.1, -27))
 	DialogueManager.play_node("TERM_ANTICUCHERA")
 	await _wait(1.2)
 	await _snap("subtitulo_retrato")
@@ -201,6 +399,84 @@ func _shot_paragsha(_shot: String) -> void:
 	_place_player(level, Vector3(0, 0.1, 21))
 	await _wait(0.8)
 	await _snap("paragsha_multitud")
+	# alrededores: el cartel verde, los galpones, la torre de agua y el castillo a la izquierda; las oficinas y la protesta a la derecha
+	var player: Node3D = level.get_node("Player")
+	for view: Array in [["paragsha_oeste", Vector3(0, 0.1, 36), 0.85, 0.12], ["paragsha_este", Vector3(0, 0.1, 36), -0.85, 0.12],
+			["paragsha_castillo", Vector3(-10, 0.1, 30), 0.95, 0.3], ["paragsha_sur", Vector3(0, 0.1, 18), PI, 0.05],
+			["paragsha_cerca", Vector3(-26, 0.1, 30), 0.0, 0.1], ["paragsha_lobby", Vector3(0, 0.1, 14), 0.0, 0.05]]:
+		_place_player(level, view[1], view[2])
+		(player.get_node("CameraYaw/CameraPitch") as Node3D).rotation.x = float(view[3])
+		await _wait(0.8)
+		await _snap(str(view[0]))
+	(player.get_node("CameraYaw/CameraPitch") as Node3D).rotation.x = 0.0
+	# el fondo: cerros con casas, carreteras con autos, torres y el castillo (cámara libre alta, sin el jugador)
+	for view: Array in [["paragsha_escalera_pie", Vector3(3.0, 1.7, -9.0), Vector3(5.0, 3.0, -20.0), 60.0],
+			["paragsha_escalera_subida", Vector3(5.0, 3.0, -17.0), Vector3(5.0, 5.2, -26.0), 62.0],
+			["paragsha_escalera_arriba", Vector3(5.0, 6.2, -21.0), Vector3(5.0, 4.5, -16.0), 62.0], ["paragsha_cenital", Vector3(0, 70.0, 27.5), Vector3(0, 0.0, 27.4), 62.0], ["paragsha_fondo_norte", Vector3(0, 5.0, 40), Vector3(-30, 14.0, -80), 70.0], ["paragsha_fondo_este", Vector3(20, 6.0, 38), Vector3(120, 8.0, -20), 75.0],
+			["paragsha_fondo_oeste", Vector3(-20, 6.0, 38), Vector3(-120, 8.0, -10), 75.0], ["paragsha_fondo_sur", Vector3(0, 6.0, 30), Vector3(0, 6.0, 150), 75.0]]:
+		_free_cam(level, view[1], view[2], float(view[3]))
+		await _wait(0.8)
+		await _snap(str(view[0]))
+
+
+## Los mineros de Paragsha de cerca: el laberinto de la entrada (animados entre los quietos, dos instantes para ver que se mueven),
+## el festejo del final verdadero, el vigilante del lobby y los cuadros por segundo con la multitud a la vista.
+func _shot_mineros(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0, 0.1, 44))
+	DialogueManager.stop_dialogue()
+	for view: Array in [["mineros_fila", Vector3(1.5, 1.7, 33.5), Vector3(-2.0, 1.3, 29.0), 55.0],
+			["mineros_cerca", Vector3(-4.0, 1.65, 31.2), Vector3(-6.5, 1.45, 29.0), 45.0],
+			["mineros_hueco", Vector3(10.0, 1.7, 26.0), Vector3(-8.0, 1.2, 17.0), 60.0],
+			["mineros_alto", Vector3(0.0, 7.0, 42.0), Vector3(0.0, 0.0, 21.0), 60.0]]:
+		_free_cam(level, view[1], view[2], float(view[3]))
+		await _wait(1.0)
+		await _snap(str(view[0]) + "_1")
+		await _wait(0.6)
+		await _snap(str(view[0]) + "_2")
+	_free_cam(level, Vector3(0.0, 1.8, 38.0), Vector3(0.0, 1.2, 22.0), 62.0)
+	await _wait(2.0)
+	print("FPS con la entrada a la vista: %.1f" % await _average_fps(5.0))
+	var animated := level.find_children("*", "CharacterModel", true, false).filter(func(n: Node) -> bool: return str(n.get_parent().name).begins_with("MazeRow"))
+	for m in animated:
+		m.visible = false
+		m.process_mode = Node.PROCESS_MODE_DISABLED
+	await _wait(1.0)
+	print("FPS sin los mineros animados: %.1f" % await _average_fps(5.0))
+	for m in animated:
+		m.visible = true
+		m.process_mode = Node.PROCESS_MODE_INHERIT
+	for row in level.find_children("MazeRow*", "MultiMeshInstance3D", true, false):
+		row.celebrate()
+	_free_cam(level, Vector3(1.5, 1.7, 33.5), Vector3(-2.0, 1.3, 29.0), 55.0)
+	await _wait(1.2)
+	await _snap("mineros_festejo")
+	var report := {}
+	var awake := 0
+	var total := 0
+	for model in level.find_children("*", "CharacterModel", true, false):
+		if not str(model.get_parent().name).begins_with("MazeRow"):
+			continue
+		total += 1
+		var cm := model as CharacterModel
+		if cm.player.active:
+			awake += 1
+		var key := str(cm.current())
+		report[key] = int(report.get(key, 0)) + 1
+	print("mineros animados del laberinto: %d (%d animándose en pantalla) %s" % [total, awake, report])
+	_free_cam(level, Vector3(-6.0, 1.6, -9.6), Vector3(-6.0, 1.35, -12.55), 45.0)
+	await _wait(0.8)
+	await _snap("mineros_vigilante")
+
+
+## Cuadros por segundo promedio durante `seconds` (cuenta cuadros reales, no el promedio de Godot de 1 s).
+func _average_fps(seconds: float) -> float:
+	var frames := 0
+	var start := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - start < int(seconds * 1000000.0):
+		await get_tree().process_frame
+		frames += 1
+	return frames / ((Time.get_ticks_usec() - start) / 1000000.0)
 
 
 ## La intro completa: negro, textos, bus, radio, llamada, llegada.
@@ -221,8 +497,8 @@ func _shot_intro(_shot: String) -> void:
 func _shot_arrival(_shot: String) -> void:
 	GameFlow.arrival_pending = true
 	await _load_scene("res://scenes/Terminal.tscn")
-	var schedule := [[0.6, "llegada_a_auto_entra"], [3.4, "llegada_b_frena"], [5.8, "llegada_c_puerta"], [7.4, "llegada_d_nash_baja"],
-		[10.0, "llegada_e_auto_se_va"], [13.0, "llegada_f_titulo"], [17.0, "llegada_g_control"]]
+	var schedule := [[0.5, "llegada_a_auto_entra"], [2.4, "llegada_b_frena"], [3.6, "llegada_c_puerta"], [4.6, "llegada_d_nash_baja"],
+		[6.0, "llegada_e_auto_se_va"], [7.8, "llegada_f_titulo"], [11.0, "llegada_g_control"]]
 	var elapsed := 0.0
 	for item: Array in schedule:
 		await _wait(float(item[0]) - elapsed)
@@ -233,14 +509,17 @@ func _shot_arrival(_shot: String) -> void:
 ## Wilmer apoyado en su taxi y los planos cerrados de la conversación (TERM_TAXI): Nash, el pensamiento de Wilmer, Wilmer.
 func _shot_wilmer(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Terminal.tscn")
-	_place_player(level, Vector3(0.0, 0.1, -26.0), 0.0)
+	_place_player(level, Vector3(-30.0, 0.1, 42.5), PI)  # Nash viene del patio, al norte de Wilmer
 	await _wait(1.0)
 	await _snap("wilmer_a_apoyado")
+	_track_speaker()
+	_line_count = 0
+	DialogueManager.line_started.connect(func(_s: String, _t: String, _d: float, _th: bool) -> void: _line_count += 1)
 	DialogueManager.play_node("TERM_TAXI")
-	for item: Array in [[1.2, "wilmer_b_nash"], [3.6, "wilmer_c_pensamiento"], [8.5, "wilmer_d_habla"], [13.5, "wilmer_e_nash"]]:
-		await _wait(float(item[0]) - (0.0 if item[1] == "wilmer_b_nash" else _last_t))
-		_last_t = float(item[0])
-		await _snap(str(item[1]))
+	for i in 5:  # un fotograma 1 s después de empezar cada línea
+		await _until(func() -> bool: return _line_count > i, 15.0)
+		await _wait(1.0)
+		await _snap("wilmer_linea%d_%s" % [i + 1, DialogueCamera.last_kind if DialogueCamera.last_kind != "" else "hombro"])
 
 
 ## El pensamiento de Wilmer (cursiva, otro color, "piensa") frente a una frase dicha.
@@ -266,13 +545,28 @@ func _shot_late(_shot: String) -> void:
 	Input.action_release("move_forward")
 
 
+## El mapa completo (M) con Nash en el taxi, a mitad de la ruta.
+func _shot_map(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	Input.action_press("move_forward")
+	await _wait(5.0)
+	Input.action_release("move_forward")
+	GameFlow.get_node("HUD").toggle_map()
+	await _wait(0.5)
+	await _snap("mapa_completo")
+	GameFlow.get_node("HUD").toggle_map()
+
+
 var _last_t := 0.0
+var _line_count := 0
 
 
 ## Maneja la ruta entera con el piloto automático de las pruebas y saca fotos en puntos clave.
 func _shot_drive(_shot: String) -> void:
 	var taxi := await _load_scene("res://scenes/Taxi.tscn")
 	await _wait(1.0)
+	await _snap("taxi_a0_arranque")
 	await _snap("taxi_a_agarrese")
 	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
 	_bot = TaxiBot.new()
@@ -318,6 +612,20 @@ func _shot_route(_shot: String) -> void:
 
 
 ## El tajo visto desde la calle (cámara a la altura de los ojos del conductor, mirando hacia el pozo) y desde lo alto.
+## El Castillo de Lourdes de cerca (texturas del fuste, la caja blanca, el galpón y el edificio blanco).
+func _shot_castle(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	DialogueManager.stop_dialogue()
+	var castle: Node3D = taxi.get_node("CastilloDeLourdes")
+	var xf: Transform3D = castle.global_transform
+	_free_cam(taxi, xf * Vector3(16.0, 20.0, 62.0), xf * Vector3(-2.0, 22.0, 0.0), 50.0)
+	await _wait(1.0)
+	await _snap("castillo_a_fuste")
+	_free_cam(taxi, xf * Vector3(8.0, 8.0, 38.0), xf * Vector3(-4.0, 6.0, 4.0), 55.0)
+	await _wait(0.5)
+	await _snap("castillo_b_galpon")
+
+
 func _shot_pit(_shot: String) -> void:
 	var taxi := await _load_scene("res://scenes/Taxi.tscn")
 	DialogueManager.stop_dialogue()
@@ -330,7 +638,7 @@ func _shot_pit(_shot: String) -> void:
 		[196.0, 95.0, "pit_e_horquilla_alta"]]
 	for view: Array in views:
 		var p: Vector3 = taxi.road.position_at(float(view[0])) + Vector3(0, 2.4, 0)
-		var yaw: float = taxi.road.yaw_at(float(view[0])) + deg_to_rad(float(view[1]))
+		var yaw: float = taxi.road.yaw_at(float(view[0])) - deg_to_rad(float(view[1]))  # el tajo queda a la derecha
 		var look := p + Vector3(-sin(yaw), 0.0, -cos(yaw)) * 60.0 + Vector3(0, -12.0, 0)
 		cam.position = p
 		cam.look_at(look)
@@ -344,6 +652,154 @@ func _shot_pit(_shot: String) -> void:
 
 
 ## El lobby de Cráter con una cámara libre: entrada, recepción y logo, maqueta, sala de espera, ascensores y Lourdes.
+## Nash sentado atrás en el taxi: planos laterales de la cabina.
+func _shot_taxi_interior(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	var car: Node3D = taxi.get_node("DriveTaxi")
+	var p := car.global_position
+	var right: Vector3 = car.global_transform.basis.x
+	var fwd: Vector3 = -car.global_transform.basis.z
+	_free_cam(taxi, p + right * 3.2 + Vector3(0, 1.5, 0), p + Vector3(0, 0.9, 0.0) + fwd * 0.3, 40.0)
+	await _wait(1.0)
+	await _snap("taxiint_a_lado_derecho")
+	_free_cam(taxi, p - fwd * 3.5 + Vector3(0, 1.9, 0), p + Vector3(0, 0.9, 0), 45.0)
+	await _wait(0.5)
+	await _snap("taxiint_b_atras")
+
+
+## Los vidrios del taxi vistos de cerca, con y sin ellos (la malla trae las ventanas como huecos).
+func _shot_taxi_glass(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Terminal.tscn")  # el taxi de la avenida, con la luz del patio (de noche en la ruta no se aprecia)
+	DialogueManager.stop_dialogue()
+	var car := taxi.find_child("TaxiBody", true, false) as Node3D
+	await _wait(0.5)
+	var glass := car.find_child("Glass", true, false) as Node3D
+	var p := car.global_position
+	var fwd := -car.global_transform.basis.z
+	var right := car.global_transform.basis.x
+	var views := [["frente34", p + fwd * 4.0 - right * 3.0 + Vector3(0, 1.7, 0), p + fwd * 0.4 + Vector3(0, 1.0, 0)],
+		["lado", p - right * 4.2 + Vector3(0, 1.4, 0), p + Vector3(0, 1.0, 0)],
+		["alto", p + fwd * 1.5 + Vector3(0, 4.2, 0.0) - right * 0.5, p + Vector3(0, 1.0, 0)],
+		["atras34", p - fwd * 4.5 + right * 3.0 + Vector3(0, 1.8, 0), p - fwd * 0.5 + Vector3(0, 1.0, 0)]]
+	for hidden in [true, false]:
+		glass.visible = not hidden
+		for v: Array in views:
+			_free_cam(taxi, v[1], v[2], 50.0)
+			await _wait(0.35)
+			await _snap("vidrio_%s_%s" % ["sin" if hidden else "con", v[0]])
+
+
+## El daño del taxi: nuevo, con un golpe de frente, y destrozado (abolladuras de los dos lados, humo).
+func _shot_taxi_damage(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	var car: Node3D = taxi.get_node("DriveTaxi")
+	await _wait(0.5)
+	var p := car.global_position
+	var fwd := -car.global_transform.basis.z
+	var right := car.global_transform.basis.x
+	var views := [["frente", p + fwd * 4.8 - right * 3.2 + Vector3(0, 1.8, 0)], ["lado", p + right * 5.0 + Vector3(0, 1.7, 0)],
+		["atras", p - fwd * 5.0 - right * 3.0 + Vector3(0, 1.9, 0)]]
+	for v: Array in views:
+		_free_cam(taxi, v[1], p + Vector3(0, 0.7, 0), 45.0)
+		await _wait(0.4)
+		await _snap("dano_0_nuevo_" + str(v[0]))
+	car.damage.hit(14.0, Vector3(0.2, 0.6, -2.2))
+	await _wait(0.4)
+	_free_cam(taxi, views[0][1], p + Vector3(0, 0.7, 0), 45.0)
+	await _wait(0.5)
+	await _snap("dano_1_un_golpe")
+	car.damage.hit(18.0, Vector3(0.92, 0.6, 0.4))
+	car.damage.hit(12.0, Vector3(-0.92, 0.6, 1.0))
+	car.damage.hit(20.0, Vector3(-0.5, 0.6, -2.2))
+	car.damage.hit(16.0, Vector3(0.0, 0.6, 2.2))
+	for v: Array in views:
+		_free_cam(taxi, v[1], p + Vector3(0, 0.7, 0), 45.0)
+		await _wait(0.9)
+		await _snap("dano_2_destrozado_" + str(v[0]))
+
+
+## La llegada filmada: el taxi frena, plano general y las tres líneas de TAXI_LLEGADA con sus planos (ventanilla, de frente, de espaldas).
+func _shot_taxi_arrival(_shot: String) -> void:
+	_track_speaker()
+	GameFlow.state = GameFlow.State.TAXI
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	_bot = TaxiBot.new()
+	_bot_car = taxi.get_node("DriveTaxi")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.ARRIVED, 60.0)
+	_bot.release()
+	_bot = null
+	for arg in OS.get_cmdline_user_args():  # --kill=CabinLight,DashLight: apaga luces para ver cuál quema el plano
+		if arg.begins_with("--kill="):
+			for light_name in arg.get_slice("=", 1).split(","):
+				var light := taxi.find_child(light_name, true, false) as Light3D
+				if light != null:
+					light.light_energy = 0.0
+	await _snap("llegada_a_general")
+	for i in 3:  # una toma del ambiente por línea (siempre desde afuera)
+		await _wait(2.3)
+		await _snap("llegada_toma%d" % (i + 1))
+
+
+## La avenida con el tráfico vivo y el regreso con Wilmer cuando Nash se pasa de la raya.
+func _shot_avenue(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	_place_player(level, Vector3(-18, 0.1, 44.8), -PI / 2.0)  # mirando al este por la vereda
+	await _wait(2.5)
+	await _snap("avenida_a_este")
+	_place_player(level, Vector3(-22, 0.1, 44.8), PI / 2.0)  # mirando al oeste
+	await _wait(2.0)
+	await _snap("avenida_b_oeste")
+	var player: Node3D = level.get_node("Player")
+	player.global_position = Vector3(14, 0.1, 50)  # se pasó de la raya (este)
+	await _wait(0.9)
+	await _snap("avenida_c_regresa_fundido")
+	await _wait(1.0)
+	await _snap("avenida_d_wilmer_grita")
+
+
+## Encuadres del plano del vidrio (la matriz) probando posiciones de cámara: que se vea la protesta de abajo sin que Valdivia la tape.
+func _shot_glass_frame(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	level._on_elevator_used(null)
+	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 12.0)
+	DialogueManager.stop_dialogue()
+	level._lucia_present()
+	var cam: Camera3D = level.get_node("Sala/SalaCam")
+	level._board.play_write_sequence()
+	await _wait(6.0)
+	var configs := [
+		["e_alta_este", Vector3(3.4, 8.6, -29.8), Vector3(-1.0, 6.1, -37.8), 48.0, 0.45, 0.0],
+		["f_alta_valdivia_oeste", Vector3(2.0, 8.4, -29.6), Vector3(-0.5, 6.2, -37.8), 48.0, 0.45, -2.0],
+		["g_alta_valdivia_oeste_este", Vector3(3.4, 8.6, -29.8), Vector3(-1.0, 6.1, -37.8), 48.0, 0.45, -1.6],
+	]
+	var valdivia: Node3D = level.get_node("Sala/Valdivia")
+	for c: Array in configs:
+		valdivia.global_position.x = float(c[5])
+		cam.glass_position = c[1]
+		cam.glass_target = c[2]
+		cam.glass_fov = c[3]
+		cam.glass_blur = c[4]
+		cam.set_glass_shot(true, false)
+		await _wait(0.8)
+		await _snap("glassframe_" + str(c[0]))
+
+
+## Lourdes camina del mostrador al ascensor: cámara baja para ver sus pies sobre el mármol y la pared del fondo.
+func _shot_lourdes_walk(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(0, 0.1, 30), 0.0)
+	var cam := _free_cam(level, Vector3(7.5, 0.55, -5.0), Vector3(3.5, 0.6, -8.0), 55.0)
+	level._lourdes_walk_to_stairs()
+	for t in 6:
+		await _wait(1.0)
+		await _snap("lourdes_camina_%d" % t)
+	cam.global_position = Vector3(1.2, 1.7, -8.0)
+	cam.look_at(Vector3(4.6, 1.2, -13.0), Vector3.UP)
+	await _wait(0.5)
+	await _snap("lourdes_fondo")
+
+
 func _shot_lobby(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Paragsha.tscn")
 	_place_player(level, Vector3(0, 0.1, 30), 0.0)
@@ -411,7 +867,7 @@ func _shot_walk(_shot: String) -> void:
 	DialogueManager.skip_line()
 	await _wait(1.2)
 	await _snap("final_d_nash_habla")
-	await _until(func() -> bool: return level.ending_phase == "elevator", 25.0)
+	await _until(func() -> bool: return level.ending_phase == "stairs", 25.0)
 	await _wait(2.0)
 	await _snap("final_e_ascensor")
 	await _until(func() -> bool: return level.ending_phase == "lobby", 25.0)
@@ -509,6 +965,60 @@ func _shot_menu(_shot: String) -> void:
 	await _snap("menu_b_credits")
 
 
+## HUD de conducción con el aviso ¡MÁS RÁPIDO! (reference/ui/HUD Conduccion).
+func _shot_hudqte(_shot: String) -> void:
+	var level := await _load_scene("res://scenes/Taxi.tscn")
+	await _wait(2.5)
+	level._qte.start()
+	level._qte._presses = 2
+	level._qte._bar.value = 2
+	await _wait(0.4)
+	await _snap("hud_conduccion_qte")
+
+
+## Panel de decisión y de apuestas (SALA_D1) sobre cualquier escena (la sala no hace falta para ver la interfaz).
+func _shot_decision(_shot: String) -> void:
+	await _load_scene("res://scenes/Terminal.tscn")
+	await _wait(1.0)
+	DialogueManager.speed_scale = 1.0
+	DialogueManager.play_node("SALA_D1")
+	await _wait(9.0)
+	print("DBG choices_open=", GameFlow.choice_lock, " node=", DialogueManager.current_node_id)
+	await _snap("decision_a")
+	Input.warp_mouse(Vector2(640, 600))
+	await _wait(0.5)
+	await _snap("decision_b")
+
+
+## OPCIONES: las tres pestañas (controles, sensibilidad, cambio de botones) y la espera de una tecla.
+func _shot_options(_shot: String) -> void:
+	var menu := await _load_scene("res://scenes/MainMenu.tscn")
+	await _wait(1.0)
+	menu._buttons[1].emit_signal("pressed")
+	await _wait(0.6)
+	await _snap("options_a_controles")
+	menu._options.show_tab(1)
+	await _wait(0.3)
+	await _snap("options_b_sensibilidad")
+	menu._options.show_tab(2)
+	await _wait(0.3)
+	menu._options.begin_capture("run")
+	await _wait(0.3)
+	await _snap("options_c_botones")
+
+
+## JUGAR de verdad (con ventana): del menú a la intro y a la llegada; informa la escena actual cada 2 s.
+func _shot_menuplay(_shot: String) -> void:
+	GameFlow.loading_seconds = 0.5
+	var menu := await _load_scene("res://scenes/MainMenu.tscn")
+	await _wait(1.5)
+	menu._buttons[0].emit_signal("pressed")
+	for i in 6:
+		await _wait(2.0)
+		print("DBG t=%d escena=%s estado=%d camara=%s" % [(i + 1) * 2, get_tree().current_scene, GameFlow.state, get_viewport().get_camera_3d()])
+		await _snap("jugar_%d" % (i + 1))
+
+
 func _shot_stakes(_shot: String) -> void:
 	await _shot_sala(_shot)
 
@@ -583,14 +1093,14 @@ func _free_cam(level: Node, from: Vector3, to: Vector3, fov := 60.0) -> Camera3D
 
 func _shot_npcs(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Terminal.tscn")
-	_place_player(level, Vector3(-3.5, 0.1, 12.5), PI)
-	# 1. Los cobradores de pie llamando a los pasajeros
-	var cam := _free_cam(level, Vector3(-11, 1.7, 16), Vector3(-11, 1.3, 27), 55.0)
+	_place_player(level, Vector3(-3.0, 0.1, 14.5), 0.65)
+	# 1. Los cobradores de pie llamando a los pasajeros, delante de los autos estacionados
+	var cam := _free_cam(level, Vector3(-3, 1.8, 19), Vector3(0, 1.3, 27), 55.0)
 	await _wait(3.0)
 	await _snap("npcs_cobradores_calma")
 	# 2. La persecución (TERM_JALADORES): el pasajero se les escapa
-	cam.global_position = Vector3(-3, 3.2, 17)
-	cam.look_at(Vector3(-2, 1.0, 25), Vector3.UP)
+	cam.global_position = Vector3(2, 3.6, 17)
+	cam.look_at(Vector3(7, 1.0, 22), Vector3.UP)
 	DialogueManager.play_node("TERM_JALADORES")
 	for t in 4:
 		await _wait(1.6)

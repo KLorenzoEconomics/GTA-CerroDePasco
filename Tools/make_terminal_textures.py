@@ -31,8 +31,6 @@ CROPS = {
     "facade_arch_wall": ("7.png", (0, 30, 545, 200), False, 1, 1.0),
     # Fachada de ladrillo con vidrio del hotel de la avenida
     "facade_hotel": ("10.png", (25, 0, 170, 90), True, 4, 1.15),
-    # Concreto mojado del patio
-    "concrete_wet": ("3.png", (380, 430, 640, 525), True, 4, 0.9),
     # Letrero y escudo del arco
     "arch_banner": ("5.png", (215, 74, 430, 114), False, 4, 0.9),
     "arch_shield": ("5.png", (292, 3, 346, 76), False, 6, 0.9),

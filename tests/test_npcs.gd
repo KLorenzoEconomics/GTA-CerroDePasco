@@ -12,7 +12,7 @@ const MODELS := {
 	"npc_joven": ["idle", "walk", "phone"],
 	"npc_senorita": ["idle", "walk", "look"],
 }
-const MAX_TRIS := 12000
+const MAX_TRIS := 24000  # joven y señorita: cuerpo reducido + cabeza completa con su textura (la señorita lleva el cuello de piel)
 
 
 func _ready() -> void:
@@ -27,7 +27,8 @@ func _ready() -> void:
 				return _fail("%s no tiene la animación '%s'" % [id, anim])
 		var tris := 0
 		for mi in model.find_children("*", "MeshInstance3D", true, false):
-			tris += (mi as MeshInstance3D).mesh.surface_get_array_index_len(0) / 3
+			for surface in (mi as MeshInstance3D).mesh.get_surface_count():  # cuerpo (colores de vértice) + cabeza (textura)
+				tris += (mi as MeshInstance3D).mesh.surface_get_array_index_len(surface) / 3
 		if tris > MAX_TRIS:
 			return _fail("%s tiene %d triángulos (techo %d)" % [id, tris, MAX_TRIS])
 		cm.play(&"walk", 0.0)
@@ -65,11 +66,22 @@ func _ready() -> void:
 			return _fail("el peatón %s tiene colisión" % w.name)
 		var mi := w.find_child("Body", true, false) as MeshInstance3D
 		if "Joven" in w.name:
-			textures[(mi.material_override as StandardMaterial3D).albedo_texture.resource_path] = true
+			textures[mi.mesh.resource_path] = true
 		elif "Senorita" in w.name:
 			meshes[mi.mesh.resource_path] = true
+		if "Joven" in w.name:  # el joven lleva un celular que solo se ve mientras escribe
+			var phone := w.find_child("Phone", true, false) as Node3D
+			if phone == null:
+				return _fail("%s no tiene celular" % w.name)
+			var cm := (w as Pedestrian).model
+			cm.play(&"phone", 0.0)
+			if not phone.visible:
+				return _fail("%s escribe y el celular debía verse" % w.name)
+			cm.play(&"idle", 0.0)
+			if phone.visible:
+				return _fail("%s ya no escribe y el celular debía ocultarse" % w.name)
 	if textures.size() < 3 or meshes.size() < 3:
-		return _fail("la ropa debía variar de color (joven: %d texturas, señorita: %d mallas)" % [textures.size(), meshes.size()])
+		return _fail("la ropa debía variar de color (joven: %d mallas, señorita: %d mallas)" % [textures.size(), meshes.size()])
 
 	# 3. Un peatón camina por su ruta y se detiene
 	var joven: Pedestrian = people.get_node("Joven3")
@@ -96,7 +108,7 @@ func _ready() -> void:
 		return _fail("el peatón no cedió el paso al jugador (modelo a %.2f m)" % joven.model.position.length())
 	player.global_position = Vector3(-3.5, 0.1, 12.5)
 
-	# 5. TERM_JALADORES: los tres persiguen al pasajero, que se les escapa
+	# 5. TERM_JALADORES: los tres llaman al pasajero, que se les escapa, sin moverse de su sitio
 	var chase: JaladoresChase = terminal.get_node("JaladoresChase")
 	var passenger: Node3D = terminal.get_node("Pasajero")
 	if passenger.visible:
@@ -119,15 +131,15 @@ func _ready() -> void:
 				yelled[n] = true
 				if not str(model.current()).begins_with("yell"):
 					return _fail("%s habla pero hace '%s'" % [n, model.current()])
-			if body.position.distance_to(homes[n]) > 0.8:
+			if body.position.distance_to(homes[n]) > 0.1:
 				moved[n] = true
 	if yelled.size() < 3:
 		return _fail("los tres cobradores debían gritar su destino (gritaron %s)" % [yelled.keys()])
-	if moved.size() < 2:
-		return _fail("los cobradores debían salir a perseguir al pasajero (se movieron %s)" % [moved.keys()])
+	if not moved.is_empty():
+		return _fail("los cobradores no deben caminar: se quedan en su sitio (se movieron %s)" % [moved.keys()])
 	if passenger.position.distance_to(passenger_start) < 3.0 and not chase.passenger_gone:
 		return _fail("el pasajero no se escapó")
-	# al terminar desisten y vuelven a su sitio; el pasajero se pierde de vista
+	# al terminar siguen en su sitio; el pasajero se pierde de vista
 	for i in 80:
 		await get_tree().create_timer(0.5).timeout
 		var home_ok := true

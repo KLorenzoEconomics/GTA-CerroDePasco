@@ -35,7 +35,6 @@ const OBJECTIVES := {
 }
 ## Al terminar el nodo (clave) se pasa al estado (valor). La intro la maneja su propio nivel.
 const NODE_TRANSITIONS := {
-	"TERM_TAXI": State.TAXI,
 	"TAXI_LLEGADA": State.PARAGSHA,
 	"PAR_LOURDES": State.NEGOTIATION,
 	"PAR_LOURDES_TARDE": State.NEGOTIATION,
@@ -44,11 +43,13 @@ const NODE_TRANSITIONS := {
 	"END_PAZFRIA": State.EPILOGUE,
 	"END_APAGADA": State.EPILOGUE,
 	"END_ORGULLO": State.EPILOGUE,
+	"TIEMPO_AGOTADO": State.EPILOGUE,  # medianoche sin acuerdo
 	"VALIO_LA_PENA": State.CREDITS,
 }
-## Niveles con pantalla de carga (imágenes de assets/ui/loading/). Los demás solo hacen fundido a negro,
-## para no cortar la cinemática (menú -> intro -> terminal).
-const LOADING_STATES := [State.TAXI, State.PARAGSHA, State.EPILOGUE]
+## Niveles con pantalla de carga (imágenes de assets/ui/loading/). Ninguno: la pantalla de carga con la ilustración de Lucía es solo la del
+## ARRANQUE del juego (boot.gd); entre niveles (terminal -> taxi, taxi -> empresa, epílogo...) solo hay fundido a negro.
+## Para volver a tener carga en un nivel, ponerlo aquí (el código de imágenes y carteles sigue en `_show_loading`).
+const LOADING_STATES := []
 ## Cartel de ubicación de la pantalla de carga cuando no hay imagen (con imagen, la imagen lleva su propio texto).
 const LOADING_TITLES := {State.PARAGSHA: "EMPRESA ADMINISTRADORA – CRÁTER S.A.A.", State.EPILOGUE: "PASCO, 6:00 A.M."}
 ## Imágenes de assets/ui/loading/ reservadas para el arranque del juego (Boot): no entran en las cargas de nivel.
@@ -89,11 +90,18 @@ var qte_active := false
 ## Bloqueos del jugador: cinemática, opciones en pantalla y plano de cámara sobre quien habla (DialogueCamera).
 var cinematic_lock := false
 var choice_lock := false
+## En la sala el jugador sigue caminando mientras decide (la opción sigue en pantalla): anula `choice_lock` para el movimiento.
+var choice_walk := false
 var focus_lock := false
 var title_cards: Node
 
 var _pending_state := -1
 var _transitioning := false
+
+## Hay un cambio de escena en curso (fundido, carga): quien tenga sonido propio no debe volver a pedirlo.
+func is_transitioning() -> bool:
+	return _transitioning
+
 var _hud: Node
 var _fade: ColorRect
 var _loading_image: TextureRect
@@ -102,9 +110,13 @@ var _cinematic_skip := Callable()
 var _hold := 0.0
 var _hold_spent := false
 var _loading_counter: Dictionary = {}
+## La imagen de la carga es la general (la ilustración de Lucía del arranque, que no trae texto): lleva encima el cartel del nivel.
+var _loading_generic := false
 
 
 func _ready() -> void:
+	if OS.has_feature("template") and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)  # el juego exportado arranca a pantalla completa (F11 la quita)
 	_setup_input()
 	_setup_loading_layer()
 	for path in UI_SCENES:
@@ -123,18 +135,29 @@ func _ready() -> void:
 
 
 func is_player_locked() -> bool:
-	return cinematic_lock or choice_lock or focus_lock or _transitioning
+	return cinematic_lock or (choice_lock and not choice_walk) or focus_lock or _transitioning
 
 
 # ---------- ESPACIO y cinemáticas ----------
 
 ## ESPACIO: pasa a la siguiente línea del diálogo (si el diálogo no lo usa, el jugador salta; ver player.gd).
 func _input(event: InputEvent) -> void:
+	# F11 o Alt+Enter: pantalla completa / ventana
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F11 or (event.keycode == KEY_ENTER and event.alt_pressed)):
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if _transitioning or qte_active:
 		return
 	if event.is_action_pressed("advance") and DialogueManager.can_advance():
+		Sfx.play("ui_advance", -10.0)
 		DialogueManager.skip_line()
 		get_viewport().set_input_as_handled()
+
+
+func toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 ## ESPACIO mantenido 1 s durante una cinemática la salta completa (con un anillo que se va llenando).
@@ -215,7 +238,22 @@ func set_vision_active(value: bool) -> void:
 
 # ---------- Flujo ----------
 
+## Medianoche: si nadie negoció (el jugador aún tiene control en terminal, taxi o empresa) ya no hay forma de resolver el problema:
+## fundido a negro, un aviso y el final sin acuerdo ("Nadie firmó", epílogo de END_APAGADA).
+func on_midnight() -> void:
+	if _transitioning or not (state == State.TERMINAL or state == State.TAXI or state == State.PARAGSHA):
+		return
+	ConsequenceManager.ending = "END_APAGADA"
+	cinematic_lock = true
+	set_hud_visible(false)
+	DialogueManager.stop_dialogue()
+	await _fade_black(1.0, 0.8)
+	DialogueManager.play_node("TIEMPO_AGOTADO")
+
+
 func start_new_game() -> void:
+	while _transitioning:  # un clic en JUGAR durante el fundido del menú no se pierde: espera a que termine
+		await get_tree().process_frame
 	ConsequenceManager.reset()
 	MissionClock.reset()
 	arrival_pending = false
@@ -321,6 +359,15 @@ func _transition(scene_path: String, target_state: int) -> void:
 	_transitioning = false
 
 
+## Fundido a negro y de vuelta con la capa de transiciones (lo usan los niveles para un corte rápido: `await GameFlow.screen_to_black(0.25)`).
+func screen_to_black(seconds: float) -> void:
+	await _fade_black(1.0, seconds)
+
+
+func screen_from_black(seconds: float) -> void:
+	await _fade_black(0.0, seconds)
+
+
 func _fade_black(alpha: float, seconds: float) -> void:
 	if seconds <= 0.0:
 		_fade.color.a = alpha
@@ -334,7 +381,7 @@ func _fade_black(alpha: float, seconds: float) -> void:
 func _show_loading(image: Texture2D, title: String) -> void:
 	_loading_image.texture = image
 	_loading_image.visible = image != null
-	_loading_label.text = title if image == null else ""
+	_loading_label.text = title if (image == null or _loading_generic) else ""
 	var fade_in := create_tween().set_parallel(true)
 	fade_in.tween_property(_loading_image, "modulate:a", 1.0, 0.5)
 	fade_in.tween_property(_loading_label, "modulate:a", 1.0, 0.5)
@@ -425,9 +472,11 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"interact": [KEY_E], "vision": [KEY_Q], "run": [KEY_SHIFT],
+		"interact": [KEY_E], "vision": [KEY_Q], "run": [KEY_SHIFT], "map": [KEY_M],
 		# ESPACIO tiene tres lecturas según el contexto: avanzar el diálogo, saltar, o machacarlo en el QTE.
 		"advance": [KEY_SPACE], "jump": [KEY_SPACE], "qte_press": [KEY_SPACE],
+		# Al manejar (como en GTA V con teclado): ESPACIO = freno de mano (derrape), C = mirar hacia atrás
+		"handbrake": [KEY_SPACE], "look_back": [KEY_C],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):
@@ -436,3 +485,4 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keycode as Key
 			InputMap.action_add_event(action, ev)
+	GameSettings.apply_bindings()  # las teclas que el jugador cambió en OPCIONES pisan las de fábrica

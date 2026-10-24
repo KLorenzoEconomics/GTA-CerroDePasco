@@ -29,6 +29,8 @@ func _ready() -> void:
 		GameFlow.State.PARAGSHA: "paragsha", GameFlow.State.NEGOTIATION: "sala", GameFlow.State.ENDING: "sala",
 		GameFlow.State.CREDITS: "credits",
 	}
+	if ConsequenceManager.get_ending_or_default() == "END_VERDADERO" and music.resolve("ending_verdadero") != "":
+		expected[GameFlow.State.CREDITS] = "ending_verdadero"  # en el final verdadero la canción sigue durante los créditos
 	for state: int in expected:
 		if music.key_for_state(state) != expected[state]:
 			return _fail("clave de música del estado %d: '%s' (esperada '%s')" % [state, music.key_for_state(state), expected[state]])
@@ -111,6 +113,7 @@ func _ready() -> void:
 	await _wait(0.3)
 	if not loud.audio_started or not loud._audio.playing:
 		return _fail("con intro.* en la carpeta la intro debía reproducirlo")
+	await _wait(loud.timings.intro_audio_swell + 0.3)  # el tema entra con un efecto de entrada (sube y se abre)
 	if absf(loud._audio.volume_db - loud.timings.intro_audio_volume_db) > 0.5:
 		return _fail("el volumen de la intro debía venir de intro_timings.tres")
 	loud._fade_audio(0.2)

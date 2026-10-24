@@ -1,47 +1,40 @@
 extends Control
-## Menú principal: fondo en video (assets/ui/menu/menu_bg.ogv, en bucle) o imagen fija, y las opciones reales
-## JUGAR / CRÉDITOS / SALIR a la izquierda. Se arma todo por código (la escena solo trae el script).
-##
-## El video y las imágenes de la carpeta traen dibujado el menú del mockup (JUGAR, OPCIONES, CRÉDITOS, SALIR; el
-## "MODO EXPOSICIÓN" ya no existe): un velo oscuro con borde suave tapa esa zona (COVER) para que no se vea duplicado.
-## Si el video falta, falla o va a menos de MIN_FPS en esta PC, se usa menu_bg.png (o, en su defecto, nash.png).
+## Menú principal: fondo en video (assets/ui/menu/menu1.ogv, en bucle: el cuadro SIN opciones; menu2.mp4 es la guía de cómo se ven
+## con ellas) o la imagen fija menu1_still.jpg, y las opciones reales JUGAR / OPCIONES / CRÉDITOS / SALIR a la izquierda.
+## Se arma todo por código (la escena solo trae el script). OPCIONES abre options_panel.gd (controles, sensibilidad, cambio de botones).
+## Si el video falta, falla o va a menos de MIN_FPS en esta PC, se usa la imagen fija.
 ## Teclado (flechas + Enter), ratón y sonido de selección (tonos generados aquí, sin archivos).
 
 const MENU_DIR := "res://assets/ui/menu/"
-const VIDEO_PATH := MENU_DIR + "menu_bg.ogv"
-const STILL_CANDIDATES := ["menu_bg.png", "menu_bg.jpg", "nash.png"]
+const VIDEO_PATH := MENU_DIR + "menu1.ogv"
+const STILL_CANDIDATES := ["menu1_still.jpg", "menu_bg.png", "menu_bg.jpg", "nash.png"]
 const MIN_FPS := 25.0
 const FPS_PROBE_SECONDS := 4.0
-## Zona del mockup que se tapa, como fracción del cuadro (x, y, ancho, alto) y suavidad del borde.
-const COVER := Rect2(-0.12, 0.42, 0.41, 0.45)
-const COVER_FEATHER := 0.05
-const ITEMS := [["JUGAR", "play"], ["CRÉDITOS", "credits"], ["SALIR", "quit"]]
-const FEATHER_SHADER := """
-shader_type canvas_item;
-uniform vec4 rect = vec4(0.0, 0.0, 1.0, 1.0); // x, y, w, h en UV
-uniform float feather = 0.03;
-uniform vec4 tint : source_color = vec4(0.02, 0.03, 0.05, 1.0);
-void fragment() {
-	vec2 lo = (UV - rect.xy) / feather;
-	vec2 hi = (rect.xy + rect.zw - UV) / feather;
-	float a = clamp(min(min(lo.x, hi.x), min(lo.y, hi.y)), 0.0, 1.0);
-	COLOR = vec4(tint.rgb, tint.a * smoothstep(0.0, 1.0, a));
-}
-"""
+const ITEMS := [["JUGAR", "play"], ["OPCIONES", "options"], ["CRÉDITOS", "credits"], ["SALIR", "quit"]]
+## Diseño del bloque de opciones (lienzo 1280×720 del cuadro de fondo, medido en menu2.mp4): borde izquierdo de la barra, ancho,
+## alto de la fila, centro vertical de la primera fila y separación entre filas.
+const COLUMN_X := 53.0
+const ROW_WIDTH := 335.0
+const ROW_HEIGHT := 51.0
+const FIRST_ROW_CENTER := 360.0
+const ROW_STEP := 58.0
 
 var using_video := false
 
 var _stage: Control
+var _ui: Control  # el lienzo de diseño 1280×720, escalado al cuadro de fondo
 var _video: VideoStreamPlayer
 var _still: TextureRect
 var _rows: Array[Control] = []
 var _buttons: Array[Button] = []
 var _bars: Array[ColorRect] = []
+var _glows: Array[TextureRect] = []
 var _sfx_move: AudioStreamPlayer
 var _sfx_accept: AudioStreamPlayer
 var _probe_time := 0.0
 var _probe_frames := 0
 var _busy := false
+var _options: Control = null
 
 
 func _ready() -> void:
@@ -54,7 +47,6 @@ func _ready() -> void:
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(black)
 	_build_background()
-	_build_cover()
 	_build_menu()
 	_build_sounds()
 	resized.connect(_fit_stage)
@@ -93,9 +85,15 @@ func _build_background() -> void:
 		_video.play()
 	else:
 		_use_still()
+	# lienzo de diseño: las opciones se miden en px de 1280×720 sobre el cuadro de fondo, sea cual sea el tamaño de la ventana
+	_ui = Control.new()
+	_ui.name = "Design"
+	_ui.size = Vector2(1280.0, 720.0)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_ui)
 
 
-## Imagen fija: menu_bg.png / .jpg, o nash.png (también trae el mockup, que COVER tapa).
+## Imagen fija: menu1_still.jpg (un cuadro del mismo video, sin opciones).
 func _use_still() -> void:
 	using_video = false
 	if _video != null:
@@ -116,7 +114,7 @@ func _on_video_finished() -> void:
 		_video.play()
 
 
-## El cuadro del fondo cubre la ventana con proporción 16:9 (recorta lo que sobre en lugar de deformar).
+## El cuadro del fondo cubre la ventana con proporción 16:9 (recorta lo que sobre en lugar de deformar); las opciones van con él.
 func _fit_stage() -> void:
 	var view := size
 	if view.x <= 0.0 or view.y <= 0.0:
@@ -125,21 +123,8 @@ func _fit_stage() -> void:
 	var stage_size := Vector2(16.0, 9.0) * scale_factor
 	_stage.size = stage_size
 	_stage.position = (view - stage_size) / 2.0
-
-
-func _build_cover() -> void:
-	var cover := ColorRect.new()
-	cover.name = "Cover"
-	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = FEATHER_SHADER
-	material.shader = shader
-	material.set_shader_parameter("rect", Vector4(COVER.position.x, COVER.position.y, COVER.size.x, COVER.size.y))
-	material.set_shader_parameter("feather", COVER_FEATHER)
-	cover.material = material
-	_stage.add_child(cover)
+	if _ui != null:
+		_ui.scale = Vector2.ONE * (stage_size.x / 1280.0)
 
 
 # ---------- Opciones ----------
@@ -147,23 +132,26 @@ func _build_cover() -> void:
 func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.name = "Options"
-	column.add_theme_constant_override("separation", UiStyle.px(10))
-	column.anchor_left = 0.0
-	column.anchor_top = 0.5
-	column.anchor_right = 0.0
-	column.anchor_bottom = 0.5
-	column.offset_left = UiStyle.px(60)
-	column.offset_top = UiStyle.px(30)
-	column.offset_right = UiStyle.px(520)
-	column.offset_bottom = UiStyle.px(280)
-	add_child(column)
+	column.add_theme_constant_override("separation", int(ROW_STEP - ROW_HEIGHT))
+	column.position = Vector2(COLUMN_X, FIRST_ROW_CENTER - ROW_HEIGHT / 2.0)
+	column.size = Vector2(ROW_WIDTH, ROW_STEP * ITEMS.size())
+	_ui.add_child(column)
+	var glow_texture := _glow_texture()
 	for i in ITEMS.size():
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", UiStyle.px(14))
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(ROW_WIDTH, ROW_HEIGHT)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# fondo de la fila elegida: degradado rojo oscuro que se desvanece a la derecha (como en menu2.mp4)
+		var glow := TextureRect.new()
+		glow.texture = glow_texture
+		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		glow.stretch_mode = TextureRect.STRETCH_SCALE
+		glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(glow)
 		var bar := ColorRect.new()
-		bar.color = UiStyle.ORANGE
-		bar.custom_minimum_size = Vector2(UiStyle.px(7), UiStyle.px(44))
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.color = UiStyle.RED
+		bar.size = Vector2(4.0, ROW_HEIGHT)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(bar)
 		var button := Button.new()
@@ -172,12 +160,12 @@ func _build_menu() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.add_theme_font_override("font", UiStyle.cond_bold(1.5))
-		button.add_theme_font_size_override("font_size", UiStyle.px(66))
+		button.set_anchors_preset(Control.PRESET_FULL_RECT)
+		button.offset_left = 20.0
+		button.add_theme_font_override("font", UiStyle.cond_semi(4.0))
+		button.add_theme_font_size_override("font_size", 38)
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		button.add_theme_constant_override("outline_size", UiStyle.px(8))
-		button.add_theme_color_override("font_outline_color", UiStyle.SHADOW)
 		button.focus_entered.connect(_on_focus.bind(i, true))
 		button.focus_exited.connect(_on_focus.bind(i, false))
 		button.mouse_entered.connect(button.grab_focus)
@@ -187,15 +175,31 @@ func _build_menu() -> void:
 		_rows.append(row)
 		_buttons.append(button)
 		_bars.append(bar)
+		_glows.append(glow)
 		_paint(i, false)
 	# Neighbor wrap: arriba desde JUGAR va a SALIR y al revés.
 	_buttons[0].focus_neighbor_top = _buttons[ITEMS.size() - 1].get_path()
 	_buttons[ITEMS.size() - 1].focus_neighbor_bottom = _buttons[0].get_path()
 
 
+## Degradado horizontal rojo oscuro → transparente (fondo de la fila elegida).
+func _glow_texture() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.62, 0.07, 0.13, 0.62), Color(0.35, 0.05, 0.1, 0.34), Color(0.2, 0.03, 0.06, 0.0)])
+	gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.0, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 256
+	texture.height = 8
+	return texture
+
+
 func _paint(index: int, selected: bool) -> void:
 	_bars[index].modulate.a = 1.0 if selected else 0.0
-	var color := UiStyle.WHITE if selected else Color(0.8, 0.8, 0.85, 0.82)
+	_glows[index].modulate.a = 1.0 if selected else 0.0
+	var color := UiStyle.WHITE if selected else Color(0.72, 0.74, 0.8, 0.9)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		_buttons[index].add_theme_color_override(key, color)
 
@@ -215,10 +219,38 @@ func _on_pressed(action: String) -> void:
 	match action:
 		"play":
 			GameFlow.start_new_game()  # fundido a negro y la intro arranca sobre negro
+		"options":
+			_open_options()
 		"credits":
 			_open_credits()
 		"quit":
 			get_tree().quit()
+
+
+## OPCIONES: el panel va encima del video (el menú queda quieto detrás) y al cerrarlo el foco vuelve a OPCIONES.
+func _open_options() -> void:
+	_busy = false
+	if _options != null:
+		return
+	_set_menu_focusable(false)
+	_options = (load("res://scripts/ui/options_panel.gd") as GDScript).new() as Control
+	_options.closed.connect(_close_options)
+	add_child(_options)
+
+
+func _close_options() -> void:
+	if _options == null:
+		return
+	_options.queue_free()
+	_options = null
+	_set_menu_focusable(true)
+	_buttons[1].grab_focus()
+
+
+func _set_menu_focusable(on: bool) -> void:
+	for button in _buttons:
+		button.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+		button.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 
 
 ## Créditos desde el menú: es el mismo nodo CREDITS del final del juego; al terminar o saltarlos vuelve aquí.

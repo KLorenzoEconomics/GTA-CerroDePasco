@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#E51B32}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="Créditos finales" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;font-family:'Barlow Condensed',sans-serif;color:#FFFFFF">
+
+  <div ref="{{ bgRef }}" style="position:absolute;inset:-24px;will-change:transform">
+    <img src="assets/creditos-fondo.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+  </div>
+
+  <div style="position:absolute;left:0;top:0;width:800px;height:1080px">
+    <div ref="{{ cr0 }}" style="position:absolute;inset:0;opacity:1;transition:opacity 2s ease-in-out">
+      <div style="position:absolute;left:0;top:0;width:800px;height:900px;-webkit-mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);mask-composite:intersect">
+        <img src="assets/fondo-ciudad.png" alt="JON NASH" style="width:100%;height:100%;object-fit:cover;object-position:100% 50%;transform:scaleX(-1);display:block;filter:brightness(0.82) contrast(1.08) saturate(0.95)">
+      </div>
+      <div style="position:absolute;left:80px;top:830px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:64px;line-height:1;letter-spacing:0.03em;text-shadow:3px 3px 0 rgba(0,0,0,0.7)">JON NASH</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;letter-spacing:0.1em;color:#FF4D5E;text-transform:uppercase">Inversionista</div>
+      </div>
+    </div>
+    <div ref="{{ cr1 }}" style="position:absolute;inset:0;opacity:0;transition:opacity 2s ease-in-out">
+      <div style="position:absolute;left:0;top:0;width:800px;height:900px;-webkit-mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);mask-composite:intersect">
+        <img src="assets/lucia-full.png" alt="LUCÍA QUISPE" style="width:100%;height:100%;object-fit:cover;object-position:22% 50%;transform:none;display:block;filter:brightness(0.82) contrast(1.08) saturate(0.95)">
+      </div>
+      <div style="position:absolute;left:80px;top:830px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:64px;line-height:1;letter-spacing:0.03em;text-shadow:3px 3px 0 rgba(0,0,0,0.7)">LUCÍA QUISPE</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;letter-spacing:0.1em;color:#FF4D5E;text-transform:uppercase">Secretaria General · Sindicato Único del Tajo</div>
+      </div>
+    </div>
+    <div ref="{{ cr2 }}" style="position:absolute;inset:0;opacity:0;transition:opacity 2s ease-in-out">
+      <div style="position:absolute;left:0;top:0;width:800px;height:900px;-webkit-mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);mask-composite:intersect">
+        <img src="assets/wilmer.jpg" alt="DON WILMER" style="width:100%;height:100%;object-fit:cover;object-position:24% 50%;transform:none;display:block;filter:brightness(0.82) contrast(1.08) saturate(0.95)">
+      </div>
+      <div style="position:absolute;left:80px;top:830px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:64px;line-height:1;letter-spacing:0.03em;text-shadow:3px 3px 0 rgba(0,0,0,0.7)">DON WILMER</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;letter-spacing:0.1em;color:#FF4D5E;text-transform:uppercase">Taxista</div>
+      </div>
+    </div>
+    <div ref="{{ cr3 }}" style="position:absolute;inset:0;opacity:0;transition:opacity 2s ease-in-out">
+      <div style="position:absolute;left:0;top:0;width:800px;height:900px;-webkit-mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);mask-composite:intersect">
+        <img src="assets/fondo-crater.jpg" alt="LOURDES CCANTO" style="width:100%;height:100%;object-fit:cover;object-position:100% 50%;transform:scaleX(-1);display:block;filter:brightness(0.82) contrast(1.08) saturate(0.95)">
+      </div>
+      <div style="position:absolute;left:80px;top:830px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:64px;line-height:1;letter-spacing:0.03em;text-shadow:3px 3px 0 rgba(0,0,0,0.7)">LOURDES CCANTO</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;letter-spacing:0.1em;color:#FF4D5E;text-transform:uppercase">Conciliadora · MTPE</div>
+      </div>
+    </div>
+    <div ref="{{ cr4 }}" style="position:absolute;inset:0;opacity:0;transition:opacity 2s ease-in-out">
+      <div style="position:absolute;left:0;top:0;width:800px;height:900px;-webkit-mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right, #000 52%, transparent 98%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 72%, transparent 100%);mask-composite:intersect">
+        <img src="assets/ricardo.jpg" alt="ING. RICARDO VALDIVIA" style="width:100%;height:100%;object-fit:cover;object-position:18% 50%;transform:none;display:block;filter:brightness(0.82) contrast(1.08) saturate(0.95)">
+      </div>
+      <div style="position:absolute;left:80px;top:830px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:64px;line-height:1;letter-spacing:0.03em;text-shadow:3px 3px 0 rgba(0,0,0,0.7)">ING. RICARDO VALDIVIA</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;letter-spacing:0.1em;color:#FF4D5E;text-transform:uppercase">Gerente de Operaciones · Cráter S.A.A.</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:880px;right:80px;top:0;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);mask-image:linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%)">
+    <div ref="{{ rollRef }}" style="position:absolute;left:0;right:0;top:0;transform:translateY(1080px);will-change:transform;display:flex;flex-direction:column;align-items:center;text-align:center;gap:120px;padding-bottom:40px">
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:26px">
+        <img src="assets/logo.png" alt="Grand Theory Auto: Cerro de Pasco" style="width:540px;display:block;filter:drop-shadow(6px 6px 0 rgba(0,0,0,0.85))">
+        <div style="font-weight:500;font-size:32px;letter-spacing:0.4em;opacity:0.8;text-transform:uppercase">Equilibrio a 4,338 metros</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">CREADO POR</div>
+        <div style="font-weight:500;font-size:46px;letter-spacing:0.03em">Kevin Adolfo Lorenzo Condor</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+        <img src="assets/logo-lateralus.png" alt="Lateralus Project" style="width:300px;height:300px;display:block;mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(circle, #000 55%, transparent 72%);mask-image:radial-gradient(circle, #000 55%, transparent 72%)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:52px;letter-spacing:0.28em">LATERALUS PROJECT</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">CONCEPTO, GUION Y DISEÑO DE JUEGO</div>
+        <div style="font-weight:500;font-size:46px;letter-spacing:0.03em">Kevin Adolfo Lorenzo Condor</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">MODELO ECONÓMICO</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em;max-width:820px;text-wrap:pretty">Teoría de juegos aplicada a la negociación salarial minera</div>
+        <div style="font-weight:500;font-size:32px;letter-spacing:0.05em;opacity:0.85">Equilibrio de Nash · Inducción hacia atrás · Mejora de Pareto</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">REPARTO</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">Jon Nash</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">Lucía Quispe</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">Don Wilmer</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">Lourdes Ccanto</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">Ing. Ricardo Valdivia</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">ESCENARIOS</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em">Terminal Terrestre de Cerro de Pasco</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em">Antiguo Castillo de Lourdes</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em">Compañía Minera Cráter S.A.A. · Paragsha</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">FUENTE DE DATOS</div>
+        <div style="font-weight:500;font-size:42px;letter-spacing:0.03em">MTPE y SUNAFIL</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:24px;letter-spacing:0.34em;color:#FF4D5E">TRABAJO ACADÉMICO</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em">MICROECONOMÍA III</div>
+        <div style="font-weight:500;font-size:32px;letter-spacing:0.05em;opacity:0.9">Maestro: COSME TORRECILLA Jonathan Giovany</div>
+        <div style="font-weight:500;font-size:34px;margin-top:18px">Grupo 4 · Negociación salarial en minería</div>
+        <div style="font-weight:500;font-size:40px;letter-spacing:0.03em">Universidad Nacional Daniel Alcides Carrión</div>
+        <div style="display:flex;align-items:center;gap:56px;margin-top:36px">
+          <img src="assets/logo-undac-v4.png" alt="UNDAC" style="height:170px;display:block;filter:drop-shadow(0 0 1.5px rgba(255,255,255,0.95)) drop-shadow(0 0 1px rgba(255,255,255,0.95))">
+          <img src="assets/logo-economia.png" alt="EFP Economía UNDAC" style="height:170px;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6))">
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:44px;letter-spacing:0.2em">CERRO DE PASCO, PERÚ</div>
+        <div style="font-weight:500;font-size:32px;letter-spacing:0.3em;opacity:0.85">4,338 m.s.n.m.</div>
+      </div>
+    </div>
+  </div>
+
+  <canvas ref="{{ rainRef }}" width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none"></canvas>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 65% at 50% 50%, transparent 45%, rgba(5,8,15,0.92) 100%);pointer-events:none"></div>
+  <div style="position:absolute;inset:0;opacity:0.14;mix-blend-mode:overlay;pointer-events:none;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>
+
+  <div ref="{{ blackRef }}" style="position:absolute;inset:0;background:#000000;opacity:0;pointer-events:none"></div>
+  <div ref="{{ endRef }}" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;opacity:0;pointer-events:none">
+    <div style="position:relative;font-family:Anton,Impact,sans-serif;font-size:150px;line-height:1;letter-spacing:0.01em">
+      <div style="color:#000;-webkit-text-stroke:16px #000;text-shadow:8px 8px 0 #000">EQUILIBRIO ALCANZADO</div>
+      <div style="position:absolute;inset:0;background:linear-gradient(90deg, #F7D774 0%, #D9A02B 30%, #E2342B 46%, #E2342B 54%, #2E5FB8 70%, #1C3E8A 100%);-webkit-background-clip:text;background-clip:text;color:transparent">EQUILIBRIO ALCANZADO</div>
+    </div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:38px;letter-spacing:0.12em;opacity:0.9">Empresa 122 · Sindicato 73 · +5 de valor social</div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  stageRef = React.createRef(); bgRef = React.createRef(); rollRef = React.createRef(); rainRef = React.createRef();
+  blackRef = React.createRef(); endRef = React.createRef();
+  castRefs = [0,1,2,3,4].map(() => React.createRef());
+  componentDidMount() {
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.fitIv = setInterval(this.fit, 250);
+    this.mouse = { x: 0, y: 0, cx: 0, cy: 0 };
+    this.onMove = e => { this.mouse.x = e.clientX / innerWidth - 0.5; this.mouse.y = e.clientY / innerHeight - 0.5; };
+    addEventListener('mousemove', this.onMove);
+    this.drops = Array.from({ length: 70 }, () => ({ x: Math.random() * 2100, y: Math.random() * 1080, l: 18 + Math.random() * 22, v: 14 + Math.random() * 10, a: 0.15 + Math.random() * 0.2 }));
+    const SPEED = 236, FADE = 1.5, HOLD = 5;
+    this.T = parseFloat(localStorage.getItem('gta-creditos-t') || '0') || 0;
+    let last = performance.now(), saved = 0;
+    const loop = now => {
+      this.fit();
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; this.T += dt;
+      const roll = this.rollRef.current, H = roll ? roll.offsetHeight : 3000;
+      const scrollDur = (1080 + H) / SPEED, total = scrollDur + FADE * 2 + HOLD + FADE;
+      if (this.T > total) this.T = 0;
+      const T = this.T;
+      if (roll) roll.style.transform = `translateY(${1080 - Math.min(T, scrollDur) * SPEED}px)`;
+      const e = T - scrollDur;
+      let black = 0, end = 0;
+      if (e > 0) { black = Math.min(1, e / FADE); end = Math.min(1, Math.max(0, (e - FADE) / FADE)); if (e > FADE * 2 + HOLD) end = Math.max(0, 1 - (e - FADE * 2 - HOLD) / FADE); }
+      if (this.blackRef.current) this.blackRef.current.style.opacity = black;
+      if (this.endRef.current) this.endRef.current.style.opacity = end;
+      const n = this.castRefs.length, idx = Math.min(n - 1, Math.floor(T / (scrollDur / n)));
+      if (idx !== this.idx) { this.idx = idx; this.castRefs.forEach((r, i) => { if (r.current) r.current.style.opacity = i === idx ? 1 : 0; }); }
+      const m = this.mouse; m.cx += (m.x - m.cx) * 0.02; m.cy += (m.y - m.cy) * 0.02;
+      if (this.bgRef.current) this.bgRef.current.style.transform = `translate(${-m.cx * 12 + Math.sin(T / 20) * 8}px,${-m.cy * 8}px)`;
+      const cv = this.rainRef.current;
+      if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, 1920, 1080); c.strokeStyle = 'rgba(200,215,255,1)'; c.lineWidth = 1.2;
+        for (const d of this.drops) { c.globalAlpha = d.a; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x - d.l * 0.15, d.y + d.l); c.stroke(); d.y += d.v; d.x -= d.v * 0.15; if (d.y > 1090) { d.y = -50; d.x = Math.random() * 2100; } } }
+      if (now - saved > 1000) { saved = now; try { localStorage.setItem('gta-creditos-t', String(this.T)); } catch (_) {} }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.fitIv); removeEventListener('resize', this.fit); removeEventListener('mousemove', this.onMove); }
+  renderVals() {
+    const r = this.castRefs;
+    return { stageRef: this.stageRef, bgRef: this.bgRef, rollRef: this.rollRef, rainRef: this.rainRef, blackRef: this.blackRef, endRef: this.endRef, cr0: r[0], cr1: r[1], cr2: r[2], cr3: r[3], cr4: r[4] };
+  }
+}
+</script>
+</body>
+</html>

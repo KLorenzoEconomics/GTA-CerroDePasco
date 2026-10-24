@@ -1,0 +1,416 @@
+{
+ "_nota": "Generado por Tools/make_map_concept.py. Coordenadas en unidades del lienzo del mapa (norte arriba, 1100x900).",
+ "canvas": [
+  1100,
+  900
+ ],
+ "pit": {
+  "center": [
+   560.0,
+   330.0
+  ],
+  "radii": [
+   205.0,
+   150.0
+  ],
+  "rotation_deg": -25.0,
+  "blocked": true
+ },
+ "route": {
+  "id": "MISION_EQUILIBRIO",
+  "points": [
+   [
+    790,
+    692
+   ],
+   [
+    790,
+    730
+   ],
+   [
+    660,
+    736
+   ],
+   [
+    520,
+    728
+   ],
+   [
+    400,
+    700
+   ],
+   [
+    320,
+    650
+   ],
+   [
+    285,
+    570
+   ],
+   [
+    278,
+    470
+   ],
+   [
+    290,
+    360
+   ],
+   [
+    312,
+    260
+   ],
+   [
+    332,
+    190
+   ],
+   [
+    372,
+    160
+   ],
+   [
+    330,
+    128
+   ],
+   [
+    392,
+    100
+   ],
+   [
+    470,
+    78
+   ],
+   [
+    545,
+    62
+   ]
+  ],
+  "segments": [
+   {
+    "id": "URBANO",
+    "from": 0,
+    "to": 3,
+    "game_scene": "Taxi",
+    "s_range_m": [
+     0,
+     70
+    ]
+   },
+   {
+    "id": "TAJO",
+    "from": 3,
+    "to": 10,
+    "game_scene": "Taxi",
+    "s_range_m": [
+     70,
+     232
+    ]
+   },
+   {
+    "id": "BAJADA",
+    "from": 10,
+    "to": 15,
+    "game_scene": "Taxi",
+    "s_range_m": [
+     232,
+     380
+    ]
+   }
+  ]
+ },
+ "districts": [
+  {
+   "id": "CASCO VIEJO",
+   "name": "Casco Viejo",
+   "at": [
+    850,
+    470
+   ]
+  },
+  {
+   "id": "PAMPA ROJA",
+   "name": "Pampa Roja",
+   "at": [
+    150,
+    640
+   ]
+  },
+  {
+   "id": "VILLA ESCORIA",
+   "name": "Villa Escoria",
+   "at": [
+    620,
+    800
+   ]
+  },
+  {
+   "id": "PARAGSHA",
+   "name": "La Cruz",
+   "at": [
+    920,
+    105
+   ]
+  }
+ ],
+ "markers": [
+  {
+   "id": "M1_TERMINAL",
+   "n": 1,
+   "name": "Terminal Altiplano",
+   "at": [
+    792,
+    650
+   ],
+   "game_state": "TERMINAL",
+   "scene": "Terminal.tscn"
+  },
+  {
+   "id": "M2_TAJO",
+   "n": 2,
+   "name": "El tajo y la subida",
+   "at": [
+    285,
+    410
+   ],
+   "game_state": "TAXI",
+   "scene": "Taxi.tscn"
+  },
+  {
+   "id": "M3_CRATER",
+   "n": 3,
+   "name": "Cráter S.A.A.",
+   "at": [
+    560,
+    58
+   ],
+   "game_state": "PARAGSHA",
+   "scene": "Paragsha.tscn"
+  },
+  {
+   "id": "M4_PLAZA",
+   "n": 4,
+   "name": "Plaza Los Mineros",
+   "at": [
+    722,
+    566
+   ],
+   "game_state": "EPILOGUE",
+   "scene": "Dawn.tscn"
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "CASTILLO",
+   "name": "Castillo de Lourdes",
+   "at": [
+    700,
+    78
+   ],
+   "fictional": true
+  },
+  {
+   "id": "LAGUNA_GRIS",
+   "name": "Laguna Gris",
+   "at": [
+    135,
+    380
+   ]
+  },
+  {
+   "id": "CARRETERA_COBRE",
+   "name": "Carretera del Cobre",
+   "at": [
+    262,
+    580
+   ]
+  }
+ ],
+ "poi_kinds": {
+  "barberia": {
+   "name": "Barbería",
+   "color": "#5fa8c9"
+  },
+  "tienda24": {
+   "name": "Tienda 24/7",
+   "color": "#3fae5b"
+  },
+  "club": {
+   "name": "Club nocturno",
+   "color": "#e0509a"
+  },
+  "comisaria": {
+   "name": "Comisaría",
+   "color": "#3b78d8"
+  },
+  "hospital": {
+   "name": "Hospital",
+   "color": "#d94a4a"
+  },
+  "ropa": {
+   "name": "Tienda de ropa",
+   "color": "#e0a030"
+  },
+  "armeria": {
+   "name": "Armería",
+   "color": "#8a9096"
+  }
+ },
+ "pois": [
+  {
+   "id": "POI_COMISARIA",
+   "kind": "comisaria",
+   "name": "Comisaría Central de Cerro Plomo",
+   "at": [
+    900,
+    610
+   ]
+  },
+  {
+   "id": "POI_HOSPITAL",
+   "kind": "hospital",
+   "name": "Hospital San Rafael",
+   "at": [
+    190,
+    722
+   ]
+  },
+  {
+   "id": "POI_BARBERIA_1",
+   "kind": "barberia",
+   "name": "Barbería El Filo",
+   "at": [
+    770,
+    604
+   ]
+  },
+  {
+   "id": "POI_BARBERIA_2",
+   "kind": "barberia",
+   "name": "Barbería Don Lucho",
+   "at": [
+    105,
+    548
+   ]
+  },
+  {
+   "id": "POI_24_1",
+   "kind": "tienda24",
+   "name": "Minimarket Siempre 24/7",
+   "at": [
+    690,
+    646
+   ]
+  },
+  {
+   "id": "POI_24_2",
+   "kind": "tienda24",
+   "name": "Minimarket La Veta 24/7",
+   "at": [
+    540,
+    770
+   ]
+  },
+  {
+   "id": "POI_24_3",
+   "kind": "tienda24",
+   "name": "Minimarket La Cruz 24/7",
+   "at": [
+    880,
+    215
+   ]
+  },
+  {
+   "id": "POI_ROPA_1",
+   "kind": "ropa",
+   "name": "Boutique Veta Fina",
+   "at": [
+    852,
+    606
+   ]
+  },
+  {
+   "id": "POI_ROPA_2",
+   "kind": "ropa",
+   "name": "Modas El Altiplano",
+   "at": [
+    960,
+    470
+   ]
+  },
+  {
+   "id": "POI_CLUB",
+   "kind": "club",
+   "name": "Club Terciopelo",
+   "at": [
+    950,
+    545
+   ]
+  },
+  {
+   "id": "POI_CLUB_2",
+   "kind": "club",
+   "name": "Club Medianoche",
+   "at": [
+    70,
+    692
+   ]
+  },
+  {
+   "id": "POI_ARMERIA",
+   "kind": "armeria",
+   "name": "Armería El Cóndor",
+   "at": [
+    612,
+    656
+   ]
+  }
+ ],
+ "locked": [
+  [
+   1040,
+   0,
+   60,
+   900
+  ],
+  [
+   0,
+   852,
+   1100,
+   48
+  ]
+ ],
+ "game_anchors": {
+  "_nota": "Mapa -> mundo de cada escena para el radar. Terminal: patio x -30..45, z -17.5..35 (norte = -Z). Taxi: ruta en coordenadas de calle (s).",
+  "Terminal": {
+   "map_center": [
+    792,
+    650
+   ],
+   "world_center": [
+    7.5,
+    8.75
+   ],
+   "meters_per_unit": 0.9,
+   "north_is": "-Z"
+  },
+  "Taxi": {
+   "route_marker_ids": [
+    "M1_TERMINAL",
+    "M2_TAJO",
+    "M3_CRATER"
+   ],
+   "length_m": 380.0
+  },
+  "Paragsha": {
+   "map_center": [
+    560,
+    58
+   ],
+   "world_center": [
+    0.0,
+    25.0
+   ],
+   "meters_per_unit": 0.9,
+   "north_is": "-Z"
+  }
+ }
+}

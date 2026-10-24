@@ -33,14 +33,21 @@ $tests = @(
   @{ Name = "Assets y MultiMesh";        Scene = "res://tests/TestSceneAssets.tscn";       Extra = @() },
   @{ Name = "Modelos (personajes, autos)"; Scene = "res://tests/TestModels.tscn";            Extra = $fixed },
   @{ Name = "NPC (cobradores, peatones)"; Scene = "res://tests/TestNpcs.tscn";                Extra = $fixed },
+  @{ Name = "Mineros (animados, multitud)"; Scene = "res://tests/TestMiners.tscn";            Extra = $fixed },
+  @{ Name = "Voces ambientales cobradores"; Scene = "res://tests/TestAmbientCallers.tscn";    Extra = $fixed; Voice = $true },
+  @{ Name = "Cobradores del noreste";     Scene = "res://tests/TestJaladoresNE.tscn";        Extra = $fixed },
   @{ Name = "Sala: ventanal y protesta"; Scene = "res://tests/TestSala.tscn";              Extra = $fixed },
+  @{ Name = "Habla sin rig facial";      Scene = "res://tests/TestSpeechMotion.tscn";      Extra = $fixed },
   @{ Name = "Panel de la Visión (Q, 8 s)"; Scene = "res://tests/TestStakesPanel.tscn";     Extra = $fixed },
+  @{ Name = "HUD de Nash (mapa, radar)";  Scene = "res://tests/TestHudMap.tscn";            Extra = $fixed },
   @{ Name = "Carteles de la protesta";   Scene = "res://tests/TestSigns.tscn";             Extra = @() },
   @{ Name = "Final verdadero (Nash)";    Scene = "res://tests/TestEndingWalk.tscn";        Extra = $fixed },
   @{ Name = "Ruta del taxi (geometría)"; Scene = "res://tests/TestRoute.tscn";             Extra = @() },
   @{ Name = "Carga y créditos";          Scene = "res://tests/TestLoadingCredits.tscn";    Extra = $fixed },
   @{ Name = "Arranque y menú";            Scene = "res://tests/TestMenu.tscn";              Extra = $fixed },
   @{ Name = "Audio opcional";            Scene = "res://tests/TestMusic.tscn";             Extra = $fixed },
+  @{ Name = "Ajustes (teclas, ratón)";    Scene = "res://tests/TestSettings.tscn";          Extra = @() },
+  @{ Name = "Efectos de sonido";          Scene = "res://tests/TestSfx.tscn";               Extra = $fixed; Sfx = $true },
   @{ Name = "Epílogos (4 finales)";      Scene = "res://tests/TestEndings.tscn";           Extra = @() },
   @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = $fixed },
   @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = $fixed },
@@ -49,7 +56,11 @@ $tests = @(
   @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },
   @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },
   @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed },
-  @{ Name = "Puesta en escena";           Scene = "res://tests/TestStaging.tscn";           Extra = $fixed }
+  @{ Name = "Puesta en escena";           Scene = "res://tests/TestStaging.tscn";           Extra = $fixed },
+  @{ Name = "Avenida: tráfico y regreso"; Scene = "res://tests/TestAvenue.tscn";            Extra = $fixed },
+  @{ Name = "Patio de Paragsha";          Scene = "res://tests/TestParagshaYard.tscn";       Extra = $fixed },
+  @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
+  @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 
@@ -57,7 +68,11 @@ $failed = 0
 foreach ($t in $tests) {
   $out = Join-Path $env:TEMP ("gtest_" + [guid]::NewGuid().ToString("N") + ".txt")
   $err = $out + ".err"
-  $args = @("--headless", "--path", "`"$project`"") + $t.Extra + @($t.Scene, "--", "--no-voice")
+  $userArgs = if ($t.Voice) { @() } else { @("--", "--no-voice") }  # Voice = $true: la prueba necesita las voces reales
+  # Sin ventana ni tarjeta de sonido los efectos (Sfx) arrancan apagados (los playbacks vivos al cerrar dan "resources still in use");
+  # Sfx = $true: la prueba los necesita (TestSfx)
+  if ($t.Sfx) { $userArgs = if ($userArgs.Count -gt 0) { $userArgs + @("--sfx") } else { @("--", "--sfx") } }
+  $args = @("--headless", "--path", "`"$project`"") + $t.Extra + @($t.Scene) + $userArgs
   $p = Start-Process -FilePath $Godot -ArgumentList $args -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -PassThru
   $null = $p.Handle  # en PowerShell 5.1 hay que tocar el Handle para que ExitCode no quede vacío
   $timedOut = -not $p.WaitForExit($TimeoutSeconds * 1000)

@@ -8,16 +8,19 @@ extends RefCounted
 
 const FONT_DIR := "res://assets/fonts/"
 
-const ORANGE := Color("ff8a1f")
+## Acento de la interfaz nueva (UI Kit HUD): rojo #e51b32. ORANGE queda como alias para no tocar cada uso.
+const ACCENT := Color("e51b32")
+const ORANGE := ACCENT
+const NAME_RED := Color("ff4d5e")  # nombre del hablante sobre fondo oscuro
 const AMBER := Color("f2b84b")
-const RED := Color("d4283f")
+const RED := ACCENT
 const GREEN := Color("4cc46a")
 const WHITE := Color("ffffff")
 const TEXT_DIM := Color("b4b4bc")
 const CAPTION := Color("a0a0aa")
 const THOUGHT := Color("aab6d0")
 const THOUGHT_NAME := Color("b4c0da")
-const PANEL_BG := Color(0.035, 0.027, 0.055, 0.84)
+const PANEL_BG := Color(0.059, 0.063, 0.086, 0.88)
 const TRACK := Color(1, 1, 1, 0.12)
 const SHADOW := Color(0, 0, 0, 0.85)
 

@@ -49,6 +49,9 @@ func key_for_state(state: int) -> String:
 		GameFlow.State.EPILOGUE:
 			return "epilogue_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_").to_lower()
 		GameFlow.State.CREDITS:
+			# en el final verdadero la canción del final sigue sonando durante los créditos
+			if ConsequenceManager.get_ending_or_default() == "END_VERDADERO" and resolve("ending_verdadero") != "":
+				return "ending_verdadero"
 			return "credits"
 	return ""  # INTRO: lleva su propio audio
 
@@ -59,6 +62,8 @@ func candidates(key: String) -> Array[String]:
 		return [key, "epilogue"]
 	if key == "sala":
 		return ["sala", "paragsha"]
+	if key.begins_with("ending_"):  # la canción del final (ending_verdadero.*): la pone paragsha_level.gd al salir Nash
+		return [key]
 	return [key] if key != "" else []
 
 

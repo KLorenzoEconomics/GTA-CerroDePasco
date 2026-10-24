@@ -35,7 +35,7 @@ Añade `--dry-run` para ver el comando de ffmpeg sin ejecutarlo. Los tiempos de 
 y la música en `Content/Data/music_settings.tres` (se editan en el Inspector de Godot).
 
 ## Pruebas
-Todas de una vez (28 pruebas: 27 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
+Todas de una vez (35 pruebas: 34 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
 ```
 powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
 ```
@@ -66,6 +66,8 @@ res://tests/TestQte.tscn *               QTE: tres pulsaciones sueltas; mantener
 res://tests/TestMissionClock.tscn *      reloj 9:20 p.m., rojo desde las 10:20, Wilmer apura, llegar tarde: Lourdes lo comenta y el termómetro empieza +15
 res://tests/TestDialogueCamera.tscn *    Wilmer apoyado en su taxi, plano cerrado sobre quien habla, boca quieta en los pensamientos
 res://tests/TestVoiceSync.tscn *         cada subtítulo dura lo que su audio, voz de otro texto descartada, voz interior de los pensamientos
+res://tests/TestAvenue.tscn *            avenida del terminal: tráfico vivo por el carril correcto, frena ante Nash, zonas prohibidas que lo regresan con Wilmer ("no llegará a la reunión")
+res://tests/TestDriveFeel.tscn *         manejo estilo GTA V: volante con inercia, patinada, freno de mano (ESPACIO), humo, chispas, cámara con retraso y fov, C mira atrás, NPC empujado
 python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffmpeg falso), estimate_runtime.py y make_signs.py
 ```
 
@@ -77,7 +79,7 @@ python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffm
 - `python dev/estimate_runtime.py` — duración por escena de la ruta dorada, usando la duración real de los `.wav` de voces cuando existen (`--verbose` lista cada línea).
 - `Godot --path . res://dev/Shots.tscn -- --shot=<nombre> --out=<carpeta>` — capturas con ventana real
   (`terminal`, `subtitles`, `call`, `zoom`, `intro`, `arrival`, `drive` (un piloto automático maneja la ruta), `route` (vista de pájaro), `paragsha`, `signs`, `sala`, `walk` (final verdadero), `loading`, `cartel`, `credits`,
-  `dawn_VERDADERO|PAZFRIA|APAGADA|ORGULLO`, `worth`, `wilmer`, `thought`, `late`, `salafocus`).
+  `dawn_VERDADERO|PAZFRIA|APAGADA|ORGULLO`, `worth`, `wilmer`, `thought`, `late`, `salafocus`, `avenue` (tráfico y regreso con Wilmer), `glassframe` (encuadres del plano del vidrio), `lourdeswalk`).
 
 ## Escenas
 `dev/build_scenes.gd` genera las escenas base (`Godot --headless --path . res://dev/Builder.tscn`; solo algunas: `-- --only=Taxi,Paragsha`).

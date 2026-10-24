@@ -4,21 +4,29 @@ extends Node
 ## lo dibuja hud.gd. NO reinicia la misión: si llega tarde cambia el recibimiento de Lourdes y el termómetro social
 ## empieza más alto (nodo PAR_LOURDES_TARDE). Cerca del límite el reloj se pone rojo y Wilmer apura (TAXI_APURA).
 ##
-## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 12, un minuto de juego son 5 s: una partida normal
-## (~4 min reales) llega a Lourdes hacia las 10:10 p.m.; quien se demora ~1 min de más ve el reloj en rojo (10:20) y ~105 s
-## de más pasa de las 10:30. (Con 24 llegaba a las 10:58.) Para probar:
+## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 5.33 la partida dura como máximo 22 minutos reales
+## (con control) hasta las 12:00 a.m., cuando ya no hay forma de resolver el problema y se va al final sin acuerdo; un minuto de
+## juego son ~11 s. Una partida normal (~4 min) llega a Lourdes hacia las 9:42 p.m.; pasar de las 10:30 (Wilmer: "Ya es tarde,
+## mister") exige ~13 min de demora. Para probar:
 ##   Godot --path . -- --clock=22:25        (arranca a esa hora)
 
 signal clock_changed(minutes: float)
 ## El reloj entró en la zona roja (faltan `WARNING_MINUTES` minutos o menos para el límite).
 signal warning_started
 signal deadline_passed
+## Dieron las 12:00 a.m.: ya no hay forma de resolver el conflicto (GameFlow lleva al final sin acuerdo).
+signal midnight_passed
 
 const START_MINUTES := 21 * 60 + 20
 const DEADLINE_MINUTES := 22 * 60 + 30
+## A esta hora (medianoche) se acaba el juego si nadie negoció.
+const MIDNIGHT_MINUTES := 24 * 60
 ## Desde que faltan tantos minutos para el límite, el reloj va en rojo.
 const WARNING_MINUTES := 10.0
-const DEFAULT_TIME_SCALE := 12.0
+## Segundos reales máximos de juego (con control) entre las 9:20 p.m. y la medianoche: 22 minutos.
+const MAX_REAL_SECONDS := 22.0 * 60.0
+## Segundos de juego por segundo real: 160 minutos de juego (9:20 p.m. a 12:00 a.m.) en 22 minutos reales.
+const DEFAULT_TIME_SCALE := float(MIDNIGHT_MINUTES - START_MINUTES) * 60.0 / MAX_REAL_SECONDS
 var time_scale := DEFAULT_TIME_SCALE
 ## Minutos de juego desde la medianoche (21:20 = 1280).
 var minutes := float(START_MINUTES)
@@ -29,9 +37,11 @@ var running := false
 var _start_minutes := float(START_MINUTES)
 var _warned := false
 var _passed := false
+var _midnight := false
 
 
 func _ready() -> void:
+	midnight_passed.connect(GameFlow.on_midnight)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--clock="):
 			var parts := arg.get_slice("=", 1).split(":")
@@ -61,6 +71,9 @@ func set_minutes(value: float) -> void:
 	if not _passed and is_late():
 		_passed = true
 		deadline_passed.emit()
+	if not _midnight and minutes >= float(MIDNIGHT_MINUTES):
+		_midnight = true
+		midnight_passed.emit()
 	clock_changed.emit(minutes)
 
 
@@ -68,6 +81,7 @@ func set_minutes(value: float) -> void:
 func reset() -> void:
 	_warned = false
 	_passed = false
+	_midnight = false
 	hold = false
 	running = false
 	minutes = _start_minutes

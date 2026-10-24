@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## Orientación: norte = -Z. Yaw de un personaje: 0 mira a -Z, 180 a +Z, -90 a +X, 90 a -X.
 
+const BuildYard := preload("res://dev/build_paragsha_yard.gd")
 const SCRIPT_DIR := "res://scripts/"
 const SALA_Y := 4.5  # altura del piso de la sala
 const NPC_DIR := "res://assets/characters/npc/mineros/"
@@ -21,7 +22,14 @@ const WALNUT := Color(0.22, 0.12, 0.07)
 ## Puesta en escena de la sala (el script paragsha_level.gd lee las mismas posiciones).
 const TABLE_CENTER := Vector3(0.0, SALA_Y, -31.8)
 const TABLE_SIZE := Vector3(1.8, 0.1, 6.4)  # larga, a lo largo de Z
-const ELEV_Z := -28.0  # el ascensor de la sala, en la pared oeste
+## La escalera del lobby a la sala (el edificio tiene dos pisos): sube hacia el norte, de y = 0.1 en STAIRS_FOOT_Z a SALA_Y en
+## STAIRS_TOP_Z, y desemboca en la puerta de la sala (muro en z = -26). paragsha_level.gd usa los mismos números.
+const STAIRS_X := 5.0
+const STAIRS_WIDTH := 2.8
+const STAIRS_FOOT_Z := -15.2
+const STAIRS_TOP_Z := -25.0
+const STAIRS_STEPS := 28
+const FLOOR_Y := 0.1  # el mármol del lobby
 
 
 static func build(b: Node) -> void:
@@ -31,12 +39,13 @@ static func build(b: Node) -> void:
 	root.set("default_state", 3)  # PARAGSHA
 	b._world(root)
 
-	# Suelo: del andén sur hasta la plaza de la protesta, al norte de la sala
-	b._box(root, "Ground", Vector3(100, 0.4, 170), Vector3(0, -0.2, -45), Color(0.07, 0.09, 0.11), true, 0.0, 0.25)
-	b._wall(root, "WallS", Vector3(100, 6, 1), Vector3(0, 3, 40.5))
-	b._wall(root, "WallE", Vector3(1, 6, 170), Vector3(50.5, 3, -45))
-	b._wall(root, "WallW", Vector3(1, 6, 170), Vector3(-50.5, 3, -45))
+	# Suelo: del portón de entrada (sur) hasta la plaza de la protesta, al norte de la sala. El material (tierra, concreto y charcos)
+	# y el entorno los pone build_paragsha_yard.gd; el cerco del patio (z = 44) es el límite sur.
+	b._box(root, "Ground", Vector3(100, 0.4, 176), Vector3(0, -0.2, -42), Color(0.07, 0.09, 0.11), true, 0.0, 0.25)
+	b._wall(root, "WallE", Vector3(1, 6, 176), Vector3(50.5, 3, -42))
+	b._wall(root, "WallW", Vector3(1, 6, 176), Vector3(-50.5, 3, -42))
 	b._wall(root, "WallN", Vector3(100, 6, 1), Vector3(0, 3, -130.5))
+	b._wall(root, "WallS", Vector3(100, 6, 1), Vector3(0, 3, 46.5))
 
 	# --- Exterior: garita, banderola y decenas de mineros ---
 	var ext := Node3D.new()
@@ -46,26 +55,10 @@ static func build(b: Node) -> void:
 	b._box(ext, "GatePillarR", Vector3(1.5, 6, 1.5), Vector3(7, 3, 10), Color(0.2, 0.22, 0.25))
 	b._box(ext, "GateSign", Vector3(16, 1.4, 0.5), Vector3(0, 6.3, 10), Color(0.08, 0.08, 0.1), false)
 	b._label3d(ext, "GateLabel", "CÍA. MINERA CRÁTER S.A.A.", Vector3(0, 6.3, 10.4), 64, Color(1.0, 0.85, 0.3))
-	b._box(ext, "Banner", Vector3(9, 1.8, 0.15), Vector3(0, 3.4, 27), Color(0.75, 0.12, 0.1), false, 0.2)
-	b._label3d(ext, "BannerLabel", "8 % O PARAMOS", Vector3(0, 3.4, 27.15), 90, Color.WHITE)
 	b._wall(ext, "GateBarrier", Vector3(6, 3, 0.5), Vector3(-4.5, 1.5, 9.5))
 	b._wall(ext, "GateBarrier2", Vector3(6, 3, 0.5), Vector3(4.5, 1.5, 9.5))
 
-	# Multitud de mineros (los de Meshy): crowd_fill.gd reparte las instancias al arrancar (ver nota en el script)
-	var crowd := MultiMesh.new()
-	crowd.transform_format = MultiMesh.TRANSFORM_3D
-	crowd.mesh = _miner_mesh("relaxed")
-	crowd.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
-	var crowd_node := MultiMeshInstance3D.new()
-	crowd_node.name = "MinersCrowd"
-	crowd_node.set_script(load(SCRIPT_DIR + "crowd_fill.gd"))
-	crowd_node.multimesh = crowd
-	crowd_node.set("count", 48)
-	crowd_node.set("x_range", Vector2(-15, 15))
-	crowd_node.set("z_range", Vector2(15, 30))
-	crowd_node.set("seed_value", 4338)
-	ext.add_child(crowd_node)
-	b._interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 24), Vector3(16, 3, 6), "", true, true)
+	_entrance_maze(b, ext)
 
 	_lobby(b, root)
 	_sala(b, root)
@@ -73,11 +66,73 @@ static func build(b: Node) -> void:
 	# --- La protesta, abajo frente al ventanal ---
 	_build_protest(b, root)
 
-	b._lamp(root, "Lamp1", Vector3(-8, 5, 22))
-	b._lamp(root, "Lamp2", Vector3(8, 5, 14))
+	# --- La explanada: suelo de tierra y concreto, cerco, oficinas, galpones, postes y el fondo (castillo, cerros, carreteras) ---
+	BuildYard.build(b, root)
 
 	b._spawn_player(root, Vector3(0, 0.1, 36))
 	b._save(root, "res://scenes/Paragsha.tscn")
+
+
+## Los mineros cierran la entrada a las oficinas como un LABERINTO: tres filas de mineros de Meshy (con sus carteles hechos a mano y
+## los puños en alto) de lado a lado del patio, cada una con un hueco en un extremo distinto, para que el jugador tenga que zigzaguear
+## entre ellas (el hueco de cada fila está del lado contrario al de la anterior). Cada tramo es un `CrowdFill` con su pared invisible.
+## Detrás de la última fila, la banderola. Filas: [z, x del centro del hueco].
+const MAZE_ROWS := [[29.0, 10.0], [23.0, -10.0], [17.0, 8.0]]
+const MAZE_GAP_HALF := 1.7
+const MAZE_X := 34.0
+
+static func _entrance_maze(b: Node, ext: Node3D) -> void:
+	var seed_value := 4338
+	for row_index in MAZE_ROWS.size():
+		var z: float = MAZE_ROWS[row_index][0]
+		var gap: float = MAZE_ROWS[row_index][1]
+		# dos tramos: del cerco oeste al hueco y del hueco al cerco este
+		var segments := [[-MAZE_X, gap - MAZE_GAP_HALF], [gap + MAZE_GAP_HALF, MAZE_X]]
+		for seg_index in 2:
+			var x0: float = segments[seg_index][0]
+			var x1: float = segments[seg_index][1]
+			var length := x1 - x0
+			seed_value += 17
+			var crowd := MultiMesh.new()
+			crowd.transform_format = MultiMesh.TRANSFORM_3D
+			crowd.mesh = _miner_mesh("relaxed")
+			crowd.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
+			var node := MultiMeshInstance3D.new()
+			node.name = "MazeRow%d_%d" % [row_index, seg_index]
+			node.set_script(load(SCRIPT_DIR + "crowd_fill.gd"))
+			node.multimesh = crowd
+			node.set("count", int(length / 1.15))
+			node.set("x_range", Vector2(x0 + 0.5, x1 - 0.5))
+			node.set("z_range", Vector2(z - 0.55, z + 0.55))
+			node.set("seed_value", seed_value)
+			node.set("clear_half_width", 0.0)
+			node.set("sign_share", 0.3)
+			node.set("raised_share", 0.3)
+			node.set("face_yaw", 0.0)  # de cara al sur: a quien llega a la explanada
+			node.set("sway", 0.05)
+			node.set("animated_count", 8 if row_index == 0 else 6)  # mineros con esqueleto: gritan, levantan el puño, respiran
+			ext.add_child(node)
+			var fist := MultiMesh.new()
+			fist.transform_format = MultiMesh.TRANSFORM_3D
+			fist.mesh = _miner_mesh("fist")
+			fist.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
+			var fist_node := MultiMeshInstance3D.new()
+			fist_node.name = "Raised"
+			fist_node.multimesh = fist
+			node.add_child(fist_node)
+			# la pared (invisible) que los hace sólidos
+			b._wall(ext, "MazeWall%d_%d" % [row_index, seg_index], Vector3(length, 3.0, 1.2), Vector3((x0 + x1) * 0.5, 1.5, z))
+	# Lluvia sobre la explanada que se ve desde dentro por los ventanales del lobby (la que sigue al jugador se apaga bajo techo)
+	var facade_rain: GPUParticles3D = b._rain(ext, Vector3(0, 11, 24))
+	facade_rain.name = "FacadeRain"
+	facade_rain.amount = 900
+	(facade_rain.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(26, 0.5, 17)
+	facade_rain.visibility_aabb = AABB(Vector3(-30, -30, -30), Vector3(60, 36, 60))
+	# Banderola detrás de la última fila, de cara al sur
+	b._box(ext, "Banner", Vector3(12, 1.8, 0.15), Vector3(0, 4.6, 10.8), Color(0.75, 0.12, 0.1), false, 0.35)
+	b._label3d(ext, "BannerLabel", "8 % O PARAMOS", Vector3(0, 4.6, 10.95), 100, Color.WHITE)
+	# Apenas se entra a la explanada los mineros avisan que no se mueven (PAR_MINEROS)
+	b._interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 33.5), Vector3(40, 3, 3), "", true, true)
 
 
 # ======================================================================
@@ -95,6 +150,20 @@ static func _pbr(color: Color, rough: float, metallic := 0.0, emission := 0.0) -
 		m.emission_enabled = true
 		m.emission = Color(color.r, color.g, color.b)
 		m.emission_energy_multiplier = emission
+	return m
+
+
+## Material con textura (assets/lobby/TEX_*.png) repetida en el mundo cada 1 / `per_meter` m (triplanar: sin estirarse en ninguna cara).
+## Si la textura no existe cae al color liso `fallback`.
+static func _textured(tex_name: String, per_meter: float, rough: float, fallback: Color, metallic := 0.0, tint := Color.WHITE) -> StandardMaterial3D:
+	var m := _pbr(fallback, rough, metallic)
+	var tex := load(LOBBY_ART_DIR + tex_name + ".png") as Texture2D
+	if tex != null:
+		m.albedo_color = tint
+		m.albedo_texture = tex
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * per_meter
 	return m
 
 
@@ -226,7 +295,7 @@ static func _sofa(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_de
 	sofa.position = pos
 	sofa.rotation_degrees.y = yaw_degrees  # 0: el asiento mira a +Z (el respaldo queda hacia -Z)
 	parent.add_child(sofa)
-	var leather := _pbr(Color(0.42, 0.2, 0.11), 0.4, 0.0)
+	var leather := _textured("TEX_LEATHER", 1.4, 0.45, Color(0.42, 0.2, 0.11))
 	_piece(b, sofa, "Seat", Vector3(length, 0.34, 0.9), Vector3(0, 0.32, 0), leather)
 	_piece(b, sofa, "Back", Vector3(length, 0.62, 0.22), Vector3(0, 0.74, -0.34), leather)
 	for side in [-1.0, 1.0]:
@@ -280,14 +349,14 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	lobby.name = "Lobby"
 	root.add_child(lobby)
 	var marble := _pbr(Color(0.95, 0.93, 0.9), 0.05)
-	var marble_tex := load(LOBBY_ART_DIR + "MARBLE.png") as Texture2D
+	var marble_tex := load(LOBBY_ART_DIR + "TEX_FLOOR.png") as Texture2D
 	if marble_tex != null:  # baldosas de 4 m con vetas
 		marble.albedo_texture = marble_tex
 		marble.uv1_scale = Vector3(5.5, 6.0, 1.0)
 	marble.metallic_specular = 0.9
 	var inlay := _pbr(Color(0.16, 0.14, 0.13), 0.1)
-	var wall_mat := _pbr(Color(0.8, 0.72, 0.6), 0.8)
-	var wood := _pbr(WALNUT, 0.32)
+	var wall_mat := _textured("TEX_WALL", 0.25, 0.8, Color(0.8, 0.72, 0.6))
+	var wood := _textured("TEX_WOOD", 0.8, 0.32, WALNUT)
 	var gold := _pbr(Color(0.85, 0.68, 0.3), 0.28, 0.85)
 	var steel := _pbr(Color(0.86, 0.88, 0.92), 0.3, 0.7, 0.18)
 	var glass := _pbr(Color(0.55, 0.75, 0.9, 0.14), 0.05)
@@ -303,17 +372,16 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	# Paredes (crema con zócalo de madera), ventanal frontal con la puerta, techo con luces
 	_piece(b, lobby, "WallL", Vector3(0.5, 6, 24), Vector3(-11, 3, -4), wall_mat, true)
 	_piece(b, lobby, "WallR", Vector3(0.5, 6, 24), Vector3(11, 3, -4), wall_mat, true)
-	# muro del fondo con dos huecos (los ascensores: cada uno con su cabina detrás del muro)
-	_piece(b, lobby, "WallBackL", Vector3(14.35, 6, 0.5), Vector3(-3.825, 3, -16), wall_mat, true)
-	_piece(b, lobby, "WallBackM", Vector3(0.9, 6, 0.5), Vector3(6.3, 3, -16), wall_mat, true)
-	_piece(b, lobby, "WallBackR", Vector3(1.75, 6, 0.5), Vector3(10.125, 3, -16), wall_mat, true)
-	_piece(b, lobby, "WallBackTop", Vector3(5.9, 2.7, 0.5), Vector3(6.3, 4.65, -16), wall_mat)
+	# muro del fondo con el hueco de la escalera a la sala (x de STAIRS_X - 1.4 a STAIRS_X + 1.4)
+	_piece(b, lobby, "WallBackL", Vector3(14.6, 6, 0.5), Vector3(-3.7, 3, -16), wall_mat, true)
+	_piece(b, lobby, "WallBackR", Vector3(4.6, 6, 0.5), Vector3(8.7, 3, -16), wall_mat, true)
+	_piece(b, lobby, "WallBackTop", Vector3(2.8, 2.7, 0.5), Vector3(STAIRS_X, 4.65, -16), wall_mat)
 	for side in [-1.0, 1.0]:
 		_piece(b, lobby, "Wainscot%d" % int(side), Vector3(0.12, 1.2, 23.4), Vector3(side * 10.7, 0.7, -4), wood)
 		_piece(b, lobby, "Trim%d" % int(side), Vector3(0.14, 0.06, 23.4), Vector3(side * 10.7, 1.33, -4), gold)
-	_piece(b, lobby, "WainscotBackL", Vector3(14.05, 1.2, 0.12), Vector3(-3.675, 0.7, -15.7), wood)
-	_piece(b, lobby, "WainscotBackR", Vector3(1.45, 1.2, 0.12), Vector3(9.975, 0.7, -15.7), wood)
-	_piece(b, lobby, "Ceiling", Vector3(22, 0.3, 24), Vector3(0, 6.15, -4), _pbr(Color(0.88, 0.84, 0.78), 0.9))
+	_piece(b, lobby, "WainscotBackL", Vector3(14.3, 1.2, 0.12), Vector3(-3.55, 0.7, -15.7), wood)
+	_piece(b, lobby, "WainscotBackR", Vector3(4.3, 1.2, 0.12), Vector3(8.55, 0.7, -15.7), wood)
+	_piece(b, lobby, "Ceiling", Vector3(22, 0.3, 24), Vector3(0, 6.15, -4), _textured("TEX_CEILING", 0.5, 0.9, Color(0.88, 0.84, 0.78)))
 	for x in [-6.0, 0.0, 6.0]:  # tiras de luz cálida empotradas
 		_piece(b, lobby, "CeilingStrip%d" % int(x), Vector3(0.3, 0.05, 20.0), Vector3(x, 5.97, -4), _pbr(Color(1.0, 0.86, 0.6), 0.5, 0.0, 1.5))
 	# Fachada de vidrio hacia la protesta (puerta de 4.4 m en el centro)
@@ -337,7 +405,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 
 	# Recepción: mostrador de nogal con tapa de piedra, monitor, lámpara y el vigilante detrás
 	_piece(b, lobby, "ReceptionDesk", Vector3(5.0, 1.1, 0.9), Vector3(-6.0, 0.55, -11.2), wood, true)
-	_piece(b, lobby, "ReceptionTop", Vector3(5.2, 0.07, 1.15), Vector3(-6.0, 1.14, -11.3), _pbr(Color(0.92, 0.9, 0.86), 0.12))
+	_piece(b, lobby, "ReceptionTop", Vector3(5.2, 0.07, 1.15), Vector3(-6.0, 1.14, -11.3), _textured("TEX_STONE", 0.6, 0.12, Color(0.92, 0.9, 0.86)))
 	_piece(b, lobby, "ReceptionBack", Vector3(5.0, 0.9, 0.5), Vector3(-6.0, 0.45, -12.5), wood, true)
 	_piece(b, lobby, "ReceptionStrip", Vector3(4.6, 0.05, 0.03), Vector3(-6.0, 0.95, -10.73), _pbr(Color(1.0, 0.82, 0.5), 0.5, 0.0, 2.4))
 	_emblem(b, lobby, "DeskEmblem", Vector3(-6.0, 0.55, -10.72), 0.32)
@@ -349,24 +417,10 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	guard.name = "Guard"
 	guard.position = Vector3(-6.0, 0.0, -12.55)
 	lobby.add_child(guard)
-	var guard_mi := MeshInstance3D.new()
-	guard_mi.name = "Mesh"
-	guard_mi.mesh = load(NPC_DIR + "vigilante_mesh.res") as Mesh
-	guard_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	guard.add_child(guard_mi)  # la malla mira a +Z: de cara a quien entra
+	var guard_model: Node3D = b._model(guard, "npc_guardia")  # el vigilante animado (respira) de dev/build_models.gd
+	guard_model.rotation.y = PI  # los modelos con esqueleto miran a -Z: de cara a quien entra
 
-	# Ascensores de puertas metálicas (pared del fondo, a la derecha)
-	for x in [4.6, 8.0]:
-		var tag := "A" if x < 6.0 else "B"
-		_elevator_cabin(b, lobby, "Cabin" + tag, Transform3D(Basis(), Vector3(x, 0.1, -15.58)), 2.7)
-		_piece(b, lobby, "ElevatorDoorL" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x - 0.55, 1.4, -15.53), steel)
-		_piece(b, lobby, "ElevatorDoorR" + tag, Vector3(1.05, 2.7, 0.06), Vector3(x + 0.55, 1.4, -15.53), steel)
-		_piece(b, lobby, "ElevatorSeam" + tag, Vector3(0.025, 2.7, 0.02), Vector3(x, 1.4, -15.49), _pbr(Color(0.04, 0.04, 0.05), 0.5))
-		_piece(b, lobby, "ElevatorIndicator" + tag, Vector3(0.6, 0.2, 0.04), Vector3(x, 3.15, -15.6), _pbr(Color(0.05, 0.05, 0.06), 0.4))
-		b._label3d(lobby, "ElevatorFloor" + tag, "▲ 1" if tag == "A" else "▼ 2", Vector3(x, 3.15, -15.56), 34, Color(1.0, 0.55, 0.12), 0.0)
-		_piece(b, lobby, "ElevatorButton" + tag, Vector3(0.12, 0.2, 0.04), Vector3(x + 1.5, 1.3, -15.6), _pbr(Color(1.0, 0.7, 0.2), 0.4, 0.0, 2.2))
-	b._interactable(lobby, "ElevatorTrigger", "", Vector3(6.3, 1.5, -13.6), Vector3(7.0, 3, 3), "Subir", false, true)
-	_light(lobby, "ElevatorLight", Vector3(6.3, 4.5, -13.5), 1.6, 7.0)
+	_stairs(b, lobby)
 
 	# Maqueta del tajo en una vitrina (pared oeste)
 	_piece(b, lobby, "ModelBase", Vector3(3.4, 0.9, 3.4), Vector3(-8.4, 0.45, -3.0), wood, true)
@@ -390,7 +444,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	b._label3d(lobby, "ModelPlaque", "MAQUETA · TAJO ABIERTO", Vector3(-6.68, 0.62, -3.0), 30, Color(0.95, 0.8, 0.4), PI / 2.0)
 
 	# Sala de espera (pared este): dos sillones de cuero frente a frente, mesa baja y alfombra
-	_piece(b, lobby, "Rug", Vector3(5.6, 0.02, 3.4), Vector3(7.6, 0.11, -3.0), _pbr(Color(0.1, 0.16, 0.3), 0.95))
+	_piece(b, lobby, "Rug", Vector3(5.6, 0.02, 3.4), Vector3(7.6, 0.11, -3.0), _textured("TEX_CARPET", 1.0, 0.95, Color(0.1, 0.16, 0.3)))
 	_piece(b, lobby, "RugBorder", Vector3(5.8, 0.015, 3.6), Vector3(7.6, 0.108, -3.0), _pbr(Color(0.75, 0.6, 0.25), 0.9))
 	_sofa(b, lobby, "SofaE", Vector3(9.7, 0.0, -3.0), -90.0, 2.6)  # respaldo contra el muro, mira a -X
 	_sofa(b, lobby, "SofaW", Vector3(5.4, 0.0, -3.0), 90.0, 2.6)  # mira a +X
@@ -420,7 +474,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 		_light(lobby, "LobbyLight%d" % lobby.get_child_count(), pos, 1.5, 12.0)
 
 	# Lourdes recibe a Nash en el lobby (disparo automático al entrar) y sube con él en el ascensor
-	b._npc(lobby, "Lourdes", Vector3(1.9, 0.0, -2.2), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0, "lourdes")
+	b._npc(lobby, "Lourdes", Vector3(1.9, 0.1, -2.2), Color(0.5, 0.52, 0.56), "", "LOURDES", 180.0, "lourdes")
 	b._interactable(lobby, "TriggerLourdes", "PAR_LOURDES", Vector3(0, 1.5, 3.2), Vector3(7.0, 3, 4.0), "", true, true)
 
 
@@ -428,30 +482,70 @@ static func _lobby(b: Node, root: Node3D) -> void:
 # Sala de directorio
 # ======================================================================
 
-## Cabina de ascensor para que, al abrirse las puertas, se vea un interior iluminado y no un hueco negro. `origin` es el centro
-## del plano de las puertas, a ras de piso; +Z local mira hacia la sala y la cabina se extiende 2.2 m hacia -Z. Lleva marco
-## (dos pilares y un dintel), paredes de nogal y acero, piso oscuro, techo con panel de luz, pasamanos y una luz cálida.
-static func _elevator_cabin(b: Node, parent: Node, node_name: String, origin: Transform3D, door_h: float) -> void:
-	var cabin := Node3D.new()
-	cabin.name = node_name
-	cabin.transform = origin
-	parent.add_child(cabin)
-	var steel := _pbr(Color(0.78, 0.8, 0.84), 0.25, 0.7, 0.12)
-	var walnut := _pbr(WALNUT, 0.35)
-	var frame := _pbr(Color(0.3, 0.3, 0.34), 0.3, 0.8)
-	var panel := _pbr(Color(1.0, 0.9, 0.7), 0.5, 0.0, 2.2)
-	var h := door_h
+## Altura de la escalera en `z`: la línea que une las narices de los escalones. Por ella camina el jugador (rampa invisible bajo los
+## escalones) y suben y bajan Lourdes y Nash en las cinemáticas.
+static func stair_y(z: float) -> float:
+	return lerpf(FLOOR_Y, SALA_Y, clampf((STAIRS_FOOT_Z - z) / (STAIRS_FOOT_Z - STAIRS_TOP_Z), 0.0, 1.0))
+
+
+## La escalera del lobby a la sala de directorio (segundo piso): escalones de piedra con canto de latón, pasamanos, un descanso que
+## desemboca en la puerta de la sala, paredes y techo propios (es interior: ahí no llueve) y luces cálidas.
+static func _stairs(b: Node, lobby: Node3D) -> void:
+	var stairs := Node3D.new()
+	stairs.name = "Stairs"
+	lobby.add_child(stairs)
+	var run := STAIRS_FOOT_Z - STAIRS_TOP_Z
+	var rise := SALA_Y - FLOOR_Y
+	var dz := run / STAIRS_STEPS
+	var dy := rise / STAIRS_STEPS
+	var tread := _pbr(Color(0.22, 0.2, 0.19), 0.3)
+	var brass := _pbr(Color(0.85, 0.68, 0.3), 0.28, 0.85)
+	var plaster := _pbr(Color(0.8, 0.72, 0.6), 0.8)
+	for i in STAIRS_STEPS:
+		var top_y := FLOOR_Y + dy * (i + 0.5)  # la cara superior pasa por el centro de la línea de la rampa: los pies quedan a ±8 cm
+		var zc := STAIRS_FOOT_Z - dz * (i + 0.5)
+		_piece(b, stairs, "Step%d" % i, Vector3(STAIRS_WIDTH, top_y, dz), Vector3(STAIRS_X, top_y * 0.5, zc), tread)
+		_piece(b, stairs, "Nosing%d" % i, Vector3(STAIRS_WIDTH, 0.03, 0.06), Vector3(STAIRS_X, top_y + 0.012, zc + dz * 0.5 - 0.03), brass)
+	# la rampa de colisión: un tablón inclinado por el que camina el jugador sin tropezar con cada escalón
+	var angle := atan2(rise, run)
+	var length := sqrt(run * run + rise * rise)
+	var ramp := StaticBody3D.new()
+	ramp.name = "Ramp"
+	var mid := Vector3(STAIRS_X, (FLOOR_Y + SALA_Y) * 0.5, (STAIRS_FOOT_Z + STAIRS_TOP_Z) * 0.5)
+	var normal := Vector3(0.0, cos(angle), sin(angle))  # sube hacia el norte (-Z): la normal mira arriba y al sur
+	ramp.position = mid - normal * 0.1
+	ramp.rotation.x = angle
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(STAIRS_WIDTH, 0.2, length + 0.4)
+	cs.shape = shape
+	ramp.add_child(cs)
+	stairs.add_child(ramp)
+	# descanso frente a la puerta de la sala (entra bajo el muro: el piso de la sala empieza en z = -26)
+	_piece(b, stairs, "Landing", Vector3(STAIRS_WIDTH, 0.4, 1.3), Vector3(STAIRS_X, SALA_Y - 0.2, STAIRS_TOP_Z - 0.6), tread, true)
+	# paredes, techo y pasamanos
+	var half := STAIRS_WIDTH * 0.5 + 0.1
 	for side in [-1.0, 1.0]:
-		_piece(b, cabin, "Pillar%d" % int(side), Vector3(0.3, h + 0.1, 0.2), Vector3(side * 1.25, h * 0.5, -0.1), frame)
-		_piece(b, cabin, "SideWall%d" % int(side), Vector3(0.1, h + 0.1, 2.1), Vector3(side * 1.25, h * 0.5, -1.1), walnut)
-	_piece(b, cabin, "Header", Vector3(2.8, 0.55, 0.2), Vector3(0, h + 0.22, -0.1), frame)
-	_piece(b, cabin, "Indicator", Vector3(0.6, 0.2, 0.04), Vector3(0, h + 0.22, 0.02), _pbr(Color(1.0, 0.55, 0.12), 0.4, 0.0, 2.2))
-	_piece(b, cabin, "BackWall", Vector3(2.4, h + 0.1, 0.1), Vector3(0, h * 0.5, -2.15), steel)
-	_piece(b, cabin, "Floor", Vector3(2.4, 0.1, 2.1), Vector3(0, -0.04, -1.1), _pbr(Color(0.2, 0.19, 0.18), 0.1), true)  # con colisión: Nash se para dentro
-	_piece(b, cabin, "Ceiling", Vector3(2.6, 0.1, 2.3), Vector3(0, h + 0.05, -1.1), steel)
-	_piece(b, cabin, "CeilingLight", Vector3(1.4, 0.03, 1.3), Vector3(0, h - 0.01, -1.1), panel)
-	_piece(b, cabin, "Handrail", Vector3(2.0, 0.05, 0.05), Vector3(0, 0.95, -2.05), _pbr(Color(0.85, 0.7, 0.35), 0.3, 0.85))
-	_light(cabin, "CabinLight", Vector3(0, h - 0.4, -0.9), 1.6, 4.5)
+		_piece(b, stairs, "Wall%d" % int(side), Vector3(0.2, 8.4, 10.7), Vector3(STAIRS_X + side * half, 4.2, -20.9), plaster, true)
+		var rail := _piece(b, stairs, "Handrail%d" % int(side), Vector3(0.06, 0.06, length), mid + Vector3(side * (half - 0.16), 0.95, 0.0), brass)
+		rail.rotation.x = angle
+		for k in 5:  # soportes del pasamanos
+			var post_z: float = STAIRS_FOOT_Z - run * (k + 0.5) / 5.0
+			_piece(b, stairs, "RailPost%d_%d" % [int(side), k], Vector3(0.04, 0.95, 0.04), Vector3(STAIRS_X + side * (half - 0.16), stair_y(post_z) + 0.47, post_z), brass)
+	_piece(b, stairs, "Roof", Vector3(STAIRS_WIDTH + 0.6, 0.3, 10.6), Vector3(STAIRS_X, 8.55, -21.05), _pbr(Color(0.88, 0.84, 0.78), 0.9))
+	_piece(b, stairs, "RoofStrip", Vector3(0.3, 0.05, 9.4), Vector3(STAIRS_X, 8.37, -21.0), _pbr(Color(1.0, 0.86, 0.6), 0.5, 0.0, 1.5))
+	for lamp_z in [-18.0, -21.2, -24.2]:  # lámparas de pared y luz cálida a lo largo de la subida
+		for side in [-1.0, 1.0]:
+			_piece(b, stairs, "Sconce%d_%d" % [int(side), int(-lamp_z)], Vector3(0.12, 0.35, 0.2), Vector3(STAIRS_X + side * (half - 0.1), stair_y(lamp_z) + 2.3, lamp_z), _pbr(Color(1.0, 0.86, 0.55), 0.4, 0.0, 2.2))
+		_light(stairs, "StairLight%d" % int(-lamp_z), Vector3(STAIRS_X, stair_y(lamp_z) + 3.0, lamp_z), 1.5, 7.0)
+	# Rótulo colgado delante de las paredes de la escalera (que sobresalen del muro): sobre un tablero para que no lo corten
+	_piece(b, stairs, "StairsSignBoard", Vector3(5.4, 0.8, 0.1), Vector3(STAIRS_X, 3.9, -15.3), _pbr(Color(0.07, 0.07, 0.09), 0.5))
+	_piece(b, stairs, "StairsSignTrim", Vector3(5.5, 0.06, 0.12), Vector3(STAIRS_X, 4.33, -15.3), brass)
+	_piece(b, stairs, "StairsSignTrim2", Vector3(5.5, 0.06, 0.12), Vector3(STAIRS_X, 3.47, -15.3), brass)
+	b._label3d(stairs, "StairsSign", "SALA DE DIRECTORIO · PISO 2", Vector3(STAIRS_X, 3.9, -15.22), 32, Color(0.95, 0.8, 0.4))
+	_light(stairs, "StairFoot", Vector3(STAIRS_X, 3.2, -13.4), 1.4, 7.0)
+	# "Subir a la reunión" (E) en cualquier punto de la escalera, del pie al descanso (solo funciona después de hablar con Lourdes)
+	b._interactable(lobby, "StairsTrigger", "", Vector3(STAIRS_X, 3.0, -18.8), Vector3(STAIRS_WIDTH, 6.0, 13.2), "Subir a la reunión", false, false)
 
 
 static func _chair(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_degrees: float) -> void:
@@ -460,7 +554,7 @@ static func _chair(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_d
 	chair.position = pos
 	chair.rotation_degrees.y = yaw_degrees  # 0: el asiento mira a -Z
 	parent.add_child(chair)
-	var leather := _pbr(Color(0.07, 0.07, 0.09), 0.45)
+	var leather := _textured("TEX_LEATHER", 1.4, 0.4, Color(0.07, 0.07, 0.09), 0.0, Color(0.5, 0.46, 0.46))  # cuero oscuro
 	_piece(b, chair, "Seat", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.46, 0), leather)
 	_piece(b, chair, "Back", Vector3(0.55, 0.62, 0.08), Vector3(0, 0.82, 0.26), leather)
 	_piece(b, chair, "Post", Vector3(0.07, 0.4, 0.07), Vector3(0, 0.22, 0), _pbr(Color(0.6, 0.62, 0.66), 0.3, 0.9))
@@ -472,11 +566,22 @@ static func _sala(b: Node, root: Node3D) -> void:
 	sala.name = "Sala"
 	root.add_child(sala)
 	b._box(sala, "Base", Vector3(18.8, SALA_Y - 0.4, 12.8), Vector3(0, (SALA_Y - 0.4) / 2.0, -32.2), Color(0.16, 0.16, 0.19))
-	b._box(sala, "Floor", Vector3(18, 0.4, 12), Vector3(0, SALA_Y - 0.2, -32), Color(0.3, 0.22, 0.16))
-	var plaster := Color(0.66, 0.58, 0.48)  # paredes cálidas: la sala se ve acogedora frente a la noche de afuera
-	b._box(sala, "WallL", Vector3(0.4, 5, 12), Vector3(-9, SALA_Y + 2.5, -32), plaster)
-	b._box(sala, "WallR", Vector3(0.4, 5, 12), Vector3(9, SALA_Y + 2.5, -32), plaster)
-	b._box(sala, "WallEntry", Vector3(18, 5, 0.4), Vector3(0, SALA_Y + 2.5, -26), plaster)
+	# Piso de parquet de roble oscuro, paredes de revoque cálido con zócalo de madera y moldura (texturas de assets/lobby/)
+	_piece(b, sala, "Floor", Vector3(18, 0.4, 12), Vector3(0, SALA_Y - 0.2, -32), _textured("TEX_PARQUET", 0.45, 0.5, Color(0.3, 0.22, 0.16), 0.0, Color(0.72, 0.66, 0.6)), true)
+	var plaster := _textured("TEX_WALL", 0.25, 0.85, Color(0.66, 0.58, 0.48), 0.0, Color(0.92, 0.86, 0.78))
+	var panel := _textured("TEX_WOOD", 0.8, 0.3, Color(0.3, 0.17, 0.09), 0.0, Color(0.82, 0.78, 0.74))
+	var brass := _pbr(Color(0.85, 0.68, 0.3), 0.28, 0.85)
+	_piece(b, sala, "WallL", Vector3(0.4, 5, 12), Vector3(-9, SALA_Y + 2.5, -32), plaster, true)
+	_piece(b, sala, "WallR", Vector3(0.4, 5, 12), Vector3(9, SALA_Y + 2.5, -32), plaster, true)
+	# muro de entrada (sur) con el vano de la puerta de la escalera (x de 4.3 a 5.7)
+	_piece(b, sala, "WallEntryW", Vector3(13.3, 5, 0.4), Vector3(-2.35, SALA_Y + 2.5, -26), plaster, true)
+	_piece(b, sala, "WallEntryE", Vector3(3.3, 5, 0.4), Vector3(7.35, SALA_Y + 2.5, -26), plaster, true)
+	_piece(b, sala, "WallEntryTop", Vector3(1.4, 2.5, 0.4), Vector3(STAIRS_X, SALA_Y + 3.75, -26), plaster)
+	for side in [-1.0, 1.0]:  # zócalo de madera y moldura de latón en las paredes laterales
+		_piece(b, sala, "Panel%d" % int(side), Vector3(0.1, 1.15, 11.8), Vector3(side * 8.75, SALA_Y + 0.58, -32), panel)
+		_piece(b, sala, "PanelTrim%d" % int(side), Vector3(0.14, 0.05, 11.8), Vector3(side * 8.73, SALA_Y + 1.17, -32), brass)
+		_piece(b, sala, "Crown%d" % int(side), Vector3(0.16, 0.12, 11.8), Vector3(side * 8.72, SALA_Y + 4.88, -32), panel)
+	_piece(b, sala, "PanelEntry", Vector3(12.8, 1.15, 0.1), Vector3(-2.4, SALA_Y + 0.58, -26.25), panel)
 	_picture(b, sala, "PictureEast1", "ART_TAJO", Vector3(8.76, SALA_Y + 2.6, -33.5), "-X")
 	_picture(b, sala, "PictureEast2", "ART_NOCHE", Vector3(8.76, SALA_Y + 2.6, -30.0), "-X")
 	_picture(b, sala, "PictureWest1", "ART_PLANO", Vector3(-8.76, SALA_Y + 2.6, -33.5), "+X")
@@ -486,10 +591,12 @@ static func _sala(b: Node, root: Node3D) -> void:
 		b._box(sala, "Mullion%d" % i, Vector3(0.15, 5, 0.25), Vector3(-6.0 + i * 3.0, SALA_Y + 2.5, -38), Color(0.06, 0.06, 0.08), false)
 	b._box(sala, "Sill", Vector3(18.4, 0.15, 0.5), Vector3(0, SALA_Y + 0.07, -38.1), Color(0.06, 0.06, 0.08), false)
 	b._wall(sala, "WindowCollision", Vector3(18, 5, 0.4), Vector3(0, SALA_Y + 2.5, -38.3))
-	b._box(sala, "Ceiling", Vector3(18, 0.3, 12), Vector3(0, SALA_Y + 5.15, -32), Color(0.3, 0.3, 0.34), false)
+	_piece(b, sala, "Ceiling", Vector3(18, 0.3, 12), Vector3(0, SALA_Y + 5.15, -32), _textured("TEX_CEILING", 0.5, 0.9, Color(0.6, 0.58, 0.55), 0.0, Color(0.8, 0.78, 0.74)))
+	for lx in [-4.5, 0.0, 4.5]:  # tiras de luz empotradas a lo largo de la sala
+		_piece(b, sala, "CeilingStrip%d" % int(lx), Vector3(0.35, 0.05, 10.0), Vector3(lx, SALA_Y + 4.98, -32), _pbr(Color(1.0, 0.9, 0.7), 0.5, 0.0, 1.8))
 
 	# Mesa larga al centro (a lo largo de Z), con sus sillas
-	var wood := _pbr(Color(0.33, 0.19, 0.09), 0.3)
+	var wood := _textured("TEX_WOOD", 0.7, 0.22, Color(0.33, 0.19, 0.09), 0.0, Color(1.0, 0.9, 0.82))
 	_piece(b, sala, "Table", Vector3(TABLE_SIZE.x, 0.1, TABLE_SIZE.z), TABLE_CENTER + Vector3(0, 0.78, 0), wood, true)
 	for z in [-1.9, 1.9]:
 		_piece(b, sala, "TableLeg%d" % int(z), Vector3(1.2, 0.75, 0.4), TABLE_CENTER + Vector3(0, 0.38, z), _pbr(Color(0.2, 0.11, 0.06), 0.4))
@@ -514,7 +621,8 @@ static func _sala(b: Node, root: Node3D) -> void:
 				continue
 			_chair(b, sala, "ChairEmpty%d_%d" % [int(x * 10), int(-z)], Vector3(x * 1.1, SALA_Y, z), 90.0 if x < 0.0 else -90.0)
 	# La puerta de entrada (sur): Lucía la abre de golpe (paragsha_level.gd gira DoorPivot)
-	b._box(sala, "DoorFrame", Vector3(1.4, 2.5, 0.5), Vector3(5.0, SALA_Y + 1.25, -26.0), Color(0.12, 0.08, 0.05), false)
+	for side in [-1.0, 1.0]:  # jambas de la puerta
+		b._box(sala, "DoorJamb%d" % int(side), Vector3(0.14, 2.56, 0.5), Vector3(STAIRS_X + side * 0.72, SALA_Y + 1.28, -26.0), Color(0.12, 0.08, 0.05), false)
 	var pivot := Node3D.new()
 	pivot.name = "DoorPivot"
 	pivot.position = Vector3(4.4, SALA_Y, -26.05)
@@ -533,13 +641,6 @@ static func _sala(b: Node, root: Node3D) -> void:
 	lourdes_model.set("talk_anim", &"sit")  # sentada: habla sin levantarse (la boca la mueve SpeakerActor)
 	lourdes.get_node("SpeakerActor").set("focus_height", 1.08)  # la cabeza va a ~1.3 m del piso (sentada, subida a la silla)
 
-	# Ascensor de la sala (pared oeste, al sur de los cuadros): Nash se va por aquí en el final verdadero. Las puertas
-	# (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.
-	# La cabina sale de la pared (2.2 m hacia la sala); las puertas (SalaElevDoorL/R) se deslizan en Z desde paragsha_level.gd.
-	var steel := _pbr(Color(0.86, 0.88, 0.92), 0.3, 0.7, 0.18)
-	_elevator_cabin(b, sala, "SalaCabin", Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-6.5, SALA_Y, ELEV_Z)), 2.7)
-	_piece(b, sala, "SalaElevDoorL", Vector3(0.06, 2.6, 1.05), Vector3(-6.42, SALA_Y + 1.35, ELEV_Z + 0.53), steel)
-	_piece(b, sala, "SalaElevDoorR", Vector3(0.06, 2.6, 1.05), Vector3(-6.42, SALA_Y + 1.35, ELEV_Z - 0.53), steel)
 	# El tajo a lo lejos, al norte de la protesta (se enciende en cascada al final del final verdadero)
 	var tajo := Node3D.new()
 	tajo.name = "TajoLights"
@@ -565,6 +666,9 @@ static func _sala(b: Node, root: Node3D) -> void:
 	_light(sala, "SalaLight", Vector3(0, SALA_Y + 4.4, -32), 2.2, 22.0, Color(1.0, 0.85, 0.6))
 	_light(sala, "SalaLightNorth", Vector3(0, SALA_Y + 3.6, -35.0), 1.6, 9.0, Color(1.0, 0.9, 0.72))
 	_light(sala, "SalaLightSouth", Vector3(0, SALA_Y + 3.6, -28.5), 1.6, 9.0, Color(1.0, 0.9, 0.72))
+	_light(sala, "SalaLightWest", Vector3(-6.0, SALA_Y + 3.2, -32), 1.2, 8.0, Color(1.0, 0.82, 0.6))  # relleno cálido a los lados de la mesa
+	_light(sala, "SalaLightEast", Vector3(6.0, SALA_Y + 3.2, -32), 1.2, 8.0, Color(1.0, 0.82, 0.6))
+	_light(sala, "SalaLightWindow", Vector3(0, SALA_Y + 2.4, -37.0), 0.7, 7.0, Color(0.6, 0.72, 0.95))  # luz fría de la noche junto al ventanal
 	# Cámara de la sala: plano abierto y plano del ventanal (ver sala_camera.gd)
 	var sala_cam := Camera3D.new()
 	sala_cam.name = "SalaCam"
@@ -595,6 +699,7 @@ static func _build_protest(b: Node, root: Node3D) -> void:
 	var crowd := Node3D.new()
 	crowd.name = "ProtestCrowd"
 	crowd.set_script(load(SCRIPT_DIR + "protest_crowd.gd"))
+	crowd.visible = false  # sin mineros a la vista (ni afuera ni por el ventanal): la lógica sigue, solo no se dibujan
 	protest.add_child(crowd)
 	var aabb := AABB(Vector3(-60, -1, -120), Vector3(120, 8, 90))
 	var parts := [
@@ -615,11 +720,7 @@ static func _build_protest(b: Node, root: Node3D) -> void:
 			mmi.material_override = part[2]  # los mineros llevan sus materiales en la malla
 		crowd.add_child(mmi)
 
-	# Banderola entre dos postes, mirando hacia el edificio (+Z)
-	b._box(protest, "BannerCloth", Vector3(14, 2.4, 0.15), Vector3(0, 3.7, -51), Color(0.75, 0.12, 0.1), false, 0.35)
-	b._box(protest, "BannerPoleL", Vector3(0.2, 5.4, 0.2), Vector3(-7.2, 2.7, -51), Color(0.2, 0.2, 0.22), false)
-	b._box(protest, "BannerPoleR", Vector3(0.2, 5.4, 0.2), Vector3(7.2, 2.7, -51), Color(0.2, 0.2, 0.22), false)
-	b._label3d(protest, "BannerText", "8 % O PARAMOS", Vector3(0, 3.7, -50.9), 110, Color.WHITE)
+	# (sin banderola roja afuera: bajo el ventanal solo se ven los mineros con sus linternas)
 	# Lluvia sobre la protesta (la que sigue al jugador no cae dentro del edificio; esta se ve por el ventanal)
 	var rain: GPUParticles3D = b._rain(protest, Vector3(0, 12, -64))
 	rain.name = "ProtestRain"

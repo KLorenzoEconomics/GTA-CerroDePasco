@@ -82,6 +82,7 @@ func _ready() -> void:
 ## Las luces se encienden fila por fila, de abajo hacia arriba, en `seconds` en total.
 func ignite(seconds := 3.0) -> void:
 	ignited = true
+	Sfx.play("lights_on", -6.0)
 	var gap := seconds / maxf(float(_rows.size()), 1.0)
 	for row in _rows:
 		for child in row.get_children():

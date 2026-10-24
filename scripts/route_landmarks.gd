@@ -143,7 +143,7 @@ func _fill(mm: MultiMesh, transforms: Array[Transform3D], colors: Array[Color]) 
 		mm.set_instance_transform(i, transforms[i])
 		if not colors.is_empty():
 			mm.set_instance_color(i, colors[i])
-	mm.custom_aabb = AABB(Vector3(-300, -60, -800), Vector3(500, 160, 900))
+	mm.custom_aabb = AABB(Vector3(-300, -60, -800), Vector3(600, 160, 900))
 
 
 func _add_multimesh(node_name: String, mm: MultiMesh, material: Material) -> void:

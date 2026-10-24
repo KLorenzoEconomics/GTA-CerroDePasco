@@ -12,10 +12,21 @@ const CAR_START := Vector3(-20.0, 0.0, 125.0)
 const ARCH_IN := Vector3(-20.0, 0.0, 34.0)
 const CAR_TURN := Vector3(-20.0, 0.0, 28.0)
 const CAR_STOP := Vector3(-6.0, 0.0, 20.0)
-## Dónde queda Nash al bajar (junto a la puerta trasera izquierda) y a dónde camina.
-const DOOR_POS := Vector3(-7.4, 0.1, 18.5)
-const EXIT_POS := Vector3(-3.5, 0.1, 12.5)
-const DOOR_OPEN_DEGREES := -72.0
+## Dónde queda Nash al bajar (junto a la puerta trasera izquierda) y a dónde camina: sale por ese lado (VIA_POS) hasta EXIT_POS.
+const DOOR_POS := Vector3(-6.75, 0.0, 18.7)  # puerta trasera IZQUIERDA (lado noroeste): Nash baja por ahí
+const VIA_POS := Vector3(-5.6, 0.0, 16.9)  # y = 0: la altura de la colisión (con 0.1 la física lo hundía al terminar la llegada)
+const EXIT_POS := Vector3(-3.0, 0.0, 14.5)
+## Si Nash se pasa de la raya (sigue de largo por la avenida o cruza al otro lado), un fundido corto lo deja junto a Wilmer, mirándolo,
+## y Wilmer le grita que que tiene que volver con él (TERM_REGRESA_1 / 2, se alternan).
+const RETURN_POS := Vector3(-30.0, 0.1, 43.7)
+const WILMER_POS := Vector3(-33.5, 0.0, 46.85)
+const RETURN_COOLDOWN := 4.0
+## Si Nash entra al pasaje del mercado (norte) vuelve aquí, en la boca, de cara al patio (sur).
+const PASSAGE_RETURN_POS := Vector3(-1.0, 0.1, -9.0)
+## Al recibir el control Nash y la cámara miran al sur (+Z): de frente a los autos estacionados, los cobradores, los pasajeros, el
+## quiosco y la boletería, con el arco azul de salida a la derecha (así se ve de una vez qué hay que hacer: tomar el taxi de la salida).
+const START_YAW := 0.65  # hacia el noroeste: los buses, los cobradores y los quioscos
+const DOOR_OPEN_DEGREES := 72.0
 ## Cuánto sube el modelo de cada personaje en esta escena (el concreto mojado del patio llega a 0.05 m, las puddles a 0.065).
 const FOOT_LIFT := 0.06
 
@@ -27,6 +38,17 @@ var arrival_done := false
 var car_left := false
 
 var _look := Vector3.ZERO
+## Zoom de la cámara de la llegada hacia la de juego (ver `_start_dolly`).
+var _dolly := false
+var _dolly_time := 0.0
+var _dolly_len := 1.0
+var _dolly_from := Transform3D.IDENTITY
+var _dolly_fov := 56.0
+var _end_yaw := START_YAW
+## Cuántas veces lo regresaron (lo comprueban las pruebas) y si hay un regreso en curso.
+var returns := 0
+var _returning := false
+var _return_cooldown := 0.0
 ## Recorrido del auto muestreado: posiciones y largo acumulado.
 var _path: PackedVector3Array = PackedVector3Array()
 var _path_len: PackedFloat32Array = PackedFloat32Array()
@@ -34,6 +56,8 @@ var _path_len: PackedFloat32Array = PackedFloat32Array()
 @onready var _player: CharacterBody3D = $Player
 @onready var _arrival_cam: Camera3D = $ArrivalCam
 @onready var _car: Node3D = $BlackCar
+## El motor del auto negro (sonido con posición pegado al auto) mientras dura la llegada.
+var _car_engine: AudioStreamPlayer3D
 @onready var _door: Node3D = $BlackCar/RearDoor
 
 
@@ -46,8 +70,12 @@ func _init() -> void:
 func _ready() -> void:
 	timings = load(TIMINGS_PATH)
 	super._ready()
+	DialogueManager.node_finished.connect(_on_node_finished)
+	DialogueManager.node_started.connect(_on_node_started)
 	_car.visible = false
 	_build_path()
+	_face_start()
+	_ambient_sound()
 	if GameFlow.consume_arrival():
 		_arrival()
 
@@ -63,7 +91,9 @@ func _arrival() -> void:
 	var opens: float = arrive + timings.door_pause
 	var walk0: float = opens + timings.door_open_seconds * 0.6
 	var leave0: float = walk0 + timings.car_leave_delay
-	var total: float = maxf(walk0 + timings.nash_exit_seconds, leave0 + timings.car_leave_seconds)
+	# Nash baja caminando a la misma velocidad (y con el mismo paso) que cuando el jugador lo controla.
+	var walk_secs: float = (DOOR_POS.distance_to(VIA_POS) + VIA_POS.distance_to(EXIT_POS)) / maxf(float(_player.speed), 0.1)
+	var total: float = maxf(walk0 + walk_secs, leave0 + timings.car_leave_seconds)
 
 	_car.visible = true
 	_place_car(0.0)
@@ -72,16 +102,36 @@ func _arrival() -> void:
 	_set_rain(false)  # antes de que Nash baje del auto no llueve
 	_player.scripted_motion = true
 	_player.global_position = DOOR_POS
-	var face: Vector3 = EXIT_POS - DOOR_POS
+	var face: Vector3 = VIA_POS - DOOR_POS
 	_player.get_node("Visual").rotation.y = atan2(-face.x, -face.z)
 	_arrival_cam.make_current()
 	_look = CAR_START + Vector3(0.0, 1.0, 0.0)
 
 	var elapsed := 0.0
+	_car_engine = Sfx.attach_loop_3d(_car, "engine_idle", 0.0, 1.25, 80.0, 8.0)
+	var squealed := false
+	var stopped_sound := false
+	var door_opened := false
+	var door_closed := false
 	while elapsed < total and arrival_running:
 		await get_tree().process_frame
 		var delta := get_process_delta_time()
 		elapsed += delta
+		# sonido del auto: llega y frena (chirrido y golpe suave), la puerta se abre y se cierra, se va en reversa acelerando
+		if _car_engine != null:
+			_car_engine.pitch_scale = lerpf(1.25, 0.82, clampf(elapsed / maxf(arrive, 0.01), 0.0, 1.0)) if elapsed < leave0 					else lerpf(0.82, 1.9, clampf((elapsed - leave0) / maxf(float(timings.car_leave_seconds), 0.01), 0.0, 1.0))
+		if not squealed and elapsed >= arrive * 0.4:
+			squealed = true
+			Sfx.play_on(_car, "car_brake_squeal", -2.0, 1.0, 70.0)
+		if not stopped_sound and elapsed >= arrive:
+			stopped_sound = true
+			Sfx.play_on(_car, "car_stop_thud", -2.0, 1.0, 50.0)
+		if not door_opened and elapsed >= opens:
+			door_opened = true
+			Sfx.play_on(_car, "car_door_open", 0.0, 1.0, 40.0)
+		if not door_closed and elapsed >= leave0 - 0.4:
+			door_closed = true
+			Sfx.play_on(_car, "car_door_close", 0.0, 1.0, 40.0)
 		# 1. el auto entra y frena suave
 		if elapsed < arrive:
 			var t := elapsed / arrive
@@ -98,10 +148,20 @@ func _arrival() -> void:
 			_player.visible = true
 			_set_rain(true)
 		if elapsed >= walk0:
-			var walk := clampf((elapsed - walk0) / maxf(float(timings.nash_exit_seconds), 0.01), 0.0, 1.0)
-			_player.global_position = DOOR_POS.lerp(EXIT_POS, smoothstep(0.0, 1.0, walk))
+			var walk := clampf((elapsed - walk0) / maxf(walk_secs, 0.01), 0.0, 1.0)
+			var before := _player.global_position
+			_player.global_position = _walk_point(walk)
+			var step := _player.global_position - before
+			if step.length() > 0.0005:  # mira hacia donde camina
+				var visual := _player.get_node("Visual") as Node3D
+				visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-step.x, -step.z), 1.0 - exp(-10.0 * delta))
 			if _player.model != null:
+				_player.model.walk_speed_scale = _player.MANUAL_WALK_SCALE  # mismo paso que al caminar con control
 				_player.model.locomote(walk < 0.97, false)  # camina hasta su lugar y se queda en reposo
+		# Una vez que Nash ya bajó, la cámara se acerca a él en un solo movimiento suave (zoom) hasta el punto de la cámara de juego:
+		# dura lo que queda de la llegada y del título, y el control llega justo ahí, sin corte.
+		if elapsed >= walk0 + 1.0 and not _dolly:
+			_start_dolly((total - elapsed) + timings.title_delay + timings.title_fade_in + timings.title_hold + timings.title_fade_out)
 		# La cámara (fija) sigue con la mirada al auto y después a Nash
 		var target: Vector3 = _car.global_position + Vector3(0.0, 1.0, 0.0)
 		if _player.visible:
@@ -109,7 +169,8 @@ func _arrival() -> void:
 			if elapsed >= leave0 + 1.0:  # el auto se aleja: la cámara se queda con Nash
 				target = _player.global_position + Vector3(0.0, 1.3, 0.0)
 		_look = _look.lerp(target, 1.0 - exp(-3.5 * delta))
-		_arrival_cam.look_at(_look, Vector3.UP)
+		if not _dolly:
+			_arrival_cam.look_at(_look, Vector3.UP)
 	if not arrival_running:
 		return
 	_hide_car()
@@ -121,6 +182,151 @@ func _arrival() -> void:
 			timings.title_fade_in, timings.title_hold, timings.title_fade_out)
 	if arrival_running:
 		_end_arrival()
+
+
+## El primer encuentro con Wilmer se filma como una escena: los dos se miran de frente a ~2 m (Wilmer se endereza del taxi y se
+## vuelve hacia Nash) y la cámara va por líneas: Nash de tres cuartos, el pensamiento de Wilmer solo en plano medio, y sus frases
+## por encima del hombro de Nash con el taxi de fondo. Los tiempos son los de siempre (nada se alarga).
+const TAXI_TALK_DISTANCE := 2.0
+## (La variante TARDE, "Ya es tarde, mister", es Wilmer, Nash, Wilmer: sin pensamiento, todo sobre el hombro.)
+const TAXI_SHOT_PLAN := ["", "front_left", "", "", ""]
+
+
+func _on_node_started(node_id: String) -> void:
+	if node_id != "TERM_TAXI" and node_id != "TERM_TAXI_TARDE":
+		return
+	var wilmer := get_node_or_null("Wilmer") as Node3D
+	if wilmer == null:
+		return
+	var apart := _player.global_position - wilmer.global_position
+	apart.y = 0.0
+	if apart.length() < 0.5:
+		apart = Vector3(0.0, 0.0, -1.0)
+	if apart.length() > TAXI_TALK_DISTANCE + 0.6:  # demasiado lejos para hablar: se acerca a la marca de conversación
+		var mark := wilmer.global_position + apart.normalized() * TAXI_TALK_DISTANCE
+		_player.global_position = Vector3(mark.x, _player.global_position.y, mark.z)
+		_player.velocity = Vector3.ZERO
+		apart = _player.global_position - wilmer.global_position
+		apart.y = 0.0
+	wilmer.rotation.y = atan2(-apart.x, -apart.z)  # Wilmer mira a Nash
+	(_player.get_node("Visual") as Node3D).rotation.y = atan2(apart.x, apart.z)  # y Nash a Wilmer
+	var lean := wilmer.get_node_or_null("Lean") as Node3D
+	if lean != null:  # se despega del taxi
+		create_tween().tween_property(lean, "rotation_degrees:x", 0.0, 0.5)
+	DialogueCamera.pairs = {"WILMER": "NASH", "NASH": "WILMER"}  # plano y contraplano sobre el hombro del otro
+	DialogueCamera.shot_plan = TAXI_SHOT_PLAN if node_id == "TERM_TAXI" else []
+
+
+## Al terminar TERM_TAXI se pasa directo al viaje (sin escena de subir al taxi): fundido a negro y la escena del taxi.
+func _on_node_finished(node_id: String) -> void:
+	if node_id == "TERM_TAXI_FIN" or node_id == "TERM_TAXI_TARDE":  # TERM_TAXI -> TERM_TAXI_DATO (Visión + dato de Akerlof) -> TERM_TAXI_FIN
+		DialogueCamera.pairs = {}
+		DialogueCamera.shot_plan = []
+		_board_taxi()
+
+
+func _board_taxi() -> void:
+	Sfx.play("car_door_close", -3.0)
+	GameFlow.cinematic_lock = true
+	GameFlow.set_hud_visible(false)
+	_player.scripted_motion = true
+	await GameFlow.screen_to_black(0.6)
+	GameFlow.set_state(GameFlow.State.TAXI)
+
+
+## Sonidos fijos del patio: el chisporroteo de la parrilla de la anticuchera y un bus con el motor al ralentí.
+func _ambient_sound() -> void:
+	Sfx.attach_loop_3d(get_node_or_null("AnticuchoStandGroup") as Node3D, "sizzle", -7.0, 1.0, 16.0, 3.0)
+	Sfx.attach_loop_3d(get_node_or_null("BusNW1") as Node3D, "engine_diesel", -17.0, 0.75, 30.0, 5.0)
+
+
+func _wait_free(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds and is_inside_tree():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+func _process(delta: float) -> void:
+	_return_cooldown = maxf(_return_cooldown - delta, 0.0)
+	if _dolly:
+		_dolly_time += delta
+		var t := smoothstep(0.0, 1.0, clampf(_dolly_time / maxf(_dolly_len, 0.01), 0.0, 1.0))
+		var game_cam := _player.get_node("CameraYaw/CameraPitch/Arm/Camera3D") as Camera3D
+		var goal := game_cam.global_transform  # la cámara de juego sigue a Nash mientras camina: el destino se mueve con él
+		var turn := _dolly_from.basis.get_rotation_quaternion().slerp(goal.basis.get_rotation_quaternion(), t)
+		# trayectoria curva: se abre hacia un lado a mitad de camino y se cierra doblando hasta el punto de juego
+		var line := goal.origin - _dolly_from.origin
+		var side := Vector3(line.z, 0.0, -line.x).normalized() * sin(t * PI) * minf(line.length() * 0.3, 3.0)
+		_arrival_cam.global_transform = Transform3D(Basis(turn), _dolly_from.origin.lerp(goal.origin, t) + side)
+		_arrival_cam.fov = lerpf(_dolly_fov, game_cam.fov, t)
+		# la cámara de juego va sobre el hombro (h_offset): se mezcla durante todo el zoom para que al ceder el control no haya salto lateral
+		_arrival_cam.h_offset = lerpf(0.0, game_cam.h_offset, t)
+		_arrival_cam.v_offset = lerpf(0.0, game_cam.v_offset, t)
+
+
+## Empieza el zoom de la cámara fija de la llegada hacia la cámara de juego (dura `seconds`).
+func _start_dolly(seconds: float) -> void:
+	_dolly = true
+	# El zoom llega con la cámara detrás de Nash, mirando hacia donde él terminó de caminar (la cámara en que queda al bajar):
+	var heading := VIA_POS - EXIT_POS
+	_end_yaw = atan2(heading.x, heading.z)
+	(_player.get_node("CameraYaw") as Node3D).rotation.y = _end_yaw
+	_dolly_time = 0.0
+	_dolly_len = seconds
+	_dolly_from = _arrival_cam.global_transform
+	_dolly_fov = _arrival_cam.fov
+
+
+## Regresa a Nash junto a Wilmer: pantalla negra con lo que piensa Nash ("tengo que volver con don Wilmer", con su voz), y al volver la
+## imagen ya está de frente a Wilmer.
+func send_back(kind := "avenue") -> void:
+	if _returning or _return_cooldown > 0.0 or arrival_running or GameFlow.is_cinematic() or GameFlow.choice_lock:
+		return
+	_returning = true
+	GameFlow.cinematic_lock = true
+	Sfx.play("whoosh_soft", -8.0)
+	await GameFlow.screen_to_black(0.3)
+	if not is_inside_tree():
+		return
+	DialogueManager.stop_dialogue()
+	var target := RETURN_POS
+	var toward := WILMER_POS - RETURN_POS
+	var prefix := "TERM_REGRESA_"
+	if kind == "passage":  # el mercado del norte: Nash vuelve a la boca y mira al patio
+		target = PASSAGE_RETURN_POS
+		toward = Vector3(0.0, 0.0, 1.0)
+		prefix = "TERM_PASAJE_"
+	_player.global_position = target
+	_player.velocity = Vector3.ZERO
+	var yaw := atan2(-toward.x, -toward.z)
+	(_player.get_node("CameraYaw") as Node3D).rotation.y = yaw
+	(_player.get_node("Visual") as Node3D).rotation.y = yaw
+	returns += 1
+	var node_id := "%s%d" % [prefix, 1 + (returns - 1) % 2]
+	var layer := CanvasLayer.new()  # pantalla negra con el texto, por encima de todo
+	layer.layer = 90
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black)
+	var label := Label.new()
+	label.text = str(DialogueManager.nodes[node_id]["lines"][0]["text"])
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 38)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layer.add_child(label)
+	add_child(layer)
+	DialogueManager.play_node(node_id)
+	while DialogueManager.current_node_id == node_id and is_inside_tree():
+		await get_tree().process_frame
+	layer.queue_free()
+	await GameFlow.screen_from_black(0.3)
+	GameFlow.cinematic_lock = false
+	_return_cooldown = RETURN_COOLDOWN
+	_returning = false
 
 
 ## La lluvia que sigue al jugador (Player/Rain).
@@ -155,6 +361,16 @@ func _place_car(f: float) -> void:
 	_car.rotation.y = atan2(-tangent.x, -tangent.z)
 
 
+## Camino de Nash al bajar: de la puerta a VIA_POS (por delante del parachoques) y de ahí a EXIT_POS; `t` de 0 a 1 por distancia.
+func _walk_point(t: float) -> Vector3:
+	var first := DOOR_POS.distance_to(VIA_POS)
+	var second := VIA_POS.distance_to(EXIT_POS)
+	var dist := clampf(t, 0.0, 1.0) * (first + second)
+	if dist <= first:
+		return DOOR_POS.lerp(VIA_POS, dist / maxf(first, 0.001))
+	return VIA_POS.lerp(EXIT_POS, (dist - first) / maxf(second, 0.001))
+
+
 func _skip_arrival() -> void:
 	if not arrival_running:
 		return
@@ -167,14 +383,26 @@ func _skip_arrival() -> void:
 
 
 func _hide_car() -> void:
+	if is_instance_valid(_car_engine):
+		_car_engine.queue_free()
 	_car.visible = false
 	_place_car(0.0)
 	car_left = true
 
 
+## Nash y la cámara de juego miran hacia START_YAW (el modelo de Nash mira a -Z con rotación 0).
+func _face_start() -> void:
+	(_player.get_node("CameraYaw") as Node3D).rotation.y = START_YAW
+	(_player.get_node("Visual") as Node3D).rotation.y = START_YAW
+
+
 func _end_arrival() -> void:
 	arrival_running = false
+	var zoomed := _dolly
+	_dolly = false
 	arrival_done = true
+	if not zoomed:  # tras el zoom se juega desde la cámara en que quedó Nash al bajar (sin giro)
+		_face_start()
 	_set_rain(true)
 	_player.visible = true
 	_player.scripted_motion = false

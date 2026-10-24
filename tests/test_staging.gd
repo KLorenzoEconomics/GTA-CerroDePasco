@@ -15,11 +15,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = stage
 
-	# 0. El reloj: una partida normal (~4 min reales) llega a Lourdes hacia las 10:10 p.m. y solo quien se demora pasa de las 10:30
+	# 0. El reloj: una partida normal (~4 min reales) llega a Lourdes hacia las 9:49 p.m.; el juego dura 22 min como máximo (hasta las 12:00)
 	var normal_run_seconds := 245.0
 	var arrival := MissionClock.START_MINUTES + normal_run_seconds * MissionClock.DEFAULT_TIME_SCALE / 60.0
-	if arrival < 22 * 60 + 5 or arrival > 22 * 60 + 15:
-		return _fail("una partida normal debía llegar hacia las 10:10 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
+	if arrival < 21 * 60 + 42 or arrival > 21 * 60 + 56:
+		return _fail("una partida normal debía llegar hacia las 9:49 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
+	var to_midnight := float(MissionClock.MIDNIGHT_MINUTES - MissionClock.START_MINUTES) * 60.0 / MissionClock.DEFAULT_TIME_SCALE
+	if absf(to_midnight - 1320.0) > 1.0:
+		return _fail("de las 9:20 p.m. a las 12:00 a.m. debían pasar 22 minutos reales (pasan %.0f s)" % to_midnight)
 
 	# 1. La intro enfoca a Nash (rostro, frontal, ventana), no el parabrisas
 	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()
@@ -39,11 +42,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	DialogueManager.stop_dialogue()
 	for piece in ["Floor", "ReceptionDesk", "Guard", "LogoPanel", "LogoEmblem", "ModelPit", "ModelCase", "SofaE", "SofaW", "PlantFrontL",
-			"PictureTajo", "PictureCamion", "ElevatorDoorLA", "ElevatorDoorRB", "FrontGlass-1", "Lourdes", "ElevatorTrigger", "TriggerLourdes"]:
+			"PictureTajo", "PictureCamion", "Stairs", "Stairs/Ramp", "Stairs/Step27", "FrontGlass-1", "Lourdes", "TriggerLourdes"]:
 		if level.get_node_or_null("Lobby/" + piece) == null:
 			return _fail("al lobby le falta %s" % piece)
-	if (level.get_node("Lobby/Guard/Mesh") as MeshInstance3D).mesh.get_surface_count() != 2:
-		return _fail("el vigilante debía tener cuerpo y equipo (2 superficies)")
+	var guard := level.get_node_or_null("Lobby/Guard/Model") as CharacterModel
+	if guard == null or not guard.has_animation(&"idle"):
+		return _fail("el vigilante debía ser el modelo animado (npc_guardia) con su animación de reposo")
+	var guard_body := guard.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	if guard_body.mesh.get_surface_count() != 3:
+		return _fail("el vigilante debía tener cuerpo, cabeza con textura y gorra (3 superficies)")
 	var table := level.get_node("Sala/Table") as Node3D
 	var table_size := ((table.get_node("Mesh") as MeshInstance3D).mesh as BoxMesh).size
 	if table_size.z < 5.0 or table_size.x > 2.5:
@@ -83,17 +90,55 @@ func _ready() -> void:
 	var lobby_lourdes := level.get_node("Lobby/Lourdes") as Node3D
 	if lobby_lourdes.global_position.z > 5.0 or lobby_lourdes.global_position.z < -12.0:
 		return _fail("Lourdes debía esperar a Nash dentro del lobby (z=%.1f)" % lobby_lourdes.global_position.z)
-	level.get_node("Lobby/ElevatorTrigger").emit_signal("interacted", null)
+	# Lourdes camina sobre el mármol (sube hasta 10 cm): ni en reposo ni en ningún paso de la caminata se le hunden los pies
+	var floor_top := 0.1
+	var walker := lobby_lourdes.get_node("Model") as CharacterModel
+	for pose: StringName in [&"", &"walk"]:
+		walker.set_pose(pose)
+		var lowest := 99.0
+		for i in 70:  # un ciclo entero de la caminata (1 s a 60 fotogramas): la malla se deforma al avanzar la animación
+			await get_tree().process_frame
+			lowest = minf(lowest, _lowest_vertex(walker))
+		if lowest < floor_top - 0.008:
+			return _fail("Lourdes se hunde en el piso del lobby al estar '%s' (suela a %.3f, el mármol llega a %.2f)" % [pose, lowest, floor_top])
+	walker.set_pose(&"")
+	# La escalera es de verdad: la rampa de colisión sube de 0.1 (lobby) a 4.5 (sala) y se puede caminar por ella
+	var stairs_space: PhysicsDirectSpaceState3D = level.get_world_3d().direct_space_state
+	for z in [-16.0, -19.0, -22.0, -24.5]:
+		var hit: Dictionary = stairs_space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(5.0, 9.0, z), Vector3(5.0, -1.0, z)))
+		if hit.is_empty() or absf(float(hit["position"].y) - float(level.stair_y(z))) > 0.12:
+			return _fail("la rampa de la escalera debía seguir su línea en z=%.1f (y=%s, esperado %.2f)" % [z, hit["position"].y if not hit.is_empty() else "nada", level.stair_y(z)])
+	level._player.global_position = Vector3(5.0, 1.0, -13.0)
+	level._player.set_physics_process(true)
+	Input.action_press("move_forward")
+	for i in 400:
+		await get_tree().physics_frame
+		if level._player.global_position.z < -24.0:
+			break
+	Input.action_release("move_forward")
+	if level._player.global_position.y < 3.9 or level._player.global_position.z > -21.0:
+		return _fail("Nash debía poder subir la escalera caminando (llegó a %s)" % level._player.global_position)
+	level._player.global_position = Vector3(0.0, 0.1, 0.0)
+	# "Subir a la reunión" (E en la escalera): sin hablar con Lourdes no sube; tras hablar, ella espera al pie y suben los dos
+	var trigger := level.get_node("Lobby/StairsTrigger")
+	if trigger.prompt_text != "Subir a la reunión":
+		return _fail("el aviso de la escalera debía decir 'Subir a la reunión' (dice '%s')" % trigger.prompt_text)
+	trigger.emit_signal("interacted", null)
 	await get_tree().create_timer(1.5).timeout
 	if level.in_sala:
-		return _fail("el ascensor no debía subir antes de hablar con Lourdes")
+		return _fail("la escalera no debía subir antes de hablar con Lourdes")
 	DialogueManager.play_node("PAR_LOURDES")
 	await _until(func() -> bool: return level.lourdes_met, 40.0)
 	DialogueManager.stop_dialogue()
 	if not level.lourdes_met:
 		return _fail("tras PAR_LOURDES Lourdes debía quedar como 'recibió a Nash'")
 	await get_tree().create_timer(0.3).timeout
-	level._on_elevator_used(null)
+	if not lobby_lourdes.visible:
+		return _fail("Lourdes no debía desaparecer al terminar de hablar: espera al pie de la escalera")
+	await _until(func() -> bool: return lobby_lourdes.global_position.distance_to(level.LOURDES_AT_STAIRS) < 0.1, 12.0)
+	if lobby_lourdes.global_position.distance_to(level.LOURDES_AT_STAIRS) > 0.2:
+		return _fail("Lourdes debía esperar al pie de la escalera (%s)" % lobby_lourdes.global_position)
+	trigger.emit_signal("interacted", null)
 	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 15.0)
 	DialogueManager.stop_dialogue()
 	if lobby_lourdes.visible or not lourdes.is_visible_in_tree():
@@ -120,6 +165,16 @@ func _ready() -> void:
 		return _fail("el plano de Valdivia debía salir desde detrás de Lucía (cámara z=%.1f, Lucía z=%.1f)" % [cam.global_position.z, lucia.global_position.z])
 	DialogueManager.stop_dialogue()
 
+	# 4b. Cuando Nash escribe la matriz en el vidrio Valdivia se hace a un lado (su cuerpo tapaba la protesta de abajo)
+	DialogueManager.play_node("SALA_VISION")
+	await get_tree().create_timer(2.5).timeout
+	DialogueManager.stop_dialogue()
+	if absf(valdivia.global_position.x) > 0.3:
+		return _fail("Valdivia no debía moverse de su lugar junto al ventanal (x=%.1f)" % valdivia.global_position.x)
+	var glass_cam: Camera3D = level.get_node("Sala/SalaCam")
+	if glass_cam.glass_position.y < 8.0 or glass_cam.glass_blur > 0.6:
+		return _fail("el plano del vidrio debía ir más alto y menos borroso para que se vea la protesta")
+
 	# 5. La cara de Lourdes: sin pistas de cabeza ni cuello en ninguna animación
 	var model := (load("res://scenes/models/lourdes.scn") as PackedScene).instantiate() as CharacterModel
 	add_child(model)
@@ -144,6 +199,36 @@ func _ready() -> void:
 		return _fail("los carteles debían ir a distintas alturas (%d alturas)" % heights.size())
 	print("PASS  puesta en escena: lobby corporativo, Lourdes recibe, sube y se sienta, sala con los cuatro y plano/contraplano, cara de Lourdes sin pistas de cabeza, mineros de Meshy, intro enfocada en Nash, reloj (llega hacia las %s)" % MissionClock.format_minutes(arrival))
 	get_tree().quit(0)
+
+
+## La altura más baja (mundo) de la malla ya deformada por el esqueleto: la suela de los zapatos.
+func _lowest_vertex(model: Node3D) -> float:
+	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	var mi: MeshInstance3D = null
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).skin != null and (c as MeshInstance3D).mesh != null:
+			mi = c
+	var skin := mi.skin
+	var poses := []
+	for b in skin.get_bind_count():
+		var idx := skin.get_bind_bone(b)
+		if idx < 0:
+			idx = skeleton.find_bone(skin.get_bind_name(b))
+		poses.append(skeleton.global_transform * skeleton.get_bone_global_pose(idx) * skin.get_bind_pose(b))
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / verts.size()
+	var low := 99.0
+	for v in verts.size():
+		var p := Vector3.ZERO
+		for k in per:
+			var w := weights[v * per + k]
+			if w > 0.0:
+				p += (poses[bones[v * per + k]] as Transform3D) * verts[v] * w
+		low = minf(low, p.y)
+	return low
 
 
 ## Malla de `model` ya deformada por su esqueleto, en el mundo: la altura más baja de nalgas y muslos sobre el asiento

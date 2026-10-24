@@ -96,26 +96,68 @@ static func _car(b: Node, root: Node3D) -> void:
 	root.add_child(car)
 	var dark := Color(0.06, 0.065, 0.075)
 	var fabric := Color(0.16, 0.12, 0.1)
-	var vinyl := Color(0.09, 0.08, 0.085)
+	var vinyl_color := Color(0.09, 0.08, 0.085)
+	# Materiales de un Toyota Corolla AE92 por dentro, todo en negro y carbón (Tools/make_car_interior_textures.py): terciopelo de los
+	# asientos con rombos cosidos en hilo plateado, vinilo de puertas con costura, techo de tela gris oscuro, tablero de plástico con
+	# poro, alfombra y rejilla de parlante, con su mapa de normales.
+	var mats := {}
+	var velour := _tex(mats, "ae92_velour", 2.4, 0.9, Color(0.75, 0.62, 0.55))  # negro con un dejo marrón
+	var vinyl := _tex(mats, "ae92_vinyl", 1.3, 0.45, Color(0.8, 0.68, 0.6))
+	var liner := _tex(mats, "ae92_headliner", 1.0, 0.95, Color(0.55, 0.5, 0.46), false)
+	var plastic := _tex(mats, "ae92_dash", 2.4, 0.4, Color(0.8, 0.72, 0.66))
+	var carpet := _tex(mats, "ae92_carpet", 1.6, 0.97, Color(0.7, 0.64, 0.6))
+	var grille := _tex(mats, "ae92_grille", 3.0, 0.7, Color.WHITE, false)
+	var chrome := StandardMaterial3D.new()  # cromo gastado de las manijas y los marcos
+	chrome.albedo_color = Color(0.62, 0.62, 0.66)
+	chrome.metallic = 0.85
+	chrome.roughness = 0.3
 	# Piso, techo y puertas (la parte baja; arriba van las ventanillas)
-	b._box(car, "Floor", Vector3(1.7, 0.1, 3.6), Vector3(0, -0.05, -0.1), Color(0.04, 0.04, 0.045), false, 0.0, 0.9)
-	b._box(car, "DoorLowL", Vector3(0.08, 0.78, 3.4), Vector3(-0.85, 0.39, -0.1), vinyl, false)
-	b._box(car, "DoorLowR", Vector3(0.08, 0.78, 3.4), Vector3(0.85, 0.39, -0.1), vinyl, false)
-	b._box(car, "Roof", Vector3(1.7, 0.08, 3.4), Vector3(0, 1.42, -0.1), Color(0.11, 0.1, 0.1), false)
-	b._box(car, "RoofLiner", Vector3(1.4, 0.02, 2.4), Vector3(0, 1.37, -0.1), Color(0.2, 0.17, 0.14), false)
-	# Postes: A (parabrisas), B (entre puertas) y C (luneta)
+	_tbox(b, car, "Floor", Vector3(1.7, 0.1, 3.6), Vector3(0, -0.05, -0.1), carpet)
+	_tbox(b, car, "Tunnel", Vector3(0.3, 0.14, 3.0), Vector3(0, 0.07, -0.3), carpet)  # túnel de la transmisión
+	_tbox(b, car, "DoorLowL", Vector3(0.08, 0.78, 3.4), Vector3(-0.85, 0.39, -0.1), vinyl)
+	_tbox(b, car, "DoorLowR", Vector3(0.08, 0.78, 3.4), Vector3(0.85, 0.39, -0.1), vinyl)
+	_tbox(b, car, "Roof", Vector3(1.7, 0.08, 3.4), Vector3(0, 1.42, -0.1), liner)
+	_tbox(b, car, "RoofLiner", Vector3(1.4, 0.02, 2.4), Vector3(0, 1.37, -0.1), liner)
+	_tbox(b, car, "DomeHousing", Vector3(0.22, 0.03, 0.13), Vector3(0, 1.355, -0.1), plastic)
+	b._box(car, "DomeLens", Vector3(0.17, 0.012, 0.09), Vector3(0, 1.338, -0.1), Color(1.0, 0.9, 0.7), false, 1.4)
+	for x in [-0.4, 0.4]:  # parasoles
+		_tbox(b, car, "Visor%s" % ("L" if x < 0.0 else "R"), Vector3(0.36, 0.025, 0.17), Vector3(x, 1.345, -1.52), liner)
+	# Puertas por dentro: moldura cromada en la cintura, descansabrazos, manija, manivela del vidrio, bolsillo y parlante
+	for x in [-0.8, 0.8]:
+		var tag := "L" if x < 0.0 else "R"
+		var inward := 1.0 if x < 0.0 else -1.0  # hacia el centro del auto
+		_tbox(b, car, "Beltline" + tag, Vector3(0.025, 0.025, 3.3), Vector3(x * 1.05, 0.795, -0.1), chrome)
+		_tbox(b, car, "ArmrestFront" + tag, Vector3(0.1, 0.07, 0.5), Vector3(x + inward * 0.03, 0.64, -0.85), vinyl)
+		_tbox(b, car, "ArmrestRear" + tag, Vector3(0.1, 0.07, 0.5), Vector3(x + inward * 0.03, 0.64, 0.7), vinyl)
+		_tbox(b, car, "DoorPull" + tag, Vector3(0.05, 0.03, 0.15), Vector3(x + inward * 0.04, 0.72, 0.95), chrome)
+		_tbox(b, car, "Crank" + tag, Vector3(0.05, 0.035, 0.1), Vector3(x + inward * 0.04, 0.55, 0.3), chrome)
+		_tbox(b, car, "CrankKnob" + tag, Vector3(0.04, 0.04, 0.04), Vector3(x + inward * 0.04, 0.55, 0.25), plastic)
+		_tbox(b, car, "DoorPocket" + tag, Vector3(0.025, 0.2, 0.55), Vector3(x + inward * 0.045, 0.3, 0.7), carpet)
+		_tbox(b, car, "DoorSpeaker" + tag, Vector3(0.02, 0.2, 0.2), Vector3(x + inward * 0.045, 0.2, -0.85), grille)
+	# Postes: A (parabrisas), B (entre puertas) y C (luneta), forrados de plástico
 	for x in [-0.85, 0.85]:
 		var tag := "L" if x < 0.0 else "R"
-		b._box(car, "PillarA" + tag, Vector3(0.09, 0.7, 0.12), Vector3(x, 1.07, -1.55), dark, false)
-		b._box(car, "PillarB" + tag, Vector3(0.08, 0.7, 0.14), Vector3(x, 1.07, 0.15), dark, false)
-		b._box(car, "PillarC" + tag, Vector3(0.09, 0.7, 0.16), Vector3(x, 1.07, 1.05), dark, false)
+		_tbox(b, car, "PillarA" + tag, Vector3(0.09, 0.7, 0.12), Vector3(x, 1.07, -1.55), plastic)
+		_tbox(b, car, "PillarB" + tag, Vector3(0.08, 0.7, 0.14), Vector3(x, 1.07, 0.15), plastic)
+		_tbox(b, car, "PillarC" + tag, Vector3(0.09, 0.7, 0.16), Vector3(x, 1.07, 1.05), plastic)
 	# Parabrisas: marco superior y capó mojado que se ve afuera
-	b._box(car, "WindshieldTop", Vector3(1.7, 0.1, 0.1), Vector3(0, 1.38, -1.7), dark, false)
+	_tbox(b, car, "WindshieldTop", Vector3(1.7, 0.1, 0.1), Vector3(0, 1.38, -1.7), plastic)
 	b._box(car, "Hood", Vector3(1.5, 0.12, 1.6), Vector3(0, 0.78, -2.5), Color(0.02, 0.022, 0.03), false, 0.0, 0.18)
-	# Tablero con la radio (de ahí sale la voz del locutor)
-	b._box(car, "Dashboard", Vector3(1.64, 0.3, 0.5), Vector3(0, 0.72, -1.45), Color(0.05, 0.045, 0.045), false, 0.0, 0.5)
-	b._box(car, "DashTop", Vector3(1.6, 0.06, 0.4), Vector3(0, 0.89, -1.5), Color(0.03, 0.03, 0.035), false, 0.0, 0.4)
+	# Tablero con la radio (de ahí sale la voz del locutor), el panel de instrumentos, las rejillas y la palanca de cambios
+	_tbox(b, car, "Dashboard", Vector3(1.64, 0.3, 0.5), Vector3(0, 0.72, -1.45), plastic)
+	_tbox(b, car, "DashTop", Vector3(1.6, 0.06, 0.4), Vector3(0, 0.89, -1.5), plastic)
+	_tbox(b, car, "ClusterHood", Vector3(0.46, 0.13, 0.2), Vector3(-0.4, 0.97, -1.38), plastic)
+	b._box(car, "ClusterGlow", Vector3(0.34, 0.07, 0.01), Vector3(-0.4, 0.95, -1.27), Color(0.9, 0.5, 0.15), false, 1.2)
+	for vx in [-0.1, 0.55, 0.78]:  # rejillas de ventilación
+		_tbox(b, car, "Vent%d" % int(vx * 100.0), Vector3(0.14, 0.05, 0.02), Vector3(vx, 0.86, -1.2), grille)
+	_tbox(b, car, "Glovebox", Vector3(0.5, 0.02, 0.02), Vector3(0.45, 0.66, -1.2), chrome)
+	_tbox(b, car, "Console", Vector3(0.24, 0.3, 0.55), Vector3(0, 0.34, -0.95), plastic)
+	_tbox(b, car, "ShifterBoot", Vector3(0.1, 0.06, 0.1), Vector3(0, 0.52, -1.0), carpet)
+	_tbox(b, car, "ShifterStick", Vector3(0.02, 0.2, 0.02), Vector3(0, 0.62, -1.0), chrome)
+	_tbox(b, car, "ShifterKnob", Vector3(0.045, 0.06, 0.045), Vector3(0, 0.74, -1.0), plastic)
+	_tbox(b, car, "Handbrake", Vector3(0.03, 0.03, 0.26), Vector3(0.08, 0.52, -0.65), plastic)
 	b._box(car, "Radio", Vector3(0.3, 0.11, 0.1), Vector3(0.12, 0.8, -1.2), Color(0.08, 0.08, 0.09), false)
+	_tbox(b, car, "RadioTrim", Vector3(0.34, 0.015, 0.105), Vector3(0.12, 0.865, -1.2), chrome)
 	b._box(car, "RadioDial", Vector3(0.2, 0.035, 0.02), Vector3(0.12, 0.8, -1.14), Color(1.0, 0.7, 0.2), false, 2.2)
 	b._box(car, "RadioLed", Vector3(0.02, 0.02, 0.02), Vector3(0.25, 0.84, -1.14), Color(0.3, 1.0, 0.4), false, 3.0)
 	# Retrovisor y un rosario colgado (auto viejo)
@@ -123,11 +165,15 @@ static func _car(b: Node, root: Node3D) -> void:
 	b._box(car, "Rosary", Vector3(0.02, 0.18, 0.02), Vector3(0.06, 1.15, -1.62), Color(0.6, 0.45, 0.2), false)
 	# Asientos delanteros: dos respaldos altos y anchos que tapan por completo al chofer (el de la izquierda) y sugieren que
 	# hay alguien ahí sin enseñarlo (una cabeza de siluetas se leía como un domo). Del techo casi al asiento.
-	b._box(car, "SeatBackL", Vector3(0.62, 1.12, 0.17), Vector3(-0.4, 0.82, -0.5), fabric, false)
-	b._box(car, "SeatBackR", Vector3(0.62, 1.12, 0.17), Vector3(0.4, 0.82, -0.5), fabric, false)
-	b._box(car, "HeadrestL", Vector3(0.34, 0.26, 0.2), Vector3(-0.4, 1.28, -0.5), fabric, false)
-	b._box(car, "HeadrestR", Vector3(0.34, 0.26, 0.2), Vector3(0.4, 1.28, -0.5), fabric, false)
-	b._box(car, "SeatCenterGap", Vector3(0.22, 0.5, 0.12), Vector3(0, 0.55, -0.5), vinyl, false)  # consola entre los asientos
+	for x in [-0.4, 0.4]:
+		var tag := "L" if x < 0.0 else "R"
+		_tbox(b, car, "SeatBack" + tag, Vector3(0.62, 1.12, 0.17), Vector3(x, 0.82, -0.5), velour)
+		_tbox(b, car, "SeatBolsterA" + tag, Vector3(0.1, 0.9, 0.2), Vector3(x - 0.3, 0.76, -0.5), velour)  # alas del respaldo
+		_tbox(b, car, "SeatBolsterB" + tag, Vector3(0.1, 0.9, 0.2), Vector3(x + 0.3, 0.76, -0.5), velour)
+		_tbox(b, car, "Headrest" + tag, Vector3(0.34, 0.26, 0.2), Vector3(x, 1.28, -0.5), velour)
+		_tbox(b, car, "SeatCushion" + tag, Vector3(0.62, 0.14, 0.6), Vector3(x, 0.4, -0.85), velour)
+		_tbox(b, car, "SeatRail" + tag, Vector3(0.05, 0.05, 0.5), Vector3(x, 0.1, -0.85), chrome)
+	_tbox(b, car, "SeatCenterGap", Vector3(0.22, 0.5, 0.12), Vector3(0, 0.55, -0.5), plastic)  # consola entre los asientos
 	var wheel_mesh := TorusMesh.new()
 	wheel_mesh.inner_radius = 0.16
 	wheel_mesh.outer_radius = 0.2
@@ -137,8 +183,19 @@ static func _car(b: Node, root: Node3D) -> void:
 	wheel.rotation_degrees = Vector3(-62, 0, 0)
 	car.add_child(wheel)
 	# Asiento de atrás (donde va Nash): banca y respaldo
-	b._box(car, "RearSeatBase", Vector3(1.5, 0.14, 0.55), Vector3(0, 0.38, 0.65), fabric, false)
-	b._box(car, "RearSeatBack", Vector3(1.5, 0.75, 0.14), Vector3(0, 0.75, 1.0), fabric, false)
+	_tbox(b, car, "RearSeatBase", Vector3(1.5, 0.14, 0.55), Vector3(0, 0.38, 0.65), velour)
+	_tbox(b, car, "RearSeatBack", Vector3(1.5, 0.75, 0.14), Vector3(0, 0.75, 1.0), velour)
+	for x in [-0.72, 0.72]:  # alas de la banca (el cuerpo queda "metido" en el asiento)
+		_tbox(b, car, "RearBolster%s" % ("L" if x < 0.0 else "R"), Vector3(0.14, 0.62, 0.24), Vector3(x, 0.68, 0.9), velour)
+		_tbox(b, car, "RearCushionBolster%s" % ("L" if x < 0.0 else "R"), Vector3(0.14, 0.2, 0.55), Vector3(x, 0.45, 0.65), velour)
+	for x in [-0.42, 0.42]:  # reposacabezas de atrás
+		_tbox(b, car, "RearHeadrest%s" % ("L" if x < 0.0 else "R"), Vector3(0.3, 0.2, 0.12), Vector3(x, 1.2, 1.0), velour)
+	_tbox(b, car, "ParcelShelf", Vector3(1.4, 0.04, 0.4), Vector3(0, 1.02, 1.3), carpet)  # repisa de la luneta con sus parlantes
+	for x in [-0.4, 0.4]:
+		_tbox(b, car, "ShelfSpeaker%s" % ("L" if x < 0.0 else "R"), Vector3(0.3, 0.012, 0.22), Vector3(x, 1.045, 1.3), grille)
+	var belt := _tbox(b, car, "SeatBelt", Vector3(0.07, 0.95, 0.014), Vector3(-0.6, 0.85, 0.92), carpet)  # cinturón cruzado en el asiento de Nash
+	belt.rotation_degrees.z = 24.0
+	_tbox(b, car, "BeltBuckle", Vector3(0.05, 0.1, 0.03), Vector3(-0.25, 0.46, 0.8), chrome)
 	# Nash, sentado atrás junto a la ventanilla izquierda (la cámara de la intro lo enfoca a él, no al parabrisas)
 	var nash: Node3D = b._model(car, "nash", "Nash")
 	nash.position = Vector3(-0.42, 0.03, 0.7)
@@ -185,6 +242,31 @@ static func _car(b: Node, root: Node3D) -> void:
 	cam.fov = 66.0
 	cam.current = true
 	root.add_child(cam)
+
+
+## Caja con material propio (sin colisión): los materiales con textura se comparten por clave en `mats`.
+static func _tbox(b: Node, parent: Node, node_name: String, size: Vector3, pos: Vector3, material: Material) -> Node3D:
+	var box: Node3D = b._box(parent, node_name, size, pos, Color.WHITE, false)
+	(box.get_node("Mesh") as MeshInstance3D).material_override = material
+	return box
+
+
+## Material con textura de assets/intro/<name>.png (y <name>_n.png si existe), con mapeo triplanar: `tiling` repeticiones por metro.
+static func _tex(mats: Dictionary, name: String, tiling: float, roughness: float, tint := Color.WHITE, with_normal := true) -> StandardMaterial3D:
+	if mats.has(name):
+		return mats[name]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/intro/%s.png" % name) as Texture2D
+	m.albedo_color = tint
+	m.roughness = roughness
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * tiling
+	if with_normal and ResourceLoader.exists("res://assets/intro/%s_n.png" % name):
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/intro/%s_n.png" % name) as Texture2D
+		m.normal_scale = 0.7
+	mats[name] = m
+	return m
 
 
 ## Lo que pasa afuera y se desplaza hacia atrás: raya central, postes con farola, edificios, faros de frente y luz que barre.

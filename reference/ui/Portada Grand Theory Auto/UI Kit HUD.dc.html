@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#FF4D5E}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="UI Kit HUD" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;color:#F5F5F5;font-family:Inter,system-ui,'Segoe UI',Arial,sans-serif">
+
+  <img src="assets/fondo-ciudad.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:brightness(0.5) saturate(0.9) blur(1.5px)">
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(37,55,71,0.3), rgba(37,55,71,0) 55%)"></div>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 65% at 50% 50%, rgba(8,13,23,0.25) 40%, rgba(8,13,23,0.85) 100%)"></div>
+  <canvas ref="{{ rainRef }}" width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none"></canvas>
+
+  <!-- A · objetivos y avisos -->
+  <div style="position:absolute;left:72px;top:72px;display:flex;flex-direction:column;gap:30px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">04 · OBJETIVO</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:4px;height:32px;background:#E51B32"></div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:28px;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Llega a Cráter S.A.A. antes de las 10:30 p.m.</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">08 · AVISO DE MEMORIA</div>
+      <div ref="{{ memRef }}" style="display:flex;align-items:center;gap:12px;transition:opacity 0.8s ease">
+        <i class="ph-fill ph-brain" aria-hidden="true" style="font-size:26px;color:#D9A05B"></i>
+        <div style="font-style:italic;font-weight:500;font-size:24px;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Lucía recordará esto.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D · hora y tensión -->
+  <div style="position:absolute;right:72px;top:72px;display:flex;flex-direction:column;align-items:flex-end;gap:22px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">05 · RELOJ — NORMAL / ALERTA</div>
+    <div style="display:flex;align-items:center;gap:44px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:48px;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,0.9)">9:47 p.m.</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:6px 14px;background:rgba(8,13,23,0.78);border:1px solid rgba(229,27,50,0.7)">
+        <i class="ph-fill ph-warning" aria-hidden="true" style="font-size:28px;color:#E51B32"></i>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:48px;line-height:1;color:#E51B32;text-shadow:0 2px 8px rgba(0,0,0,0.9)">10:24 p.m.</div>
+        </div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px;letter-spacing:0.16em;color:#F5F5F5">ALERTA</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-top:6px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">06</div>
+      <div style="display:flex;justify-content:space-between;width:380px;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;letter-spacing:0.18em">
+        <span style="color:#D5D7DA">TERMÓMETRO SOCIAL</span><span style="color:#FF4D5E">ELEVADA</span>
+      </div>
+      <div style="position:relative;width:380px;height:8px;background:linear-gradient(90deg, #737D83 0%, #B7773C 55%, #E51B32 100%)">
+        <div style="position:absolute;left:33%;top:-4px;width:1px;height:16px;background:rgba(245,245,245,0.55)"></div>
+        <div style="position:absolute;left:66%;top:-4px;width:1px;height:16px;background:rgba(245,245,245,0.55)"></div>
+        <div ref="{{ thermoRef }}" style="position:absolute;top:-6px;left:62%;width:4px;height:20px;margin-left:-2px;background:#F5F5F5;box-shadow:0 0 0 1px rgba(0,0,0,0.6);transition:left .6s ease"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;width:380px;font-size:15px;color:#D5D7DA;opacity:0.8"><span>Baja</span><span>Moderada</span><span>Elevada</span></div>
+    </div>
+  </div>
+
+  <!-- C · llamada -->
+  <div style="position:absolute;left:72px;top:340px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">09 · LLAMADA</div>
+    <div style="display:flex;align-items:stretch;width:480px;background:rgba(8,13,23,0.78)">
+      <div style="width:4px;background:#E51B32"></div>
+      <div style="width:128px;height:128px;overflow:hidden;flex:none">
+        <img src="assets/lucia-full.png" alt="Lucía" style="width:100%;height:100%;object-fit:cover;object-position:28% 22%;display:block;transform:scale(1.9);transform-origin:28% 22%">
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 24px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:32px;line-height:1;letter-spacing:0.03em">LUCÍA QUISPE</div>
+        <div style="font-size:18px;color:#D5D7DA">Sec. General · Sindicato Cráter</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+          <i ref="{{ phoneRef }}" class="ph-fill ph-phone-call" aria-hidden="true" style="font-size:20px;color:#FF4D5E"></i>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;letter-spacing:0.16em;color:#FF4D5E">LLAMADA ENTRANTE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B · decisión -->
+  <div style="position:absolute;left:640px;top:300px;width:640px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">07 · PANEL DE DECISIÓN</div>
+    <div role="listbox" aria-label="Decisión" style="background:rgba(8,13,23,0.78);display:flex;flex-direction:column">
+      <div style="height:4px;background:rgba(213,215,218,0.14)">
+        <div ref="{{ timerRef }}" style="height:100%;width:100%;background:#E51B32"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;padding:10px 0">
+        <sc-for list="{{ options }}" as="o" hint-placeholder-count="3">
+          <div role="option" aria-selected="{{ o.aria }}" aria-disabled="{{ o.disabled }}" onMouseEnter="{{ o.hover }}" onClick="{{ o.pick }}" style="display:flex;align-items:center;gap:18px;padding:16px 28px 16px 24px;cursor:{{ o.cursor }};border-left:4px solid {{ o.bar }};background:{{ o.bg }};opacity:{{ o.op }};transition:background .18s ease, border-color .18s ease, opacity .18s ease">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;color:{{ o.numColor }};width:20px">{{ o.n }}</div>
+            <div style="flex:1;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:30px;line-height:1.15;color:{{ o.color }}">{{ o.label }}</div>
+            <div style="display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px;letter-spacing:0.14em;color:#F5F5F5">
+              <i class="ph-fill {{ o.icon }}" aria-hidden="true" style="font-size:22px;display:{{ o.iconShow }}"></i>{{ o.tag }}
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:0 28px 14px 28px;font-size:15px;color:#D5D7DA;opacity:0.75">↑ ↓ elegir · 1 2 atajo · Enter confirmar · Esc cancelar</div>
+    </div>
+  </div>
+
+  <!-- D · resultado -->
+  <div style="position:absolute;right:72px;top:340px;width:440px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">11 · RESULTADO</div>
+    <div style="background:rgba(8,13,23,0.78);padding:24px 28px;display:flex;flex-direction:column;gap:20px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:0.06em">¿VALIÓ LA PENA?</div>
+      <sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em">
+            <span>{{ r.label }}</span><span style="color:{{ r.color }}">{{ r.value }}</span>
+          </div>
+          <div style="height:8px;background:rgba(213,215,218,0.14)">
+            <div style="height:100%;width:{{ r.w }};background:{{ r.color }}"></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- C · diálogo y pensamiento -->
+  <div style="position:absolute;left:480px;top:660px;width:960px;display:flex;flex-direction:column;align-items:center;gap:34px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">01 · DIÁLOGO  +  03 · EN SIMPLE</div>
+      <div style="display:flex;align-items:center;gap:28px;padding:16px 32px;background:linear-gradient(90deg, rgba(8,13,23,0.8), rgba(8,13,23,0.55))">
+        <div style="width:104px;height:104px;border-radius:50%;border:3px solid #E51B32;overflow:hidden;flex:none;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,0.7)">
+          <img src="assets/lucia-full.png" alt="Lucía" style="width:100%;height:100%;object-fit:cover;object-position:28% 22%;display:block;transform:scale(1.9);transform-origin:28% 22%">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:baseline;gap:14px">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;letter-spacing:0.08em;color:#FF4D5E">LUCÍA</div>
+            <div style="font-size:18px;color:#D5D7DA;opacity:0.85">Secretaria General</div>
+          </div>
+          <div style="font-weight:500;font-size:30px;line-height:1.4;max-width:720px;text-wrap:pretty;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Si firmamos el 4 %, mañana nadie baja al tajo.</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:12px;text-shadow:0 2px 6px rgba(0,0,0,0.95)">
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;letter-spacing:0.12em;color:#D9A05B">EN SIMPLE:</span>
+        <span style="font-size:22px;color:#D5D7DA">Lucía no aceptará menos del 6 %.</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">02 · PENSAMIENTO</div>
+      <div style="display:flex;align-items:center;gap:28px;padding:16px 32px;background:linear-gradient(90deg, rgba(8,13,23,0.8), rgba(8,13,23,0.55))">
+        <div style="width:104px;height:104px;border-radius:50%;border:3px solid #A9B8CC;overflow:hidden;flex:none;box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,0.7)">
+          <img src="assets/wilmer-cara.png" alt="Wilmer" style="width:100%;height:100%;object-fit:cover;display:block">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:baseline;gap:14px">
+            <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:28px;letter-spacing:0.08em;color:#A9B8CC">WILMER</div>
+            <div style="font-size:18px;color:#A9B8CC;font-style:italic">piensa</div>
+          </div>
+          <div style="font-style:italic;font-weight:400;font-size:30px;line-height:1.4;max-width:720px;color:#C3CFDE;text-wrap:pretty;text-shadow:0 2px 8px rgba(0,0,0,0.9)">Otra noche más en esta ruta. Ojalá lleguen a un acuerdo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12 · saltar -->
+  <div style="position:absolute;left:72px;bottom:72px;display:flex;flex-direction:column;gap:10px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">12 · SALTAR</div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <svg width="56" height="56" viewBox="0 0 52 52" style="display:block;transform:rotate(-90deg)" aria-hidden="true">
+        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(213,215,218,0.25)" stroke-width="4"></circle>
+        <circle ref="{{ ringRef }}" cx="26" cy="26" r="22" fill="none" stroke="#E51B32" stroke-width="4" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle>
+      </svg>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:24px;letter-spacing:0.04em;text-shadow:0 2px 6px rgba(0,0,0,0.9)">Mantén <span style="display:inline-block;padding:1px 10px;margin:0 4px;border:1.5px solid #F5F5F5;border-radius:4px;font-weight:700;font-size:19px;letter-spacing:0.12em">ESPACIO</span> para saltar</div>
+    </div>
+  </div>
+
+  <!-- E · ubicación -->
+  <div style="position:absolute;right:72px;bottom:72px;display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:16px;letter-spacing:0.2em;color:#D5D7DA;opacity:0.7">10 · UBICACIÓN</div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:52px;line-height:1.02;letter-spacing:0.04em;text-align:right;text-transform:uppercase;color:#F5F5F5;-webkit-text-stroke:7px #000;paint-order:stroke fill;text-shadow:4px 4px 0 rgba(0,0,0,0.8)">Empresa administradora –<br>Cráter S.A.A.</div>
+  </div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { sel: 0, confirmed: false };
+  stageRef = React.createRef(); rainRef = React.createRef(); timerRef = React.createRef(); ringRef = React.createRef();
+  phoneRef = React.createRef(); memRef = React.createRef(); thermoRef = React.createRef();
+  componentDidMount() {
+    this.rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.fitIv = setInterval(this.fit, 250);
+    this.held = 0; this.space = false;
+    this.onKey = e => {
+      if (e.code === 'Space') { this.space = true; e.preventDefault(); return; }
+      const k = { '1': 0, '2': 1 }[e.key]; const s = this.state;
+      if (k !== undefined) this.setState({ sel: k, confirmed: false });
+      else if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ sel: s.sel === 0 ? 1 : 0, confirmed: false }); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ sel: s.sel === 0 ? 1 : 0, confirmed: false }); }
+      else if (e.key === 'Enter') this.setState({ confirmed: true });
+      else if (e.key === 'Escape') this.setState({ confirmed: false });
+    };
+    this.onUp = e => { if (e.code === 'Space') this.space = false; };
+    addEventListener('keydown', this.onKey); addEventListener('keyup', this.onUp);
+    this.drops = Array.from({ length: 70 }, () => ({ x: Math.random() * 2100, y: Math.random() * 1080, l: 16 + Math.random() * 20, v: 12 + Math.random() * 8, a: 0.1 + Math.random() * 0.16 }));
+    const t0 = performance.now(); let last = t0;
+    const loop = now => {
+      this.fit(); const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (this.timerRef.current) this.timerRef.current.style.width = (this.state.confirmed ? 0 : (1 - (t % 10) / 10) * 100) + '%';
+      if (this.ringRef.current) {
+        if (this.space) this.held = Math.min(1, this.held + dt / 1.2); else this.held = Math.max(0, this.held - dt * 2);
+        const demo = this.held > 0 ? this.held : Math.min(1, (t % 4) / 2.5) * 0.9;
+        this.ringRef.current.style.strokeDashoffset = 138.2 * (1 - demo);
+      }
+      if (this.phoneRef.current && !this.rm) this.phoneRef.current.style.transform = `rotate(${Math.sin(t * 24) * (Math.sin(t * 3) > 0 ? 12 : 0)}deg)`;
+      if (this.memRef.current) this.memRef.current.style.opacity = this.rm ? 1 : ((t % 7) < 6 ? 1 : 0.35);
+      if (this.thermoRef.current) this.thermoRef.current.style.left = '62%';
+      const cv = this.rainRef.current;
+      if (cv) { const c = cv.getContext('2d'); c.clearRect(0, 0, 1920, 1080); c.strokeStyle = 'rgb(200,215,255)'; c.lineWidth = 1.1;
+        for (const d of this.drops) { c.globalAlpha = d.a; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x - d.l * 0.15, d.y + d.l); c.stroke(); if (!this.rm) { d.y += d.v; d.x -= d.v * 0.15; } if (d.y > 1090) { d.y = -40; d.x = Math.random() * 2100; } } }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.fitIv); removeEventListener('resize', this.fit); removeEventListener('keydown', this.onKey); removeEventListener('keyup', this.onUp); }
+  renderVals() {
+    const { sel, confirmed } = this.state;
+    const labels = ['Aceptar el 6 % con bono por productividad', 'Mantener el 8 % y convocar la paralización', 'Pedir un cuarto intermedio con el MTPE'];
+    const res = [{ label: 'EMPRESA', v: 122, color: '#E51B32' }, { label: 'TRABAJADORES', v: 73, color: '#D5D7DA' }, { label: 'PASCO', v: 5, color: '#F5F5F5', sign: '+' }];
+    return {
+      stageRef: this.stageRef, rainRef: this.rainRef, timerRef: this.timerRef, ringRef: this.ringRef, phoneRef: this.phoneRef, memRef: this.memRef, thermoRef: this.thermoRef,
+      options: labels.map((label, i) => {
+        const dis = i === 2, active = i === sel && !dis, chosen = confirmed && active;
+        return { n: i + 1, label, disabled: dis ? 'true' : 'false', aria: active ? 'true' : 'false', cursor: dis ? 'not-allowed' : 'pointer',
+          hover: () => { if (!dis && !this.state.confirmed) this.setState({ sel: i }); },
+          pick: () => { if (!dis) this.setState({ sel: i, confirmed: true }); },
+          bar: chosen ? '#F5F5F5' : active ? '#E51B32' : 'transparent',
+          bg: chosen ? 'rgba(245,245,245,0.14)' : active ? 'linear-gradient(90deg, rgba(229,27,50,0.24), rgba(229,27,50,0) 80%)' : 'transparent',
+          color: active ? '#F5F5F5' : '#D5D7DA', numColor: active ? '#E51B32' : '#737D83',
+          op: dis ? 0.5 : confirmed && !active ? 0.45 : 1,
+          tag: dis ? 'NO DISPONIBLE' : chosen ? 'CONFIRMADA' : active ? 'SELECCIONADA' : '',
+          icon: dis ? 'ph-lock-simple' : 'ph-check-circle', iconShow: dis || chosen ? 'inline-block' : 'none' };
+      }),
+      results: res.map(r => ({ label: r.label, color: r.color, value: (r.sign || '') + r.v, w: Math.max(3, (r.v / 122) * 100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

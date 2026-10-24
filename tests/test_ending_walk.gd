@@ -1,6 +1,6 @@
 extends Node
-## El final verdadero: sin Wilmer; tras la firma Nash va hacia el ascensor, Lucía lo alcanza por detrás y tienen su última
-## conversación (Lucía, Nash, Lucía); Nash baja en el ascensor, cruza el lobby y sale bajo la lluvia (llueve de nuevo sobre
+## El final verdadero: sin Wilmer; tras la firma Nash va hacia la puerta, Lucía lo alcanza por detrás y tienen su última
+## conversación (Lucía, Nash, Lucía); Nash baja la escalera, cruza el lobby y sale bajo la lluvia (llueve de nuevo sobre
 ## él), los mineros festejan y las luces del tajo se encienden en cascada; después la portada del periódico, el cartel final
 ## y los créditos. No hay amanecer (no se pide la escena del epílogo).
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestEndingWalk.tscn
@@ -61,28 +61,51 @@ func _ready() -> void:
 	DialogueManager.stop_dialogue()
 	level._lucia_present()
 
-	# --- El final verdadero
+	# --- El final verdadero (los tiempos: la escena entera va a la mitad de lo que tardaba)
 	_lines.clear()
+	var t_start := _sim_time
 	DialogueManager.play_node("END_VERDADERO")
 	if not await _until(func() -> bool: return level.ending_phase == "chat", 30.0):
-		return _fail("tras la firma Nash debía ir hacia el ascensor y Lucía alcanzarlo")
+		return _fail("tras la firma Nash debía ir hacia la puerta y Lucía alcanzarlo")
+	var t_chat := _sim_time
 	if nash.global_position.distance_to(level.CHAT_NASH) > 0.3 or lucia.global_position.distance_to(level.CHAT_LUCIA) > 0.3:
 		return _fail("Nash y Lucía debían quedar frente a frente (Nash %s, Lucía %s)" % [nash.global_position, lucia.global_position])
 	var cam: Camera3D = level.get_node("EndingCam")
 	if not cam.current:
 		return _fail("la conversación debía verse con EndingCam")
-	if not await _until(func() -> bool: return level.ending_phase == "elevator", 40.0):
-		return _fail("tras la conversación Nash debía ir al ascensor")
+	if not await _until(func() -> bool: return level.ending_phase == "stairs", 40.0):
+		return _fail("tras la conversación Nash debía salir por la puerta hacia la escalera")
+	var t_stairs := _sim_time
 	if _lines != ["LUCIA", "NASH", "LUCIA"]:
 		return _fail("las líneas de la despedida eran %s" % [_lines])
-	if not await _until(func() -> bool: return level.ending_phase == "lobby", 40.0):
-		return _fail("Nash debía bajar en el ascensor al lobby")
+	# Tras la despedida el jugador recupera el control y baja la escalera él mismo (la prueba lo pone ante la puerta y camina hacia el sur)
+	if GameFlow.cinematic_lock or nash.scripted_motion:
+		return _fail("tras la despedida el jugador debía recuperar el control")
+	nash.global_position = Vector3(5.0, 4.7, -25.2)
+	nash.velocity = Vector3.ZERO
+	Input.action_press("move_forward")
+	var stairs_y := {"lo": 99.0, "hi": -99.0}  # un Dictionary: la lambda no puede cambiar variables sueltas
+	if not await _until(func() -> bool:
+			if level.ending_phase == "stairs":
+				stairs_y["lo"] = minf(stairs_y["lo"], nash.global_position.y)
+				stairs_y["hi"] = maxf(stairs_y["hi"], nash.global_position.y)
+			return level.ending_phase == "lobby", 40.0):
+		return _fail("Nash debía bajar la escalera hasta el lobby")
+	if stairs_y["hi"] < 4.0 or stairs_y["lo"] > 3.0:
+		return _fail("Nash debía bajar caminando por la escalera (y de %.1f a %.1f)" % [stairs_y["hi"], stairs_y["lo"]])
 	if nash.global_position.y > 1.0:
 		return _fail("Nash debía estar en el lobby (y=%.2f)" % nash.global_position.y)
+	level.get_node("Lobby/TriggerLourdes").set_deferred("monitoring", false)  # en la partida real Lourdes ya recibió a Nash (disparo único)
+	nash.global_position = Vector3(0.0, 0.2, -4.0)  # el jugador enfila hacia la puerta de vidrio (la escalera sale a un lado)
+	if not await _until(func() -> bool: return nash.global_position.z > level.LOBBY_EXIT_Z, 30.0):
+		return _fail("el jugador debía poder cruzar el lobby caminando (z=%.1f)" % nash.global_position.z)
 	if level.get("_player_rain").emitting:
 		return _fail("no debía llover dentro del lobby")
 	if not await _until(func() -> bool: return level.ending_outside, 40.0):
 		return _fail("Nash debía salir del edificio")
+	Input.action_release("move_forward")  # afuera sigue el control del jugador: aquí solo se detiene la prueba
+	if nash.scripted_motion or GameFlow.cinematic_lock:
+		return _fail("afuera Nash debía seguir bajo el control del jugador hasta que carguen los créditos")
 	await _wait(0.4)
 	if not level.get("_player_rain").emitting:
 		return _fail("al salir debía llover sobre Nash")
@@ -92,6 +115,7 @@ func _ready() -> void:
 		return _fail("las luces del tajo debían encenderse")
 	if not await _until(func() -> bool: return level.ending_reached_cover, 30.0):
 		return _fail("tras el tajo debía salir la portada del periódico")
+	var t_cover := _sim_time
 	if tajo.lit_rows() < 6:
 		return _fail("las luces del tajo debían estar encendidas (filas: %d)" % tajo.lit_rows())
 	if not await _until(func() -> bool: return _nodes_seen.has("END_VERDADERO_FIN"), 15.0):
@@ -100,7 +124,17 @@ func _ready() -> void:
 		return _fail("tras el cartel final debían empezar los créditos")
 	if _epilogue_requested:
 		return _fail("el final verdadero no debía pedir la escena del amanecer")
-	print("PASS  final verdadero: Lucía alcanza a Nash, última conversación, ascensor, lobby, plaza bajo la lluvia, tajo encendido, portada, cartel y créditos (sin amanecer)")
+	var t_credits := _sim_time
+	# Sin la despedida de Lucía (voz, que dura lo que dure su audio) todo el final debe correr a la mitad: antes ~75 s, ahora < 40 s
+	var farewell := t_stairs - t_chat
+	var walking := (t_chat - t_start) + (t_cover - t_stairs) + (t_credits - t_cover)
+	if t_chat - t_start > 9.0:
+		return _fail("la firma y la caminata hasta Lucía duraron %.1f s (máximo 9)" % (t_chat - t_start))
+	if t_cover - t_stairs > 36.0:
+		return _fail("dla escalera a la portada pasaron %.1f s (máximo 36; antes eran ~43)" % (t_cover - t_stairs))
+	if walking > 50.0:
+		return _fail("el final (sin la despedida) duró %.1f s (máximo 50; antes ~75)" % walking)
+	print("PASS  final verdadero: Lucía alcanza a Nash, última conversación (%.0f s), escalera, lobby, plaza bajo la lluvia, tajo encendido, portada, cartel y créditos (sin amanecer); el resto dura %.0f s" % [farewell, walking])
 	get_tree().quit(0)
 
 

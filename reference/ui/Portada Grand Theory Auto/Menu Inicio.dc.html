@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Oswald:wght@500;600;700&amp;family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow:wght@300;400;500&amp;display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#080D17;overflow:hidden}a{color:#D5D7DA}a:hover{color:#E51B32}</style>
+</helmet>
+<div style="position:fixed;inset:0;background:#080D17;overflow:hidden">
+<div ref="{{ stageRef }}" data-screen-label="Menú inicio" style="position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin-left:-960px;margin-top:-540px;overflow:hidden;background:#080D17;font-family:Barlow,sans-serif;color:#FFFFFF">
+
+  <div ref="{{ bgRef }}" style="position:absolute;inset:-30px;will-change:transform">
+    <div ref="{{ bg1Ref }}" style="position:absolute;inset:0;opacity:1;transition:opacity 1.8s ease-in-out">
+      <img src="assets/fondo-ciudad.png" alt="" style="width:100%;height:100%;object-fit:cover;display:block;filter:saturate(0.9) contrast(1.04) brightness(0.9)">
+      <div ref="{{ lampRef }}" style="position:absolute;left:250px;top:375px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle, rgba(214,150,80,0.8), rgba(183,119,60,0.3) 35%, transparent 70%);mix-blend-mode:screen;pointer-events:none"></div>
+    </div>
+    <div ref="{{ bg2Ref }}" style="position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease-in-out">
+      <img src="assets/fondo-crater.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:60% 50%;display:block;filter:saturate(0.9) contrast(1.04) brightness(0.9)">
+    </div>
+    <div ref="{{ flashRef }}" style="position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 45% at 55% 18%, rgba(200,180,255,0.75), rgba(120,90,200,0.25) 50%, transparent 75%);mix-blend-mode:screen;pointer-events:none"></div>
+  </div>
+
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(37,55,71,0.38) 0%, rgba(37,55,71,0.12) 45%, rgba(37,55,71,0) 70%);mix-blend-mode:soft-light;pointer-events:none"></div>
+  <canvas ref="{{ rainBackRef }}" width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none;opacity:0.55"></canvas>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 22% 48% at 79% 58%, rgba(8,13,23,0.4), transparent 80%);pointer-events:none"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(to top, rgba(37,55,71,0.7), rgba(37,55,71,0.28) 50%, transparent);pointer-events:none"></div>
+  <canvas ref="{{ rainFrontRef }}" width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none"></canvas>
+  <div style="position:absolute;left:0;top:0;bottom:0;width:980px;backdrop-filter:blur(14px) saturate(0.7) brightness(0.8);-webkit-backdrop-filter:blur(14px) saturate(0.7) brightness(0.8);-webkit-mask-image:linear-gradient(90deg, #000 0%, #000 45%, transparent 100%);mask-image:linear-gradient(90deg, #000 0%, #000 45%, transparent 100%);pointer-events:none"></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(8,13,24,0.95) 0%, rgba(8,13,23,0.82) 26%, rgba(8,13,23,0.4) 42%, rgba(8,13,23,0.1) 56%, transparent 66%);pointer-events:none"></div>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 55% 48%, transparent 55%, rgba(8,13,23,0.85) 100%);pointer-events:none"></div>
+  <div style="position:absolute;inset:0;opacity:0.13;mix-blend-mode:overlay;pointer-events:none;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;)"></div>
+  <div style="position:absolute;top:80px;right:80px;font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:30px;letter-spacing:0.16em;color:#F5F5F5;opacity:0.9;text-shadow:0 2px 8px rgba(0,0,0,0.8)">21:30 · 4,338 m.s.n.m.</div>
+  <div style="position:absolute;left:80px;top:72px;display:flex;flex-direction:column;align-items:flex-start;gap:18px">
+    <img src="assets/logo.png" alt="Grand Theory Auto: Cerro de Pasco" style="width:470px;display:block;filter:drop-shadow(6px 6px 0 rgba(0,0,0,0.85))">
+  </div>
+
+  <div style="position:absolute;left:80px;top:500px;display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+      <div onMouseEnter="{{ it.hover }}" onClick="{{ it.pick }}" style="position:relative;display:flex;align-items:center;height:76px;width:560px;cursor:pointer">
+        <div style="position:absolute;inset:0;opacity:{{ it.bar }};transform:translateX({{ it.slab }}px);transition:opacity .18s, transform .18s;background:linear-gradient(90deg, rgba(229,27,50,0.34), rgba(229,27,50,0.12) 55%, rgba(229,27,50,0));clip-path:polygon(0 0, 100% 0, calc(100% - 28px) 100%, 0 100%)"></div>
+        <div style="position:absolute;left:0;top:0;bottom:0;width:8px;background:#E51B32;opacity:{{ it.bar }};box-shadow:0 0 22px rgba(229,27,50,1);transition:opacity .18s"></div>
+        <div style="position:absolute;left:0;right:30px;bottom:0;height:1px;background:linear-gradient(90deg, rgba(245,245,245,0.8), rgba(245,245,245,0));opacity:{{ it.bar }};transition:opacity .18s"></div>
+        <div style="position:relative;padding-left:34px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:56px;line-height:1;letter-spacing:0.14em;text-transform:uppercase;color:{{ it.color }};text-shadow:{{ it.glow }};transform:translateX({{ it.shift }}px);transition:all .18s">{{ it.label }}</div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position:absolute;left:80px;bottom:112px;font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:500;letter-spacing:0.1em;color:#D5D7DA;opacity:0.9;text-shadow:0 2px 6px rgba(0,0,0,0.8)">Un juego de KEVIN LORENZO</div>
+  <div style="position:absolute;right:80px;bottom:112px;font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:500;letter-spacing:0.1em;color:#D5D7DA;opacity:0.9;text-shadow:0 2px 6px rgba(0,0,0,0.8)">Grupo 4 · Negociación salarial en minería (MTPE – SUNAFIL)</div>
+
+  <div style="position:absolute;left:0;right:0;bottom:40px;height:56px;background:linear-gradient(180deg, rgba(14,22,34,0.96), rgba(8,13,23,0.98));border-top:2px solid rgba(229,27,50,0.95);box-shadow:0 -6px 24px rgba(229,27,50,0.25);border-bottom:1px solid rgba(229,27,50,0.3);display:flex;align-items:stretch;overflow:hidden">
+    <div style="flex:0 0 auto;margin-left:80px;background:linear-gradient(90deg, #14080C, #080D17);display:flex;align-items:center;gap:14px;padding:0 28px;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.14em;color:#FFFFFF;z-index:1;box-shadow:14px 0 22px rgba(4,6,10,0.98)">
+      <div ref="{{ dotRef }}" style="width:10px;height:10px;border-radius:50%;background:#E51B32;box-shadow:0 0 12px #E51B32"></div>
+      <div>RADIO PASCO</div><div style="color:#E51B32;font-weight:500">EN VIVO</div>
+    </div>
+    <div style="flex:1;position:relative;overflow:hidden;margin-right:80px">
+      <div ref="{{ tickerRef }}" style="position:absolute;top:0;bottom:0;left:0;display:flex;align-items:center;white-space:nowrap;will-change:transform">
+        <div style="display:flex;align-items:center;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;letter-spacing:0.06em;white-space:nowrap;color:#F5F5F5;font-synthesis:none"><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;letter-spacing:0.14em;background:transparent;color:#E51B32;border:1px solid #E51B32;padding:2px 12px;margin-right:16px">ÚLTIMO MINUTO</span>Mineros de Cráter piden 8 %, la empresa ofrece 4 %. Si no hay acuerdo, paran a las 6:00 a.m.<span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">COBRE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 4.21/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 1.3 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">ZINC</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 1.27/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.6 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">PLATA</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 31.40/oz</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 0.8 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">USD/PEN</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">S/ 3.74</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.2 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">BVL</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Acciones mineras caen ante riesgo de paralización</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">MTPE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Convoca a mesa de diálogo antes del amanecer</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span></div>
+        <div style="display:flex;align-items:center;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;letter-spacing:0.06em;white-space:nowrap;color:#F5F5F5;font-synthesis:none"><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;letter-spacing:0.14em;background:transparent;color:#E51B32;border:1px solid #E51B32;padding:2px 12px;margin-right:16px">ÚLTIMO MINUTO</span>Mineros de Cráter piden 8 %, la empresa ofrece 4 %. Si no hay acuerdo, paran a las 6:00 a.m.<span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">COBRE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 4.21/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 1.3 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">ZINC</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 1.27/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.6 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">PLATA</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 31.40/oz</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 0.8 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">USD/PEN</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">S/ 3.74</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.2 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">BVL</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Acciones mineras caen ante riesgo de paralización</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">MTPE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Convoca a mesa de diálogo antes del amanecer</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span></div>
+        <div style="display:flex;align-items:center;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;letter-spacing:0.06em;white-space:nowrap;color:#F5F5F5;font-synthesis:none"><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;letter-spacing:0.14em;background:transparent;color:#E51B32;border:1px solid #E51B32;padding:2px 12px;margin-right:16px">ÚLTIMO MINUTO</span>Mineros de Cráter piden 8 %, la empresa ofrece 4 %. Si no hay acuerdo, paran a las 6:00 a.m.<span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">COBRE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 4.21/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 1.3 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">ZINC</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 1.27/lb</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.6 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">PLATA</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">US$ 31.40/oz</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#5BE0B0">▲ 0.8 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">USD/PEN</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">S/ 3.74</span><span style="margin-left:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#FF6B6B">▼ 0.2 %</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">BVL</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Acciones mineras caen ante riesgo de paralización</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span><span style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:0.12em;color:#E51B32;margin-right:12px">MTPE</span><span style="font-variant-numeric:tabular-nums;color:#F5F5F5">Convoca a mesa de diálogo antes del amanecer</span><span style="width:1px;height:26px;background:rgba(229,27,50,0.6);margin:0 30px"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { sel: 0 };
+  stageRef = React.createRef(); bgRef = React.createRef(); bg1Ref = React.createRef(); bg2Ref = React.createRef(); slide = 0;
+  flashRef = React.createRef(); lampRef = React.createRef(); dotRef = React.createRef();
+  tickerRef = React.createRef(); rainBackRef = React.createRef(); rainFrontRef = React.createRef();
+  labels = ['JUGAR', 'OPCIONES', 'CRÉDITOS', 'SALIR'];
+  componentDidMount() {
+    this.fit = () => { const w = innerWidth || document.documentElement.clientWidth, h = innerHeight || document.documentElement.clientHeight; const s = Math.min(w / 1920, h / 1080); if (!(s > 0) || !this.stageRef.current) return; this.stageRef.current.style.transform = `scale(${s})`; };
+    this.fit(); addEventListener('resize', this.fit); this.ro = new ResizeObserver(() => this.fit()); this.ro.observe(document.documentElement); this.fitIv = setInterval(this.fit, 250);
+    this.mouse = { x: 0, y: 0, cx: 0, cy: 0 };
+    this.onMove = e => { this.mouse.x = e.clientX / innerWidth - 0.5; this.mouse.y = e.clientY / innerHeight - 0.5; };
+    addEventListener('mousemove', this.onMove);
+    this.onKey = e => {
+      const n = this.labels.length;
+      if (e.key === 'ArrowDown') { this.setState(s => ({ sel: (s.sel + 1) % n })); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { this.setState(s => ({ sel: (s.sel + n - 1) % n })); e.preventDefault(); }
+    };
+    addEventListener('keydown', this.onKey);
+    const mk = (count, len, speed, w, a) => Array.from({ length: count }, () => ({ x: Math.random() * 2100, y: Math.random() * 1080, l: len * (0.6 + Math.random() * 0.8), v: speed * (0.7 + Math.random() * 0.6), w, a }));
+    this.back = mk(160, 18, 16, 1, 0.25); this.front = mk(45, 36, 28, 1.3, 0.35);
+    const draw = (cv, drops) => {
+      if (!cv) return; const c = cv.getContext('2d'); c.clearRect(0, 0, 1920, 1080);
+      c.strokeStyle = 'rgba(200,215,255,1)'; c.lineCap = 'round';
+      for (const d of drops) {
+        c.globalAlpha = d.a; c.lineWidth = d.w; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x - d.l * 0.18, d.y + d.l); c.stroke();
+        d.y += d.v; d.x -= d.v * 0.18; if (d.y > 1090) { d.y = -60; d.x = Math.random() * 2100; }
+      }
+    };
+    this.tx = 0; let last = performance.now(); this.nextFlash = last + 3000;
+    const loop = t => {
+      this.fit();
+      const dt = Math.min(50, t - last); last = t;
+      draw(this.rainBackRef.current, this.back); draw(this.rainFrontRef.current, this.front);
+      const m = this.mouse; m.cx += (m.x - m.cx) * 0.06; m.cy += (m.y - m.cy) * 0.06;
+      if (this.bgRef.current) this.bgRef.current.style.transform = `translate(${-m.cx * 24}px,${-m.cy * 14}px)`;
+      const tk = this.tickerRef.current;
+      if (tk) { const unit = (tk.firstElementChild && tk.firstElementChild.offsetWidth) || 1; if (!isFinite(this.tx)) this.tx = 0; this.tx = (this.tx + dt * 0.09) % unit; tk.style.transform = `translateX(${this.tx - unit}px)`; }
+      if (this.lampRef.current) { const f = Math.random() < 0.04 ? 0.25 + Math.random() * 0.4 : 0.9 + Math.sin(t / 90) * 0.08; this.lampRef.current.style.opacity = f; }
+      if (this.dotRef.current) this.dotRef.current.style.opacity = (Math.sin(t / 250) > 0) ? 1 : 0.3;
+      if (t > this.nextFlash) { this.flash(); this.nextFlash = t + 8000 + Math.random() * 4000; }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+    this.rot = setInterval(() => { this.slide = 1 - this.slide; if (this.bg1Ref.current) this.bg1Ref.current.style.opacity = this.slide ? 0 : 1; if (this.bg2Ref.current) this.bg2Ref.current.style.opacity = this.slide ? 1 : 0; }, 5000);
+  }
+  flash() {
+    const el = this.flashRef.current; if (!el) return;
+    const seq = [[0, 0.9], [70, 0.2], [140, 1], [260, 0.4], [600, 0]];
+    seq.forEach(([ms, o]) => setTimeout(() => { el.style.transition = ms === 600 ? 'opacity .6s' : 'none'; el.style.opacity = o; }, ms));
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); clearInterval(this.fitIv); clearInterval(this.rot); removeEventListener('resize', this.fit);
+    removeEventListener('mousemove', this.onMove); removeEventListener('keydown', this.onKey);
+  }
+  renderVals() {
+    const sel = this.state.sel;
+    return {
+      stageRef: this.stageRef, bgRef: this.bgRef, bg1Ref: this.bg1Ref, bg2Ref: this.bg2Ref, flashRef: this.flashRef, lampRef: this.lampRef,
+      dotRef: this.dotRef, tickerRef: this.tickerRef, rainBackRef: this.rainBackRef, rainFrontRef: this.rainFrontRef,
+      items: this.labels.map((label, i) => ({
+        label, bar: i === sel ? 1 : 0, slab: i === sel ? 0 : -24, shift: i === sel ? 6 : 0,
+        color: i === sel ? '#F5F5F5' : 'rgba(213,215,218,0.72)',
+        glow: i === sel ? '0 0 26px rgba(229,27,50,0.75), 2px 2px 0 rgba(0,0,0,0.9)' : '2px 2px 0 rgba(0,0,0,0.85)',
+        hover: () => this.setState({ sel: i }), pick: () => this.setState({ sel: i })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

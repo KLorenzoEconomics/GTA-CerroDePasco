@@ -19,6 +19,7 @@ Solo usa la librería estándar. La API key NUNCA se guarda en el repo.
 import argparse
 import hashlib
 import json
+import re
 import os
 import sys
 import time
@@ -67,6 +68,30 @@ def line_status(out_dir: Path, manifest: dict, line_id: str, text: str) -> str:
     if recorded is None:
         return "unknown"
     return "ok" if recorded == text_hash(text) else "stale"
+
+
+def synthesize_short_safe(api_key, voice_id, text, model_id, settings, fmt, attempts=6):
+    """Las frases muy cortas ("¡Ay, mi carro!") a veces salen con palabras de más o con silencios largos: se sube la estabilidad y,
+    si el audio dura mucho más de lo que dura el texto, se vuelve a pedir (hasta `attempts` veces) y se queda con el más corto."""
+    words = len(re.findall(r"\w+", text))
+    if words > 6:
+        return synthesize(api_key, voice_id, text, model_id, settings, fmt)
+    settings = dict(settings)
+    settings["stability"] = max(float(settings.get("stability", 0.5)), 0.8)
+    settings["style"] = 0.0
+    # el "¡" / "¿" de apertura hace que el modelo invente palabras en frases de dos o tres palabras: se pide sin ellos
+    text = text.replace("¡", "").replace("¿", "")
+    limit = 0.5 * words + 1.2  # segundos: lo normal para un grito corto es 0.4 s por palabra
+    best = None
+    for n in range(attempts):
+        pcm = synthesize(api_key, voice_id, text, model_id, settings, fmt)
+        seconds = len(pcm) / (PCM_RATES[fmt] * 2.0)
+        if best is None or len(pcm) < len(best):
+            best = pcm
+        if seconds <= limit:
+            return pcm
+        print(f"[{seconds:.1f} s > {limit:.1f} s, reintento {n + 1}]", end=" ", flush=True)
+    return best
 
 
 def synthesize(api_key, voice_id, text, model_id, settings, fmt, retries=4):
@@ -186,7 +211,7 @@ def main_with_args(argv) -> int:
                 settings["stability"] = voices[speaker]["stability"]
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)
         try:
-            pcm = synthesize(api_key, voice_id, text, model_id, settings, args.format)
+            pcm = synthesize_short_safe(api_key, voice_id, text, model_id, settings, args.format)
             write_wav(target, pcm, PCM_RATES[args.format])
             manifest[line_id] = text_hash(text)
             save_manifest(args.out, manifest)  # tras cada línea: un corte a la mitad no pierde el registro

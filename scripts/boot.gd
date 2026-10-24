@@ -17,7 +17,7 @@ const SCENES := [
 	"res://scenes/Paragsha.tscn",
 	"res://scenes/Dawn.tscn",
 	"res://scenes/Player.tscn",
-	"res://assets/ui/menu/menu_bg.ogv",
+	"res://assets/ui/menu/menu1.ogv",
 ]
 const FALLBACK_PORTRAIT := "res://assets/portraits/LUCIA.png"
 const MIN_SECONDS := 2.2
@@ -118,9 +118,10 @@ func _pick_image() -> Texture2D:
 func _draw_spinner() -> void:
 	var center := _spinner.size / 2.0
 	var radius := minf(center.x, center.y) - 2.0
-	_spinner.draw_arc(center, radius, 0.0, TAU, 40, Color(1, 1, 1, 0.14), 3.0, true)
+	var smooth := DisplayServer.get_name() != "headless"  # el render "dummy" a veces falla al suavizar (error intermitente en las pruebas)
+	_spinner.draw_arc(center, radius, 0.0, TAU, 40, Color(1, 1, 1, 0.14), 3.0, smooth)
 	var start := _elapsed * 5.0
-	_spinner.draw_arc(center, radius, start, start + TAU * 0.28, 24, UiStyle.ORANGE, 3.0, true)
+	_spinner.draw_arc(center, radius, start, start + TAU * 0.28, 24, UiStyle.ORANGE, 3.0, smooth)
 
 
 func _process(delta: float) -> void:

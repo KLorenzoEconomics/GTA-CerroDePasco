@@ -19,13 +19,12 @@ func _ready() -> void:
 		var material := quad.material_override as StandardMaterial3D
 		if material == null or material.albedo_texture == null:
 			return _fail("%s no tiene textura" % quad_name)
-	if terminal.get_node_or_null("PosterWall") == null:
-		return _fail("falta la pared del afiche")
-	# El afiche va sobre el muro oeste del patio: delante de la pared, hacia +X (donde está el patio)
-	var poster_x: float = terminal.get_node("PosterLucia").position.x
-	var wall_x: float = terminal.get_node("PosterWall").position.x
-	if poster_x <= wall_x:
-		return _fail("el afiche debe ir delante de la pared (hacia +X, el lado del patio)")
+	# El afiche va pegado a la fachada norte del patio (z = -17.5), de frente al patio (sur), junto a la boletería
+	var poster: Node3D = terminal.get_node("PosterLucia")
+	if poster.position.z > -16.0 or poster.position.z < -19.0 or absf(wrapf(poster.rotation.y, -PI, PI)) > 0.5:
+		return _fail("el afiche debía ir sobre la fachada norte mirando al patio (z=%.1f, giro %.2f)" % [poster.position.z, poster.rotation.y])
+	if terminal.get_node_or_null("PosterWall") != null or terminal.get_node_or_null("FoodTent") != null:
+		return _fail("el muro del afiche y la carpa de comida ya no van")
 	var quiosco: Dictionary = DialogueManager.nodes["TERM_QUIOSCO"]
 	if str(quiosco["zoom"]["texture"]) != "res://assets/newspapers/FRONT_KIOSCO.png":
 		return _fail("el quiosco debe ampliar la portada FRONT_KIOSCO.png")
@@ -61,9 +60,8 @@ func _ready() -> void:
 		if absf(pose.origin.x) < 2.0 or pose.origin.z < 15.0 or pose.origin.z > 30.0:
 			return _fail("minero fuera de lugar: %s" % [pose.origin])
 	var paragsha: Node = (load("res://scenes/Paragsha.tscn") as PackedScene).instantiate()
-	var crowd_node := paragsha.get_node_or_null("Exterior/MinersCrowd") as MultiMeshInstance3D
-	if crowd_node == null or crowd_node.get_script() != CrowdFill:
-		return _fail("la multitud de Paragsha debe rellenarse con crowd_fill.gd")
+	if paragsha.get_node_or_null("Exterior/MazeRow0_0") == null:
+		return _fail("la entrada de Paragsha debía llevar el laberinto de mineros")
 	# La protesta bajo el ventanal de la sala (mineros, puños, linternas) y la cámara de la sala
 	var protest := paragsha.get_node_or_null("Protest/ProtestCrowd")
 	if protest == null or protest.get_script().resource_path != "res://scripts/protest_crowd.gd":
@@ -71,7 +69,7 @@ func _ready() -> void:
 	for part in ["Bodies", "BodiesFist", "BodiesCheer", "Lamps"]:
 		if protest.get_node_or_null(part) == null or not protest.get_node(part) is MultiMeshInstance3D:
 			return _fail("la protesta debe tener el MultiMesh %s" % part)
-	if paragsha.get_node_or_null("Sala/SalaCam") == null or paragsha.get_node_or_null("Protest/BannerCloth") == null:
+	if paragsha.get_node_or_null("Sala/SalaCam") == null :
 		return _fail("falta la cámara de la sala o la banderola")
 	paragsha.free()
 

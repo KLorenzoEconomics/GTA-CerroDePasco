@@ -1,7 +1,7 @@
 extends Node
 ## Arranque y menú: la pantalla de carga inicial (Boot) precarga las escenas y pasa al menú; el menú trae JUGAR, CRÉDITOS y
-## SALIR (alineados a la izquierda, navegables con flechas y Enter), tapa el mockup del video con un velo, usa la imagen
-## fija si no hay video, y sus opciones hacen lo suyo (JUGAR → intro, CRÉDITOS → nodo CREDITS).
+## SALIR (alineados a la izquierda, navegables con flechas y Enter), usa la imagen fija si no hay video, y sus opciones
+## hacen lo suyo (JUGAR → intro, OPCIONES → panel con sus tres pestañas, CRÉDITOS → nodo CREDITS).
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestMenu.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
@@ -34,6 +34,14 @@ func _ready() -> void:
 	if is_instance_valid(boot):
 		boot.queue_free()
 	_transitions.clear()
+	# la transición liberó `stage` y puso el menú real como escena actual: se quita y se arma otro escenario suelto
+	var real_menu := get_tree().current_scene
+	stage = Node.new()
+	get_tree().root.add_child(stage)
+	get_tree().current_scene = stage
+	if is_instance_valid(real_menu) and real_menu != stage:
+		real_menu.queue_free()
+	await get_tree().process_frame
 
 	# --- Menú
 	var menu: Control = load("res://scenes/MainMenu.tscn").instantiate()
@@ -43,31 +51,29 @@ func _ready() -> void:
 	var texts: Array[String] = []
 	for button: Button in menu._buttons:
 		texts.append(button.text)
-	if texts != ["JUGAR", "CRÉDITOS", "SALIR"]:
-		return _fail("el menú debía tener JUGAR, CRÉDITOS y SALIR (tiene %s)" % [texts])
+	if texts != ["JUGAR", "OPCIONES", "CRÉDITOS", "SALIR"]:
+		return _fail("el menú debía tener JUGAR, OPCIONES, CRÉDITOS y SALIR (tiene %s)" % [texts])
 	if menu.get_viewport().gui_get_focus_owner() != menu._buttons[0]:
 		return _fail("JUGAR debía empezar seleccionado")
 	if menu._bars[0].modulate.a < 0.99 or menu._bars[1].modulate.a > 0.01:
-		return _fail("solo la opción seleccionada lleva la barra naranja")
+		return _fail("solo la opción seleccionada lleva la barra roja")
 	if menu._buttons[0].alignment != HORIZONTAL_ALIGNMENT_LEFT:
 		return _fail("las opciones debían alinearse a la izquierda")
 	if menu._buttons[0].get_theme_font("font") != UiStyle.cond_bold(1.5) and menu._buttons[0].get_theme_font("font") == null:
 		return _fail("las opciones debían usar Barlow Condensed")
-	var cover: ColorRect = menu._stage.get_node("Cover")
-	if cover.material == null or menu.COVER.size.x <= 0.0:
-		return _fail("debía haber un velo que tape el menú dibujado en el video")
-	# El velo cubre el bloque del mockup (JUGAR…SALIR, x 3.5–22 %, y 48.5–80 %) con margen.
-	if not menu.COVER.encloses(Rect2(0.035, 0.485, 0.185, 0.315)):
-		return _fail("el velo no cubre la zona de las opciones dibujadas en el video")
+	if menu._stage.has_node("Cover"):
+		return _fail("el video nuevo no trae opciones dibujadas: ya no debe haber velo")
+	if not menu.VIDEO_PATH.ends_with("menu1.ogv"):
+		return _fail("el fondo debía ser menu1 (el cuadro sin opciones)")
 	# Flechas: bajar y subir (con vuelta)
 	_press(menu, "ui_down")
 	await get_tree().process_frame
 	if menu.get_viewport().gui_get_focus_owner() != menu._buttons[1] or menu._bars[1].modulate.a < 0.99:
-		return _fail("la flecha abajo debía pasar a CRÉDITOS")
+		return _fail("la flecha abajo debía pasar a OPCIONES")
 	_press(menu, "ui_up")
 	_press(menu, "ui_up")
 	await get_tree().process_frame
-	if menu.get_viewport().gui_get_focus_owner() != menu._buttons[2]:
+	if menu.get_viewport().gui_get_focus_owner() != menu._buttons[3]:
 		return _fail("la flecha arriba desde JUGAR debía dar la vuelta a SALIR")
 	# Fondo: con video usa el .ogv; sin él (o si va lento), la imagen fija
 	if menu.using_video:
@@ -75,10 +81,28 @@ func _ready() -> void:
 	if menu.using_video or menu._still.texture == null or menu._video != null and menu._video.visible:
 		return _fail("sin video debía quedar la imagen fija de fondo")
 
+	# --- OPCIONES abre el panel con CONTROLES, SENSIBILIDAD y BOTONES; Esc lo cierra y devuelve el foco
+	menu._buttons[1].emit_signal("pressed")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if menu._options == null or menu._options.TABS != ["CONTROLES", "SENSIBILIDAD", "BOTONES"]:
+		return _fail("OPCIONES debía abrir el panel con CONTROLES, SENSIBILIDAD y BOTONES")
+	for tab in 3:
+		menu._options.show_tab(tab)
+		await get_tree().process_frame
+		if menu._options._content.get_child_count() == 0:
+			return _fail("la pestaña %d de OPCIONES quedó vacía" % tab)
+	menu._options.close()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if menu._options != null or menu.get_viewport().gui_get_focus_owner() != menu._buttons[1]:
+		return _fail("cerrar OPCIONES debía devolver el foco a OPCIONES del menú")
+	menu._busy = false
+
 	# --- CRÉDITOS desde el menú arranca el nodo CREDITS
 	var started: Array[String] = []
 	DialogueManager.node_started.connect(func(id: String) -> void: started.append(id))
-	menu._buttons[1].emit_signal("pressed")
+	menu._buttons[2].emit_signal("pressed")
 	await _until(func() -> bool: return started.has("CREDITS"), 3.0)
 	if not started.has("CREDITS"):
 		return _fail("CRÉDITOS debía abrir los créditos")
@@ -92,7 +116,7 @@ func _ready() -> void:
 	if not _transitions.has("res://scenes/Intro.tscn"):
 		return _fail("JUGAR debía llevar a la intro (%s)" % [_transitions])
 
-	print("PASS  arranque y menú: carga inicial con precarga, JUGAR/CRÉDITOS/SALIR, flechas, velo sobre el mockup, imagen fija de respaldo, créditos y JUGAR")
+	print("PASS  arranque y menú: carga inicial con precarga, JUGAR/OPCIONES/CRÉDITOS/SALIR, flechas, panel de opciones, imagen fija de respaldo, créditos y JUGAR")
 	get_tree().quit(0)
 
 

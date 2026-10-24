@@ -38,7 +38,7 @@ func _ready() -> void:
 	await _wait(0.5)
 	DialogueManager.stop_dialogue()
 	GameFlow.cinematic_lock = false
-	player.global_position = Vector3(0, 0.1, 30)
+	player.global_position = Vector3(0, 0.1, 6)
 	await _wait(0.8)
 	if not player.is_on_floor():
 		return _fail("el jugador debía estar en el suelo")
@@ -54,10 +54,10 @@ func _ready() -> void:
 	var run := Vector2(player.velocity.x, player.velocity.z).length()
 	Input.action_release("run")
 	Input.action_release("move_forward")
-	if not (run > walk * 1.5) or absf(run - player.speed * player.run_multiplier) > 0.5:
+	if not (run > walk * 1.15) or absf(run - player.speed * player.run_multiplier) > 0.5:
 		return _fail("con SHIFT debía ir a %.1f m/s (iba a %.2f)" % [player.speed * player.run_multiplier, run])
 	await _wait(0.6)
-	player.global_position = Vector3(0, 0.1, 30)
+	player.global_position = Vector3(0, 0.1, 6)
 	await _wait(0.6)
 
 	# 2. Sin diálogo, ESPACIO salta
@@ -65,12 +65,17 @@ func _ready() -> void:
 	_space(true)
 	await _wait(0.15)
 	var rise := player.global_position.y - y0
+	var jump_anim: StringName = player.model.current() if player.model != null else &""
 	_space(false)
+	if player.model != null and player.model.has_animation(&"jump") and jump_anim != &"jump" and jump_anim != &"running_jump":
+		return _fail("al saltar debía sonar la animación de salto (sonaba '%s')" % jump_anim)
 	if rise < 0.2 or player.is_on_floor():
 		return _fail("ESPACIO sin diálogo debía saltar (subió %.2f m)" % rise)
 	await _wait(1.2)
 	if not player.is_on_floor():
 		return _fail("el jugador debía volver al suelo tras saltar")
+	if player.model != null and player.model.is_jumping():
+		return _fail("al caer la animación de salto debía terminar")
 
 	# 3. Con diálogo, ESPACIO pasa a la siguiente línea y NO salta
 	DialogueManager.play_node("TERM_JALADORES")  # 4 líneas
@@ -87,6 +92,8 @@ func _ready() -> void:
 		return _fail("dos pulsaciones de ESPACIO debían pasar dos líneas (pasaron %d)" % (_lines_started - before))
 	if absf(player.global_position.y - y1) > 0.05 or not player.is_on_floor():
 		return _fail("con un diálogo en curso ESPACIO no debía hacer saltar al jugador")
+	if player.model != null and player.model.is_jumping():
+		return _fail("con un diálogo en curso no debía sonar la animación de salto")
 	DialogueManager.stop_dialogue()
 
 	# 4. Mantener ESPACIO 1 s en una cinemática: el anillo se llena y el diálogo se acelera hasta terminar

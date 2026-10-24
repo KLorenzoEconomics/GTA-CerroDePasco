@@ -12,22 +12,41 @@ extends Node
 ## (la matriz, la protesta o la decisión ya llevan su propio encuadre), hay opciones o panel de apuestas, o se salta la
 ## cinemática. Solo actúa en terminal, empresa y sala (los estados con personajes en escena).
 
-const DISTANCE := 2.3
+const DISTANCE := 2.9
 ## Ángulo (rad) respecto al frente del personaje: tres cuartos, no de frente.
 const SIDE_ANGLE := 0.42
-const FOCUS_FOV := 40.0
+const FOCUS_FOV := 36.0
+## Cuánto (m) por debajo de la cara apunta la cámara: plano medio (de la cintura para arriba), nunca un primer plano de la boca.
+const FRAME_DROP := 0.28
 const GLIDE_SECONDS := 0.5
 const RELEASE_SECONDS := 0.5
 ## Cuánto (m) se acerca la cámara a la cara durante una línea.
-const PUSH_IN := 0.3
+const PUSH_IN := 0.2
 ## Más cerca que esto (m) el plano choca con una pared: se prueba otro lado.
-const MIN_CLEAR := 1.4
+const MIN_CLEAR := 1.8
 ## Por encima del hombro: cuánto (m) se retrasa la cámara detrás del oyente, cuánto se desvía a un lado y el campo de visión.
 const SHOULDER_BACK := 0.55
 const SHOULDER_SIDE := 0.3
-const SHOULDER_FOV := 38.0
+const SHOULDER_FOV := 40.0
+## Planos con tipo (`shot_plan`): desde atrás del hablante y por la ventanilla.
+const BEHIND_FOV := 52.0
+const BEHIND_BACK := 1.0
+const BEHIND_SIDE := 0.4
+const BEHIND_UP := 0.08
+const SIDE_FOV := 38.0
+const SIDE_DISTANCE := 2.0
+const INSIDE_DISTANCE := 1.3
+const INSIDE_FOV := 50.0
+const FIRST_GLIDE_SECONDS := 1.2
+const CUT_GLIDE_SECONDS := 0.45
 
 var enabled := true
+## Permite los planos también en el taxi (solo la llegada: mientras se maneja el jugador conserva la cámara).
+var allow_in_taxi := false
+## Tipo de plano de cada línea del nodo, en orden ("front" cerrado de tres cuartos, "side_left" / "side_right" por la ventanilla,
+## "behind" desde atrás del hablante: se le ve la espalda y lo que él mira, "shoulder" sobre el hombro de su oyente); vacío =
+## el de siempre. Se repite el último si el nodo tiene más líneas.
+var shot_plan: Array = []
 ## Quién escucha a cada hablante (claves de Dialogues.json); vacío = solo planos cerrados sobre quien habla.
 var pairs := {}
 ## Hay un plano sobre alguien.
@@ -37,6 +56,11 @@ var current_speaker := ""
 var shots := 0
 
 var last_was_shoulder := false
+## Tipo de plano de la última línea ("" = el de siempre).
+var last_kind := ""
+var _line_no := 0
+var _shot_fov := FOCUS_FOV
+var _fov_from := 70.0
 var _cam := Camera3D.new()
 var _prev: Camera3D
 var _prev_fov := 70.0
@@ -56,13 +80,18 @@ func _ready() -> void:
 	add_child(_cam)
 	DialogueManager.line_started.connect(_on_line_started)
 	DialogueManager.node_finished.connect(func(_id: String) -> void: _idle_frames = 2)
+	DialogueManager.node_started.connect(func(_id: String) -> void: _line_no = 0)
 	DialogueManager.dialogue_stopped.connect(func() -> void: release(true))
 	DialogueManager.choices_presented.connect(func(_c: Array, _t: float) -> void: release(true))
 	DialogueManager.stakes_presented.connect(func(_s: Dictionary, _n: String) -> void: release(true))
 	DialogueManager.fast_forward_changed.connect(func(on: bool) -> void:
 		if on:
 			release(true))
-	GameFlow.transition_started.connect(func(_p: String, _s: int) -> void: release(true))
+	GameFlow.transition_started.connect(func(_p: String, _s: int) -> void:
+		release(true)
+		allow_in_taxi = false  # los planos del taxi solo valen para su llegada
+		pairs = {}
+		shot_plan = [])
 	set_process(false)
 
 
@@ -80,9 +109,9 @@ func _process(delta: float) -> void:
 		_line_time += delta
 		var push := PUSH_IN * clampf(_line_time / maxf(_line_length, 0.5), 0.0, 1.0) * t
 		xf.origin += -xf.basis.z * push
-		_cam.fov = lerpf(_prev_fov, SHOULDER_FOV if last_was_shoulder else FOCUS_FOV, t)
+		_cam.fov = lerpf(_fov_from, _shot_fov, t)
 	elif _releasing:
-		_cam.fov = lerpf(SHOULDER_FOV if last_was_shoulder else FOCUS_FOV, _prev_fov, t)
+		_cam.fov = lerpf(_shot_fov, _prev_fov, t)
 	_cam.global_transform = xf
 	if _releasing and _glide >= 1.0:
 		_finish_release()
@@ -93,7 +122,8 @@ func allowed() -> bool:
 	if not enabled or DialogueManager.fast_forward:
 		return false
 	var state: int = GameFlow.state
-	if state != GameFlow.State.TERMINAL and state != GameFlow.State.PARAGSHA and state != GameFlow.State.NEGOTIATION:
+	var in_taxi := state == GameFlow.State.TAXI and allow_in_taxi
+	if state != GameFlow.State.TERMINAL and state != GameFlow.State.PARAGSHA and state != GameFlow.State.NEGOTIATION and not in_taxi:
 		return false
 	var node: Dictionary = DialogueManager.nodes.get(DialogueManager.current_node_id, {})
 	if not bool(node.get("focus", true)) or node.has("choices"):
@@ -103,6 +133,9 @@ func allowed() -> bool:
 
 func _on_line_started(speaker: String, _text: String, duration: float, _thought: bool) -> void:
 	_idle_frames = -1
+	if not DialogueManager.current_line_focus:
+		release()  # esta línea corre sola: la cámara vuelve al juego en vez de enfocar a quien habla
+		return
 	if not allowed() or (speaker != "" and speaker == DialogueManager.current_call_caller):
 		release(true)
 		return
@@ -115,11 +148,40 @@ func _on_line_started(speaker: String, _text: String, duration: float, _thought:
 
 ## Plano cerrado sobre `actor` (SpeakerActor) durante `duration` s.
 func _begin_shot(actor: Node, duration: float) -> void:
+	var kind := ""
+	if not shot_plan.is_empty():
+		kind = str(shot_plan[mini(_line_no, shot_plan.size() - 1)])
+	_line_no += 1
+	last_kind = kind
 	var listener := _find_actor(str(pairs.get(str(actor.get("speaker_id")), "")))
-	var shot := _shoulder_shot(actor, listener) if listener != null and listener != actor else Transform3D.IDENTITY
-	last_was_shoulder = shot != Transform3D.IDENTITY
-	if not last_was_shoulder:
+	var shot := Transform3D.IDENTITY
+	_shot_fov = FOCUS_FOV
+	match kind:
+		"behind", "behind_left", "behind_right":
+			shot = _behind_shot(actor, -1.0 if kind == "behind_left" else 1.0)
+			_shot_fov = BEHIND_FOV
+		"side_left", "side_right":
+			shot = _side_shot(actor, -1.0 if kind == "side_left" else 1.0, SIDE_DISTANCE, 0.9)
+			_shot_fov = SIDE_FOV
+		"inside_left", "inside_right":  # desde el asiento de al lado, dentro del auto
+			shot = _side_shot(actor, -1.0 if kind == "inside_left" else 1.0, INSIDE_DISTANCE, 0.3)
+			_shot_fov = INSIDE_FOV
+		"front_left", "front_right":
+			shot = _front_shot(actor, 0.75 if kind == "front_left" else -0.75)
+			_shot_fov = FOCUS_FOV
+		"front":
+			pass
+		_:
+			if listener != null and listener != actor:
+				shot = _shoulder_shot(actor, listener)
+	last_was_shoulder = kind == "" or kind == "shoulder"
+	last_was_shoulder = last_was_shoulder and shot != Transform3D.IDENTITY
+	if last_was_shoulder:
+		_shot_fov = SHOULDER_FOV
+	if shot == Transform3D.IDENTITY:
 		shot = compute_shot(actor)
+		_shot_fov = FOCUS_FOV
+	var first := not active
 	if not active:
 		var game_cam := get_viewport().get_camera_3d()
 		if game_cam == _cam or game_cam == null:
@@ -129,15 +191,18 @@ func _begin_shot(actor: Node, duration: float) -> void:
 		_from = game_cam.global_transform
 		_cam.global_transform = _from
 		_cam.fov = _prev_fov
+		_fov_from = _prev_fov
 		_cam.make_current()
 		active = true
 		GameFlow.focus_lock = true
 	else:
 		_from = _cam.global_transform
+		_fov_from = _cam.fov
 	_releasing = false
 	_to = shot
 	_glide = 0.0
-	_glide_seconds = GLIDE_SECONDS
+	# del plano general al primer plano de la conversación la cámara se toma su tiempo; entre líneas corta con un deslizamiento corto
+	_glide_seconds = FIRST_GLIDE_SECONDS if first and kind != "" else (CUT_GLIDE_SECONDS if kind != "" else GLIDE_SECONDS)
 	_line_time = 0.0
 	_line_length = duration
 	current_speaker = str(actor.get("speaker_id"))
@@ -210,8 +275,38 @@ func compute_shot(actor: Node) -> Transform3D:
 			best_pos = pos
 		if clear >= MIN_CLEAR * 1.3:
 			break  # este lado alcanza: no hace falta seguir probando
-	var look_at := head + Vector3(0.0, -0.05, 0.0)
+	var look_at := head + Vector3(0.0, -FRAME_DROP, 0.0)
 	return Transform3D(Basis.looking_at((look_at - best_pos).normalized(), Vector3.UP), best_pos)
+
+
+## Plano desde atrás del hablante: se le ve la espalda y la nuca, a un lado del cuadro, y lo que tiene delante (el parabrisas, la calle).
+func _behind_shot(actor: Node, side := 1.0) -> Transform3D:
+	var head: Vector3 = actor.call("focus_point")
+	var front: Vector3 = actor.call("front_direction")
+	var right := front.cross(Vector3.UP)
+	var pos := head - front * BEHIND_BACK + right * BEHIND_SIDE * side + Vector3(0.0, BEHIND_UP, 0.0)
+	# apunta un poco hacia el otro lado: la cabeza queda en un tercio del cuadro y el resto muestra lo que tiene delante
+	var target := head + front * 1.6 - right * 0.2 * side + Vector3(0.0, -0.4, 0.0)  # mira hacia abajo: las cabezas arriba, el techo casi fuera del cuadro
+	return Transform3D(Basis.looking_at((target - pos).normalized(), Vector3.UP), pos)
+
+
+## Plano de frente al personaje con un ángulo fijo (rad, + a su izquierda): de tres cuartos, sin elegir lado por rayos (en el taxi no hay paredes).
+func _front_shot(actor: Node, angle: float) -> Transform3D:
+	var head: Vector3 = actor.call("focus_point")
+	var front: Vector3 = actor.call("front_direction")
+	var pos := head + front.rotated(Vector3.UP, angle) * (DISTANCE - 0.2) + Vector3(0.0, 0.18, 0.0)  # un poco desde arriba: el capó y el espejo no tapan la cara
+	var target := head + Vector3(0.0, -FRAME_DROP * 0.3, 0.0)
+	return Transform3D(Basis.looking_at((target - pos).normalized(), Vector3.UP), pos)
+
+
+## Plano por la ventanilla: de perfil y un poco desde delante, sobre el lado `side` (-1 izquierda, +1 derecha del personaje).
+func _side_shot(actor: Node, side: float, distance: float, ahead: float) -> Transform3D:
+	var head: Vector3 = actor.call("focus_point")
+	var front: Vector3 = actor.call("front_direction")
+	var right := front.cross(Vector3.UP)
+	var pos := head + right * side * distance + front * ahead + Vector3(0.0, -0.02, 0.0)
+	var target := head + Vector3(0.0, -FRAME_DROP * (0.6 if distance > 1.5 else 1.0), 0.0)
+	return Transform3D(Basis.looking_at((target - pos).normalized(), Vector3.UP), pos)
 
 
 ## Plano por encima del hombro de `listener` mirando a `speaker`; IDENTITY si algo estorba (entonces va el plano cerrado).
@@ -233,5 +328,5 @@ func _shoulder_shot(speaker: Node, listener: Node) -> Transform3D:
 	var space := (speaker.get_parent() as Node3D).get_world_3d().direct_space_state
 	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(speaker_head, cam_pos, 1, exclude)).is_empty():
 		return Transform3D.IDENTITY
-	var look_at := speaker_head + Vector3(0.0, -0.04, 0.0)
+	var look_at := speaker_head + Vector3(0.0, -FRAME_DROP, 0.0)
 	return Transform3D(Basis.looking_at((look_at - cam_pos).normalized(), Vector3.UP), cam_pos)

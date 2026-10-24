@@ -72,6 +72,8 @@ func _try_auto_trigger() -> void:
 
 func _fire() -> void:
 	_consumed = true
+	if not auto_trigger:
+		Sfx.play("interact", -8.0)
 	GameFlow.hide_prompt()
 	var node_id := dialogue_node
 	# Si el reloj pasó el límite (10:30 p.m.) y existe la variante <NODO>_TARDE, se reproduce esa (Lourdes comenta la demora)
@@ -79,6 +81,14 @@ func _fire() -> void:
 		node_id += LATE_SUFFIX
 	if node_id != "":
 		DialogueManager.play_node(node_id)
+		if not auto_trigger and not single_use:
+			# al terminar, si el jugador sigue aquí vuelve el aviso (si no, E parecía "no responder" hasta salir y volver a entrar)
+			DialogueManager.node_finished.connect(_restore_prompt, CONNECT_ONE_SHOT)
 	if objective_on_interact != "":
 		GameFlow.set_objective(objective_on_interact)
 	interacted.emit(_player)
+
+
+func _restore_prompt(_node_id: String = "") -> void:
+	if _player != null and is_inside_tree() and not DialogueManager.is_playing():
+		GameFlow.show_prompt(prompt_text)

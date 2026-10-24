@@ -50,11 +50,13 @@
     },
     "MINERO_VE": {
       "name": "Minero",
-      "role": "Trabajador de Cráter"
+      "role": "Trabajador de Cráter",
+      "portrait": false
     },
     "MINERO_PE": {
       "name": "Minero",
-      "role": "Trabajador de Cráter"
+      "role": "Trabajador de Cráter",
+      "portrait": false
     }
   },
   "payoffScale": {
@@ -147,6 +149,16 @@
       "next": "INTRO_LLAMADA_LUCIA",
       "cinematic": true
     },
+    "AMBIENTE_ANTICUCHERA": {
+      "lines": [
+        {
+          "id": "AMBIENTE_ANTICUCHERA_01",
+          "speaker": "ANTICUCHERA",
+          "text": "¡Anticuchos, anticuchos!",
+          "shout": true
+        }
+      ]
+    },
     "TERM_ANTICUCHERA": {
       "lines": [
         {
@@ -194,11 +206,11 @@
         {
           "id": "TERM_JALADORES_04",
           "speaker": "NASH",
-          "text": "Si todos persiguen al mismo pasajero, ninguno lo sube. Si cada uno va por el suyo… todos ganan. Esta ciudad ya está jugando. Solo no lo sabe."
+          "focus": false,
+          "text": "El “grito” es una señal de precio y de existencia. Gritar el destino es una señal de bajo costo que reduce los costos de búsqueda del pasajero."
         }
       ],
       "vision": true,
-      "translation": "En simple: si los tres van tras el mismo pasajero, ninguno lo sube. Si cada uno elige su ruta, todos ganan algo. Eso es un equilibrio.",
       "cinematic": true
     },
     "TERM_TAXI": {
@@ -206,19 +218,54 @@
         {
           "id": "TERM_TAXI_01",
           "speaker": "NASH",
-          "text": "La Cruz. Minera Cráter."
+          "text": "La Cruz. Minera Cráter.",
+          "pause": 0.5
         },
         {
           "id": "TERM_TAXI_02",
           "speaker": "WILMER",
           "thought": true,
-          "text": "Uy… gabardina, maletín, cara de no ser de acá. Este tiene plata. La Cruz es acá nomás, cinco minutos… pero sus veinte soles le saco facilito."
+          "text": "Uy… este gringuito no tiene cara de no ser de aquí. Este tiene plata. La Cruz es acá nomás…"
         },
         {
           "id": "TERM_TAXI_03",
           "speaker": "WILMER",
-          "text": "Veinte soles, joven. Es lejitos, ah. Y con esta lluvia…"
+          "text": "Veinte soles, joven. Con esta lluvia…",
+          "pause": 0.4
+        }
+      ],
+      "duration": 1.0,
+      "next": "TERM_TAXI_DATO",
+      "cinematic": true
+    },
+    "TERM_TAXI_DATO": {
+      "focus": false,
+      "vision": true,
+      "info": "George Akerlof — Nobel de Economía 2001: teoría de la asimetría de información, especialmente su trabajo The Market for Lemons (1970).",
+      "infoTag": "MÁS INFO:",
+      "duration": 4.0,
+      "lines": [
+        {
+          "id": "TERM_TAXI_DATO_01",
+          "speaker": "NASH",
+          "thought": true,
+          "dry": true,
+          "text": "Umm… posiblemente asimetría de información y extracción de rentas.",
+          "pause": 0.8
         },
+        {
+          "id": "TERM_TAXI_DATO_02",
+          "speaker": "NASH",
+          "thought": true,
+          "dry": true,
+          "text": "Pero al final… conozco los precios."
+        }
+      ],
+      "next": "TERM_TAXI_FIN",
+      "cinematic": true
+    },
+    "TERM_TAXI_FIN": {
+      "lines": [
         {
           "id": "TERM_TAXI_04",
           "speaker": "NASH",
@@ -227,10 +274,103 @@
         {
           "id": "TERM_TAXI_05",
           "speaker": "WILMER",
-          "text": "¿Así es la cosa? Ya pe… suba nomás, joven."
+          "text": "Ya pe… suba nomás, joven."
         }
       ],
       "cinematic": true
+    },
+    "TERM_TAXI_TARDE": {
+      "lines": [
+        {
+          "id": "TERM_TAXI_TARDE_01",
+          "speaker": "WILMER",
+          "text": "Ya es tarde, mister. ¿Aún quiere ir?"
+        },
+        {
+          "id": "TERM_TAXI_TARDE_02",
+          "speaker": "NASH",
+          "text": "Sí. Lléveme, y rápido."
+        },
+        {
+          "id": "TERM_TAXI_TARDE_03",
+          "speaker": "WILMER",
+          "text": "Ya pe… suba nomás, joven."
+        }
+      ],
+      "cinematic": true
+    },
+    "TERM_REGRESA_1": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "TERM_REGRESA_1_01",
+          "speaker": "NASH",
+          "text": "Tengo que volver para encontrar un taxi."
+        }
+      ]
+    },
+    "TERM_REGRESA_2": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "TERM_REGRESA_2_01",
+          "speaker": "NASH",
+          "text": "Tengo que volver para encontrar un taxi."
+        }
+      ]
+    },
+    "TERM_JALADORES_NE": {
+      "focus": false,
+      "info": "Cada servicio es casi homogéneo. El grito es su publicidad, y el pasajero compara precio, hora de salida, confort y reputación.",
+      "infoTag": "MÁS INFO:",
+      "duration": 6.0,
+      "lines": [
+        {
+          "id": "TERM_JALADORES_NE_01",
+          "speaker": "NASH",
+          "text": "Es competencia monopolística en un mercado “tipo bazar”."
+        }
+      ]
+    },
+    "TERM_PASAJE_1": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "TERM_PASAJE_1_01",
+          "speaker": "NASH",
+          "text": "Tengo que volver para encontrar un taxi."
+        }
+      ]
+    },
+    "TERM_PASAJE_2": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "TERM_PASAJE_2_01",
+          "speaker": "NASH",
+          "text": "Tengo que volver para encontrar un taxi."
+        }
+      ]
+    },
+    "PAR_REGRESA_1": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "PAR_REGRESA_1_01",
+          "speaker": "NASH",
+          "text": "Tengo que ir a la reunión. Nada más."
+        }
+      ]
+    },
+    "PAR_REGRESA_2": {
+      "focus": false,
+      "lines": [
+        {
+          "id": "PAR_REGRESA_2_01",
+          "speaker": "NASH",
+          "text": "No es por ahí. Lourdes me espera para la reunión."
+        }
+      ]
     },
     "TAXI_AGARRESE": {
       "onFinish": "start_drive",
@@ -244,6 +384,17 @@
     },
     "TAXI_CHICHA": {
       "lines": [
+        {
+          "id": "TAXI_CHICHA_A",
+          "speaker": "WILMER",
+          "text": "Con música el viaje sale a cuentas, joven.",
+          "pause": 1.1
+        },
+        {
+          "id": "TAXI_CHICHA_B",
+          "speaker": "WILMER",
+          "text": "Y nada, a darle pues."
+        },
         {
           "id": "TAXI_CHICHA_01",
           "speaker": "WILMER",
@@ -262,7 +413,7 @@
         {
           "id": "TAXI_TRAFICO_1_01",
           "speaker": "WILMER",
-          "text": "Están ensanchando esta pista para los camiones nuevos de la minera. Por eso está hecha un colador.",
+          "text": "¡Malditos políticos, esta pista es un colador!",
           "shout": true
         }
       ]
@@ -272,7 +423,7 @@
         {
           "id": "TAXI_TRAFICO_2_01",
           "speaker": "WILMER",
-          "text": "Cada bus de estos lleva mineros al turno. Si hay huelga mañana, esta pista queda vacía.",
+          "text": "Estos buses llevan mineros al turno.",
           "shout": true
         }
       ]
@@ -282,7 +433,7 @@
         {
           "id": "TAXI_FRENO_01",
           "speaker": "WILMER",
-          "text": "¡Uy, esta bajada engaña! Aguante, joven.",
+          "text": "¡Cuidado, joven, que esta bajada es traicionera!",
           "shout": true
         }
       ]
@@ -292,13 +443,8 @@
         {
           "id": "TAXI_CHOQUE_1_01",
           "speaker": "WILMER",
-          "text": "¡Ay, mi carro! Es lo único que tengo, joven.",
+          "text": "¡Carajo! ¡Mi carro!",
           "shout": true
-        },
-        {
-          "id": "TAXI_CHOQUE_1_02",
-          "speaker": "NASH",
-          "text": "Tranquilo, don Wilmer. Lo importante es llegar."
         }
       ]
     },
@@ -307,13 +453,8 @@
         {
           "id": "TAXI_CHOQUE_2_01",
           "speaker": "WILMER",
-          "text": "Perdone, joven. Estas pistas en obra están hechas un colador.",
+          "text": "¡Miércoles! ¡Mi carro!",
           "shout": true
-        },
-        {
-          "id": "TAXI_CHOQUE_2_02",
-          "speaker": "NASH",
-          "text": "No se preocupe. Siga con calma, don Wilmer."
         }
       ]
     },
@@ -359,23 +500,19 @@
         {
           "id": "TAXI_LLEGADA_01",
           "speaker": "WILMER",
-          "text": "Llegamos, joven. Veinte, como quedamos."
+          "text": "Llegamos, joven. Veinte, como quedamos.",
+          "pause": 0.6
         },
         {
           "id": "TAXI_LLEGADA_02",
           "speaker": "WILMER",
-          "text": "Oiga… no tengo vuelto pa' esto."
+          "text": "Oiga… no tengo vuelto pa' esto.",
+          "pause": 0.8
         },
         {
           "id": "TAXI_LLEGADA_03",
           "speaker": "NASH",
-          "text": "No lo necesito. Espéreme."
-        },
-        {
-          "id": "TAXI_LLEGADA_04",
-          "speaker": "WILMER",
-          "thought": true,
-          "text": "…Ya decía yo que tenía plata."
+          "text": "Tome, quédese con el billete. Espéreme, que esto se soluciona rápido."
         }
       ],
       "cinematic": true
@@ -385,13 +522,19 @@
         {
           "id": "PAR_MINEROS_01",
           "speaker": "MINERO_VE",
-          "text": "¡Pana, de aquí nadie se mueve hasta que firmen, ¿oíste?!",
+          "text": "¡Alto ahí, pana! ¿A dónde cree que va, con ese abrigo? Por aquí no pasa nadie hasta que den respuesta, ¿oíste?",
           "shout": true
         },
         {
           "id": "PAR_MINEROS_02",
           "speaker": "MINERO_PE",
-          "text": "¡Así es, causa! ¡Hasta las seis!",
+          "text": "¡Así es, causa! ¿Viene a subirnos el ocho o a defender el cuatro? ¡Responda, pues!",
+          "shout": true
+        },
+        {
+          "id": "PAR_MINEROS_03",
+          "speaker": "MINERO_PE",
+          "text": "Pase pues, señor, pero por donde se pueda. Y allá arriba diga: ocho por ciento o paramos.",
           "shout": true
         }
       ]
@@ -401,17 +544,19 @@
         {
           "id": "PAR_LOURDES_01",
           "speaker": "LOURDES",
-          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las diez y media para sentarlas a negociar."
+          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Arriba lo esperan dos personas que no se soportan. Y yo tengo hasta las diez y media para sentarlas a negociar.",
+          "pause": 0.7
         },
         {
           "id": "PAR_LOURDES_02",
           "speaker": "NASH",
-          "text": "Entonces tenemos tiempo de sobra."
+          "text": "Entonces tenemos tiempo de sobra.",
+          "pause": 0.5
         },
         {
           "id": "PAR_LOURDES_03",
           "speaker": "LOURDES",
-          "text": "Eso dicen todos.",
+          "text": "Jajá. Eso dicen todos.",
           "anim": "thoughtful_head_shake"
         }
       ]
@@ -428,12 +573,14 @@
         {
           "id": "PAR_LOURDES_TARDE_01",
           "speaker": "LOURDES",
-          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Son más de las diez y media: llega tarde, y arriba la paciencia se acabó."
+          "text": "Señor Nash. Lourdes Ccanto, Ministerio de Trabajo. Son más de las diez y media: llega tarde, y arriba la paciencia se acabó.",
+          "pause": 0.6
         },
         {
           "id": "PAR_LOURDES_TARDE_02",
           "speaker": "NASH",
-          "text": "El camino no ayudó. Subamos."
+          "text": "El camino no ayudó. Subamos.",
+          "pause": 0.5
         },
         {
           "id": "PAR_LOURDES_TARDE_03",
@@ -448,12 +595,14 @@
           "id": "SALA_01_01",
           "speaker": "VALDIVIA",
           "text": "…sí, señor. Cuatro por ciento, ni un sol más. Entendido.",
-          "anim": "phone"
+          "anim": "phone",
+          "pause": 0.6
         },
         {
           "id": "SALA_01_02",
           "speaker": "VALDIVIA",
-          "text": "Usted debe ser el inversionista. Llega en la peor noche del año."
+          "text": "Usted debe ser el inversionista. Llega en la peor noche del año.",
+          "pause": 0.9
         },
         {
           "id": "SALA_01_03",
@@ -468,19 +617,22 @@
         {
           "id": "SALA_LUCIA_01",
           "speaker": "LUCIA",
-          "text": "Buenas noches, ingeniero. No vine a tomar café."
+          "text": "Buenas noches, ingeniero… No vine a tomar café.",
+          "pause": 0.9
         },
         {
           "id": "SALA_LUCIA_02",
           "speaker": "VALDIVIA",
           "text": "Señorita Quispe, no estamos en la feria para regatear.",
-          "anim": "argue"
+          "anim": "argue",
+          "pause": 0.6
         },
         {
           "id": "SALA_LUCIA_03",
           "speaker": "LUCIA",
           "text": "No, pues. En la feria por lo menos te dan la yapa. Mi viejo se dejó los pulmones treinta años en ese tajo pa' que ustedes vengan a ofrecernos cuatro por ciento como si fuera limosna.",
-          "anim": "argue"
+          "anim": "argue",
+          "pause": 0.8
         },
         {
           "id": "SALA_LUCIA_04",
@@ -509,7 +661,8 @@
         {
           "id": "SALA_VISION_B_01",
           "speaker": "LUCIA",
-          "text": "¿Y eso qué es? ¿Brujería?"
+          "text": "¿Por qué ves tanto la ventana?",
+          "pause": 0.8
         },
         {
           "id": "SALA_VISION_B_02",
@@ -566,17 +719,20 @@
           "id": "SALA_PROPUESTA_01",
           "speaker": "NASH",
           "text": "Ocho por ciento. Pero no como regalo. A cambio, el sindicato firma una cláusula de productividad y dos años de paz laboral. Ante el MTPE. Y SUNAFIL fiscaliza que se cumpla.",
-          "anim": "point"
+          "anim": "point",
+          "pause": 0.9
         },
         {
           "id": "SALA_PROPUESTA_02",
           "speaker": "VALDIVIA",
-          "text": "…Gano más que con el cuatro."
+          "text": "…Gano más que con el cuatro.",
+          "pause": 0.7
         },
         {
           "id": "SALA_PROPUESTA_03",
           "speaker": "LUCIA",
-          "text": "Y nosotros más que parando. Pero si ustedes no cumplen…"
+          "text": "Y nosotros más que parando. Pero si ustedes no cumplen…",
+          "pause": 0.7
         },
         {
           "id": "SALA_PROPUESTA_04",
@@ -614,7 +770,7 @@
       }
     },
     "END_VERDADERO": {
-      "duration": 8,
+      "duration": 0.8,
       "cinematic": true,
       "focus": false
     },
@@ -623,17 +779,19 @@
         {
           "id": "END_VERDADERO_01",
           "speaker": "LUCIA",
-          "text": "Oiga, señor Nash. ¿Usted siempre sabe cómo termina el juego?"
+          "text": "Oiga, señor Nash. ¿Usted siempre sabe cómo termina el juego?",
+          "pause": 0.8
         },
         {
           "id": "END_VERDADERO_02",
           "speaker": "NASH",
-          "text": "No. Solo sé dónde nadie quiere moverse… y cómo hacer que valga la pena moverse."
+          "text": "No. Solo sé dónde nadie quiere moverse… y cómo hacer que valga la pena moverse.",
+          "pause": 0.9
         },
         {
           "id": "END_VERDADERO_03",
           "speaker": "LUCIA",
-          "text": "Si vuelve a Pasco, búsqueme. Pero no pa' negociar."
+          "text": "Tienes mi número. Escríbeme."
         }
       ],
       "cinematic": true,
@@ -645,7 +803,7 @@
         "caption": "ACUERDO EN LA CRUZ: 8 % Y DOS AÑOS DE PAZ",
         "at": "start"
       },
-      "duration": 6,
+      "duration": 4.5,
       "cinematic": true,
       "focus": false,
       "next": "END_VERDADERO_FIN"
@@ -655,7 +813,7 @@
         "EQUILIBRIO ALCANZADO",
         "Mejora de Pareto: 122 / 73 · +5 de valor social"
       ],
-      "duration": 6,
+      "duration": 4,
       "cinematic": true,
       "focus": false,
       "next": "CREDITS"
@@ -706,6 +864,21 @@
       "cinematic": true,
       "focus": false
     },
+    "TIEMPO_AGOTADO": {
+      "lines": [
+        {
+          "id": "TIEMPO_AGOTADO_01",
+          "speaker": "LOCUTOR",
+          "text": "Medianoche en Pasco. Sin acuerdo, ya no hay manera de evitar la huelga."
+        }
+      ],
+      "screenText": [
+        "MEDIANOCHE. YA NO HAY TIEMPO."
+      ],
+      "duration": 4,
+      "cinematic": true,
+      "focus": false
+    },
     "CREDITS": {
       "cinematic": true,
       "credits": {
@@ -719,7 +892,7 @@
           { "heading": "Guion y diseño", "lines": ["Kevin Adolfo Lorenzo Condor"] },
           { "heading": "Modelo económico", "lines": ["Equilibrio de Nash", "Inducción hacia atrás", "Mejora de Pareto"] },
           { "heading": "Reparto", "cast": ["NASH", "WILMER", "LUCIA", "VALDIVIA", "LOURDES"] },
-          { "heading": "Escenarios", "lines": ["Terminal Terrestre de Cerro de Pasco", "Castillo de Lourdes", "Compañía Minera Cráter S.A.A.", "La Cruz"] },
+          { "heading": "Escenarios", "lines": ["Terminal Altiplano de Cerro de Pasco", "Castillo de Lourdes", "Compañía Minera Cráter S.A.A.", "La Cruz"] },
           { "heading": "Fuente de datos", "lines": ["MTPE y SUNAFIL"] },
           { "lines": ["Grupo 4 · Universidad Nacional Daniel Alcides Carrión"] }
         ],
@@ -734,7 +907,7 @@
       "_placeholder": true,
       "call": {
         "caller": "LUCIA",
-        "ring": 2.5
+        "ring": 1.2
       },
       "lines": [
         {
@@ -753,7 +926,7 @@
           "text": "No es amenaza, es fecha. Aquí lo espero."
         }
       ],
-      "duration": 1.0,
+      "duration": 0.3,
       "cinematic": true
     },
     "PASCO_VERDADERO": {

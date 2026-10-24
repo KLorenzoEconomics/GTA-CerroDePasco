@@ -96,7 +96,8 @@ func _check(terminal: Node) -> void:
 		return _fail("orden de la intro inesperado: %s" % [_started])
 	if _caller_during_call != "LUCIA":
 		return _fail("la llamada del auto debía ser de LUCIA (llegó '%s')" % _caller_during_call)
-	var has_file := AssetFolder.find_file("res://assets/audio", "intro", AssetFolder.AUDIO_EXTS) != ""
+	var has_file := AssetFolder.find_file("res://assets/audio", "intro", AssetFolder.AUDIO_EXTS) != "" \
+			or AssetFolder.find_file("res://assets/audio/efectos", "INICIO", AssetFolder.AUDIO_EXTS) != ""
 	if _audio_started != has_file:
 		return _fail("intro.ogg %s, pero audio_started = %s" % ["existe" if has_file else "no existe", _audio_started])
 	if GameFlow.state != GameFlow.State.TERMINAL or GameFlow.objective != "Toma un taxi a La Cruz":

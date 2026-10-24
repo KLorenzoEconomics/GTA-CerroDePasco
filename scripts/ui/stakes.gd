@@ -14,8 +14,8 @@ extends CanvasLayer
 const StakeBar := preload("res://scripts/ui/stake_bar.gd")
 ## [clave de pago, nombre, color]. "pasco" = valor social = Empresa + Trabajadores.
 const ROWS := [
-	["company", "Empresa", UiStyle.ORANGE],
-	["workers", "Trabajadores", UiStyle.AMBER],
+	["company", "Empresa", UiStyle.ACCENT],
+	["workers", "Trabajadores", Color("d7d9df")],
 	["pasco", "Pasco", UiStyle.WHITE],
 ]
 ## Segundos del fundido de entrada, de las barras al llenarse y del fundido de salida (se dividen por speed_scale).

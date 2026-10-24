@@ -13,7 +13,7 @@ func _ready() -> void:
 
 	# --- 1. Retratos: uno por hablante, desde res://assets/portraits/<SPEAKER>.png
 	for speaker: String in DialogueManager.speakers:
-		if DialogueManager.get_portrait(speaker) == null:
+		if DialogueManager.get_portrait(speaker) == null and DialogueManager.speakers[speaker].get("portrait", true) != false:
 			return _fail("falta el retrato de %s" % speaker)
 		if DialogueManager.get_speaker_role(speaker) == "":
 			return _fail("%s no tiene cargo en Dialogues.json" % speaker)
@@ -69,14 +69,14 @@ func _ready() -> void:
 	var translation: Label = subtitles.get_node("%TranslationLabel")
 	GameFlow.set_vision_active(false)
 	DialogueManager.speed_scale = 5.0  # el nodo dura ~3.5 s: da tiempo a activar la Visión a mitad
-	DialogueManager.play_node("TERM_JALADORES")
+	DialogueManager.play_node("SALA_VISION")
 	await get_tree().create_timer(0.5).timeout
 	if translation.visible:
 		return _fail("la traducción se mostró sin Visión")
 	GameFlow.set_vision_active(true)
 	if not translation.visible or translation.text == "" or translation.text.begins_with("En simple") or not subtitles.get_node("%SubtitleBox/TextBox/TranslationRow/TranslationTag").is_visible_in_tree():
 		return _fail("la traducción no apareció al activar la Visión: '%s'" % translation.text)
-	await _until_finished("TERM_JALADORES")
+	await _until_finished("SALA_VISION")
 	GameFlow.set_vision_active(false)
 	DialogueManager.speed_scale = 50.0
 

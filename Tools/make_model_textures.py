@@ -17,7 +17,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHARACTERS = ["nash", "wilmer", "lucia", "valdivia", "lourdes"]
 VEHICLES = ["taxi", "auto_negro", "bus", "combi", "auto_trafico"]
 # NPC con esqueleto (assets/characters/npc/<n>/): textura a 512 px; los peatones además salen en variantes de color de ropa.
-NPCS = ["cobrador_1", "cobrador_2", "cobrador_3", "joven", "señorita"]
+NPCS = ["cobrador_1", "cobrador_2", "cobrador_3", "joven", "señorita", "anticuchera", "mineros"]
+NPC_TEXTURE_SIZE = {}
+NPC_HEAD = ["joven", "señorita", "anticuchera", "cobrador_1", "cobrador_2", "cobrador_3", "mineros"]  # personajes con la cabeza en textura (cfg "head_texture" de dev/build_models.gd)  # la cara necesita más píxeles
 NPC_VARIANTS = {"joven": [(0.50, 1.0), (0.15, 0.8)], "señorita": [(0.55, 1.9), (0.08, 2.3)]}  # (giro de tono 0-1, saturación x)
 
 
@@ -29,7 +31,7 @@ def shrink(src: str, dst: str, size: int, **save) -> None:
     print(f"  {os.path.relpath(dst, ROOT)} {img.size}")
 
 
-def recolor(img: Image.Image, hue_shift: float, sat_mul: float) -> Image.Image:
+def recolor(img: Image.Image, hue_shift: float, sat_mul: float, head: bool = False) -> Image.Image:
     """Cambia el color de la ropa (giro de tono y más saturación) y deja intacta la piel (tonos salmón/anaranjados claros)."""
     hsv = img.convert("HSV")
     h, s_, v = hsv.split()
@@ -41,6 +43,8 @@ def recolor(img: Image.Image, hue_shift: float, sat_mul: float) -> Image.Image:
             sat = sp[x, y] / 255.0
             val = vp[x, y] / 255.0
             skin = (hue < 0.12 or hue > 0.96) and 0.2 < sat < 0.7 and val > 0.5
+            if head:  # en la cabeza también se respetan las sombras de la piel y el pelo (tonos cálidos y oscuros)
+                skin = (hue < 0.14 or hue > 0.94) and 0.1 < sat < 0.9
             if skin:
                 continue
             hp[x, y] = int(((hue + hue_shift) % 1.0) * 255)
@@ -55,9 +59,17 @@ def npc_textures() -> None:
         if not sources:
             print(f"  (sin textura de Meshy para {name})")
             continue
-        base = Image.open(sources[-1]).convert("RGB").resize((512, 512), Image.LANCZOS)
+        size = NPC_TEXTURE_SIZE.get(name, 512)
+        base = Image.open(sources[-1]).convert("RGB").resize((size, size), Image.LANCZOS)
         base.save(os.path.join(folder, f"{name}_albedo.png"), optimize=True)
         print(f"  {name}_albedo.png")
+        if name in NPC_HEAD:  # la cabeza va con la textura original de Meshy (2048 px, JPEG): la cara conserva su detalle
+            head = Image.open(sources[-1]).convert("RGB")
+            head.save(os.path.join(folder, f"{name}_head.jpg"), quality=92)
+            print(f"  {name}_head.jpg")
+            for i, (shift, sat) in enumerate(NPC_VARIANTS.get(name, []), start=1):
+                recolor(head, shift, sat, True).save(os.path.join(folder, f"{name}_head_{i}.jpg"), quality=92)
+                print(f"  {name}_head_{i}.jpg")
         for i, (shift, sat) in enumerate(NPC_VARIANTS.get(name, []), start=1):
             recolor(base, shift, sat).save(os.path.join(folder, f"{name}_albedo_{i}.png"), optimize=True)
             print(f"  {name}_albedo_{i}.png")

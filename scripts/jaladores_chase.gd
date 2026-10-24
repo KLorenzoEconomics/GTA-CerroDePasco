@@ -15,11 +15,16 @@ const WALK_REF_SPEED := 1.35
 ## Ropa del pasajero (variante de color del joven; ver Pedestrian.apply_variant).
 @export var passenger_variant := 2
 @export var passenger_route: PackedVector3Array = PackedVector3Array()
-@export var passenger_speed := 2.4
+@export var passenger_speed := 1.7
 @export var chaser_speed := 2.2
 ## Cuánto va cada cobrador detrás del pasajero (m) y a un costado (m, + = a su derecha).
 @export var gaps: PackedFloat32Array = PackedFloat32Array([3.4, 5.2, 7.0])
 @export var side_offsets: PackedFloat32Array = PackedFloat32Array([-0.8, 0.9, -0.2])
+## Voz con la que llama cada cobrador a los pasajeros cuando está de pie (LineId de Dialogues.json; "" = sin voz). Se oye con 3D
+## propio: fuerte de cerca y apagándose poco a poco al alejarse (de `hear_near` a `hear_far` m).
+@export var call_lines: PackedStringArray = PackedStringArray()
+@export var hear_near := 7.0
+@export var hear_far := 32.0
 @export var yield_radius := 1.3
 @export var yield_distance := 0.9
 
@@ -34,6 +39,8 @@ var _home_yaws: Array[float] = []
 var _states: Array[String] = []  # idle, call, chase, return
 var _timers: Array[float] = []
 var _pushes: Array[Vector3] = []
+var _voices: Array[AudioStreamPlayer3D] = []
+var _duck := 1.0  # baja la voz de los cobradores mientras habla un diálogo
 var _passenger_node: Node3D
 var _passenger_model: CharacterModel
 var _route_index := 1
@@ -50,6 +57,12 @@ func _ready() -> void:
 		_states.append("idle")
 		_timers.append(randf_range(0.5, 4.0))
 		_pushes.append(Vector3.ZERO)
+		var voice := AudioStreamPlayer3D.new()  # sin atenuación propia: el volumen lo manda _update_voice (más gradual que el corte de Godot)
+		voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		voice.panning_strength = 1.0
+		voice.position.y = 1.6
+		body.add_child(voice)
+		_voices.append(voice)
 	_passenger_node = get_node_or_null(passenger) as Node3D
 	if _passenger_node != null:
 		_passenger_model = _passenger_node.get_node_or_null("Model") as CharacterModel
@@ -64,6 +77,8 @@ func _on_node_started(node_id: String) -> void:
 	if node_id != "TERM_JALADORES" or chasing:
 		return
 	chasing = true
+	for voice in _voices:
+		voice.stop()
 	_route_index = 1
 	if _passenger_node != null and passenger_route.size() >= 2:
 		_passenger_node.position = passenger_route[0]
@@ -94,9 +109,11 @@ func _give_up() -> void:
 
 func _process(delta: float) -> void:
 	_move_passenger(delta)
+	_duck = move_toward(_duck, 0.2 if DialogueManager.current_node_id != "" else 1.0, 1.5 * delta)
 	for i in _bodies.size():
 		_update_chaser(i, delta)
 		_yield_to_player(i, delta)
+		_update_voice(i)
 
 
 func _move_passenger(delta: float) -> void:
@@ -146,17 +163,9 @@ func _chase(i: int, delta: float) -> void:
 	if _passenger_node == null or not _passenger_node.visible:
 		model.play(&"idle", 0.3)
 		return
-	# punto detrás del pasajero (según hacia dónde camina), a su costado
-	var heading := Vector3(-sin(_passenger_node.rotation.y), 0.0, -cos(_passenger_node.rotation.y))
-	var right := Vector3(heading.z * -1.0, 0.0, heading.x)  # a la derecha del rumbo
-	var target := _passenger_node.position - heading * gaps[i] + right * side_offsets[i]
-	var to := target - body.position
-	to.y = 0.0
-	if to.length() < 0.35:  # alcanzó su lugar: espera gritando (si no le toca línea, saluda con el brazo)
-		_face(body, _passenger_node.position - body.position, delta)
-		model.play(&"wave" if model.has_animation(&"wave") else &"idle", 0.3)
-		return
-	_walk_toward(body, model, to, chaser_speed, delta)
+	# los cobradores no caminan: se quedan en su sitio mirando al pasajero que se les escapa y lo llaman con el brazo
+	_face(body, _passenger_node.position - body.position, delta)
+	model.play(&"wave" if model.has_animation(&"wave") else &"idle", 0.3)
 
 
 func _walk_toward(body: Node3D, model: CharacterModel, to: Vector3, speed: float, delta: float) -> void:
@@ -180,7 +189,13 @@ func _ambient(i: int, delta: float, calling: bool) -> void:
 	if _timers[i] <= 0.0:
 		_states[i] = "idle" if calling else "call"
 		_timers[i] = randf_range(2.5, 6.0) if _states[i] == "idle" else randf_range(3.0, 5.0)
-	if _states[i] == "call":
+		if _states[i] == "call":
+			var length := _start_call(i)
+			if length > 0.0:
+				_timers[i] = length + 0.4  # llama mientras dura su voz
+	if _states[i] == "call" and _voices[i].playing and model.has_animation(&"yell"):
+		model.play(&"yell", 0.2)
+	elif _states[i] == "call":
 		var options: Array[StringName] = []
 		for anim in CALL_ANIMS:
 			if model.has_animation(anim):
@@ -189,6 +204,46 @@ func _ambient(i: int, delta: float, calling: bool) -> void:
 			model.play(options[(i + int(_timers[i] * 10.0)) % options.size()], 0.3)
 	else:
 		model.play(&"idle", 0.4)
+
+
+## Empieza la voz con la que el cobrador `i` llama a los pasajeros (si tiene una, si hay quien la oiga y no habla un diálogo). Devuelve
+## cuánto dura, o 0.
+func _start_call(i: int) -> float:
+	if i >= call_lines.size() or call_lines[i] == "" or DialogueManager.current_node_id != "" or _listener_distance(i) > hear_far:
+		return 0.0
+	var text := ""
+	for node: Dictionary in DialogueManager.nodes.values():
+		for line: Dictionary in node.get("lines", []):
+			if str(line.get("id", "")) == call_lines[i]:
+				text = str(line.get("text", ""))
+	var stream := DialogueManager._load_voice(call_lines[i], text)
+	if stream == null:
+		return 0.0
+	_voices[i].stream = stream
+	_update_voice(i)
+	_voices[i].play()
+	return stream.get_length()
+
+
+func _listener_distance(i: int) -> float:
+	# la distancia se mide a Nash (la cámara de la llegada, los planos de los diálogos o la de juego no deben cambiar cuánto se oye)
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+	if _player != null:
+		return _bodies[i].global_position.distance_to(_player.global_position)
+	var camera := get_viewport().get_camera_3d()
+	return _bodies[i].global_position.distance_to(camera.global_position) if camera != null else INF
+
+
+## Volumen según la distancia al oyente: pleno de cerca y, de `hear_near` a `hear_far`, cada vez más bajo hasta apagarse.
+func _update_voice(i: int) -> void:
+	var voice := _voices[i]
+	if not voice.playing:
+		return
+	var fade := 1.0 - smoothstep(hear_near, hear_far, _listener_distance(i))
+	voice.volume_db = linear_to_db(maxf(fade * fade * _duck, 0.0001)) - 2.0
+	if fade <= 0.0:
+		voice.stop()
 
 
 func _yield_to_player(i: int, delta: float) -> void:

@@ -25,14 +25,17 @@ enum Shot { WIDE, WINDOW, GLASS }
 @export var window_fov := 62.0
 @export var move_seconds := 1.0
 @export_group("Plano del vidrio (la matriz)")
-## Desde el lado este, un poco más abajo que el ventanal, mirando la matriz casi de frente y ligeramente en diagonal.
-@export var glass_position := Vector3(3.3, 7.2, -31.2)
-@export var glass_target := Vector3(-0.5, 7.35, -37.8)
-@export var glass_fov := 40.0
+## Desde el lado este y más alto, mirando hacia abajo en diagonal: arriba la matriz con sus números, en el medio la banderola y los
+## mineros de la protesta (que Valdivia, apartado hacia el oeste, ya no tapa) y abajo la mesa.
+@export var glass_position := Vector3(3.4, 8.6, -29.8)
+@export var glass_target := Vector3(-1.0, 6.1, -37.8)
+@export var glass_fov := 48.0
 @export var glass_move_seconds := 1.8
 ## Cuánto se acerca la cámara (m) en `glass_push_seconds` mientras dura el plano.
 @export var glass_push_meters := 0.9
 @export var glass_push_seconds := 9.0
+## Cuánto desenfoca el cristal lo que hay detrás en este plano (0-1): con 1 los mineros y la banderola se volvían manchas.
+@export_range(0.0, 1.0) var glass_blur := 0.45
 ## Compatibilidad: 0 = abierto, 1 = ventanal (lo que mide `set_window_shot`).
 var blend := 0.0
 var window_shot := false
@@ -97,14 +100,14 @@ func set_shot(which: int, animate := true) -> void:
 	_set_target(which)
 	if not animate:
 		_t = 1.0
-		_dof_weight = 1.0 if which == Shot.GLASS else 0.0
+		_dof_weight = glass_blur if which == Shot.GLASS else 0.0
 		_apply()
 		return
 	_t = 0.0
 	var seconds := glass_move_seconds if (which == Shot.GLASS) else move_seconds
 	_tween = create_tween()
 	_tween.tween_property(self, "_t", 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.parallel().tween_property(self, "_dof_weight", 1.0 if which == Shot.GLASS else 0.0, seconds)
+	_tween.parallel().tween_property(self, "_dof_weight", glass_blur if which == Shot.GLASS else 0.0, seconds)
 	_tween.tween_callback(_apply)
 
 

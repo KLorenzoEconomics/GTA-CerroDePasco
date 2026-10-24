@@ -14,6 +14,12 @@ extends "res://scripts/level.gd"
 ##      cámara pasa al plano de llegada (ArrivalCam): Cráter a la derecha y, al fondo, el Castillo de Lourdes. Sigue la escena
 ##      de llegada (TAXI_LLEGADA), que lleva a Paragsha.
 ##
+## Cámara y controles al estilo GTA V (ver arcade_car.gd): la cámara de persecución va detrás y arriba del taxi (6 m, 2 m), mira un
+## poco más adelante que el auto (el taxi queda en el tercio de abajo), sigue la dirección de MARCHA con retraso (en las curvas se ve
+## girar el auto antes de que la cámara lo alcance, y en los derrapes se le ve de lado), abre el campo de visión con la velocidad y
+## el empujón, tiembla un poco a tope y con los choques, y el ratón la orbita (vuelve sola detrás del auto tras ~1 s sin moverlo; C
+## mira hacia atrás).
+##
 ## El Castillo de Lourdes está delante de la salida (se ve al arrancar y al salir de la primera horquilla). Cuando ya
 ## quedó atrás y fuera de cámara, se reubica en `castle_arrival_position`, delante de la garita: así queda de fondo en la
 ## llegada. El jugador nunca los ve a la vez.
@@ -30,13 +36,15 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 ## Velocidad "normal" de referencia (m/s, 72 km/h): la ruta está diseñada para durar 20 s como máximo a esa velocidad.
 @export var normal_speed := 20.0
 ## Distancias de la calle (m) donde suenan el comentario del Castillo de Lourdes y el QTE (las fija dev/build_taxi.gd).
-@export var castle_trigger_s := 12.0
+## Hasta esta distancia de la calle (m) el castillo no se muestra: al arrancar no debe verse.
+@export var castle_show_from_s := 66.0
+@export var castle_trigger_s := 84.0  # Nash lo comenta cuando el castillo aparece (al salir del tramo urbano)
 @export var qte_trigger_s := 230.0
 @export var qte_boost := 0.3
 @export var qte_boost_seconds := 3.0
 @export var intro_wait := 0.8
 ## Cuánto (rad) se abre la cámara de persecución hacia el tajo mientras la calle lo bordea.
-@export var pit_look_yaw := 0.4
+@export var pit_look_yaw := -0.4  # negativo: el tajo queda a la derecha
 @export_group("Garita")
 ## El taxi se detiene a esta distancia (m) antes del final de la calle y empieza a frenar solo `brake_distance` antes.
 @export var stop_margin := 7.0
@@ -61,9 +69,24 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 ## Frenada fuerte: pierde esta velocidad (m/s) en medio segundo, yendo a más de 12 m/s.
 @export var hard_brake_drop := 8.0
 @export var hard_brake_cooldown := 9.0
-@export var crash_cooldown := 2.5
+@export var crash_cooldown := 1.5
 
-const CAMERA_OFFSET := Transform3D(Basis(Vector3.RIGHT, -0.17), Vector3(0, 3.0, 9.0))
+@export_group("Cámara de persecución (GTA V)")
+## Distancia (m) detrás del taxi y altura (m) sobre su centro; a más velocidad la cámara se aleja un poco.
+## Velocidad (m/s) con que aparece el taxi en la escena: ya va manejando un poco.
+const START_SPEED := 7.0
+@export var cam_distance := 5.4  # GTA V: cámara de auto pegada, ~5.5 m detrás
+@export var cam_height := 1.7
+@export var cam_stretch := 1.2
+## Qué tan rápido (1/s) la cámara sigue el rumbo de marcha del taxi: menos = más lenta (se ve girar el auto).
+@export var cam_yaw_follow := 2.2
+## Cuánto (0-1) sigue la dirección de MARCHA en vez de la nariz (en un derrape se ve el auto de lado).
+@export var cam_follow_velocity := 0.65
+@export var cam_base_fov := 52.0
+@export var cam_fov_gain := 14.0
+@export var cam_mouse_sensitivity := 0.002
+## Segundos sin mover el ratón antes de que la cámara vuelva detrás del auto.
+@export var cam_recenter_after := 1.0
 const RoadModel := preload("res://scripts/road_model.gd")
 const RouteBuilder := preload("res://scripts/route_builder.gd")
 ## Comentarios de Wilmer que un choque puede interrumpir (el QTE y la frase de arranque no).
@@ -86,6 +109,11 @@ var _qte_done := false
 var _chicha_done := false
 var _hurry_done := false
 var _shake := 0.0
+var _cam_yaw := 0.0
+var _cam_roll := 0.0
+var _orbit_yaw := 0.0
+var _orbit_pitch := 0.0
+var _orbit_idle := 99.0
 var _traffic_index := 0
 var _crash_index := 0
 var _last_said: Dictionary = {}
@@ -97,10 +125,14 @@ var _traffic: Array[Node] = []
 @onready var _car: Node3D = $DriveTaxi
 @onready var _cam: Camera3D = $ChaseCamera
 @onready var _arrival_cam: Camera3D = $ArrivalCam
+var _arrival_line := 0
+var _arrival_pos := Vector3.ZERO
+var _arrival_basis := Basis.IDENTITY
+var _arrival_base_pos := Vector3.ZERO
+var _arrival_base_basis := Basis.IDENTITY
 @onready var _rain: Node3D = $Rain
 @onready var _qte: CanvasLayer = $Qte
 @onready var _drive_hud: CanvasLayer = $DriveHud
-@onready var _progress_bar: ProgressBar = %DriveProgressBar
 @onready var _speed_label: Label = %DriveSpeedLabel
 @onready var _castle: Node3D = $CastilloDeLourdes
 @onready var _mesa: Node3D = $CastleMesa
@@ -113,15 +145,57 @@ func _ready() -> void:
 	_car.stopped.connect(_on_car_stopped)
 	_car.bumped.connect(_on_bumped)
 	DialogueManager.node_event.connect(_on_node_event)
+	Sfx.set_protest(Sfx.SILENT_DB)
 	_drive_hud.visible = false
-	_progress_bar.max_value = road.length
+	_style_drive_hud()
 	if has_node("TrafficPath"):
 		_traffic.assign(get_node("TrafficPath").get_children())
-	_car.activate(road, 0.0, 0.0, 0.0)  # el taxi de Wilmer, parado en la salida
+	_car.activate(road, 0.0, 0.0, START_SPEED)  # el taxi de Wilmer ya viene rodando al aparecer (no arranca de cero)
 	_car.controllable = false
-	_cam.global_transform = _car.global_transform * CAMERA_OFFSET
+	_cam_yaw = _car.nose_yaw()
+	_place_chase_camera(0.0, true)
+	_begin_drive()  # el viaje empieza ya manejando: sin plano de cambio ni espera; Wilmer dice su frase mientras tanto
 	await get_tree().create_timer(intro_wait).timeout
 	DialogueManager.play_node("TAXI_AGARRESE")
+
+
+## HUD de conducción (reference/ui/ "HUD Conducción"): la velocidad abajo a la derecha, la cifra grande en Barlow Condensed Bold y "km/h"
+## pequeño y gris a su lado. (El objetivo, el reloj y el subtítulo los dibujan el HUD y los subtítulos de siempre.)
+func _style_drive_hud() -> void:
+	var holder := _speed_label.get_parent() as Control
+	var row := HBoxContainer.new()
+	row.name = "SpeedRow"
+	row.anchor_left = 1.0
+	row.anchor_right = 1.0
+	row.anchor_top = 1.0
+	row.anchor_bottom = 1.0
+	row.offset_left = -320.0
+	row.offset_right = -43.0
+	row.offset_top = -108.0
+	row.offset_bottom = -32.0
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(row)
+	_speed_label.reparent(row)
+	_speed_label.anchor_left = 0.0
+	_speed_label.anchor_right = 0.0
+	_speed_label.anchor_top = 0.0
+	_speed_label.anchor_bottom = 0.0
+	_speed_label.custom_minimum_size = Vector2(120.0, 0.0)
+	_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_speed_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	UiStyle.style(_speed_label, UiStyle.cond_bold(), 72, UiStyle.WHITE, 0)
+	_speed_label.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
+	_speed_label.add_theme_constant_override("shadow_offset_y", 2)
+	var unit := Label.new()
+	unit.name = "SpeedUnit"
+	unit.text = "km/h"
+	unit.size_flags_vertical = Control.SIZE_SHRINK_END
+	unit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.style(unit, UiStyle.cond_semi(1.0), 24, Color("b8bac4"), 0)
+	unit.add_theme_constant_override("outline_size", 0)
+	row.add_child(unit)
 
 
 ## Distancia (m) donde empieza el frenado automático de la garita.
@@ -139,28 +213,35 @@ func _process(delta: float) -> void:
 		_process_arrival(delta)
 		return
 	# Una sola cámara de persecución para todo el viaje
-	var desired: Transform3D = _car.global_transform * CAMERA_OFFSET
-	var look := _pit_look_bias()
-	if absf(look) > 0.001:  # junto al tajo la cámara se abre hacia el abismo (a la izquierda), sin perder de vista la calle
-		var pivot: Vector3 = _car.global_position
-		desired = Transform3D(Basis(Vector3.UP, look), pivot) * Transform3D(Basis(), -pivot) * desired
-	_cam.global_transform = _cam.global_transform.interpolate_with(desired, 1.0 - exp(-7.0 * delta))
-	_cam.fov = lerpf(_cam.fov, 68.0 + clampf(_car.speed, 0.0, 30.0) * 0.5, 1.0 - exp(-3.0 * delta))
+	_place_chase_camera(delta, false)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta, 0.0)
-		_cam.h_offset = randf_range(-1.0, 1.0) * _shake * 0.4
-		_cam.v_offset = randf_range(-1.0, 1.0) * _shake * 0.4
-	else:
-		_cam.h_offset = 0.0
-		_cam.v_offset = 0.0
+		_cam.h_offset += randf_range(-1.0, 1.0) * _shake * 0.4
+		_cam.v_offset += randf_range(-1.0, 1.0) * _shake * 0.4
 	_rain.global_position = _cam.global_position + Vector3(0, 12, 0)
 
 	if mode == Mode.DRIVE or mode == Mode.STOPPING:
-		_progress_bar.value = _car.s
-		_speed_label.text = "%d km/h" % int(absf(_car.speed) * 3.6)
+		_speed_label.text = "%d" % int(absf(_car.speed) * 3.6)
 	if mode == Mode.DRIVE:
 		_process_drive(delta)
 	_try_relocate_castle()
+	# La protesta de la garita se oye de lejos y apagada: sube al acercarse (y se queda al llegar)
+	var near := clampf((_car.s - (road.length - 140.0)) / 140.0, 0.0, 1.0)
+	Sfx.set_protest(lerpf(Sfx.SILENT_DB, -23.0, near) if near > 0.02 else Sfx.SILENT_DB, 1100.0)
+	# El castillo no aparece al empezar a conducir (tramo urbano): se muestra recién al salir de la zona de edificios
+	# Desde que sale del tramo urbano se ve al frente, pero nunca a la izquierda de la cámara al manejar (el jugador no lo quiere ahí); en la llegada,
+	# ya reubicado delante de la garita, se ve siempre.
+	var show_castle := true
+	if not castle_relocated and mode != Mode.ARRIVED and _car.s < castle_show_from_s:
+		show_castle = false  # no sale al empezar a manejar (tramo urbano): aparece recién al salir de los edificios
+	if not castle_relocated and mode != Mode.ARRIVED:
+		var to_castle := _castle.global_position - _cam.global_position
+		var cam_fwd := -_cam.global_transform.basis.z
+		var left_angle := atan2(cam_fwd.x * to_castle.z - cam_fwd.z * to_castle.x, cam_fwd.x * to_castle.x + cam_fwd.z * to_castle.z)
+		show_castle = left_angle > -0.2  # el ángulo con signo es negativo hacia la izquierda (12° de margen)
+	_castle.visible = show_castle
+	if _mesa != null:
+		_mesa.visible = show_castle
 
 
 ## Cuánto (rad, + = a la izquierda) se abre la cámara hacia el tajo: máximo `pit_look_yaw` mientras la calle lo bordea.
@@ -173,8 +254,72 @@ func _pit_look_bias() -> float:
 	return pit_look_yaw * rise * fall
 
 
+## Cámara de persecución estilo GTA V (ver la nota de arriba). `snap` la coloca de golpe (al empezar).
+func _place_chase_camera(delta: float, snap: bool) -> void:
+	var car_pos: Vector3 = _car.global_position
+	var fraction := clampf(_car.speed / _car.top_speed(), 0.0, 1.0)
+	# 1. Rumbo: sigue la dirección de marcha (la nariz, parado o en reversa) con retraso, más el giro hacia el tajo
+	var nose: float = _car.nose_yaw()
+	var heading := nose if _car.speed < 3.0 else lerp_angle(nose, _car.velocity_yaw(), cam_follow_velocity)
+	heading += _pit_look_bias()
+	if snap:
+		_cam_yaw = heading
+	else:
+		_cam_yaw = lerp_angle(_cam_yaw, heading, 1.0 - exp(-cam_yaw_follow * delta))
+	# 2. Ratón y C: orbita alrededor del auto y vuelve sola
+	_orbit_idle += delta
+	if _orbit_idle > cam_recenter_after:  # no se puede mirar hacia atrás (la salida queda atrás y no se vuelve)
+		_orbit_yaw = lerp_angle(_orbit_yaw, 0.0, 1.0 - exp(-3.0 * delta))
+		_orbit_pitch = lerpf(_orbit_pitch, 0.0, 1.0 - exp(-3.0 * delta))
+	var yaw := _cam_yaw + _orbit_yaw
+	var back := Vector3(sin(yaw), 0.0, cos(yaw))
+	# 3. Posición: detrás y arriba; a más velocidad se estira hacia atrás (efecto elástico) y sube un poco
+	var distance := cam_distance + cam_stretch * fraction + (0.8 if _car.boosting() else 0.0)
+	var height := cam_height + 0.25 * fraction + _orbit_pitch * distance
+	var wanted := car_pos + back * distance + Vector3(0.0, height, 0.0)
+	var current := _cam.global_position
+	if snap:
+		current = wanted
+	else:
+		current.x = lerpf(current.x, wanted.x, 1.0 - exp(-16.0 * delta))
+		current.z = lerpf(current.z, wanted.z, 1.0 - exp(-16.0 * delta))
+		current.y = lerpf(current.y, wanted.y, 1.0 - exp(-8.0 * delta))
+	# 4. Mira un poco por delante del auto: el taxi queda en el tercio de abajo de la pantalla y se ve más calle
+	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var target: Vector3 = car_pos + ahead * (3.2 + float(_car.speed) * 0.1) + Vector3(0.0, 1.25 + _orbit_pitch * 2.0, 0.0)
+	var camera_basis := Basis.looking_at((target - current).normalized(), Vector3.UP)
+	# se inclina hacia el lado de la curva (y con el derrape)
+	var roll_target := clampf(-_car.steer * fraction * 0.012 + _car.slip() * 0.02, -0.03, 0.03)
+	_cam_roll = lerpf(_cam_roll, roll_target, 1.0 - exp(-5.0 * delta))
+	camera_basis = camera_basis.rotated(-camera_basis.z, _cam_roll)
+	_cam.global_transform = Transform3D(camera_basis, current)
+	# 5. Campo de visión: se abre con la velocidad, el empujón del QTE y el derrape
+	var fov_target := cam_base_fov + cam_fov_gain * fraction + (6.0 if _car.boosting() else 0.0) + (3.0 if _car.is_drifting() else 0.0)
+	_cam.fov = fov_target if snap else lerpf(_cam.fov, fov_target, 1.0 - exp(-3.5 * delta))
+	# 6. A tope la cámara tiembla un poco
+	_cam.h_offset = 0.0
+	_cam.v_offset = 0.0
+	if false and fraction > 0.82 and not snap:
+		var amount := (fraction - 0.82) * 0.06
+		_cam.h_offset = randf_range(-1.0, 1.0) * amount
+		_cam.v_offset = randf_range(-1.0, 1.0) * amount
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# El ratón orbita la cámara alrededor del taxi (como en GTA V); vuelve sola detrás del auto
+	if mode != Mode.DRIVE or not (event is InputEventMouseMotion) or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var motion := event as InputEventMouseMotion
+	var sensitivity := cam_mouse_sensitivity * GameSettings.drive_scale()  # OPCIONES → SENSIBILIDAD
+	_orbit_yaw = clampf(_orbit_yaw - motion.relative.x * sensitivity, -1.2, 1.2)  # ratón a la derecha = la cámara mira a la derecha
+	_orbit_pitch = clampf(_orbit_pitch + motion.relative.y * sensitivity * 0.5, -0.25, 0.45)  # ratón arriba = la cámara baja y mira arriba
+	_orbit_idle = 0.0
+
+
 func _process_drive(delta: float) -> void:
 	drive_time += delta
+	if _crash_pending and not GameFlow.qte_active:
+		_play_crash()
 	_sample_speed()
 	var busy := DialogueManager.is_playing()
 	# Una sola cosa por fotograma. El QTE manda (a toda velocidad el tramo es corto y no puede esperar a que termine un
@@ -258,8 +403,23 @@ func _on_bumped() -> void:
 	if mode != Mode.DRIVE:
 		return
 	_last_bump_time = drive_time
-	if _say("TAXI_CHOQUE_%d" % (1 + _crash_index % 2), "crash", crash_cooldown, true):
+	_play_crash()
+
+
+## Como en GTA V: el choque se oye y se siente (sacudida, daño, silencio), pero NO corta la conversación. Si Wilmer está
+## diciendo algo, la charla sigue tal cual y no hay queja encima; si estaba callado, suelta una sola queja corta (sin respuesta
+## de Nash). El QTE tampoco se interrumpe.
+func _play_crash() -> void:
+	if drive_time - float(_last_said.get("crash", -999.0)) < crash_cooldown:
+		return
+	_crash_pending = false
+	if GameFlow.qte_active or DialogueManager.is_playing():
+		return
+	if _say("TAXI_CHOQUE_%d" % (1 + _crash_index % 2), "crash", crash_cooldown):
 		_crash_index += 1
+
+
+var _crash_pending := false
 
 
 func _on_node_event(event_name: String, _node_id: String) -> void:
@@ -267,6 +427,9 @@ func _on_node_event(event_name: String, _node_id: String) -> void:
 		_begin_drive()
 	elif event_name == "chicha_on":
 		chicha_on = true
+		Sfx.play("radio_tune", -9.0)  # Wilmer prende la radio: se sintoniza y entra la cumbia (assets/audio/music/radio.ogg)
+		if DisplayServer.get_name() != "headless":
+			MusicManager.play_for("radio")
 
 
 func _begin_drive() -> void:
@@ -274,6 +437,8 @@ func _begin_drive() -> void:
 		return
 	mode = Mode.DRIVE
 	drive_time = 0.0
+	_place_chase_camera(0.0, true)  # corta del plano de Nash sentado a la cámara de persecución
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # el ratón mueve la cámara
 	_car.controllable = true
 	_drive_hud.visible = true
 	drive_started.emit()
@@ -293,19 +458,51 @@ func _on_car_stopped() -> void:
 	if mode != Mode.STOPPING:
 		return
 	mode = Mode.ARRIVED
+	Sfx.play("handbrake", -7.0)
 	_drive_hud.visible = false
 	_relocate_castle()  # por si no se alcanzó antes (el jugador no lo ve: la cámara cambia de plano ahora mismo)
 	for vehicle: Node in _traffic:  # la calle de la garita queda libre para el plano de llegada
-		vehicle.set_process(false)
-		(vehicle as Node3D).visible = false
+		vehicle.freeze()
 	_arrival_cam.make_current()
 	arrived.emit()
+	_direct_arrival()
 	DialogueManager.play_node("TAXI_LLEGADA")
 
 
-## Plano de llegada: la cámara fija se acerca despacio (Cráter a la derecha, el castillo de fondo).
+## La conversación de la llegada se ve solo desde afuera, con tomas del ambiente y de lo que viene (nunca dentro del taxi):
+## línea 1 el plano general (Cráter y la torre), línea 2 más cerca y bajo, hacia la garita y su letrero, línea 3 inclinándose
+## hacia la torre iluminada del Castillo de Lourdes. La cámara se desliza hacia cada plano sin cortes bruscos.
+func _direct_arrival() -> void:
+	_arrival_line = 0
+	_arrival_pos = _arrival_cam.global_position
+	_arrival_basis = _arrival_cam.global_basis
+	_arrival_base_pos = _arrival_pos
+	_arrival_base_basis = _arrival_basis
+	if not DialogueManager.line_started.is_connected(_on_arrival_line):
+		DialogueManager.line_started.connect(_on_arrival_line)
+
+
+func _on_arrival_line(_speaker: String, _text: String, _duration: float, _thought: bool) -> void:
+	if mode != Mode.ARRIVED:
+		return
+	_arrival_line += 1
+	var fwd := -_arrival_base_basis.z
+	match _arrival_line:
+		2:  # más cerca y a ras de la calle, hacia la garita
+			_arrival_pos = _arrival_base_pos + fwd * 8.0 + Vector3(0.0, -1.0, 0.0)
+			_arrival_basis = _arrival_base_basis.rotated(_arrival_base_basis.x, 0.05)
+		3:  # sube la mirada hacia la torre iluminada
+			_arrival_pos = _arrival_base_pos + fwd * 10.0 + Vector3(0.0, -0.9, 0.0)
+			_arrival_basis = _arrival_base_basis.rotated(_arrival_base_basis.x, 0.32).rotated(Vector3.UP, 0.1)
+
+
+## Plano de llegada: cámara exterior que se acerca despacio y cambia de plano con cada línea.
 func _process_arrival(delta: float) -> void:
-	_arrival_cam.global_position += -_arrival_cam.global_transform.basis.z * (arrival_drift / 8.0) * delta
+	var drift := -_arrival_base_basis.z * (arrival_drift / 8.0) * delta
+	_arrival_pos += drift
+	var k := 1.0 - exp(-2.2 * delta)
+	_arrival_cam.global_position = _arrival_cam.global_position.lerp(_arrival_pos, k)
+	_arrival_cam.global_basis = _arrival_cam.global_basis.slerp(_arrival_basis, k)
 	_rain.global_position = _arrival_cam.global_position + Vector3(0, 12, 0)
 
 

@@ -4,7 +4,7 @@ extends RefCounted
 
 
 ## El auto negro viejo de la llegada (modelo de Meshy: auto_negro). Mira a -Z; `terminal_level.gd` lo mueve: entra por el sur, se
-## detiene, Nash baja junto a la puerta trasera izquierda y se va en reversa. Empieza lejos, fuera de la vista. La malla es una
+## detiene, Nash baja junto a la puerta trasera derecha y se va en reversa. Empieza lejos, fuera de la vista. La malla es una
 ## sola pieza: la puerta ya no se abre (`RearDoor` queda como pivote vacío para el guion de la llegada).
 static func build_black_car(b: Node, root: Node3D) -> void:
 	var car := Node3D.new()
@@ -22,10 +22,10 @@ static func build_black_car(b: Node, root: Node3D) -> void:
 	headlights.light_color = Color(1.0, 0.95, 0.8)
 	headlights.shadow_enabled = false
 	car.add_child(headlights)
-	# Pivote de la puerta trasera izquierda (sin geometría propia)
+	# Pivote de la puerta trasera derecha (sin geometría propia)
 	var door := Node3D.new()
 	door.name = "RearDoor"
-	door.position = Vector3(-1.02, 0.95, 0.08)
+	door.position = Vector3(1.02, 0.95, 0.08)
 	car.add_child(door)
 
 

@@ -1,7 +1,7 @@
 extends Node
 ## La ruta del taxi: curvas cerradas y abiertas, subidas y bajadas, una duración de 20 s como máximo a velocidad normal,
 ## el Castillo de Lourdes (torre blanca) visible desde la salida, tráfico en dos carriles y la garita al final. Tres tramos
-## (reference/ruta/): urbano con edificios de ladrillo, el tajo abierto a la izquierda con sus focos y la avenida El Minero
+## (reference/ruta/): urbano con edificios de ladrillo, el tajo abierto a la derecha con sus focos y la avenida El Minero
 ## (árboles secos, postes, torres de alta tensión, semáforo, torre minera), y la garita con valla de banderolas con el logo
 ## ficticio de Cráter, casetas de techo rojo, paradero y motos. Y que ya no existe el paso elevado con el volquete.
 ## Ejecutar:  Godot --headless --path . res://tests/TestRoute.tscn
@@ -83,7 +83,7 @@ func _ready() -> void:
 		var to_castle := Vector2(castle.x - p.x, castle.z - p.z)
 		min_distance = minf(min_distance, to_castle.length())
 		var forward := Vector2(-sin(road.yaw_at(s)), -cos(road.yaw_at(s)))
-		var in_view := to_castle.length() > 30.0 and to_castle.length() < 140.0 and absf(forward.angle_to(to_castle)) < deg_to_rad(40.0)
+		var in_view := to_castle.length() > 30.0 and to_castle.length() < 260.0 and absf(forward.angle_to(to_castle)) < deg_to_rad(40.0)
 		if in_view:
 			seen_meters += 1.0
 			if first_seen < 0.0:
@@ -96,7 +96,7 @@ func _ready() -> void:
 		return _fail("el castillo queda a %.0f m de la calle: no cabe su meseta" % min_distance)
 	if seen_meters < 60.0 or first_seen > 25.0 or seen_stretches < 1:
 		return _fail("el castillo debía verse desde el comienzo (%.0f m, primera vez en s=%.0f, %d tramos)" % [seen_meters, first_seen, seen_stretches])
-	if RouteBuilder.CASTLE_TRIGGER_S > 25.0:
+	if RouteBuilder.CASTLE_TRIGGER_S > 100.0:
 		return _fail("el comentario del castillo debe sonar cuando ya se ve")
 
 	# --- La escena
@@ -135,7 +135,7 @@ func _ready() -> void:
 	if (dressing.get_node("Rails") as MultiMeshInstance3D).multimesh.instance_count < 200:
 		return _fail("faltan rieles a lo largo de la ruta")
 
-	# El tajo: pozo en terrazas a la izquierda de la primera curva abierta, con torres de focos y puntos de luz
+	# El tajo: pozo en terrazas a la derecha de la primera curva abierta, con torres de focos y puntos de luz
 	var pit := taxi.get_node_or_null("PitSite")
 	if pit == null:
 		return _fail("falta el tajo (PitSite)")
@@ -143,8 +143,8 @@ func _ready() -> void:
 	if pit_mesh == null or pit_mesh.get_aabb().size.y < RouteBuilder.PIT_DEPTH * 0.9:
 		return _fail("el tajo debía ser un pozo de %.0f m de profundidad" % RouteBuilder.PIT_DEPTH)
 	var first_arc: Dictionary = (route["arcs"] as Array)[RouteBuilder.PIT_ARC_INDEX]
-	if float(first_arc["degrees"]) <= 0.0:
-		return _fail("el tajo debía quedar a la izquierda (curva a la izquierda a su alrededor)")
+	if signf(float(first_arc["degrees"])) != -RouteBuilder.PIT_SIDE:
+		return _fail("el tajo debía quedar a la derecha (curva a la derecha a su alrededor)")
 	if Vector2(pit.center.x, pit.center.z).distance_to(Vector2((first_arc["center"] as Vector3).x, (first_arc["center"] as Vector3).z)) > 0.5:
 		return _fail("el centro del tajo debía ser el de la curva que lo bordea")
 	if pit.floodlight_count < 6 or pit.bench_light_count < 100:

@@ -135,7 +135,7 @@ func _ready() -> void:
 	DialogueManager.stop_dialogue()
 	await get_tree().process_frame
 
-	# 7. La Visión de los jaladores: un plano por cada jalador y luego Nash
+	# 7. La Visión de los jaladores: un plano por cada jalador; la línea final de Nash corre sola (sin plano)
 	DialogueManager.play_node("TERM_JALADORES")
 	var seen: Array[String] = []
 	var waited := 0.0
@@ -144,9 +144,11 @@ func _ready() -> void:
 		waited += get_process_delta_time()
 		if DialogueCamera.current_speaker != "" and not seen.has(DialogueCamera.current_speaker):
 			seen.append(DialogueCamera.current_speaker)
-	for who in ["JALADOR_1", "JALADOR_2", "JALADOR_3", "NASH"]:
+	for who in ["JALADOR_1", "JALADOR_2", "JALADOR_3"]:
 		if not seen.has(who):
 			return _fail("en TERM_JALADORES debía haber un plano de %s (vistos %s)" % [who, seen])
+	if seen.has("NASH"):
+		return _fail("la línea de Nash tras los jaladores debía correr sola, sin plano sobre él (vistos %s)" % [seen])
 
 	print("PASS  cámara de diálogos: Wilmer apoyado en su taxi, plano cerrado sobre quien habla (%d planos), boca quieta en el pensamiento, vuelta a la cámara del juego" % DialogueCamera.shots)
 	_done = true

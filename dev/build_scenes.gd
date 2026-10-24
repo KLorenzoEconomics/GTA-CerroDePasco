@@ -13,6 +13,7 @@ const TerminalExtras := preload("res://dev/build_terminal_extras.gd")
 const TerminalTown := preload("res://dev/build_terminal_town.gd")
 const BuildTaxi := preload("res://dev/build_taxi.gd")
 const BuildParagsha := preload("res://dev/build_paragsha.gd")
+const BuildDawn := preload("res://dev/build_dawn.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
 ## Modelos de personajes y vehículos (los arma dev/build_models.gd a partir de Meshy/Mixamo).
 ## Contador para repartir los modelos entre los autos del tráfico.
@@ -21,8 +22,9 @@ const MODEL_DIR := "res://scenes/models/"
 ## Altura (m) de la cara de cada personaje (para los planos de cámara de los diálogos).
 ## Dónde queda sentado Wilmer en el taxi (volante a la izquierda).
 const DRIVER_SEAT := Vector3(-0.42, 0.18, 0.05)
+const PASSENGER_SEAT := Vector3(0.4, 0.14, 0.75)
 const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.52, "valdivia": 1.78, "lourdes": 1.63,
-	"npc_cobrador_1": 1.6, "npc_cobrador_2": 1.68, "npc_cobrador_3": 1.77}
+	"npc_cobrador_1": 1.6, "npc_cobrador_2": 1.68, "npc_cobrador_3": 1.77, "npc_anticuchera": 1.5}
 
 var _mats: Dictionary = {}
 var _only := PackedStringArray()
@@ -94,6 +96,8 @@ func _model(parent: Node, id: String, node_name := "Model") -> Node3D:
 ## Pinta un vehículo: tinte multiplicado sobre su textura (un material nuevo por color; las texturas se comparten).
 func _tint_vehicle(model: Node, color: Color) -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == "Glass":
+			continue  # los vidrios del taxi no se pintan
 		var original := (mi as MeshInstance3D).material_override as StandardMaterial3D
 		if original != null:
 			var tinted := original.duplicate() as StandardMaterial3D
@@ -103,6 +107,7 @@ func _tint_vehicle(model: Node, color: Color) -> void:
 
 ## Faros delanteros (blancos) y luces traseras (rojas) de un vehículo de largo `length` (la malla no emite luz).
 func _lamp_pairs(parent: Node, length: float, y: float, half_width: float) -> void:
+	return  # las cajitas de luz no coincidían con las mallas y flotaban fuera del auto (level.gd las quita de lo ya generado)
 	for x in [-half_width, half_width]:
 		_box(parent, "Headlight%d" % int(x * 10), Vector3(0.22, 0.1, 0.05), Vector3(x, y, -length * 0.5 + 0.01), Color(1.0, 0.95, 0.8), false, 2.5)
 		_box(parent, "Taillight%d" % int(x * 10), Vector3(0.2, 0.07, 0.04), Vector3(x, y + 0.05, length * 0.5 - 0.01), Color(1.0, 0.1, 0.06), false, 1.2)
@@ -286,16 +291,18 @@ func _interactable(parent: Node, node_name: String, node_id: String, pos: Vector
 	return area
 
 
+## Farola: poste + luz de sodio sin sombras. `with_post` = false deja solo la luz (colgada de un cable, de una pared...).
 func _lamp(parent: Node, node_name: String, pos: Vector3, energy := 2.0, rng := 16.0,
-		color := Color(1.0, 0.62, 0.25)) -> void:
-	var post := CylinderMesh.new()
-	post.top_radius = 0.08
-	post.bottom_radius = 0.1
-	post.height = pos.y
-	var post_mi := _mesh_node(post, Color(0.12, 0.12, 0.13))
-	post_mi.name = node_name + "Post"
-	post_mi.position = Vector3(pos.x, pos.y / 2.0, pos.z)
-	parent.add_child(post_mi)
+		color := Color(1.0, 0.62, 0.25), with_post := true) -> void:
+	if with_post:
+		var post := CylinderMesh.new()
+		post.top_radius = 0.08
+		post.bottom_radius = 0.1
+		post.height = pos.y
+		var post_mi := _mesh_node(post, Color(0.12, 0.12, 0.13))
+		post_mi.name = node_name + "Post"
+		post_mi.position = Vector3(pos.x, pos.y / 2.0, pos.z)
+		parent.add_child(post_mi)
 	var light := OmniLight3D.new()  # sin sombras: presupuesto para GPU integrada
 	light.name = node_name
 	light.position = pos
@@ -501,9 +508,20 @@ func _textured_quad(parent: Node, node_name: String, texture_path: String, size:
 	return mi
 
 
+## Un ocupante del taxi como hablante (la cámara de los diálogos lo encuadra en la llegada): la cara sale del hueso de la cabeza.
+func _taxi_actor(model: Node3D, speaker: String) -> void:
+	var actor := Node.new()
+	actor.name = "Actor" + String(model.name)  # hermano del modelo (lo que cuelga de una escena instanciada no se guarda)
+	actor.set_script(load(SCRIPT_DIR + "speaker_actor.gd"))
+	actor.set("speaker_id", speaker)
+	actor.set("track_head", true)
+	actor.set("model_node", NodePath("../" + String(model.name)))
+	model.get_parent().add_child(actor)
+
+
 ## El taxi de Wilmer (modelo de Meshy; ver dev/build_models.gd), con Wilmer sentado al volante manejando (animación "drive")
 ## si `with_driver`. Lo usan el taxi automático y el auto manejable. Los faros son luces de verdad (la malla no emite).
-func _taxi_visual(parent: Node, node_name: String, with_driver := true) -> Node3D:
+func _taxi_visual(parent: Node, node_name: String, with_driver := true, with_passenger := false) -> Node3D:
 	var visual := Node3D.new()
 	visual.name = node_name
 	_model(visual, "taxi", "TaxiModel")
@@ -513,6 +531,31 @@ func _taxi_visual(parent: Node, node_name: String, with_driver := true) -> Node3
 		wilmer.position = DRIVER_SEAT
 		wilmer.set("rest_anim", &"drive")
 		wilmer.set("talk_anim", &"drive")
+		wilmer.set("talk_turn_bias", -0.6)  # al hablar mira de reojo hacia atrás, a su pasajero
+		_taxi_actor(wilmer, "WILMER")
+		var dash := OmniLight3D.new()  # el resplandor del tablero: sin él Wilmer es una silueta negra en los planos de la llegada
+		dash.name = "DashLight"
+		dash.position = Vector3(-0.15, 1.15, -0.65)
+		dash.light_color = Color(1.0, 0.78, 0.5)
+		dash.light_energy = 1.8
+		dash.omni_range = 3.0
+		dash.shadow_enabled = false
+		visual.add_child(dash)
+	if with_passenger:  # Nash, sentado atrás a la derecha
+		var nash := _model(visual, "nash", "Passenger")
+		nash.position = PASSENGER_SEAT
+		nash.set("rest_anim", &"sit")
+		nash.set("talk_anim", &"sit")
+		nash.set("talk_turn_bias", 0.35)  # al hablar mira hacia el chofer
+		_taxi_actor(nash, "NASH")
+		var cabin := OmniLight3D.new()  # luz tenue de la cabina: que se vea a Nash sentado en el plano de "Agárrese nomás"
+		cabin.name = "CabinLight"
+		cabin.position = Vector3(0.0, 0.95, 0.45)  # bajo, entre los asientos: arriba dejaba una mancha quemada en el techo
+		cabin.light_color = Color(1.0, 0.82, 0.55)
+		cabin.light_energy = 0.55  # más y quema el techo y los vidrios en el plano desde atrás de la llegada
+		cabin.omni_range = 4.0
+		cabin.shadow_enabled = false
+		visual.add_child(cabin)
 	var headlight := SpotLight3D.new()
 	headlight.name = "Headlights"
 	headlight.position = Vector3(0, 0.8, -2.3)
@@ -547,10 +590,12 @@ func _traffic_loop(parent: Node, cx: float, y: float, z_near: float, z_far: floa
 
 
 ## Auto del tráfico. kind: "bus" (el bus interprovincial, largo y alto) o "car" (auto chico). Los autos alternan entre los
-## modelos de Meshy (el taxi de Wilmer, el sedán, la combi y la camioneta) y cada uno lleva un tinte de `color` sobre su
-## textura, así no se repite. `taxi_sign` marca el modelo del taxi. El PathFollow3D lleva la meta "kind".
+## modelos de Meshy (el taxi de Wilmer, el sedán, la combi y la camioneta Toyota `auto_trafico`) y cada uno lleva un tinte de
+## `color` sobre su textura, así no se repite. `taxi_sign` marca el modelo del taxi; `model` fuerza uno (taxi, auto_trafico, combi,
+## auto_negro). `solid` le pone un cuerpo físico (AnimatableBody3D) para que Nash a pie no lo atraviese (la avenida del terminal).
+## El PathFollow3D lleva la meta "kind".
 func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Color, start_offset: float,
-		speed: float, taxi_sign := false) -> void:
+		speed: float, taxi_sign := false, model := "", solid := false) -> void:
 	var follow := PathFollow3D.new()
 	follow.name = node_name
 	follow.set_script(load(SCRIPT_DIR + "traffic_car.gd"))
@@ -570,7 +615,7 @@ func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Colo
 		bump_size = Vector3(2.9, 3.0, 10.6)
 	else:
 		var variants := ["auto_trafico", "combi", "auto_negro", "taxi"]
-		var pick: String = "taxi" if taxi_sign else variants[_car_variant % variants.size()]
+		var pick: String = model if model != "" else ("taxi" if taxi_sign else variants[_car_variant % variants.size()])
 		_car_variant += 1
 		var car := _model(body, pick, "Shell")
 		_tint_vehicle(car, color)
@@ -589,6 +634,17 @@ func _add_traffic_car(path: Path3D, node_name: String, kind: String, color: Colo
 	cs.position.y = 1.0 if kind != "bus" else 1.7
 	bump.add_child(cs)
 	follow.add_child(bump)
+	if solid:  # Nash a pie no atraviesa el auto (el tráfico igual frena antes de llegar a él)
+		var physical := AnimatableBody3D.new()
+		physical.name = "Solid"
+		physical.sync_to_physics = false
+		var solid_shape := CollisionShape3D.new()
+		var solid_box := BoxShape3D.new()
+		solid_box.size = Vector3(bump_size.x, bump_size.y, bump_size.z)
+		solid_shape.shape = solid_box
+		solid_shape.position.y = cs.position.y
+		physical.add_child(solid_shape)
+		follow.add_child(physical)
 
 
 ## Foco del tajo con material propio (para encenderlo/apagarlo uno por uno).
@@ -1044,22 +1100,23 @@ func _build_player() -> void:
 
 	var yaw := Node3D.new()
 	yaw.name = "CameraYaw"
-	yaw.position.y = 1.5
+	yaw.position.y = 1.55
 	root.add_child(yaw)
 	var pitch := Node3D.new()
 	pitch.name = "CameraPitch"
-	pitch.rotation.x = -0.25
+	pitch.rotation.x = -0.2
 	yaw.add_child(pitch)
 	var arm := SpringArm3D.new()
 	arm.name = "Arm"
-	arm.spring_length = 3.5
+	arm.spring_length = 2.3  # cámara de GTA: cerca, un poco por encima del hombro derecho
 	arm.margin = 0.2
 	arm.collision_mask = 1
 	pitch.add_child(arm)
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.current = true
-	cam.fov = 70.0
+	cam.fov = 62.0
+	cam.h_offset = 0.5
 	arm.add_child(cam)
 
 	var vision := Node.new()
@@ -1106,43 +1163,44 @@ func _build_terminal() -> void:
 	# Patio, edificios, arco azul, avenida, buses, pasaje de carpas amarillas, cables y farolas (fieles a reference/terminal/)
 	TerminalTown.build(self, root)
 
-	# Llegada estilo Resident Evil 4: un auto negro viejo entra por el arco, deja a Nash en el centro-sur del patio y se va
+	# Llegada estilo Resident Evil 4: un auto negro viejo entra por el arco, deja a Nash en el sur del patio y se va
 	TerminalExtras.build_black_car(self, root)
 	var arrival_cam := Camera3D.new()
 	arrival_cam.name = "ArrivalCam"
-	arrival_cam.position = Vector3(-13.0, 1.5, 7.0)
+	arrival_cam.position = Vector3(0.5, 1.6, 27.0)  # del lado de la puerta derecha, donde baja Nash
 	arrival_cam.basis = Basis.looking_at((Vector3(-6.0, 1.0, 20.0) - arrival_cam.position).normalized(), Vector3.UP)
 	arrival_cam.fov = 56.0
 	root.add_child(arrival_cam)
 
-	# Anticuchera al noroeste, junto a los buses estacionados
-	_box(root, "AnticuchoStand", Vector3(2.4, 1.0, 1.0), Vector3(-31, 0.5, -20), Color(0.35, 0.2, 0.12), true, 0.15)
-	_box(root, "AnticuchoGlow", Vector3(1.6, 0.1, 0.1), Vector3(-31, 1.0, -19.4), Color(1.0, 0.45, 0.1), false, 2.5)
-	_npc(root, "Anticuchera", Vector3(-31, 0, -18.6), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0)
-	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(-31, 1.5, -19.5), Vector3(5, 3, 5), "Hablar")
+	# Anticuchera en el norte, entre los dos quioscos (el puesto lo arma TerminalTown._anticucho_stand); atiende de cara al patio (sur)
+	var ap: Vector3 = TerminalTown.ANTICUCHO_POS
+	_npc(root, "Anticuchera", Vector3(ap.x, 0, ap.z - 0.95), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0, "npc_anticuchera")
+	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(ap.x, 1.5, ap.z + 0.7), Vector3(5, 3, 5), "Hablar")
+	# Mientras está de pie, pregona solo "¡Anticuchos, anticuchos!" (voz 3D que se apaga con la distancia; ver JaladoresChase.call_lines)
+	var anticuchera_chase := Node.new()
+	anticuchera_chase.name = "JaladoresChaseAnticuchera"
+	anticuchera_chase.set_script(load(SCRIPT_DIR + "jaladores_chase.gd"))
+	root.add_child(anticuchera_chase)
+	anticuchera_chase.set("chasers", [NodePath("../Anticuchera")] as Array[NodePath])
+	anticuchera_chase.set("call_lines", PackedStringArray(["AMBIENTE_ANTICUCHERA_01"]))
+	anticuchera_chase.set("yield_radius", 0.0)  # está detrás de su puesto: no se corre cuando Nash pasa
 
-	# Quiosco de periódicos (con la portada de Lucía hacia el este, de donde llega Nash)
-	_box(root, "Kiosk", Vector3(2.0, 2.5, 2.5), Vector3(-22, 1.25, 10), Color(0.2, 0.45, 0.35))
-	_textured_quad(root, "KioskCover", "res://assets/newspapers/FRONT_KIOSCO.png", Vector2(0.95, 1.27),
-		Vector3(-20.97, 1.5, 10), PI / 2.0)
-	_interactable(root, "InteractQuiosco", "TERM_QUIOSCO", Vector3(-19.5, 1.5, 10), Vector3(5, 3, 5), "Mirar")
-	# Afiche de Lucía sobre el muro oeste del patio (textura placeholder)
-	_box(root, "PosterWall", Vector3(0.3, 5, 8), Vector3(-44.8, 2.5, 14), Color(0.28, 0.27, 0.26))
-	_textured_quad(root, "PosterLucia", "res://assets/posters/POSTER_LUCIA.png", Vector2(2.7, 3.6),
-		Vector3(-44.6, 2.6, 14), PI / 2.0)
+	# Los quioscos del norte (periódicos con la portada de Lucía, golosinas), los autos en fila y el afiche en la fachada sur los arma
+	# TerminalTown._arrival_zone
 
-	# Tres cobradores (todos tras el mismo pasajero) en el camino al arco + trigger automático. Sin colisión: no le cierran el paso a Nash.
+	# Tres cobradores en el noroeste, delante de los buses estacionados contra el muro oeste (todos tras el mismo pasajero) + trigger
+	# automático cuando Nash se acerca. Miran al este (al patio, de donde llega la gente). Sin colisión: no le cierran el paso a Nash.
 	var chasers: Array[NodePath] = []
 	var cobradores := [
-		["Jalador1", Vector3(-14, 0, 27), "JALADOR_1", "npc_cobrador_1"],
-		["Jalador2", Vector3(-11, 0, 26), "JALADOR_2", "npc_cobrador_2"],
-		["Jalador3", Vector3(-8, 0, 27), "JALADOR_3", "npc_cobrador_3"],
+		["Jalador1", Vector3(-15.4, 0, -3.9), "JALADOR_1", "npc_cobrador_1", -82.0],
+		["Jalador2", Vector3(-14.8, 0, -0.3), "JALADOR_2", "npc_cobrador_2", -96.0],
+		["Jalador3", Vector3(-15.6, 0, 3.3), "JALADOR_3", "npc_cobrador_3", -80.0],
 	]
 	for c in cobradores:
-		_npc(root, c[0], c[1], Color.WHITE, "Mismo: 0
-Suyo: 1", c[2], 0.0, c[3], false)
+		_npc(root, c[0], c[1], Color.WHITE, "Mismo: 0\nSuyo: 1", c[2], c[4], c[3], false)
 		chasers.append(NodePath("../" + c[0]))
-	# El pasajero que se les escapa (un joven con ropa distinta a la de los peatones): aparece al empezar TERM_JALADORES
+	# El pasajero que se les escapa (un joven con ropa distinta a la de los peatones): aparece al empezar TERM_JALADORES y cruza el
+	# patio hacia el este, delante de Nash
 	var passenger := Node3D.new()
 	passenger.name = "Pasajero"
 	root.add_child(passenger)
@@ -1152,11 +1210,29 @@ Suyo: 1", c[2], 0.0, c[3], false)
 	chase.set_script(load(SCRIPT_DIR + "jaladores_chase.gd"))
 	root.add_child(chase)
 	chase.set("chasers", chasers)
+	chase.set("call_lines", PackedStringArray(["TERM_JALADORES_01", "TERM_JALADORES_02", "TERM_JALADORES_03"]))
 	chase.set("passenger", NodePath("../Pasajero"))
-	chase.set("passenger_route", PackedVector3Array([Vector3(-9.5, 0, 24.2), Vector3(-1, 0, 23.8), Vector3(9, 0, 24.6),
-		Vector3(20, 0, 25.4), Vector3(31, 0, 26.0)]))
-	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(-11, 1.5, 21), Vector3(16, 3, 3),
+	chase.set("passenger_route", PackedVector3Array([Vector3(-11.5, 0, -0.5), Vector3(-4.0, 0, 4.5), Vector3(4.0, 0, 7.5),
+		Vector3(14.0, 0, 9.5), Vector3(27.0, 0, 11.0), Vector3(38.0, 0, 12.0)]))
+	# El volumen que dispara la escena: la zona de los cobradores (a ~28 m de donde Nash recibe el control)
+	_interactable(root, "TriggerJaladores", "TERM_JALADORES", Vector3(-13.0, 1.5, 2.0), Vector3(12, 3, 12),
 		"", true, true)
+
+	# Otros tres cobradores en el noreste, delante de la fila de autos bajo el edificio azul de arcos: llaman a los pasajeros (reposo y
+	# gestos) sin moverse. Sin diálogo propio ni pasajero que perseguir; miran al sur, al patio.
+	var ne_chasers: Array[NodePath] = []
+	for c in [["JaladorNE1", Vector3(13.6, 0, -10.1), "npc_cobrador_2", 170.0], ["JaladorNE2", Vector3(17.2, 0, -10.4), "npc_cobrador_3", 185.0],
+			["JaladorNE3", Vector3(20.8, 0, -10.0), "npc_cobrador_1", 196.0]]:
+		_npc(root, c[0], c[1], Color.WHITE, "", "", c[3], c[2], false)
+		ne_chasers.append(NodePath("../" + c[0]))
+	var ne_chase := Node.new()
+	ne_chase.name = "JaladoresChaseNE"
+	ne_chase.set_script(load(SCRIPT_DIR + "jaladores_chase.gd"))
+	root.add_child(ne_chase)
+	ne_chase.set("chasers", ne_chasers)
+	ne_chase.set("call_lines", PackedStringArray(["TERM_JALADORES_02", "TERM_JALADORES_03", "TERM_JALADORES_01"]))
+	# Al acercarse a ellos (una sola vez) Nash comenta qué tipo de mercado es: competencia monopolística, "tipo bazar"
+	_interactable(root, "TriggerJaladoresNE", "TERM_JALADORES_NE", Vector3(17.2, 1.5, -6.5), Vector3(14, 3, 9), "", true, true)
 
 	# Salida por el arco: Wilmer espera afuera, en la avenida, apoyado en su station wagon blanca
 	var taxi_pos := Vector3(-33.5, 0, 48.3)
@@ -1165,7 +1241,27 @@ Suyo: 1", c[2], 0.0, c[3], false)
 	TerminalExtras.build_wilmer_leaning(self, root, taxi_pos, Vector3(0, 0, -1.45))
 	_interactable(root, "InteractTaxi", "TERM_TAXI", Vector3(-32.5, 1.5, 46.0), Vector3(8, 3, 6), "Tomar el taxi", false, true)
 
-	_spawn_player(root, Vector3(-3.5, 0.1, 12.5))
+	# Zonas prohibidas de la avenida: si Nash sigue de largo (al este, al oeste) o cruza al otro lado, lo regresan junto a Wilmer
+	# ("¡Así no llegará a la reunión!"). Lo permitido: la vereda y el carril norte entre x = -52 y 10, donde espera el taxi.
+	# (altas, 40 m: la avenida sube hacia el oeste y una caja baja se quedaría por debajo del suelo)
+	# Y el mercado del norte (el pasaje): entrar más de unos pasos lo regresa a la boca ("Por ahí no: no llegaré a la reunión")
+	for zone: Array in [["ReturnEast", Vector3(49, 18, 76.5), Vector3(78, 40, 71), "avenue"],
+			["ReturnWest", Vector3(-70, 18, 76.5), Vector3(36, 40, 71), "avenue"],
+			["ReturnSouth", Vector3(-21, 18, 84.7), Vector3(62, 40, 54.6), "avenue"],  # empieza 1 m antes de la baranda central (z 58.5): Nash, de radio 0.35, no puede llegar más lejos
+			["ReturnPassage", Vector3(-1.0, 1.5, -41.0), Vector3(12, 3, 36), "passage"]]:
+		var area := Area3D.new()
+		area.name = zone[0]
+		area.set_script(load(SCRIPT_DIR + "return_zone.gd"))
+		area.set("kind", zone[3])
+		area.position = zone[1]
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = zone[2]
+		shape_node.shape = shape
+		area.add_child(shape_node)
+		root.add_child(area)
+
+	_spawn_player(root, Vector3(-3.0, 0.1, 14.5))
 	_save(root, "res://scenes/Terminal.tscn")
 
 
@@ -1182,111 +1278,4 @@ Suyo: 1", c[2], 0.0, c[3], false)
 # ======================================================================
 
 func _build_dawn() -> void:
-	var root := Node3D.new()
-	root.name = "Dawn"
-	root.set_script(load(SCRIPT_DIR + "dawn.gd"))
-	root.set("default_state", 6)  # EPILOGUE
-	root.set("show_hud", false)
-
-	var env := Environment.new()  # dawn.gd anima estos colores
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_density = 0.007
-	var we := WorldEnvironment.new()
-	we.name = "WorldEnvironment"
-	we.environment = env
-	root.add_child(we)
-	var sun := DirectionalLight3D.new()  # sol bajo, desde detrás del tajo hacia la cámara
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-9, 180, 0)
-	sun.shadow_enabled = false
-	root.add_child(sun)
-
-	# Terreno: la plaza llega hasta el borde del tajo (z = -45); más allá hay un pozo
-	_box(root, "Ground", Vector3(260, 0.4, 135), Vector3(0, -0.2, 22.5), Color(0.09, 0.1, 0.11), false, 0.0, 0.5)
-	_box(root, "Plaza", Vector3(70, 0.12, 40), Vector3(0, 0.06, 14), Color(0.34, 0.34, 0.36), false)
-
-	# Tajo: pozo con la pared del fondo en 7 terrazas y una fila de focos por terraza
-	# (nivel 0 = la más alta, 6 = la del fondo; dawn.gd las prende o apaga por niveles)
-	var tajo := Node3D.new()
-	tajo.name = "Tajo"
-	root.add_child(tajo)
-	_box(tajo, "Floor", Vector3(150, 1, 90), Vector3(0, -18.5, -90), Color(0.15, 0.13, 0.12), false)
-	_box(tajo, "NearWall", Vector3(260, 18, 1), Vector3(0, -9, -45.5), Color(0.12, 0.1, 0.09), false)
-	for k in 7:
-		var top := -14.0 + 3.6 * k
-		var front_z := -135.0 - 12.0 * k
-		var height := top + 18.0
-		_box(tajo, "Step%d" % k, Vector3(150, height, 12), Vector3(0, top - height / 2.0, front_z - 6.0),
-			Color(0.24, 0.2, 0.17), false)
-		for j in 9:
-			_dawn_lamp(tajo, "Lamp%d_%d" % [k, j], Vector3(-60.0 + j * 15.0, top + 0.4, front_z - 1.0), 6 - k)
-	var trucks := Node3D.new()  # camiones sobre las terrazas (dawn.gd los mueve en x, o los deja parados)
-	trucks.name = "Trucks"
-	tajo.add_child(trucks)
-	_box(trucks, "TruckA", Vector3(9, 3.5, 6), Vector3(-30, -6.8 + 1.8, -163), Color(0.9, 0.7, 0.1), false, 0.15)
-	_box(trucks, "TruckB", Vector3(9, 3.5, 6), Vector3(20, -3.2 + 1.8, -175), Color(0.9, 0.7, 0.1), false, 0.15)
-	_box(trucks, "TruckC", Vector3(9, 3.5, 6), Vector3(-10, 0.4 + 1.8, -187), Color(0.9, 0.7, 0.1), false, 0.15)
-
-	# Ciudad: edificios a los lados de la plaza
-	var town := Node3D.new()
-	town.name = "Town"
-	root.add_child(town)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4338
-	for i in 14:
-		var h := rng.randf_range(8.0, 22.0)
-		var side := -1.0 if i % 2 == 0 else 1.0
-		_box(town, "Building%02d" % i, Vector3(rng.randf_range(7.0, 10.0), h, rng.randf_range(7.0, 10.0)),
-			Vector3(side * rng.randf_range(46.0, 72.0), h / 2.0, rng.randf_range(-30.0, 40.0)),
-			Color(0.2 + rng.randf() * 0.1, 0.18 + rng.randf() * 0.08, 0.17), false)
-
-	# Multitud (dawn.gd anima cada instancia según el final)
-	var crowd := MultiMesh.new()
-	crowd.transform_format = MultiMesh.TRANSFORM_3D
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.7
-	crowd.mesh = cap
-	crowd.instance_count = 90
-	crowd.custom_aabb = AABB(Vector3(-120, -1, -40), Vector3(240, 6, 160))
-	var crowd_node := MultiMeshInstance3D.new()
-	crowd_node.name = "Crowd"
-	crowd_node.multimesh = crowd
-	crowd_node.material_override = _mat(Color(0.95, 0.5, 0.1), 0.25)
-	root.add_child(crowd_node)
-
-	# Banderola "8 % O PARAMOS" (solo en algunos finales)
-	var banner := Node3D.new()
-	banner.name = "Banner"
-	root.add_child(banner)
-	_box(banner, "Cloth", Vector3(10, 2, 0.2), Vector3(0, 4, -4), Color(0.75, 0.12, 0.1), false, 0.2)
-	_box(banner, "PoleL", Vector3(0.2, 5, 0.2), Vector3(-5.2, 2.5, -4), Color(0.2, 0.2, 0.22), false)
-	_box(banner, "PoleR", Vector3(0.2, 5, 0.2), Vector3(5.2, 2.5, -4), Color(0.2, 0.2, 0.22), false)
-	_label3d(banner, "Text", "8 % O PARAMOS", Vector3(0, 4, -3.85), 90, Color.WHITE)
-
-	var cam := Camera3D.new()
-	cam.name = "Cam"
-	cam.position = Vector3(0, 3, 42)
-	cam.fov = 62.0
-	cam.current = true
-	root.add_child(cam)
-
-	# Cartela inferior "PASCO, 6:00 A.M."
-	var tag_layer := CanvasLayer.new()
-	tag_layer.name = "Tag"
-	tag_layer.layer = 8
-	var tag := Label.new()
-	tag.name = "DawnTag"
-	_unique(tag)
-	tag.text = "PASCO, 6:00 A.M."
-	tag.offset_left = 36.0
-	tag.offset_right = 600.0
-	tag.offset_top = 28.0
-	tag.offset_bottom = 84.0
-	_style_label(tag, 38, Color.WHITE, 8)
-	tag_layer.add_child(tag)
-	root.add_child(tag_layer)
-	_save(root, "res://scenes/Dawn.tscn")
+	BuildDawn.build(self)

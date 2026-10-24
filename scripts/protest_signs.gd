@@ -100,7 +100,8 @@ static func make_sign(design: Dictionary, wet: bool, cache: Dictionary = {}) -> 
 	back.mesh = cache["board"]
 	back.position = Vector3(0.0, BOARD_ABOVE_HAND + lift, -0.012)
 	back.rotation.y = PI
-	back.material_override = _back_material(wet, cache)
+	# el cartón va escrito por los dos lados: se lee de frente al edificio y, desde atrás, por quien llega (el reverso, un poco más apagado)
+	back.material_override = _back_material(str(design["id"]), wet, cache)
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(back)
 	var stick := MeshInstance3D.new()
@@ -135,12 +136,22 @@ static func _front_material(sign_id: String, wet: bool, cache: Dictionary) -> St
 	return m
 
 
-static func _back_material(wet: bool, cache: Dictionary) -> StandardMaterial3D:
-	var key := "back|%s" % wet
+static func _back_material(sign_id: String, wet: bool, cache: Dictionary) -> StandardMaterial3D:
+	var key := "back|%s|%s" % [sign_id, wet]
 	if cache.has(key):
 		return cache[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.36, 0.26, 0.17) if wet else Color(0.55, 0.4, 0.26)
+	var tex := AssetFolder.load_texture(texture_path(sign_id, wet))
+	if tex != null:
+		m.albedo_texture = tex
+		m.albedo_color = Color(0.82, 0.8, 0.78)
+		m.emission_enabled = true
+		m.emission_texture = tex
+		m.emission_energy_multiplier = 0.15 if wet else 0.3
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	else:
+		m.albedo_color = Color(0.36, 0.26, 0.17) if wet else Color(0.55, 0.4, 0.26)
 	m.roughness = 0.4 if wet else 0.95
 	cache[key] = m
 	return m

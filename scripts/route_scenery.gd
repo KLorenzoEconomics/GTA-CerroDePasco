@@ -24,7 +24,7 @@ const HEIGHT_LEFT := [[0.0, 0.0], [150.0, 0.0], [185.0, 0.3], [232.0, 0.3], [252
 const HEIGHT_RIGHT := [[0.0, 0.0], [72.0, 0.0], [100.0, 1.0], [226.0, 1.0], [250.0, 0.2], [400.0, 0.2]]
 ## Colores del suelo por zona (se mezclan en los bordes): vereda de concreto, cerro oscuro, tierra de la avenida.
 const COLOR_URBAN := Color(0.19, 0.19, 0.21)
-const COLOR_HILL := Color(0.085, 0.09, 0.09)
+const COLOR_HILL := Color(0.14, 0.11, 0.085)  # tierra seca del cerro (de noche)
 const COLOR_DIRT := Color(0.26, 0.18, 0.12)
 
 @export var path: Path3D
@@ -57,10 +57,15 @@ func _ready() -> void:
 # ---------------------------------------------------------------- calzada y laderas
 
 func _build_surfaces() -> void:
+	# Calzada de concreto gris agrietado como la de la Av. El Minero (textura en el mundo, sin UV: no se estira en las curvas)
 	var asphalt := StandardMaterial3D.new()
 	asphalt.albedo_color = Color.WHITE
+	asphalt.albedo_texture = load("res://assets/terminal/concrete_wet.png") as Texture2D
+	asphalt.uv1_triplanar = true
+	asphalt.uv1_world_triplanar = true
+	asphalt.uv1_scale = Vector3(1.0 / 14.0, 1.0 / 14.0, 1.0 / 14.0)
 	asphalt.vertex_color_use_as_albedo = true
-	asphalt.roughness = 0.4
+	asphalt.roughness = 0.45
 	var ground := StandardMaterial3D.new()
 	ground.albedo_color = Color.WHITE
 	ground.vertex_color_use_as_albedo = true
@@ -119,7 +124,7 @@ func _strip(symmetric: bool, side: float, profile: Array) -> ArrayMesh:
 ## Cuánto se acorta la ladera en el lado de adentro de una curva cerrada (1 = completa) y, a la izquierda, junto al tajo.
 func _side_scale(s: float, side: float, profile: Array) -> float:
 	var scale := 1.0
-	if side < 0.0:  # a la izquierda del tajo no hay ladera: el terraplén del tajo ocupa ese lado
+	if side == RouteBuilder.PIT_SIDE:  # junto al tajo no hay ladera: el terraplén del tajo ocupa ese lado
 		scale = lerpf(1.0, 0.12, smoothstep(RouteBuilder.PIT_START - 14.0, RouteBuilder.PIT_START + 4.0, s)
 			* (1.0 - smoothstep(150.0, 172.0, s)))
 	var kappa: float = road.kappa_at(s)
@@ -132,7 +137,7 @@ func _side_scale(s: float, side: float, profile: Array) -> float:
 
 ## Factor de altura de la ladera en el tramo `s` (ver HEIGHT_LEFT / HEIGHT_RIGHT).
 func _height_factor(s: float, side: float) -> float:
-	var keys: Array = HEIGHT_LEFT if side < 0.0 else HEIGHT_RIGHT
+	var keys: Array = HEIGHT_LEFT if side == RouteBuilder.PIT_SIDE else HEIGHT_RIGHT
 	if s <= float(keys[0][0]):
 		return float(keys[0][1])
 	for i in keys.size() - 1:
@@ -152,7 +157,7 @@ func _berm_weight(s: float) -> float:
 func _ground_color(s: float, asphalt: bool) -> Color:
 	var avenue := _berm_weight(s)
 	if asphalt:
-		return Color(0.15, 0.16, 0.19).lerp(Color(0.21, 0.21, 0.23), avenue)  # concreto agrietado y más claro en la avenida
+		return Color(0.85, 0.87, 0.92).lerp(Color(0.95, 0.95, 0.97), avenue)  # concreto claro (se ve gris a la luz de los faroles)
 	var urban := 1.0 - smoothstep(RouteBuilder.URBAN_END, RouteBuilder.URBAN_END + 24.0, s)
 	return COLOR_HILL.lerp(COLOR_URBAN, urban).lerp(COLOR_DIRT, avenue)
 
@@ -191,7 +196,7 @@ func _build_houses() -> void:
 	for side in [-1.0, 1.0]:
 		var us := rng.randf_range(2.0, 6.0)
 		var left_limit := 40.0  # a la izquierda el tajo empieza pronto (su borde queda a ~16 m de la calle en s=70)
-		while us < RouteBuilder.URBAN_END - 3.0 and (side > 0.0 or us < left_limit):
+		while us < RouteBuilder.URBAN_END - 3.0 and (side != RouteBuilder.PIT_SIDE or us < left_limit):
 			var width := rng.randf_range(7.0, 11.0)
 			var depth := rng.randf_range(8.0, 11.0)
 			var height := rng.randf_range(9.5, 16.0)
@@ -203,7 +208,7 @@ func _build_houses() -> void:
 			var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled_local(Vector3(depth, height, width))
 			house_transforms.append(Transform3D(basis, center))
 			house_colors.append(_brick_color(rng))
-			_add_urban_front(window_transforms, window_colors, rng, center, yaw, side, depth, width, height)
+			_add_urban_facade(rng, center, yaw, side, depth, width, height)
 			urban_count += 1
 			us += width + rng.randf_range(0.0, 1.2)
 
@@ -234,7 +239,7 @@ func _build_houses() -> void:
 			s += step
 
 	house_count = house_transforms.size()
-	var aabb := AABB(Vector3(-300, -60, -800), Vector3(500, 120, 900))
+	var aabb := AABB(Vector3(-300, -60, -800), Vector3(600, 120, 900))
 	bodies.custom_aabb = aabb
 	windows.custom_aabb = aabb
 	bodies.instance_count = house_transforms.size()
@@ -337,6 +342,32 @@ func _add_windows(out_t: Array[Transform3D], out_c: Array[Color], rng: RandomNum
 			var win_basis := basis.scaled_local(Vector3(0.06, 1.0, 1.1))
 			out_t.append(Transform3D(win_basis, center + basis * local))
 			out_c.append(Color(1.0, 0.78, 0.42) * rng.randf_range(0.75, 1.15))
+
+
+## Fachada pintada de un edificio urbano (texturas street_shops_N del terminal: comercios abajo, ventanas y balcones arriba).
+func _add_urban_facade(rng: RandomNumberGenerator, center: Vector3, yaw: float, side: float, depth: float, width: float,
+		height: float) -> void:
+	var face := 1.0 if side < 0.0 else -1.0
+	var tex := load("res://assets/terminal/street_shops_%d.png" % (1 + rng.randi() % 3)) as Texture2D
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.85
+	mat.emission_enabled = true
+	mat.emission_texture = tex
+	mat.emission_energy_multiplier = 0.5
+	mat.uv1_scale = Vector3(width / 16.0, height / 12.0, 1.0)
+	mat.uv1_offset = Vector3(float(rng.randi() % 4) * 0.25, 1.0 - height / 12.0, 0.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(width, height)
+	var mi := MeshInstance3D.new()
+	mi.name = "Facade%d" % urban_count
+	mi.mesh = quad
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var basis := Basis.from_euler(Vector3(0.0, yaw, 0.0))
+	mi.transform = Transform3D(Basis.from_euler(Vector3(0.0, yaw + face * PI / 2.0, 0.0)),
+		center + basis * Vector3(face * (depth * 0.5 + 0.03), 0.0, 0.0))
+	add_child(mi)
 
 
 ## Fachada de un edificio urbano: vitrina encendida y letrero de colores en la planta baja, y filas de ventanas en los pisos.

@@ -7,6 +7,8 @@ extends Node
 ##   call {caller, ring}   interfaz de llamada estilo GTA; ring = segundos de timbre antes de hablar
 ##   stakes {seconds, value, marker, subtitle}   panel "LO QUE ESTÁ EN JUEGO" antes de las opciones
 ##   translation           línea en lenguaje simple (se muestra mientras la Visión está activa)
+##   info, infoTag         texto extra bajo el subtítulo (siempre visible, con el rótulo `infoTag`, "MÁS INFO:" por defecto); el subtítulo
+##                         se queda hasta que termina el nodo (usar `duration` para dar tiempo a leerlo)
 ##   vision                activa la Visión de Equilibrio mientras dura el nodo
 ##   zoom {texture, caption, at}   muestra una imagen ampliada (at: "start" | "end")
 ##   worthIt               muestra la pantalla "¿VALIÓ LA PENA?"
@@ -38,6 +40,7 @@ signal stakes_presented(stakes: Dictionary, node_id: String)
 ## ("seconds") y, después, el tiempo de la decisión.
 signal stakes_ready(node_id: String)
 signal translation_changed(text: String, node_id: String)
+signal info_changed(text: String, tag: String, node_id: String)
 signal vision_requested(active: bool, node_id: String)
 signal zoom_requested(texture_path: String, caption: String, node_id: String)
 signal worth_it_requested(node_id: String)
@@ -56,7 +59,7 @@ const VO_DIRS := ["res://Audio/VO", "res://Tools/out/VO"]
 ## del guion cambió después de generar la voz, esa voz es de OTRO texto y no se reproduce (el subtítulo y el audio
 ## nunca se descuadran): la línea sale con la duración estimada hasta regenerarla.
 const VOICE_MANIFEST := "manifest.json"
-## Bus de audio de la voz interior (pensamientos): pasa-altos + pasa-bajos + reverberación.
+## Bus de audio de la voz interior (pensamientos): pasa-altos + pasa-bajos suaves, sin reverberación.
 const THOUGHT_BUS := "Pensamiento"
 ## Lo máximo (s) que se alarga una línea con voz para no cortarle la cola al audio (latencia de salida del dispositivo).
 const MAX_OUTPUT_LATENCY := 0.12
@@ -87,6 +90,8 @@ var current_node_id := ""
 var current_call_caller := ""
 ## Animación pedida por la línea en curso (campo "anim" de la línea; vacío = la de hablar). La leen los SpeakerActor.
 var current_line_anim := ""
+## false = esta línea no acerca la cámara a quien habla (campo `"focus": false` de la línea; la del nodo vale para todas).
+var current_line_focus := true
 ## true mientras se salta una cinemática (la UI se oculta y los temporizadores van acelerados).
 var fast_forward := false
 
@@ -104,6 +109,11 @@ var _stakes_appear_timer := Timer.new()
 ## Pausa antes de mostrar las apuestas y las opciones (`lingerSeconds`): la cámara se toma su tiempo.
 var _linger_timer := Timer.new()
 var _voice := AudioStreamPlayer.new()
+## Volumen de la voz por tramos de ENV_STEP s (de la línea que suena) y caché por línea; ver `voice_level()`.
+const ENV_STEP := 0.02
+var _env := PackedFloat32Array()
+var _envelopes: Dictionary = {}
+var _line_msec := 0
 var _manifests: Dictionary = {}
 
 
@@ -194,6 +204,8 @@ func get_speaker_card_role(speaker: String) -> String:
 
 ## Retrato 2D de res://assets/portraits/<SPEAKER>.png, o null si no existe.
 func get_portrait(speaker: String) -> Texture2D:
+	if speakers.get(speaker, {}).get("portrait", true) == false:
+		return null  # los mineros hablan solo con texto, sin retrato
 	if _portraits.has(speaker):
 		return _portraits[speaker]
 	var path := PORTRAIT_PATH % speaker
@@ -369,6 +381,7 @@ func _start_node_effects(node: Dictionary, node_id: String) -> float:
 	if node.get("vision", false):
 		vision_requested.emit(true, node_id)
 	translation_changed.emit(str(node.get("translation", "")), node_id)  # "" limpia la línea anterior
+	info_changed.emit(str(node.get("info", "")), str(node.get("infoTag", "MÁS INFO:")), node_id)
 	if node.has("poses"):
 		poses_changed.emit(node["poses"], node_id)
 	var zoom: Dictionary = node.get("zoom", {})
@@ -405,9 +418,19 @@ func _advance_line() -> void:
 	if node.is_empty():
 		return
 	var lines: Array = node.get("lines", [])
+	var gap := 0.0
+	var gap_node := current_node_id
 	if _line_index >= 0 and _line_index < lines.size():
 		line_ended.emit(str(lines[_line_index].get("speaker", "")))
+		gap = float(lines[_line_index].get("pause", 0.0))  # silencio tras la línea (campo "pause" del JSON)
 	_line_index += 1
+	if gap > 0.0 and _line_index < lines.size():
+		var waiting_index := _line_index
+		await get_tree().create_timer(gap / maxf(speed_scale, 0.01)).timeout
+		if current_node_id != gap_node or _line_index != waiting_index:
+			return  # el diálogo se paró o cambió durante el silencio
+		_play_line(lines[_line_index])
+		return
 	if _line_index < lines.size():
 		_play_line(lines[_line_index])
 		return
@@ -421,17 +444,69 @@ func _play_line(line: Dictionary) -> void:
 	var duration := compute_line_duration(text, stream)
 	var hold := duration
 	if stream != null and not fast_forward:
-		_voice.bus = THOUGHT_BUS if thought else "Master"
+		_voice.bus = THOUGHT_BUS if thought and not bool(line.get("dry", false)) else "Master"  # "dry": pensamiento sin efecto en la voz
 		_voice.stream = stream
+		_env = _envelope_of(str(line.get("id", "")), stream)
 		_voice.play()
 		# La cola del audio tarda en salir por el dispositivo: sin esta holgura la línea siguiente se la cortaría.
 		hold += minf(AudioServer.get_output_latency(), MAX_OUTPUT_LATENCY)
 	else:
 		_voice.stop()
+		_env = PackedFloat32Array()
+	_line_msec = Time.get_ticks_msec()
 	current_line_anim = str(line.get("anim", ""))
+	current_line_focus = bool(line.get("focus", true))
 	line_started.emit(str(line.get("speaker", "")), text, duration, thought)
 	_line_timer.start(maxf(_scaled(hold), 0.01))
 	_prefetch_next_voice()
+
+
+## Volumen (0-1) de la voz de la línea en curso ahora mismo. Lo usan la cabeza del hablante y el retrato del subtítulo.
+## Con el audio real sigue su envolvente; sin voz (o con --no-voice) simula el ritmo del habla para que la línea no quede inmóvil.
+func voice_level() -> float:
+	if _line_timer.is_stopped():
+		return 0.0
+	if _voice.playing and not _env.is_empty():
+		var i := clampi(int(_voice.get_playback_position() / ENV_STEP), 0, _env.size() - 1)
+		return _env[i]
+	var t := float(Time.get_ticks_msec() - _line_msec) / 1000.0
+	return clampf(absf(sin(t * 11.0)) * (0.55 + 0.45 * sin(t * 3.7)) , 0.0, 1.0) * 0.85
+
+
+## Envolvente de volumen de un .wav de 16 bits (un valor por ENV_STEP s, normalizado y suavizado); vacía si no es un WAV de 16 bits.
+func _envelope_of(line_id: String, stream: AudioStream) -> PackedFloat32Array:
+	if _envelopes.has(line_id):
+		return _envelopes[line_id]
+	var env := PackedFloat32Array()
+	var wav := stream as AudioStreamWAV
+	if wav != null and wav.format == AudioStreamWAV.FORMAT_16_BITS and wav.data.size() > 4:
+		var data := wav.data
+		var channels := 2 if wav.stereo else 1
+		var frames := data.size() / (2 * channels)
+		var window := maxi(int(wav.mix_rate * ENV_STEP), 1)
+		var peak := 0.001
+		var at := 0
+		while at < frames:
+			var end := mini(at + window, frames)
+			var sum := 0.0
+			var count := 0
+			var f := at
+			while f < end:
+				var s := float(data.decode_s16(f * 2 * channels)) / 32768.0
+				sum += s * s
+				count += 1
+				f += 4  # una de cada cuatro muestras alcanza para el volumen
+			var rms := sqrt(sum / maxf(count, 1))
+			env.append(rms)
+			peak = maxf(peak, rms)
+			at = end
+		var smooth := 0.0
+		for k in env.size():
+			var target := clampf(env[k] / (peak * 0.8), 0.0, 1.0)
+			smooth = lerpf(smooth, target, 0.6)
+			env[k] = smooth
+	_envelopes[line_id] = env
+	return env
 
 
 ## Pide cargar en segundo plano la voz de la línea que sigue: leer un .wav del disco duro justo al cambiar de línea
@@ -485,7 +560,8 @@ static func text_hash(text: String) -> String:
 	return text.sha1_text().substr(0, 12)
 
 
-## Bus de la voz interior (pensamientos): suena "dentro de la cabeza", sin aire ni cuerpo.
+## Bus de la voz interior (pensamientos): voz seca y cercana (sin eco ni reverberación, que sonaban mal); solo se recortan un poco
+## los graves y los agudos extremos para que se distinga de lo dicho en voz alta.
 func _setup_thought_bus() -> void:
 	if AudioServer.get_bus_index(THOUGHT_BUS) != -1:
 		return
@@ -494,17 +570,12 @@ func _setup_thought_bus() -> void:
 	AudioServer.set_bus_name(bus, THOUGHT_BUS)
 	AudioServer.set_bus_send(bus, "Master")
 	var high := AudioEffectHighPassFilter.new()
-	high.cutoff_hz = 220.0
+	high.cutoff_hz = 140.0
 	var low := AudioEffectLowPassFilter.new()
-	low.cutoff_hz = 3000.0
-	var reverb := AudioEffectReverb.new()
-	reverb.room_size = 0.75
-	reverb.damping = 0.5
-	reverb.wet = 0.38
-	reverb.dry = 0.75
-	for effect: AudioEffect in [high, low, reverb]:
+	low.cutoff_hz = 6500.0
+	for effect: AudioEffect in [high, low]:
 		AudioServer.add_bus_effect(bus, effect)
-	AudioServer.set_bus_volume_db(bus, -1.5)
+	AudioServer.set_bus_volume_db(bus, -1.0)
 
 
 ## Bus por el que suena ahora la voz (lo comprueban las pruebas).

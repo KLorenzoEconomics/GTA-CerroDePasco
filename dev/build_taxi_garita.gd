@@ -8,6 +8,7 @@ extends RefCounted
 ## Marco local del nodo "Garita": +X = derecha de quien llega, -Z = hacia adelante, y = altura sobre el final de la calle. El final
 ## de la calle está en z = +10 y el taxi se detiene en z = +17 (STOP_MARGIN 7 m antes).
 
+const Town := preload("res://dev/build_terminal_town.gd")
 const ROOF_RED := Color(0.52, 0.1, 0.08)
 const ORANGE := Color(1.0, 0.45, 0.08)
 const CRATER_BLUE := Color(0.06, 0.22, 0.52)
@@ -21,16 +22,10 @@ static func build(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3, stop_ma
 
 	# Explanada de tierra mojada (con charcos) que se abre pasado el final de la calle
 	b._box(gate, "Esplanade", Vector3(130.0, 0.4, 110.0), Vector3(6.0, -0.27, -45.0), Color(0.3, 0.21, 0.14), false, 0.0, 0.5)
+	var puddle_n := 0
 	for spec: Array in [[-6.0, -10.0, 6.0, 3.0], [14.0, -24.0, 8.0, 3.5], [-18.0, -30.0, 9.0, 4.0], [2.0, -40.0, 7.0, 3.0]]:
-		var puddle := CylinderMesh.new()
-		puddle.top_radius = 1.0
-		puddle.bottom_radius = 1.0
-		puddle.height = 0.02
-		var puddle_mi: MeshInstance3D = b._mesh_node(puddle, Color(0.05, 0.07, 0.1), 0.0, 0.04)
-		puddle_mi.name = "Puddle"
-		puddle_mi.position = Vector3(spec[0], 0.02, spec[1])
-		puddle_mi.scale = Vector3(spec[2], 1.0, spec[3])
-		gate.add_child(puddle_mi)
+		Town.puddle(b, gate, "Puddle%d" % puddle_n, Vector3(spec[0], 0.03, spec[1]), spec[2], spec[3], 0.0, puddle_n)
+		puddle_n += 1
 
 	_build_fence(b, gate)
 	# Casetas de la entrada, pegadas a la calle junto a la pluma (a la derecha de quien llega)
@@ -39,15 +34,19 @@ static func build(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3, stop_ma
 	b._box(gate, "BoothWindow", Vector3(0.05, 0.9, 1.6), Vector3(4.85, 1.9, 7.4), Color(1.0, 0.85, 0.5), false, 1.8)
 	b._box(gate, "BoothWindowB", Vector3(0.05, 0.9, 1.8), Vector3(5.05, 1.9, -5.0), Color(1.0, 0.85, 0.5), false, 1.8)
 	# Edificio de oficinas detrás de la valla, con techo a dos aguas rojo
-	b._box(gate, "Building", Vector3(14.0, 4.4, 8.0), Vector3(18.0, 2.2, -4.0), Color(0.62, 0.62, 0.6), false, 0.05)
+	b._box(gate, "Building", Vector3(14.0, 4.4, 8.0), Vector3(18.0, 2.2, -4.0), Color(0.84, 0.84, 0.82), false, 0.05)  # paredes blancas como en la foto
+	b._box(gate, "BuildingStripe", Vector3(14.1, 0.9, 8.1), Vector3(18.0, 0.45, -4.0), Color(0.1, 0.3, 0.7), false, 0.05)  # franja azul al pie
 	b._box(gate, "BuildingWindows", Vector3(0.05, 1.0, 9.0), Vector3(10.95, 2.6, -4.0), Color(1.0, 0.86, 0.55), false, 1.4)
 	_gable_roof(b, gate, "OfficeRoof", Vector3(18.0, 4.4, -4.0), Vector3(14.0, 0.0, 8.0))
 	# Cartel de la empresa sobre dos postes, de cara a quien se acerca por la calle (hacia +Z)
-	b._box(gate, "SignPostA", Vector3(0.3, 6.0, 0.3), Vector3(9.0, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
-	b._box(gate, "SignPostB", Vector3(0.3, 6.0, 0.3), Vector3(18.4, 3.0, 5.0), Color(0.12, 0.12, 0.14), false)
-	b._box(gate, "SignBoard", Vector3(10.4, 3.0, 0.3), Vector3(13.7, 6.4, 5.0), Color(0.08, 0.09, 0.11), false)
-	b._label3d(gate, "GaritaSignSmall", "EMPRESA ADMINISTRADORA", Vector3(13.7, 7.2, 5.2), 40, Color(0.85, 0.9, 1.0))
-	b._label3d(gate, "GaritaSign", "CRÁTER S.A.A.", Vector3(13.7, 6.0, 5.2), 90, Color(1, 0.85, 0.3))
+	# Cartel verde con letras blancas sobre dos postes de fierro (como el de la foto: "Empresa Administradora")
+	b._box(gate, "SignPostA", Vector3(0.14, 4.6, 0.14), Vector3(10.2, 2.3, 5.0), Color(0.55, 0.57, 0.58), false)
+	b._box(gate, "SignPostB", Vector3(0.14, 4.6, 0.14), Vector3(17.2, 2.3, 5.0), Color(0.55, 0.57, 0.58), false)
+	b._box(gate, "SignBoard", Vector3(7.4, 2.6, 0.2), Vector3(13.7, 4.9, 5.0), Color(0.1, 0.45, 0.2), false, 0.1)
+	b._box(gate, "SignFrame", Vector3(7.6, 2.8, 0.14), Vector3(13.7, 4.9, 4.93), Color(0.85, 0.88, 0.85), false)
+	b._label3d(gate, "GaritaSignSmall", "EMPRESA ADMINISTRADORA", Vector3(13.7, 5.55, 5.15), 38, Color(0.97, 0.98, 0.97))
+	b._label3d(gate, "GaritaSign", "CRÁTER S.A.A.", Vector3(13.7, 4.65, 5.15), 84, Color(0.97, 0.98, 0.97))
+	_build_roadside(b, gate)
 	_build_shelter(b, gate)
 	_build_motorbikes(b, gate)
 	_build_extras(b, gate)
@@ -80,6 +79,93 @@ static func build(b: Node, root: Node3D, end_pos: Vector3, fwd: Vector3, stop_ma
 		lamp.omni_range = float(spec[3])
 		lamp.shadow_enabled = false
 		gate.add_child(lamp)
+
+
+## Entorno de la Av. El Minero según las fotos reales: talud de pasto verde con cerco de malla y postes inclinados delante del edificio,
+## árboles arbustivos, mural blanco con círculos azules a la izquierda, semáforo en poste amarillo, mototaxi rojo y blanco y autos.
+static func _build_roadside(b: Node, gate: Node3D) -> void:
+	# talud de pasto (una cuña baja) entre la explanada y el edificio
+	b._box(gate, "GrassBank", Vector3(9.0, 0.7, 36.0), Vector3(14.5, 0.1, -6.0), Color(0.22, 0.34, 0.12), false, 0.0, 0.95)
+	var bank: Node3D = b._box(gate, "GrassSlope", Vector3(4.0, 0.3, 36.0), Vector3(10.4, 0.5, -6.0), Color(0.2, 0.32, 0.11), false, 0.0, 0.95)
+	bank.rotation_degrees.z = -25.0
+	# cerco de malla ciclónica con postes de fierro doblados hacia afuera
+	var chain := load("res://assets/route/chainlink.png") as Texture2D
+	var fence_mat := StandardMaterial3D.new()
+	fence_mat.albedo_texture = chain
+	fence_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	fence_mat.alpha_scissor_threshold = 0.4
+	fence_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var z := 11.0
+	var i := 0
+	while z > -24.0:
+		var post: Node3D = b._box(gate, "BentPost%d" % i, Vector3(0.1, 2.3, 0.1), Vector3(9.9, 1.0, z), Color(0.3, 0.32, 0.34), false)
+		post.rotation_degrees.z = 12.0 if i % 3 == 0 else 0.0  # el extremo doblado hacia la calle
+		var quad := QuadMesh.new()
+		quad.size = Vector2(3.5, 1.7)
+		var mesh := MeshInstance3D.new()
+		mesh.name = "ChainPanel%d" % i
+		mesh.mesh = quad
+		mesh.material_override = fence_mat
+		mesh.position = Vector3(9.95, 1.0, z - 1.75)
+		mesh.rotation_degrees.y = 90.0
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gate.add_child(mesh)
+		z -= 3.5
+		i += 1
+	# árboles arbustivos (tronco delgado y copa irregular verde pardo) sobre el talud
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 1717
+	for t in 9:
+		var tz := 9.0 - t * 3.7 + rnd.randf_range(-0.6, 0.6)
+		var tx := 11.6 + rnd.randf_range(-0.6, 1.2)
+		b._box(gate, "TreeTrunk%d" % t, Vector3(0.18, 2.2, 0.18), Vector3(tx, 1.2, tz), Color(0.2, 0.14, 0.09), false)
+		for k in 3:
+			var crown := SphereMesh.new()
+			crown.radius = rnd.randf_range(0.8, 1.25)
+			crown.height = crown.radius * 1.7
+			var crown_mi: MeshInstance3D = b._mesh_node(crown, Color(0.2, 0.3, 0.12).lerp(Color(0.32, 0.26, 0.12), rnd.randf()), 0.0, 0.95)
+			crown_mi.name = "TreeCrown%d_%d" % [t, k]
+			crown_mi.position = Vector3(tx + rnd.randf_range(-0.5, 0.5), 2.7 + k * 0.4, tz + rnd.randf_range(-0.5, 0.5))
+			gate.add_child(crown_mi)
+	# mural blanco con círculos azules (la pared del fondo a la izquierda)
+	b._box(gate, "MuralWall", Vector3(0.3, 2.6, 34.0), Vector3(-27.0, 1.3, -22.0), Color(0.88, 0.9, 0.9), false, 0.06)
+	b._box(gate, "MuralBase", Vector3(0.32, 0.7, 34.0), Vector3(-27.0, 0.35, -22.0), Color(0.1, 0.3, 0.65), false, 0.05)
+	for m in 4:
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.85
+		disc.bottom_radius = 0.85
+		disc.height = 0.04
+		var disc_mi: MeshInstance3D = b._mesh_node(disc, Color(0.12, 0.34, 0.7) if m % 2 == 0 else Color(0.2, 0.5, 0.8), 0.15)
+		disc_mi.name = "MuralCircle%d" % m
+		disc_mi.position = Vector3(-26.82, 1.6, -10.0 - m * 8.0)
+		disc_mi.rotation_degrees.z = 90.0
+		gate.add_child(disc_mi)
+	# semáforo en poste amarillo con dos cabezas (como en la foto)
+	b._box(gate, "TLPole", Vector3(0.2, 6.2, 0.2), Vector3(4.2, 3.1, 24.0), Color(0.82, 0.68, 0.18), false)
+	b._box(gate, "TLArm", Vector3(2.6, 0.12, 0.12), Vector3(2.9, 6.1, 24.0), Color(0.82, 0.68, 0.18), false)
+	for hx in [1.9, 3.4]:
+		b._box(gate, "TLHead%d" % int(hx * 10.0), Vector3(0.38, 1.0, 0.34), Vector3(hx, 5.6, 24.0), Color(0.12, 0.12, 0.13), false)
+		b._box(gate, "TLLamp%d" % int(hx * 10.0), Vector3(0.22, 0.22, 0.05), Vector3(hx, 5.35, 24.2), Color(0.2, 1.0, 0.35), false, 3.0)
+	# mototaxi rojo y blanco con toldo (cuerpo, cabina, toldo, tres ruedas)
+	var tuk := Node3D.new()
+	tuk.name = "Mototaxi"
+	tuk.position = Vector3(4.6, 0.0, 14.0)
+	tuk.rotation_degrees.y = 200.0
+	gate.add_child(tuk)
+	b._box(tuk, "Body", Vector3(1.3, 0.7, 2.4), Vector3(0, 0.75, 0), Color(0.85, 0.12, 0.1), false, 0.0, 0.5)
+	b._box(tuk, "Cabin", Vector3(1.2, 0.9, 1.4), Vector3(0, 1.45, 0.3), Color(0.95, 0.95, 0.95), false, 0.0, 0.5)
+	b._box(tuk, "Canopy", Vector3(1.4, 0.08, 1.7), Vector3(0, 1.95, 0.2), Color(0.1, 0.25, 0.75), false)
+	b._box(tuk, "Windshield", Vector3(1.1, 0.7, 0.05), Vector3(0, 1.45, -0.42), Color(0.35, 0.5, 0.6), false, 0.1)
+	for wheel_pos in [Vector3(0, 0.28, -1.1), Vector3(-0.62, 0.28, 0.9), Vector3(0.62, 0.28, 0.9)]:
+		var tire := CylinderMesh.new()
+		tire.top_radius = 0.28
+		tire.bottom_radius = 0.28
+		tire.height = 0.14
+		var tire_mi: MeshInstance3D = b._mesh_node(tire, Color(0.04, 0.04, 0.045))
+		tire_mi.name = "Wheel"
+		tire_mi.position = wheel_pos
+		tire_mi.rotation_degrees.z = 90.0
+		tuk.add_child(tire_mi)
 
 
 ## Valla de malla con paneles de vinil blancos y el logo ficticio de Cráter, banderas largas en postes y una guirnalda de banderines.
@@ -152,7 +238,7 @@ static func _build_shelter(b: Node, gate: Node3D) -> void:
 	for sx in [-2.2, 2.2]:
 		for sz in [-1.0, 1.0]:
 			b._box(gate, "ShelterPost", Vector3(0.2, 2.7, 0.2), c + Vector3(sx, 1.55, sz), Color(0.58, 0.5, 0.36), false)
-	var roof: Node3D = b._box(gate, "ShelterRoof", Vector3(5.6, 0.18, 3.2), c + Vector3(0, 3.0, 0), ROOF_RED, false, 0.05)
+	var roof: Node3D = b._box(gate, "ShelterRoof", Vector3(5.6, 0.18, 3.2), c + Vector3(0, 3.0, 0), Color(0.55, 0.28, 0.16), false, 0.05)  # teja terracota
 	roof.rotation.z = deg_to_rad(6.0)
 	b._box(gate, "ShelterBackWall", Vector3(4.6, 1.5, 0.12), c + Vector3(0, 1.0, 1.1), Color(0.6, 0.6, 0.58), false)
 	b._box(gate, "ShelterBench", Vector3(2.8, 0.18, 0.55), c + Vector3(0, 0.55, 0.65), Color(0.66, 0.66, 0.62), false)
@@ -199,7 +285,7 @@ static func _build_extras(b: Node, gate: Node3D) -> void:
 		cone_mi.name = "Cone"
 		cone_mi.position = Vector3(spec[0], 0.3, spec[1])
 		gate.add_child(cone_mi)
-	for spec: Array in [[5.0, 5.2], [5.4, -7.2]]:
+	for spec: Array in []:  # (sin vigilantes: los muñecos de cápsula naranja se quitaron)
 		var guard := Node3D.new()
 		guard.name = "Guard"
 		guard.position = Vector3(spec[0], 0.0, spec[1])
