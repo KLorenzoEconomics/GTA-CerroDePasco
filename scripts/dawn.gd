@@ -295,8 +295,8 @@ func _update_crowd() -> void:
 				pos += dir * _t * (0.5 + 0.3 * sin(_crowd_phase[i]))
 				yaw = atan2(dir.x, dir.z)
 				s = clampf(1.0 - (_t - 4.0 - _crowd_phase[i]) / 5.0, 0.0, 1.0)
-			"empty":  # casi nadie
-				if i >= 8:
+			"empty":  # casi nadie: solo los animados (o los 8 primeros si falta el modelo)
+				if (not _animated.has(i)) if not _animated.is_empty() else i >= 8:
 					s = 0.0
 				pos.x *= 1.4
 			"packed":  # plaza llena, firmes
@@ -310,7 +310,7 @@ func _update_crowd() -> void:
 			model.scale = Vector3.ONE * maxf(s, 0.001)
 			model.visible = s > 0.01
 			mm.set_instance_transform(i / 2, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), pos))
-			_crowd_now[i] = pos
+			_crowd_now[i] = model.position  # el cartel sigue al modelo, no al rebote de la malla escondida
 			continue
 		mm.set_instance_transform(i / 2, Transform3D(basis, pos))
 		_crowd_now[i] = pos

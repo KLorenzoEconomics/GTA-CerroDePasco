@@ -160,6 +160,7 @@ func send_back(_kind := "yard") -> void:
 	Sfx.play("whoosh_soft", -8.0)
 	await GameFlow.screen_to_black(0.3)
 	if not is_inside_tree():
+		_returning = false
 		return
 	DialogueManager.stop_dialogue()
 	var here := _player.global_position
@@ -188,6 +189,9 @@ func send_back(_kind := "yard") -> void:
 	while DialogueManager.current_node_id == node_id and is_inside_tree():
 		await get_tree().process_frame
 	layer.queue_free()
+	if GameFlow.time_up or not is_inside_tree():  # llegó la medianoche durante el regreso: el negro y el bloqueo son suyos
+		_returning = false
+		return
 	await GameFlow.screen_from_black(0.3)
 	GameFlow.cinematic_lock = false
 	_return_cooldown = RETURN_COOLDOWN
@@ -733,9 +737,13 @@ func _ending_release() -> void:
 			outside_time += get_process_delta_time()
 			if outside_time >= FREE_WALK_SECONDS:
 				break
+	if not is_inside_tree():
+		return  # la escena se cambió mientras Nash caminaba (menú, medianoche): no seguir con el final
 	# Nash sigue bajo el control del jugador hasta aquí: se encienden las luces del tajo, la portada y los créditos
 	_tajo.ignite(2.4)
 	await get_tree().create_timer(3.4).timeout
+	if not is_inside_tree():
+		return
 	GameFlow.cinematic_lock = true
 	GameFlow.set_objective("")
 	_player.velocity = Vector3.ZERO

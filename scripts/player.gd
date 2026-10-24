@@ -82,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE \
-			and not GameFlow.choice_lock:
+			and not GameFlow.choice_lock and not GameFlow.is_map_open():  # un clic fuera de la ventana del mapa no le roba el ratón
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

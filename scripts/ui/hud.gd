@@ -463,7 +463,7 @@ func _close_map() -> void:
 		return
 	_map_open = false
 	_map_layer.visible = false
-	if _mouse_before == Input.MOUSE_MODE_CAPTURED:
+	if _mouse_before == Input.MOUSE_MODE_CAPTURED and not GameFlow.choice_lock:  # con opciones en pantalla el ratón sigue libre
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

@@ -173,7 +173,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open or not (event is InputEventKey and event.pressed):
 		return
-	var index: int = (event as InputEventKey).keycode - KEY_1
+	if (event as InputEventKey).echo:
+		return
+	var keycode := (event as InputEventKey).keycode
+	var index: int = (keycode - KEY_KP_1) if keycode >= KEY_KP_1 and keycode <= KEY_KP_9 else keycode - KEY_1  # fila de números o teclado numérico
 	if index >= 0 and index < _buttons.get_child_count():
 		DialogueManager.choose(index)
 
@@ -183,5 +186,5 @@ func _close() -> void:
 	_panel.hide()
 	if _kicker != null:
 		_kicker.hide()
-	if get_tree().get_first_node_in_group("player") != null:
+	if get_tree().get_first_node_in_group("player") != null and not GameFlow.is_map_open():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

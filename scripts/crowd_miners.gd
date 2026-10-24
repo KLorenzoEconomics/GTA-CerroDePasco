@@ -13,7 +13,11 @@ static func spawn(parent: Node, anim: StringName, rng: RandomNumberGenerator) ->
 	var scene := load(MODEL) as PackedScene
 	if scene == null:
 		return null
-	var model := scene.instantiate() as CharacterModel
+	var node := scene.instantiate()
+	var model := node as CharacterModel
+	if model == null:  # la escena salió sin CharacterModel (pasó al armarla sin autoloads): no romper la multitud
+		node.free()
+		return null
 	parent.add_child(model)
 	if model.play(anim, 0.0, rng.randf_range(0.88, 1.12)):
 		model.player.seek(rng.randf() * model.player.current_animation_length, true)

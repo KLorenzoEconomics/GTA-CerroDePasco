@@ -89,6 +89,8 @@ var vision_active := false
 var qte_active := false
 ## Bloqueos del jugador: cinemática, opciones en pantalla y plano de cámara sobre quien habla (DialogueCamera).
 var cinematic_lock := false
+## Pasó la medianoche (on_midnight): ningún fundido de un nivel debe volver a abrir la imagen.
+var time_up := false
 var choice_lock := false
 ## En la sala el jugador sigue caminando mientras decide (la opción sigue en pantalla): anula `choice_lock` para el movimiento.
 var choice_walk := false
@@ -230,6 +232,11 @@ func set_hud_visible(value: bool) -> void:
 		_hud.visible = value
 
 
+## El mapa (M) está abierto: el ratón es del mapa, el jugador no debe capturarlo.
+func is_map_open() -> bool:
+	return _hud != null and _hud.has_method("is_map_open") and _hud.is_map_open()
+
+
 func set_vision_active(value: bool) -> void:
 	if vision_active != value:
 		vision_active = value
@@ -244,6 +251,7 @@ func on_midnight() -> void:
 	if _transitioning or not (state == State.TERMINAL or state == State.TAXI or state == State.PARAGSHA):
 		return
 	ConsequenceManager.ending = "END_APAGADA"
+	time_up = true
 	cinematic_lock = true
 	set_hud_visible(false)
 	DialogueManager.stop_dialogue()
@@ -256,6 +264,7 @@ func start_new_game() -> void:
 		await get_tree().process_frame
 	ConsequenceManager.reset()
 	MissionClock.reset()
+	time_up = false
 	arrival_pending = false
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
 

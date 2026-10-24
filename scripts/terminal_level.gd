@@ -323,6 +323,9 @@ func send_back(kind := "avenue") -> void:
 	while DialogueManager.current_node_id == node_id and is_inside_tree():
 		await get_tree().process_frame
 	layer.queue_free()
+	if GameFlow.time_up or not is_inside_tree():  # llegó la medianoche durante el regreso: el negro y el bloqueo son suyos
+		_returning = false
+		return
 	await GameFlow.screen_from_black(0.3)
 	GameFlow.cinematic_lock = false
 	_return_cooldown = RETURN_COOLDOWN
