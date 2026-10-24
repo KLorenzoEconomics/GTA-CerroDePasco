@@ -1,5 +1,5 @@
 extends "res://scripts/level.gd"
-## Intro estilo "Arkham Knight": negro total -> textos sobre negro (4,338 m.s.n.m. / 9:20 p.m. / el aviso) -> fundido lento
+## Intro estilo "Arkham Knight": negro total -> textos sobre negro (4,338 m.s.n.m. / 8:00 p.m. / el aviso) -> fundido lento
 ## al interior de un auto negro viejo (cristal con lluvia, limpiaparabrisas, luces de la ciudad que pasan) -> la radio
 ## (INTRO_01) -> la llamada de Lucía (INTRO_LLAMADA_LUCIA) -> el auto frena -> fundido a negro. Después GameFlow carga el
 ## terminal, donde (estilo Resident Evil 4) el auto llega, deja a Nash y se va; entonces aparece el título (terminal_level.gd).

@@ -8,6 +8,7 @@ Ejecutar:  python -m unittest discover -s tests -p "test_*.py"
 import contextlib
 import importlib.util
 import io
+import json
 import struct
 import sys
 import tempfile
@@ -178,6 +179,9 @@ class TrimAudioTests(unittest.TestCase):
             self.assertIn("error", err)
 
 
+AGARRESE_TEXT = json.loads((ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))["nodes"]["TAXI_AGARRESE"]["lines"][0]["text"]
+
+
 class EstimateRuntimeTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory(dir=ROOT)
@@ -266,10 +270,11 @@ class EstimateRuntimeTests(unittest.TestCase):
         write_pcm_wav(self.tmp / "TAXI_AGARRESE_01.wav", 9.0)
         real, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
         taxi_base, taxi_real = self.scene(base, "taxi"), self.scene(real, "taxi")
-        # "Agárrese nomás, joven." son 3 palabras (mínimo 2 s): se estiman 2.0 s y el audio dura 9.0 s
-        self.assertAlmostEqual(taxi_real.by_kind("voz") - taxi_base.by_kind("voz"), 7.0, places=2)
+        # la línea se estima por palabras (0.38 s cada una, mínimo 2 s) y el audio dura 9.0 s
+        estimated = max(2.0, len(AGARRESE_TEXT.split()) * 0.38)
+        self.assertAlmostEqual(taxi_real.by_kind("voz") - taxi_base.by_kind("voz"), 9.0 - estimated, places=2)
         self.assertEqual((taxi_base.lines_real, taxi_real.lines_real), (0, 1))
-        self.assertAlmostEqual(taxi_real.total - taxi_base.total, 7.0, places=2)
+        self.assertAlmostEqual(taxi_real.total - taxi_base.total, 9.0 - estimated, places=2)
         for key in ("intro", "terminal", "sala"):  # las demás escenas no cambian
             self.assertAlmostEqual(self.scene(real, key).total, self.scene(base, key).total)
 
@@ -279,7 +284,7 @@ class EstimateRuntimeTests(unittest.TestCase):
         (self.tmp / "manifest.json").write_text('{"TAXI_AGARRESE_01": "000000000000"}', encoding="utf-8")
         stale, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
         self.assertEqual(self.scene(stale, "taxi").lines_real, 0)
-        text = "Agárrese nomás, joven."
+        text = AGARRESE_TEXT
         (self.tmp / "manifest.json").write_text('{"TAXI_AGARRESE_01": "%s"}' % voices.text_hash(text), encoding="utf-8")
         fresh, _, _ = est.estimate(ROOT, vo_dirs=[self.tmp])
         self.assertEqual(self.scene(fresh, "taxi").lines_real, 1)

@@ -42,10 +42,10 @@ PARALLEL_NODES_TAXI = ["TAXI_CHICHA", "TAXI_LOURDES", "TAXI_TRAFICO_1", "TAXI_QT
 
 VO_DIRS = [ROOT / "Audio" / "VO", ROOT / "Tools" / "out" / "VO"]  # mismas rutas que DialogueManager.VO_DIRS
 MANIFEST = "manifest.json"  # {LineId: sha1(texto)[:12]}; una voz de otro texto no se reproduce ni se cuenta
-# Reloj de la misión (scripts/autoload/mission_clock.gd): empieza a las 9:20 p.m., límite 10:30 p.m.
-CLOCK_START_MIN = 21 * 60 + 20
+# Reloj de la misión (scripts/autoload/mission_clock.gd): empieza a las 8:00 p.m., límite 10:30 p.m.
+CLOCK_START_MIN = 20 * 60
 CLOCK_DEADLINE_MIN = 22 * 60 + 30
-CLOCK_SCALE = 160.0 * 60.0 / 1320.0  # (22 min reales hasta las 12:00 a.m.)  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
+CLOCK_SCALE = 240.0 * 60.0 / 1320.0  # (22 min reales hasta las 12:00 a.m.)  # segundos de juego por segundo real (MissionClock.DEFAULT_TIME_SCALE)
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}  # como AssetFolder.IMAGE_EXTS
 GOLDEN_ENDING = "VERDADERO"
 KINDS = ("voz", "cine", "juego", "carga")
@@ -459,7 +459,7 @@ def render(scenes: list[SceneEstimate], project: Project, ending: str, verbose_d
             out.append(f"Voces: {lines_real} de {lines_total} líneas con .wav real; el resto estimado (palabras x 0.38 s, mínimo 2 s).")
     clock_seconds = sum(sc.clock_seconds() for sc in scenes)
     arrival = CLOCK_START_MIN + clock_seconds * CLOCK_SCALE / 60.0
-    out.append(f"Reloj de la misión: el jugador llega con Lourdes a las {format_clock(arrival)} (empieza 9:20 p.m., límite "
+    out.append(f"Reloj de la misión: el jugador llega con Lourdes a las {format_clock(arrival)} (empieza 8:00 p.m., límite "
                f"10:30 p.m.; {CLOCK_SCALE:.0f} s de juego por segundo real, {clock_seconds:.0f} s con el reloj corriendo).")
     out.append("Cada .wav va en Audio/VO/<id>.wav o Tools/out/VO/<id>.wav (lo que deja Tools/generate_voices.py).")
     out.append("")

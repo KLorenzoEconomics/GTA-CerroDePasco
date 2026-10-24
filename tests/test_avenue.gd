@@ -114,7 +114,7 @@ func _ready() -> void:
 		return _fail("Nash se movió estando el bus detenido")
 
 	# 3. Zonas prohibidas: seguir de largo (este, oeste) o cruzar al otro lado regresa a Nash junto a Wilmer
-	var expected_text := "volver para encontrar un taxi"
+	var expected_text := "taxi"
 	for spot: Array in [[Vector3(24.0, 0.1, 49.0), "este"], [Vector3(-62.0, 0.1, 48.0), "oeste"], [Vector3(-75.0, 14.0, 48.0), "oeste, subiendo por la rampa"], [Vector3(-20.0, 0.1, 71.0), "sur"]]:
 		var count_before: int = terminal.returns
 		player.set_physics_process(false)
@@ -130,10 +130,10 @@ func _ready() -> void:
 			return _fail("tras pasarse por el %s debía quedar junto a Wilmer (%s)" % [spot[1], player.global_position])
 		var node_id := DialogueManager.current_node_id
 		if not node_id.begins_with("TERM_REGRESA_"):
-			return _fail("sobre pantalla negra debía sonar la voz de Nash sobre la reunión (suena '%s')" % node_id)
+			return _fail("sobre pantalla negra debía sonar la voz de Wilmer (suena '%s')" % node_id)
 		var text := str(DialogueManager.nodes[node_id]["lines"][0]["text"])
-		if not (expected_text in text) or DialogueManager.nodes[node_id]["lines"][0]["speaker"] != "NASH":
-			return _fail("la línea debía ser de Nash y hablar de la reunión (%s)" % text)
+		if not (expected_text in text or "reloj" in text) or DialogueManager.nodes[node_id]["lines"][0]["speaker"] != "WILMER":
+			return _fail("la línea debía ser de Wilmer y hablar del taxi (%s)" % text)
 		player.set_physics_process(true)
 		DialogueManager.stop_dialogue()
 		await _wait(6.0)  # enfriamiento

@@ -1,6 +1,6 @@
 extends Node
 ## La intro completa al estilo Arkham Knight + la llegada estilo Resident Evil 4, sin saltarla:
-##   negro -> 3 textos (4,338 m.s.n.m. / 9:20 p.m. / aviso del cierre a las 10:30 p.m. y la huelga) -> auto negro -> locutor
+##   negro -> 3 textos (4,338 m.s.n.m. / 8:00 p.m. / aviso del cierre a las 10:30 p.m. y la huelga) -> auto negro -> locutor
 ##   (INTRO_01) -> llamada de Lucía -> el auto llega -> terminal: un auto negro viejo entra, abre la puerta, Nash baja, el auto se
 ##   va, aparece el título y el jugador recibe el control. El reloj de la misión no corre durante la llegada.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestIntroFlow.tscn
@@ -85,8 +85,8 @@ func _check(terminal: Node) -> void:
 	if _cards != expected or expected.size() != 3:
 		return _fail("tarjetas mostradas %s, esperadas %s" % [_cards, expected])
 	var joined := " | ".join(PackedStringArray(_cards)).replace("\n", " ")
-	for needle in ["4,338 m.s.n.m.", "9:20 p.m.",
-			"A las 10:30 p.m. se cierra la negociación. A las 6:00 a.m., si no hay acuerdo, empieza la huelga minera."]:
+	for needle in ["4,338 m.s.n.m.", "8:00 p.m.",
+			"A las 10:30 p.m. vence la conciliación por el aumento salarial. Si no hay acuerdo, empieza la huelga."]:
 		if not needle in joined:
 			return _fail("faltó el texto '%s'" % needle)
 	for banned in ["CERRO DE PASCO", "23:47"]:
@@ -120,7 +120,7 @@ func _check(terminal: Node) -> void:
 		return _fail("Nash debía estar a la vista al terminar la llegada")
 	if MissionClock.hold or MissionClock.minutes - float(MissionClock.START_MINUTES) > 0.2:
 		return _fail("el reloj de la misión debía arrancar recién al terminar la llegada (%s)" % MissionClock.clock_text())
-	print("PASS  intro: 3 textos (9:20 p.m.) -> locutor -> llamada de Lucía -> llega el auto negro, Nash baja y el auto se va, título y control (objetivo: %s)" % GameFlow.objective)
+	print("PASS  intro: 3 textos (8:00 p.m.) -> locutor -> llamada de Lucía -> llega el auto negro, Nash baja y el auto se va, título y control (objetivo: %s)" % GameFlow.objective)
 	get_tree().quit(0)
 
 

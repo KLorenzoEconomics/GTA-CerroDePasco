@@ -12,7 +12,9 @@ extends "res://scripts/level.gd"
 ## Tras terminar el nodo (clave) arranca el siguiente (valor).
 const SALA_CHAIN := {
 	"SALA_01": "SALA_LUCIA",
+	"SALA_01_TARDE": "SALA_LUCIA",
 	"SALA_LUCIA": "SALA_VISION",
+	"SALA_LUCIA_TARDE": "SALA_VISION",
 	"SALA_VISION": "SALA_VISION_B",
 }
 ## Nash en la sala: de pie en el centro del lado oeste de la mesa, frente a Lourdes (que está sentada en el lado este);
@@ -313,7 +315,15 @@ func _on_elevator_used(_who: Node3D) -> void:
 	_begin_sala()
 	await get_tree().create_timer(1.0).timeout
 	await _fade_to(0.0, 0.6)
-	DialogueManager.play_node("SALA_01")
+	DialogueManager.play_node(_sala_node("SALA_01"))
+
+
+## Si Nash llegó tarde (flag LlegoTarde, que escribe PAR_LOURDES_TARDE), la sala usa la variante <nodo>_TARDE (mismas cámaras y
+## animaciones, otras palabras); si no, el nodo normal.
+func _sala_node(base: String) -> String:
+	if ConsequenceManager.has_flag("LlegoTarde") and DialogueManager.has_node_id(base + "_TARDE"):
+		return base + "_TARDE"
+	return base
 
 
 ## Los pasos de subir la escalera (uno cada 0.26 s), mientras la pantalla se funde.
@@ -354,7 +364,7 @@ func _fade_to(alpha: float, seconds: float) -> void:
 
 
 func _on_node_started(node_id: String) -> void:
-	if in_sala and node_id != "SALA_01":
+	if in_sala and not node_id.begins_with("SALA_01"):
 		_lucia_present()  # si se salta la entrada (pruebas, avance rápido) igual está en su lugar
 	match node_id:
 		"SALA_VISION":
@@ -387,7 +397,7 @@ func _on_node_finished(node_id: String) -> void:
 	if SALA_CHAIN.has(node_id):
 		if SALA_CHAIN[node_id] == "SALA_LUCIA":
 			await _lucia_enters()
-		DialogueManager.play_node(SALA_CHAIN[node_id])
+		DialogueManager.play_node(_sala_node(SALA_CHAIN[node_id]))
 
 
 ## Lourdes camina hasta el pie de la escalera y espera a Nash (el lobby no se queda vacío ni ella parada lejos).

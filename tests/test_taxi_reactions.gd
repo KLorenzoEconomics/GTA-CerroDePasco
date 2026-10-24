@@ -1,7 +1,7 @@
 extends Node
 ## Wilmer reacciona al manejo y el tráfico tiene buses y autos chicos como el de Wilmer:
 ##  * tráfico en el camino -> "¡Malditos políticos, esta pista es un colador!" y "Estos buses llevan mineros al turno." (se alternan);
-##  * frenada fuerte -> "¡Cuidado, joven, que esta bajada es traicionera!";
+##  * frenada fuerte -> "¡Miércoles! ¡Despacio, joven…";
 ##  * choque -> "¡Carajo, mi carro!" / "¡Miércoles, mi carro!" y nada más (Nash nunca responde); el taxi no atraviesa al otro auto,
 ##    se abolla, y si ya hay una charla en curso el choque no la corta (como en GTA V);
 ##  * el QTE tiene prioridad: mientras está activo Wilmer no comenta nada.
@@ -93,7 +93,7 @@ func _ready() -> void:
 	await _wait(0.4)
 	if _said().slice(0, 2) != ["TAXI_TRAFICO_1", "TAXI_TRAFICO_2"]:
 		return _fail("la segunda queja debía ser TAXI_TRAFICO_2 (dijo %s)" % [_said()])
-	if _lines[0][1] != "¡Malditos políticos, esta pista es un colador!" or _lines[1][1] != "Estos buses llevan mineros al turno.":
+	if _lines[0][1] != "¡Muévete, pe, cojudo! ¡La pista no es tuya!" or _lines[1][1] != "¡Ya pues, gil! ¡Maneja o bájate!":
 		return _fail("las quejas del tráfico: %s" % [_lines])
 	# a un auto lejos no le dice nada
 	DialogueManager.stop_dialogue()
@@ -101,10 +101,10 @@ func _ready() -> void:
 	_lines.clear()
 	_place(where.x - 60.0, where.y, 15.0)
 	await _wait(0.3)
-	if not _lines.is_empty() and _lines[0][1] != "¡Malditos políticos, esta pista es un colador!" and _lines[0][1] != "Estos buses llevan mineros al turno.":
+	if not _lines.is_empty() and _lines[0][1] != "¡Muévete, pe, cojudo! ¡La pista no es tuya!" and _lines[0][1] != "¡Ya pues, gil! ¡Maneja o bájate!":
 		return _fail("dijo algo inesperado: %s" % [_lines])
 
-	# 3. Frenada fuerte: ¡Cuidado, joven, que esta bajada es traicionera!
+	# 3. Frenada fuerte: ¡Miércoles! ¡Despacio, joven…
 	DialogueManager.stop_dialogue()
 	for vehicle in traffic:
 		vehicle.visible = false  # que el tráfico no sea la causa del comentario
@@ -115,8 +115,8 @@ func _ready() -> void:
 	Input.action_press("move_back")
 	await _wait(0.5)
 	Input.action_release("move_back")
-	if not _lines.any(func(l: Array) -> bool: return l[1] == "¡Cuidado, joven, que esta bajada es traicionera!"):
-		return _fail("al frenar fuerte Wilmer debía decir '¡Cuidado, joven, que esta bajada es traicionera!' (dijo %s)" % [_lines])
+	if not _lines.any(func(l: Array) -> bool: return l[1] == "¡Miércoles! ¡Despacio, joven, que esta bajada se ha comido más frenos que yo anticuchos!"):
+		return _fail("al frenar fuerte Wilmer debía decir '¡Miércoles! ¡Despacio, joven…' (dijo %s)" % [_lines])
 	# frenar suave no dice nada
 	DialogueManager.stop_dialogue()
 	await _wait(0.6)
@@ -126,8 +126,8 @@ func _ready() -> void:
 	await _wait(0.12)
 	Input.action_release("move_back")
 	await _wait(0.3)
-	if _lines.any(func(l: Array) -> bool: return l[1] == "¡Cuidado, joven, que esta bajada es traicionera!"):
-		return _fail("un toque de freno no debía arrancar el '¡Cuidado, joven, que esta bajada es traicionera!'")
+	if _lines.any(func(l: Array) -> bool: return l[1] == "¡Miércoles! ¡Despacio, joven, que esta bajada se ha comido más frenos que yo anticuchos!"):
+		return _fail("un toque de freno no debía arrancar el '¡Miércoles! ¡Despacio, joven…'")
 
 	# 4. Choques: Wilmer protesta y Nash responde sin groserías; las dos versiones se alternan
 	DialogueManager.stop_dialogue()
@@ -141,7 +141,7 @@ func _ready() -> void:
 	where = _put_on_road(bumper, 30.0, 2.6)
 	_place(where.x - 5.0, where.y, 20.0)
 	await _wait(0.8)
-	if not _lines.has(["WILMER", "¡Carajo! ¡Mi carro!"]) or _lines.any(func(l: Array) -> bool: return l[0] == "NASH"):
+	if not _lines.has(["WILMER", "¡Miércoles! ¡Eso se lo descuento del billete, ah!"]) or _lines.any(func(l: Array) -> bool: return l[0] == "NASH"):
 		return _fail("primer choque: solo Wilmer '¡Carajo, mi carro!', Nash nunca responde (hubo %s)" % [_lines])
 	if _car.damage.hits.is_empty() or _car.damage.wear <= 0.0:
 		return _fail("el choque debía abollar el taxi (abolladuras %d, desgaste %.2f)" % [_car.damage.hits.size(), _car.damage.wear])
@@ -155,7 +155,7 @@ func _ready() -> void:
 	await _wait(0.8)
 	_place(where.x - 5.0, where.y, 20.0)
 	await _wait(0.8)
-	if not _lines.has(["WILMER", "¡Miércoles! ¡Mi carro!"]):
+	if not _lines.has(["WILMER", "¡Miércoles! ¡Eso se lo descuento del billete, ah!"]):
 		return _fail("segundo choque: Wilmer '¡Miércoles, mi carro!' (hubo %s)" % [_lines])
 	# el choque NO interrumpe la conversación (como en GTA V): sigue la charla y no hay queja encima
 	DialogueManager.stop_dialogue()
@@ -171,7 +171,7 @@ func _ready() -> void:
 	_taxi._on_bumped()
 	await _wait(0.3)
 	var still_chicha: bool = DialogueManager.current_node_id == "TAXI_CHICHA" and DialogueManager.is_playing()
-	var complained: bool = _lines.any(func(l: Array) -> bool: return str(l[1]).contains("mi carro"))
+	var complained: bool = _lines.any(func(l: Array) -> bool: return str(l[1]).contains("billete"))
 	DialogueManager.speed_scale = 30.0
 	DialogueManager.stop_dialogue()
 	if not still_chicha or complained:
@@ -187,7 +187,7 @@ func _ready() -> void:
 		return _fail("con el QTE activo Wilmer no debía comentar (dijo %s)" % [_lines])
 	_taxi._qte.cancel()
 
-	print("PASS  taxi: buses y autos chicos como el de Wilmer; quejas del tráfico alternadas, '¡Cuidado, joven, que esta bajada es traicionera!' al frenar fuerte, choques con Nash sin groserías y el QTE con prioridad")
+	print("PASS  taxi: buses y autos chicos como el de Wilmer; quejas del tráfico alternadas, '¡Miércoles! ¡Despacio, joven…' al frenar fuerte, choques con Nash sin groserías y el QTE con prioridad")
 	_done = true
 	get_tree().quit(0)
 

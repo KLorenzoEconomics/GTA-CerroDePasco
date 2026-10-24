@@ -137,7 +137,7 @@ func _build_targets() -> void:
 	_targets.append({"p": TERMINAL_MARK, "r": 38.0, "name": "Terminal Altiplano", "info": "Aquí llegaste. De aquí salen los taxis a La Cruz."})
 	_targets.append({"p": Vector2(715, 80), "r": 46.0, "name": "Cráter S.A.A. · Garita", "info": "La empresa. La negociación es arriba, en la sala."})
 	_targets.append({"p": Vector2(896, 100), "r": 28.0, "name": "Castillo de Lourdes", "info": "La torre blanca iluminada sobre su cerro."})
-	_targets.append({"p": Vector2(923, 755), "r": 36.0, "name": "Plaza Los Mineros", "info": "Donde termina todo, a las 6:00 a.m."})
+	_targets.append({"p": Vector2(923, 755), "r": 36.0, "name": "Plaza Los Mineros", "info": "Donde termina todo, pase lo que pase."})
 	_targets.append({"p": Vector2(173, 506), "r": 80.0, "name": "Laguna Gris", "info": "Agua oscura bajo el cerro."})
 
 

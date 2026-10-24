@@ -407,7 +407,7 @@ static func _perimeter(b: Node, root: Node3D) -> void:
 	quad(b, south_east, "FacadeGap", Vector2(8.0, H_KIOSK), Vector3(-30.5 - 0.03, 0, 0), -PI / 2.0, gap_mat)
 	# Pancarta amarilla sobre la planta alta (texto ficticio)
 	b._box(root, "WelcomeBanner", Vector3(20, 1.2, 0.08), Vector3(26, 6.7, -17.34), Color(0.93, 0.76, 0.14), false, 0.5, 0.8)
-	b._label3d(root, "WelcomeBannerText", "BIENVENIDOS AL TERMINAL ALTIPLANO", Vector3(26, 6.7, -17.28), 46, Color(0.12, 0.1, 0.05))
+	b._label3d(root, "WelcomeBannerText", "BIENVENIDOS AL TERMINAL TERRESTRE", Vector3(26, 6.7, -17.28), 46, Color(0.12, 0.1, 0.05))
 	# Boletería contra el muro sur, junto a los autos, con la ventana y el rótulo mirando al patio (norte, -Z)
 	var ticket: Node3D = b._box(root, "TicketOffice", Vector3(5, 3.2, 3), Vector3(TICKET_X, 1.6, -15.7), Color(0.62, 0.52, 0.24), true, 0.0, 0.9)
 	ticket.rotation_degrees.y = 0.0  # la ventana mira al patio (sur, +Z)

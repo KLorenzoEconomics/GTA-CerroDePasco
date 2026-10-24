@@ -7,7 +7,7 @@ extends "res://scripts/level.gd"
 ##          (pulsar ESPACIO tres veces = empujón de velocidad) tiene prioridad sobre todo;
 ##        * tráfico en el camino -> TAXI_TRAFICO_1 / TAXI_TRAFICO_2 (se alternan);
 ##        * frenada fuerte -> TAXI_FRENO;
-##        * choque (tráfico o riel) -> TAXI_CHOQUE_1 / TAXI_CHOQUE_2 (Wilmer protesta y Nash responde sin groserías);
+##        * choque (tráfico o riel) -> TAXI_CHOQUE_2 (Wilmer protesta; Nash no responde);
 ##        * reloj en rojo (cerca de las 10:30 p.m.) -> TAXI_APURA.
 ##      A velocidad normal la ruta dura 20 s como máximo.
 ##   3. Al llegar a la entrada de Cráter S.A.A. (a la derecha de la calle) el taxi frena solo hasta la línea de parada y la
@@ -93,7 +93,7 @@ const RoadModel := preload("res://scripts/road_model.gd")
 const RouteBuilder := preload("res://scripts/route_builder.gd")
 ## Comentarios de Wilmer que un choque puede interrumpir (el QTE y la frase de arranque no).
 const INTERRUPTIBLE := ["TAXI_CHICHA", "TAXI_TRAFICO_1", "TAXI_TRAFICO_2", "TAXI_FRENO", "TAXI_APURA", "TAXI_LOURDES",
-	"TAXI_CHOQUE_1", "TAXI_CHOQUE_2"]
+	"TAXI_CHOQUE_2"]
 
 var mode := Mode.WAIT
 var road: RefCounted
@@ -342,12 +342,13 @@ func _process_drive(delta: float) -> void:
 	elif not _hurry_done and MissionClock.is_warning() and drive_time >= hurry_after and not busy:
 		_hurry_done = true  # el reloj está en rojo: Wilmer apura (antes que la chicha y el castillo)
 		_say("TAXI_APURA", "hurry", 0.0)
+	elif not _chicha_done and drive_time >= chicha_after and not busy and not _hurry_pending():
+		# la charla de la chicha (por qué va Nash a La Cruz) es la parte más larga del guion v2: va antes que el comentario del castillo
+		_chicha_done = true
+		_say("TAXI_CHICHA", "chicha", 0.0)
 	elif not _castle_done and _car.s >= castle_trigger_s and not busy and not _hurry_pending():
 		_castle_done = true
 		_say("TAXI_LOURDES", "castle", 0.0)
-	elif not _chicha_done and drive_time >= chicha_after and not busy and not _hurry_pending():
-		_chicha_done = true
-		_say("TAXI_CHICHA", "chicha", 0.0)
 	elif _hard_braking():
 		_say("TAXI_FRENO", "brake", hard_brake_cooldown)
 	elif _traffic_in_the_way():
@@ -513,7 +514,12 @@ func _play_crash() -> void:
 	_crash_pending = false
 	if GameFlow.qte_active or DialogueManager.is_playing():
 		return
-	if _say("TAXI_CHOQUE_%d" % (1 + _crash_index % 2), "crash", crash_cooldown):
+	# Wilmer tiene una sola queja ante un choque (TAXI_CHOQUE_2); cuando maneja Nash (código secreto) sus pensamientos sí alternan
+	# entre NASH_MANEJA_CHOQUE_1 y _2 (CHEAT_LINES).
+	var crash_node := "TAXI_CHOQUE_2"
+	if Cheats.nash_drives():
+		crash_node = "TAXI_CHOQUE_%d" % (1 + _crash_index % 2)
+	if _say(crash_node, "crash", crash_cooldown):
 		_crash_index += 1
 
 

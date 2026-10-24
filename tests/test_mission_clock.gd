@@ -1,5 +1,5 @@
 extends Node
-## El reloj de la misión: empieza a las 9:20 p.m., avanza en tiempo de juego, se pone rojo cerca del límite (10:30 p.m.),
+## El reloj de la misión: empieza a las 8:00 p.m., avanza en tiempo de juego, se pone rojo cerca del límite (10:30 p.m.),
 ## Wilmer apura con el reloj en rojo y, si el jugador llega tarde a Lourdes, no se reinicia la misión: cambia el
 ## recibimiento (PAR_LOURDES_TARDE) y el termómetro social empieza 15 puntos más alto.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestMissionClock.tscn
@@ -26,12 +26,12 @@ func _ready() -> void:
 
 	# 1. Hora de partida y formato
 	MissionClock.reset()
-	if MissionClock.clock_text() != "9:20 p.m." or MissionClock.running:
-		return _fail("el reloj debía partir a las 9:20 p.m. y detenido (marca '%s')" % MissionClock.clock_text())
-	for pair: Array in [[21 * 60 + 20, "9:20 p.m."], [22 * 60 + 30, "10:30 p.m."], [23 * 60 + 5, "11:05 p.m."], [24 * 60, "12:00 a.m."], [12 * 60, "12:00 p.m."]]:
+	if MissionClock.clock_text() != "8:00 p.m." or MissionClock.running:
+		return _fail("el reloj debía partir a las 8:00 p.m. y detenido (marca '%s')" % MissionClock.clock_text())
+	for pair: Array in [[20 * 60, "8:00 p.m."], [22 * 60 + 30, "10:30 p.m."], [23 * 60 + 5, "11:05 p.m."], [24 * 60, "12:00 a.m."], [12 * 60, "12:00 p.m."]]:
 		if MissionClock.format_minutes(float(pair[0])) != pair[1]:
 			return _fail("formato de %d min: '%s' (esperado '%s')" % [pair[0], MissionClock.format_minutes(float(pair[0])), pair[1]])
-	if hud.get_node("ClockBox/Row/ClockLabel").text != "9:20 p.m.":
+	if hud.get_node("ClockBox/Row/ClockLabel").text != "8:00 p.m.":
 		return _fail("el HUD debía mostrar la hora (muestra '%s')" % hud.get_node("ClockBox/Row/ClockLabel").text)
 
 	# 2. Corre solo con el jugador en control: terminal, taxi y empresa; no en la intro ni sentado a negociar
@@ -111,8 +111,8 @@ func _ready() -> void:
 	add_child(taxi_stop)
 	MissionClock.set_minutes(22 * 60 + 40)
 	taxi_stop._fire()
-	if DialogueManager.current_node_id != "TERM_TAXI_TARDE" or str(DialogueManager.nodes["TERM_TAXI_TARDE"]["lines"][0]["text"]) != "Ya es tarde, mister. ¿Aún quiere ir?":
-		return _fail("después de las 10:30 p.m. Wilmer debía decir '¿Aún quiere ir?' (suena '%s')" % DialogueManager.current_node_id)
+	if DialogueManager.current_node_id != "TERM_TAXI_TARDE" or str(DialogueManager.nodes["TERM_TAXI_TARDE"]["lines"][0]["text"]) != "Uy, joven, parece que ya va tarde. A esta hora es tarifa de noche, ah: treinta soles.":
+		return _fail("después de las 10:30 p.m. Wilmer debía decir 'tarifa de noche' (suena '%s')" % DialogueManager.current_node_id)
 	DialogueManager.stop_dialogue()
 
 	# 6c. A las 12:00 a.m. ya no hay forma de resolverlo: aviso y final sin acuerdo
@@ -135,7 +135,7 @@ func _ready() -> void:
 	if MissionClock.minutes != frozen or MissionClock.running:
 		return _fail("en la negociación el reloj debía quedar detenido")
 
-	print("PASS  reloj: 9:20 p.m., corre con el jugador en control (%.1f min por segundo), rojo desde las 10:20, Wilmer apura, tarde -> Lourdes lo comenta y el termómetro empieza en %.0f" % [
+	print("PASS  reloj: 8:00 p.m., corre con el jugador en control (%.1f min por segundo), rojo desde las 10:20, Wilmer apura, tarde -> Lourdes lo comenta y el termómetro empieza en %.0f" % [
 		MissionClock.time_scale / 60.0, want])
 	_done = true
 	get_tree().quit(0)

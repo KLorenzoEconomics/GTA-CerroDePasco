@@ -39,8 +39,8 @@ func _ready() -> void:
 	Input.action_press("move_forward")
 	_started = true
 	var waited := 0.0
-	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "Agárrese nomás, joven.":
-		return _fail("la frase de Wilmer debía ser 'Agárrese nomás, joven.'")
+	if str(DialogueManager.nodes["TAXI_AGARRESE"]["lines"][0]["text"]) != "¡Agárrese nomás, joven, que acá las pistas tienen más huecos que promesas de alcalde!":
+		return _fail("la frase de Wilmer debía ser '¡Agárrese nomás, joven, que acá…'")
 	if GameFlow.is_cinematic():
 		return _fail("manejando no debe haber cinemáticas")
 

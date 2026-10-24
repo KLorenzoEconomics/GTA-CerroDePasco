@@ -244,7 +244,7 @@ add(f'<rect x="{MAPW}" y="0" width="{W-MAPW}" height="{H}" fill="#0b1117"/>')
 add(f'<rect x="{MAPW}" y="0" width="4" height="{H}" fill="#e51b32"/>')
 add(f'<text x="{x0}" y="54" fill="#fff" font-size="34" font-weight="700" letter-spacing="2">MAPA</text>')
 add(f'<text x="{x0}" y="82" fill="#e51b32" font-size="17" letter-spacing="4">CERRO PLOMO · 4,338 m</text>')
-items = [("1", "Terminal Altiplano", "Llegada, jaladores, taxi de Wilmer"),
+items = [("1", "Terminal Terrestre", "Llegada, jaladores, taxi de Wilmer"),
          ("2", "El tajo y la subida", "Tramo manejable (≈ 19 s)"),
          ("3", "Cráter S.A.A.", "Garita, lobby y sala de directorio"),
          ("4", "Plaza Los Mineros", "Epílogo: PASCO, 6:00 A.M.")]
@@ -311,7 +311,7 @@ DATA = {
         {"id": "VILLA ESCORIA", "name": "Villa Escoria", "at": [620, 800]},
         {"id": "PARAGSHA", "name": "La Cruz", "at": [920, 105]}],
     "markers": [
-        {"id": "M1_TERMINAL", "n": 1, "name": "Terminal Altiplano", "at": [TERMINAL[0], TERMINAL[1]], "game_state": "TERMINAL", "scene": "Terminal.tscn"},
+        {"id": "M1_TERMINAL", "n": 1, "name": "Terminal Terrestre", "at": [TERMINAL[0], TERMINAL[1]], "game_state": "TERMINAL", "scene": "Terminal.tscn"},
         {"id": "M2_TAJO", "n": 2, "name": "El tajo y la subida", "at": [285, 410], "game_state": "TAXI", "scene": "Taxi.tscn"},
         {"id": "M3_CRATER", "n": 3, "name": "Cráter S.A.A.", "at": [CRATER[0], CRATER[1]], "game_state": "PARAGSHA", "scene": "Paragsha.tscn"},
         {"id": "M4_PLAZA", "n": 4, "name": "Plaza Los Mineros", "at": [PLAZA[0], PLAZA[1]], "game_state": "EPILOGUE", "scene": "Dawn.tscn"}],

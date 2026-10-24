@@ -16,7 +16,7 @@ extends Resource
 @export var card_fade_out := 0.35
 ## Negro entre un texto y el siguiente.
 @export var card_gap := 0.1
-## Pausa de la tarjeta larga ("A las 6:00 a.m. empieza la huelga minera...", estilo "body").
+## Pausa de la tarjeta larga ("Si no hay acuerdo, empieza la huelga...", estilo "body").
 @export var long_card_hold := 2.8
 ## Negro después de la última tarjeta, antes del fundido al auto.
 @export var after_cards_black := 0.2

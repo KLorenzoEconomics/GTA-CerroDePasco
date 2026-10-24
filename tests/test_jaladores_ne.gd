@@ -1,5 +1,5 @@
 extends Node
-## Los cobradores del noreste: al acercarse Nash (una sola vez) dice que es competencia monopolística en un mercado "tipo bazar".
+## Los cobradores del noreste: al acercarse Nash (una sola vez) comenta que cuando todos venden lo mismo se compite por marca; el cartel explica la competencia monopolística.
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestJaladoresNE.tscn
 
 const NODE_ID := "TERM_JALADORES_NE"
@@ -15,13 +15,13 @@ func _ready() -> void:
 	GameFlow.cinematic_lock = false
 	DialogueManager.node_started.connect(func(id: String) -> void: _started += 1 if id == NODE_ID else 0)
 	var line: Dictionary = DialogueManager.nodes[NODE_ID]["lines"][0]
-	for needle in ["competencia monopolística", "bazar"]:
+	for needle in ["Mismo viaje", "marca"]:
 		if not (needle in str(line["text"])):
 			return _fail("la línea de Nash debía mencionar '%s'" % needle)
-	if "homogéneo" in str(line["text"]):
-		return _fail("lo demás va como texto extra bajo el subtítulo, no en la línea hablada")
+	if "monopolística" in str(line["text"]):
+		return _fail("la definición va como texto extra bajo el subtítulo, no en la línea hablada")
 	var node: Dictionary = DialogueManager.nodes[NODE_ID]
-	for needle in ["homogéneo", "publicidad", "precio, hora de salida, confort y reputación"]:
+	for needle in ["Competencia monopolística", "diferenciarse", "el grito"]:
 		if not (needle in str(node.get("info", ""))):
 			return _fail("el texto extra debía mencionar '%s'" % needle)
 	if line["speaker"] != "NASH":
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var extra: Label = subtitles.get_node("%TranslationLabel")
 	var tag: Label = subtitles.get_node("%SubtitleBox/TextBox/TranslationRow/TranslationTag")
 	await get_tree().create_timer(0.3).timeout
-	if not extra.is_visible_in_tree() or not ("homogéneo" in extra.text) or tag.text != "MÁS INFO:":
+	if not extra.is_visible_in_tree() or not ("Competencia monopolística" in extra.text) or tag.text != "MÁS INFO:":
 		return _fail("el texto extra no se vio bajo el subtítulo ('%s' / '%s')" % [tag.text, extra.text])
 	await get_tree().create_timer(2.0).timeout
 	player.global_position = trigger.global_position + Vector3(0, 0, 30)

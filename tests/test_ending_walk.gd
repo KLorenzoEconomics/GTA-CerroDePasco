@@ -30,8 +30,8 @@ func _ready() -> void:
 	var speakers: Array = []
 	for line: Dictionary in DialogueManager.nodes["END_VERDADERO_ADIOS"]["lines"]:
 		speakers.append(line["speaker"])
-	if speakers != ["LUCIA", "NASH", "LUCIA"]:
-		return _fail("la última conversación debía ser Lucía, Nash, Lucía (hablantes: %s)" % [speakers])
+	if speakers != ["LUCIA", "NASH", "LUCIA", "NASH"]:
+		return _fail("la última conversación debía ser Lucía, Nash, Lucía, Nash (hablantes: %s)" % [speakers])
 	if str(DialogueManager.nodes["END_VERDADERO_PORTADA"].get("next", "")) != "END_VERDADERO_FIN" \
 			or str(DialogueManager.nodes["END_VERDADERO_FIN"].get("next", "")) != "CREDITS":
 		return _fail("portada -> cartel final -> créditos")
@@ -76,7 +76,7 @@ func _ready() -> void:
 	if not await _until(func() -> bool: return level.ending_phase == "stairs", 40.0):
 		return _fail("tras la conversación Nash debía salir por la puerta hacia la escalera")
 	var t_stairs := _sim_time
-	if _lines != ["LUCIA", "NASH", "LUCIA"]:
+	if _lines != ["LOURDES", "LUCIA", "NASH", "LUCIA", "NASH"]:  # Lourdes sella el acta y luego la despedida
 		return _fail("las líneas de la despedida eran %s" % [_lines])
 	# Tras la despedida el jugador recupera el control y baja la escalera él mismo (la prueba lo pone ante la puerta y camina hacia el sur)
 	if GameFlow.cinematic_lock or nash.scripted_motion:

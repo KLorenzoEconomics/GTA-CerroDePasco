@@ -1,6 +1,6 @@
 extends Node
 ## Integridad de Content/Data/Dialogues.json (la única fuente de los textos del juego) tras la iteración 3:
-## la intro (9:20 p.m., sin "CERRO DE PASCO"), el taxi con las frases de Wilmer (lenguaje de la zona; Nash sin groserías),
+## la intro (8:00 p.m., sin "CERRO DE PASCO"), el taxi con las frases de Wilmer (lenguaje de la zona; Nash sin groserías),
 ## los pensamientos de Wilmer marcados como pensamiento, la llegada tarde a Lourdes y que todo lo que se enlaza exista.
 ## Ejecutar:  Godot --headless --path . res://tests/TestDialogueData.tscn
 ## Código de salida: 0 = PASS, 1 = FAIL.
@@ -19,10 +19,10 @@ func _ready() -> void:
 	if DialogueManager.game_title != GAME_TITLE:
 		return _fail("el título del juego debía ser '%s' (es '%s')" % [GAME_TITLE, DialogueManager.game_title])
 
-	# --- La intro: tres tarjetas (sin el texto "CERRO DE PASCO"; la hora es 9:20 p.m. y la negociación cierra a las 10:30 p.m.)
+	# --- La intro: tres tarjetas (sin el texto "CERRO DE PASCO"; la hora es 8:00 p.m. y la negociación cierra a las 10:30 p.m.)
 	var cards := DialogueManager.get_cards("INTRO_00")
-	var wanted := ["4,338 m.s.n.m.", "9:20 p.m.",
-		"A las 10:30 p.m. se cierra la negociación. A las 6:00 a.m., si no hay acuerdo, empieza la huelga minera."]
+	var wanted := ["4,338 m.s.n.m.", "8:00 p.m.",
+		"A las 10:30 p.m. vence la conciliación por el aumento salarial. Si no hay acuerdo, empieza la huelga."]
 	if cards.size() != wanted.size():
 		return _fail("INTRO_00 debía tener %d tarjetas (tiene %d)" % [wanted.size(), cards.size()])
 	for i in wanted.size():
@@ -39,20 +39,20 @@ func _ready() -> void:
 			return _fail("'%s' debía eliminarse (Nash ya no maneja)" % gone)
 	var agarrese: Dictionary = nodes.get("TAXI_AGARRESE", {})
 	var lines: Array = agarrese.get("lines", [])
-	if lines.size() != 1 or lines[0]["speaker"] != "WILMER" or lines[0]["text"] != "Agárrese nomás, joven.":
+	if lines.size() != 1 or lines[0]["speaker"] != "WILMER" or lines[0]["text"] != "¡Agárrese nomás, joven, que acá las pistas tienen más huecos que promesas de alcalde!":
 		return _fail("TAXI_AGARRESE debía ser una sola línea de WILMER: 'Agárrese nomás, joven.'")
 	if agarrese.get("onFinish", "") != "start_drive":
 		return _fail("al terminar 'Agárrese nomás, joven.' debía empezar el tramo manejable (onFinish: start_drive)")
 	# Frases de Wilmer con el lenguaje de la zona; Nash responde sin groserías al choque
 	var wanted_lines := {
-		"TAXI_CHICHA": [["WILMER", "Con música el viaje sale a cuentas, joven."], ["WILMER", "Y nada, a darle pues."],
-			["WILMER", "¿Qué lo trae a La Cruz a esta hora, joven?"],
-			["NASH", "Una negociación. Si fracasa, los mineros paran a las seis."]],
-		"TAXI_TRAFICO_1": [["WILMER", "¡Malditos políticos, esta pista es un colador!"]],
-		"TAXI_TRAFICO_2": [["WILMER", "Estos buses llevan mineros al turno."]],
-		"TAXI_FRENO": [["WILMER", "¡Cuidado, joven, que esta bajada es traicionera!"]],
-		"TAXI_CHOQUE_1": [["WILMER", "¡Carajo! ¡Mi carro!"]],  # solo la queja de Wilmer: Nash nunca responde a un choque
-		"TAXI_CHOQUE_2": [["WILMER", "¡Miércoles! ¡Mi carro!"]],
+		"TAXI_CHICHA": [["WILMER", "Música pa' cambiarle lo malo al tiempo, ¿no, joven?"], ["WILMER", "Chicha, pues. Calienta más que un emoliente de esquina."],
+			["WILMER", "¿Y qué lo trae a La Cruz a esta hora? ¿Negocios o problemas?"],
+			["NASH", "Las dos cosas. Si no hay acuerdo antes de las diez y media, la mina para… y mi plata se queda en el bolsillo."],
+			["WILMER", "Uy… entonces usted no es turista, joven. Es bombero."]],
+		"TAXI_TRAFICO_1": [["WILMER", "¡Muévete, pe, cojudo! ¡La pista no es tuya!"]],
+		"TAXI_TRAFICO_2": [["WILMER", "¡Ya pues, gil! ¡Maneja o bájate!"]],
+		"TAXI_FRENO": [["WILMER", "¡Miércoles! ¡Despacio, joven, que esta bajada se ha comido más frenos que yo anticuchos!"]],
+		"TAXI_CHOQUE_2": [["WILMER", "¡Miércoles! ¡Eso se lo descuento del billete, ah!"]],  # única queja de Wilmer; Nash nunca responde a un choque
 	}
 	for node_id: String in wanted_lines:
 		var node_lines: Array = nodes.get(node_id, {}).get("lines", [])
@@ -87,7 +87,7 @@ func _ready() -> void:
 	var late: Dictionary = nodes.get("PAR_LOURDES_TARDE", {})
 	if late.is_empty() or float(late.get("effects", {}).get("thermometer", 0.0)) != 15.0:
 		return _fail("PAR_LOURDES_TARDE debía existir y subir el termómetro social 15 puntos")
-	if late["lines"][0]["speaker"] != "LOURDES" or not "tarde" in str(late["lines"][0]["text"]).to_lower():
+	if late["lines"][0]["speaker"] != "LOURDES" or not "más de las diez y media" in str(late["lines"][0]["text"]).to_lower():
 		return _fail("Lourdes debía comentar la demora en PAR_LOURDES_TARDE")
 	if not GameFlow.NODE_TRANSITIONS.has("PAR_LOURDES_TARDE"):
 		return _fail("PAR_LOURDES_TARDE debía llevar a la sala igual que PAR_LOURDES")
@@ -138,7 +138,7 @@ func _ready() -> void:
 			if not DialogueManager.endings.has(str(stakes.get(key, ""))):
 				return _fail("%s.stakes.%s no es un final existente" % [node_id, key])
 
-	print("PASS  Dialogues.json: título, intro de 3 tarjetas (9:20 p.m.), frases de Wilmer, pensamientos, llegada tarde y %d nodos con enlaces, hablantes e ids coherentes" % nodes.size())
+	print("PASS  Dialogues.json: título, intro de 3 tarjetas (8:00 p.m.), frases de Wilmer, pensamientos, llegada tarde y %d nodos con enlaces, hablantes e ids coherentes" % nodes.size())
 	get_tree().quit(0)
 
 

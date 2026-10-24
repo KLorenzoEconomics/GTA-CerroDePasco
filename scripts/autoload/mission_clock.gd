@@ -1,13 +1,14 @@
 extends Node
-## Reloj de la misión: empieza a las 9:20 p.m. y la negociación debe empezar antes de las 10:30 p.m. (hora de juego).
+## Reloj de la misión: empieza a las 8:00 p.m. y la negociación debe empezar antes de las 10:30 p.m. (hora de juego).
 ## Corre mientras el jugador tiene control (terminal, taxi y empresa, hasta que se sienta a negociar); el reloj del HUD
 ## lo dibuja hud.gd. NO reinicia la misión: si llega tarde cambia el recibimiento de Lourdes y el termómetro social
 ## empieza más alto (nodo PAR_LOURDES_TARDE). Cerca del límite el reloj se pone rojo y Wilmer apura (TAXI_APURA).
 ##
-## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 5.33 la partida dura como máximo 22 minutos reales
+## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 10.9 la partida dura como máximo 22 minutos reales
 ## (con control) hasta las 12:00 a.m., cuando ya no hay forma de resolver el problema y se va al final sin acuerdo; un minuto de
-## juego son ~11 s. Una partida normal (~4 min) llega a Lourdes hacia las 9:42 p.m.; pasar de las 10:30 (Wilmer: "Ya es tarde,
-## mister") exige ~13 min de demora. Para probar:
+## juego son ~5.5 s. Una conducción limpia (~4 min reales) llega a Lourdes hacia las 8:45 p.m., con casi dos horas de margen;
+## pasar de las 10:30 (Wilmer: "Ya es tarde, mister"; Lourdes y la sala usan sus ramas _TARDE) exige perder unos 14 min reales
+## (desvíos, vueltas por el terminal, quedarse parado). Para probar:
 ##   Godot --path . -- --clock=22:25        (arranca a esa hora)
 
 signal clock_changed(minutes: float)
@@ -17,18 +18,18 @@ signal deadline_passed
 ## Dieron las 12:00 a.m.: ya no hay forma de resolver el conflicto (GameFlow lleva al final sin acuerdo).
 signal midnight_passed
 
-const START_MINUTES := 21 * 60 + 20
+const START_MINUTES := 20 * 60
 const DEADLINE_MINUTES := 22 * 60 + 30
 ## A esta hora (medianoche) se acaba el juego si nadie negoció.
 const MIDNIGHT_MINUTES := 24 * 60
 ## Desde que faltan tantos minutos para el límite, el reloj va en rojo.
 const WARNING_MINUTES := 10.0
-## Segundos reales máximos de juego (con control) entre las 9:20 p.m. y la medianoche: 22 minutos.
+## Segundos reales máximos de juego (con control) entre las 8:00 p.m. y la medianoche: 22 minutos.
 const MAX_REAL_SECONDS := 22.0 * 60.0
-## Segundos de juego por segundo real: 160 minutos de juego (9:20 p.m. a 12:00 a.m.) en 22 minutos reales.
+## Segundos de juego por segundo real: 240 minutos de juego (8:00 p.m. a 12:00 a.m.) en 22 minutos reales.
 const DEFAULT_TIME_SCALE := float(MIDNIGHT_MINUTES - START_MINUTES) * 60.0 / MAX_REAL_SECONDS
 var time_scale := DEFAULT_TIME_SCALE
-## Minutos de juego desde la medianoche (21:20 = 1280).
+## Minutos de juego desde la medianoche (20:00 = 1200).
 var minutes := float(START_MINUTES)
 ## Detiene el reloj sin importar el estado (la llegada cinematográfica al terminal).
 var hold := false
@@ -79,7 +80,7 @@ func set_minutes(value: float) -> void:
 	clock_changed.emit(minutes)
 
 
-## Vuelve a las 9:20 p.m. (juego nuevo).
+## Vuelve a las 8:00 p.m. (juego nuevo).
 func reset() -> void:
 	_warned = false
 	_passed = false
@@ -104,7 +105,7 @@ func minutes_left() -> float:
 	return float(DEADLINE_MINUTES) - minutes
 
 
-## "9:20 p.m." (formato de 12 horas, como lo lee la gente).
+## "8:00 p.m." (formato de 12 horas, como lo lee la gente).
 func clock_text() -> String:
 	return format_minutes(minutes)
 
