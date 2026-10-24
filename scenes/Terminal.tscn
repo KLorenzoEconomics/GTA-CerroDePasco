@@ -5283,12 +5283,6 @@ bottom_radius = 0.85
 height = 1.4
 radial_segments = 8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lfva"]
-albedo_texture = ExtResource("23_24pbj")
-roughness = 0.22
-uv1_scale = Vector3(0.071428575, 1, 0.15151516)
-uv1_triplanar = true
-
 [sub_resource type="BoxMesh" id="BoxMesh_oput2"]
 size = Vector3(11, 0.08, 40)
 
@@ -7043,7 +7037,7 @@ emission_texture = ExtResource("36_c2v2v")
 size = Vector2(1.15, 1.53)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_crys5"]
-size = Vector3(5, 3, 5)
+size = Vector3(3, 3, 4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ibwen"]
 size = Vector3(2.4, 2.5, 1.6)
@@ -7670,7 +7664,7 @@ radius = 0.35
 height = 1.7
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_peoim"]
-size = Vector3(5, 3, 5)
+size = Vector3(2.6, 3, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_iskig"]
 size = Vector3(12, 3, 12)
@@ -7695,7 +7689,7 @@ size = Vector3(78, 40, 71)
 size = Vector3(36, 40, 71)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ka5pq"]
-size = Vector3(62, 40, 54.6)
+size = Vector3(62, 40, 45)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_48qtq"]
 size = Vector3(12, 3, 36)
@@ -10077,7 +10071,7 @@ shape = SubResource("BoxShape3D_lkagn")
 [node name="Model" type="Node3D" parent="ParkedCar3" unique_id=106970457 instance=ExtResource("14_kmxxh")]
 
 [node name="ParkedCar5" type="StaticBody3D" parent="." unique_id=1414739289]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -40, 0, 69.5)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -33, 0, 69.5)
 
 [node name="@CollisionShape3D@280" type="CollisionShape3D" parent="ParkedCar5" unique_id=1851695941]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
@@ -14471,7 +14465,7 @@ mesh = SubResource("CylinderMesh_l0v7g")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -37.5)
 
 [node name="Mesh" type="MeshInstance3D" parent="Market/PassageRoad" unique_id=1503196840]
-material_override = SubResource("StandardMaterial3D_0lfva")
+material_override = SubResource("StandardMaterial3D_iqj7t")
 mesh = SubResource("BoxMesh_oput2")
 
 [node name="MarketPuddle0" type="MeshInstance3D" parent="Market" unique_id=2071535708]
@@ -17633,7 +17627,7 @@ material_override = SubResource("StandardMaterial3D_gcsiw")
 mesh = SubResource("QuadMesh_vgwbx")
 
 [node name="InteractQuiosco" type="Area3D" parent="." unique_id=767351056]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.014929, 1.5, -12.559715)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 1.5, -12.6)
 script = ExtResource("37_4xnf3")
 dialogue_node = "TERM_QUIOSCO"
 prompt_text = "Mirar"
@@ -18871,7 +18865,7 @@ speaker_id = "ANTICUCHERA"
 focus_height = 1.5
 
 [node name="InteractAnticuchera" type="Area3D" parent="." unique_id=1398918267]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.5, -14.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 1.5, -14)
 script = ExtResource("37_4xnf3")
 dialogue_node = "TERM_ANTICUCHERA"
 prompt_text = "Hablar"
@@ -19055,7 +19049,7 @@ script = ExtResource("47_fxq5q")
 shape = SubResource("BoxShape3D_thg1a")
 
 [node name="ReturnSouth" type="Area3D" parent="." unique_id=970195407]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 18, 84.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 18, 89.5)
 script = ExtResource("47_fxq5q")
 
 [node name="@CollisionShape3D@1078" type="CollisionShape3D" parent="ReturnSouth" unique_id=1466683601]

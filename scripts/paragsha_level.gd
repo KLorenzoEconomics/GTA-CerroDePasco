@@ -3,10 +3,10 @@ extends "res://scripts/level.gd"
 ## En la sala el encuadre lo lleva la cámara de la sala (plano abierto en los diálogos, plano del ventanal en las
 ## decisiones) y la protesta de abajo se agita durante las decisiones. También encadena la escena de la sala y
 ## dirige la matriz del ventanal.
-## El final verdadero (END_VERDADERO): tras la firma, Nash se va hacia el ascensor de la sala y Lucía lo alcanza por detrás
-## (END_VERDADERO_ADIOS: su última conversación); Nash baja en el ascensor, cruza el lobby y sale bajo la lluvia entre los
-## mineros que festejan mientras las luces del tajo se encienden en cascada; después la portada del periódico, el cartel
-## final (assets/ui/end_card.png si existe) y los créditos. No hay amanecer: la escena donde Nash sale caminando se queda.
+## El final verdadero (END_VERDADERO): tras la firma, Nash camina hacia la esquina de la puerta de la sala y Lucía lo alcanza allí, del
+## lado de adentro (END_VERDADERO_ADIOS: su última conversación); después el jugador abre la puerta, baja la escalera, cruza el lobby y
+## sale bajo la lluvia entre los mineros que festejan mientras las luces del tajo se encienden en cascada; después la portada del
+## periódico, el cartel final (assets/ui/end_card.png si existe) y los créditos. No hay amanecer: la escena donde Nash sale caminando se queda.
 ## Todo el tramo caminado va a la velocidad normal de Nash (3.4 m/s) y las pausas son cortas: sin la despedida de Lucía (voz) dura ~30 s.
 
 ## Tras terminar el nodo (clave) arranca el siguiente (valor).
@@ -25,6 +25,16 @@ const LUCIA_STAND := Vector3(0.0, 4.5, -27.9)
 const LUCIA_DOOR := Vector3(5.0, 4.5, -26.7)
 ## Quién escucha a cada hablante en la sala: el plano de cada uno sale por encima del hombro de su oyente (plano y contraplano).
 const SALA_PAIRS := {"VALDIVIA": "LUCIA", "LUCIA": "VALDIVIA", "NASH": "LUCIA", "LOURDES": "NASH"}
+## Planos de cine de la sala, compuestos a mano (DialogueCamera.authored): plano medio a la altura de los ojos, lente cerrado y cada uno
+## en un tercio, mirando hacia el otro lado del cuadro. Valdivia (de pie junto al ventanal, norte) un poco contrapicado con la
+## protesta detrás; Lucía (de pie al sur) en contraplano; Nash (lado oeste) desde el otro lado de la mesa; Lourdes (sentada al este) a la
+## altura de sus ojos. "aim" corre el punto de mira para dejar a cada uno en su tercio.
+const SALA_SHOTS := {
+	"VALDIVIA": {"pos": Vector3(-1.15, 5.98, -32.7), "aim": Vector3(-0.42, -0.12, 0.0), "fov": 30.0},
+	"LUCIA": {"pos": Vector3(-0.85, 5.9, -30.75), "aim": Vector3(0.3, -0.1, 0.0), "fov": 30.0},
+	"NASH": {"pos": Vector3(0.95, 6.02, -33.1), "aim": Vector3(0.0, -0.12, 0.34), "fov": 31.0},
+	"LOURDES": {"pos": Vector3(-0.55, 5.72, -33.35), "aim": Vector3(0.0, -0.1, -0.3), "fov": 30.0},
+}
 ## El ventanal de la sala está en z = WINDOW_Z: el reflejo de Nash en el cristal es su imagen espejada al otro lado.
 const WINDOW_Z := -38.0
 ## El lobby es un recinto cerrado (x, z): ahí y en la sala no cae lluvia sobre el jugador.
@@ -45,9 +55,11 @@ const DOOR_OUTSIDE := Vector3(STAIRS_X, SALA_FLOOR_Y, -25.4)
 
 ## Final verdadero: dónde queda cada quien. Nash se detiene a medio camino cuando Lucía lo alcanza; de ahí sale por la puerta de la
 ## sala, baja la escalera, cruza el lobby y la puerta da a la plaza.
-const CHAT_NASH := Vector3(4.9, 4.5, -26.9)  # Nash ya cruza la puerta de la sala cuando Lucía lo alcanza
-const CHAT_LUCIA := Vector3(3.0, 4.5, -27.1)
-const DOOR_WAYPOINT := Vector3(-1.0, 4.5, -27.4)  # por el sur de la mesa, rumbo a la puerta
+## La despedida es en la esquina de la puerta, del lado de adentro (Nash no la cruza: la puerta se abre recién cuando el jugador
+## recupera el control): Nash camina hasta allí por el sur de la mesa y Lucía lo alcanza por el lado este.
+const CHAT_NASH := Vector3(3.15, 4.5, -27.2)  # al costado de la puerta, fuera del giro de la hoja (bisagra en x = 4.4)
+const CHAT_LUCIA := Vector3(1.7, 4.5, -27.55)
+const DOOR_WAYPOINT := Vector3(-1.0, 4.5, -27.6)  # por el sur de la mesa, rumbo a la esquina de la puerta
 const LOBBY_DOOR := Vector3(0.0, 0.1, 7.5)
 const PLAZA_STOP := Vector3(10.0, 0.1, 34.0)  # Nash se aleja hacia el sur zigzagueando entre las filas de mineros
 ## Los huecos del laberinto de mineros por los que sale (el último punto es PLAZA_STOP).
@@ -279,6 +291,8 @@ func _show_reflection(shown: bool) -> void:
 
 func _exit_tree() -> void:
 	DialogueCamera.pairs = {}  # el plano y contraplano es solo de la sala
+	DialogueCamera.authored = {}
+	DialogueCamera.hard_cuts = false
 
 
 ## Interactuar en la escalera ("Subir a la reunión", E): solo sube una vez que Lourdes recibió a Nash.
@@ -318,6 +332,8 @@ func _begin_sala() -> void:
 	in_sala = true
 	_lucia_present()  # ya está en su lugar al subir: no entra caminando
 	DialogueCamera.pairs = SALA_PAIRS
+	DialogueCamera.authored = SALA_SHOTS
+	DialogueCamera.hard_cuts = true
 	_sala_cam.make_current()
 
 
@@ -584,7 +600,7 @@ func _move_along(body: Node3D, points: Array[Vector3], dist: float) -> void:
 		left -= leg
 
 
-## Tras la firma: Nash se va hacia la puerta de la sala (la abre y ya la está cruzando); Lucía sale tras él, lo alcanza en la puerta y se detiene.
+## Tras la firma: Nash camina hacia la esquina de la puerta (sin cruzarla) y Lucía lo alcanza allí; se miran y hablan.
 func _ending_walk_to_chat() -> void:
 	ending_phase = "walk"
 	while not _handshake_done and is_inside_tree():  # el apretón de manos termina primero
@@ -592,20 +608,20 @@ func _ending_walk_to_chat() -> void:
 	_prepare_ending_cam(52.0)
 	var nash_from := _player.global_position
 	_player.scripted_motion = true
+	_player.velocity = Vector3.ZERO
 	var nash_route: Array[Vector3] = [nash_from, DOOR_WAYPOINT, CHAT_NASH]
 	var nash_length := _path_length(nash_route)
 	var seconds := nash_length / WALK_SPEED
 	var lucia_route: Array[Vector3] = [_lucia.global_position, Vector3(3.4, SALA_FLOOR_Y, -34.0), CHAT_LUCIA]
-	if _lucia.global_position.z > -30.0:  # sin apretón de manos ella sigue al sur de la mesa: va directo a la puerta
+	if _lucia.global_position.z > -30.0:  # sin apretón de manos ella sigue al sur de la mesa: va directo a la esquina
 		lucia_route = [_lucia.global_position, CHAT_LUCIA]
 	var lucia_length := _path_length(lucia_route)
-	var lucia_seconds := lucia_length / (WALK_SPEED * 1.35)  # corre un poco más rápido para alcanzarlo
+	var lucia_seconds := lucia_length / (WALK_SPEED * 1.2)
 	var lucia_model := _lucia.get_node_or_null("Model") as CharacterModel
 	_player.model.locomote(true, false)
 	var visual := _player.get_node("Visual") as Node3D
 	var elapsed := 0.0
 	var lucia_started := false
-	var door_open := false
 	while elapsed < maxf(seconds, lucia_seconds + 0.6) + 0.2 and is_inside_tree():
 		await get_tree().process_frame
 		elapsed += _ending_dt()
@@ -617,12 +633,10 @@ func _ending_walk_to_chat() -> void:
 			if step.length() > 0.0005:
 				visual.rotation.y = atan2(-step.x, -step.z)
 			_player.rotation.y = 0.0  # el cuerpo no gira: solo su modelo (Visual)
-			if not door_open and _player.global_position.distance_to(CHAT_NASH) < 3.5:
-				door_open = true
-				create_tween().tween_property(_door_pivot, "rotation_degrees:y", 100.0, 0.5)
-				Sfx.play("door_slam", -8.0)
 		elif _player.model != null:
-			_player.model.locomote(false, false)  # Nash se detiene en el umbral al oír a Lucía
+			_player.model.locomote(false, false)  # Nash se detiene en la esquina al oír a Lucía
+			_player.global_position = CHAT_NASH
+		_player.velocity = Vector3.ZERO
 		if elapsed > 0.5:  # Lucía sale detrás de él
 			if not lucia_started:
 				lucia_started = true
@@ -643,6 +657,11 @@ func _ending_walk_to_chat() -> void:
 	ending_phase = "chat"
 	_chat_shot("LUCIA")
 	DialogueManager.play_node("END_VERDADERO_ADIOS")
+	while ending_phase == "chat" and is_inside_tree():  # quietos mientras hablan (la física no los corre)
+		_player.global_position = CHAT_NASH
+		_player.velocity = Vector3.ZERO
+		_lucia.global_position = CHAT_LUCIA
+		await get_tree().physics_frame
 
 
 func _ending_dt() -> float:
@@ -680,16 +699,9 @@ func _face_speaker(speaker: String) -> void:
 		return
 	var lucia_to_nash := _player.global_position - _lucia.global_position
 	create_tween().tween_property(_lucia, "rotation:y", lerp_angle(_lucia.rotation.y, atan2(-lucia_to_nash.x, -lucia_to_nash.z), 1.0), 0.45)
-	var target := _lucia.global_position
-	match speaker:
-		"VALDIVIA":
-			target = (get_node("Sala/Valdivia") as Node3D).global_position
-		"LOURDES":
-			target = (get_node("Sala/LourdesSala") as Node3D).global_position
-	var visual := _player.get_node("Visual") as Node3D
-	var to_target := target - _player.global_position
-	var yaw := atan2(-to_target.x, -to_target.z)
-	create_tween().tween_property(visual, "rotation:y", lerp_angle(visual.rotation.y, yaw, 1.0), 0.45)
+	# Nash NO gira con cada línea (en los cortes de cámara se le veía rotar): queda plantado de frente a la mesa (SALA_YAW) toda la
+	# conversación; a quien habla lo sigue solo con la cabeza (CharacterModel), y los planos de la sala (SALA_SHOTS) lo encuadran así.
+	(_player.get_node("Visual") as Node3D).rotation.y = SALA_YAW
 
 
 func _chat_shot(speaker: String) -> void:
@@ -707,7 +719,8 @@ func _chat_shot(speaker: String) -> void:
 		_ending_cam.look_at(b + Vector3(0.0, 1.58, 0.0), Vector3.UP)
 
 
-## Tras la última palabra de Lucía el jugador recupera el control: abre la puerta de la sala y baja la escalera caminando él mismo.
+## Tras la última palabra de Lucía el jugador recupera el control en la esquina: la puerta de la sala se abre y él la cruza y baja la
+## escalera.
 ## Nash sigue bajo el control del jugador hasta la plaza: afuera camina entre los mineros que festejan y a los FREE_WALK_SECONDS se encienden
 ## las luces del tajo.
 func _ending_release() -> void:
@@ -734,7 +747,8 @@ func _ending_release() -> void:
 		if ending_phase == "lobby" and z > 8.2 and not ending_outside:  # cruzó la puerta de vidrio: afuera llueve y los mineros festejan
 			_ending_outside_begins()
 		if ending_outside:
-			outside_time += get_process_delta_time()
+			if not DialogueManager.is_playing():  # la llamada de Lucía (código CAFECONLUCIA) no se corta por el reloj del paseo
+				outside_time += get_process_delta_time()
 			if outside_time >= FREE_WALK_SECONDS:
 				break
 	if not is_inside_tree():

@@ -12,6 +12,9 @@ const ENDING_THERMOMETER := {"END_VERDADERO": 12.0}
 var thermometer := START_THERMOMETER
 var flags: Dictionary = {}
 var ending := ""
+## "Factos" de Nash ya pensados con Q (NASH_FACTO_01..): preparan la negociación; el mapa (M) los lista como apuntes.
+const FACT_PREFIX := "NASH_FACTO_"
+var facts_heard: Array[String] = []
 
 
 func _ready() -> void:
@@ -25,6 +28,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	flags.clear()
+	facts_heard.clear()
 	ending = ""
 	_set_thermometer(START_THERMOMETER)
 
@@ -67,3 +71,27 @@ func _on_node_started(node_id: String) -> void:
 		ending = node_id
 	if ENDING_THERMOMETER.has(node_id):
 		_set_thermometer(ENDING_THERMOMETER[node_id])
+
+
+## Todos los factos del guion, en orden.
+func all_facts() -> Array[String]:
+	var ids: Array[String] = []
+	var i := 1
+	while DialogueManager.has_node_id(FACT_PREFIX + "%02d" % i):
+		ids.append(FACT_PREFIX + "%02d" % i)
+		i += 1
+	return ids
+
+
+## El próximo facto por pensar: el primero que no se oyó (si ya se oyeron todos, vuelven a empezar).
+func next_fact() -> String:
+	var ids := all_facts()
+	for id in ids:
+		if not facts_heard.has(id):
+			return id
+	return "" if ids.is_empty() else ids[(facts_heard.size()) % ids.size()]
+
+
+func mark_fact(id: String) -> void:
+	if not facts_heard.has(id):
+		facts_heard.append(id)

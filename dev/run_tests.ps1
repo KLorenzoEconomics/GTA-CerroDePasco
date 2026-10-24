@@ -47,6 +47,7 @@ $tests = @(
   @{ Name = "Arranque y menú";            Scene = "res://tests/TestMenu.tscn";              Extra = $fixed },
   @{ Name = "Audio opcional";            Scene = "res://tests/TestMusic.tscn";             Extra = $fixed },
   @{ Name = "Ajustes (teclas, ratón)";    Scene = "res://tests/TestSettings.tscn";          Extra = @() },
+  @{ Name = "Códigos secretos";           Scene = "res://tests/TestCheats.tscn";            Extra = @() },
   @{ Name = "Efectos de sonido";          Scene = "res://tests/TestSfx.tscn";               Extra = $fixed; Sfx = $true },
   @{ Name = "Epílogos (4 finales)";      Scene = "res://tests/TestEndings.tscn";           Extra = @() },
   @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = $fixed },

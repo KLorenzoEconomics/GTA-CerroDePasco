@@ -1,0 +1,116 @@
+{
+  "_help": "Estaciones de radio del taxi (la rueda del ratón las cambia) y la radio del terminal. Tools/generate_radio.py genera con ElevenLabs la música (instrumental, sin derechos: 'music', API de efectos) y las frases del LOCUTOR (texto a voz), y arma cada estación con ffmpeg en assets/audio/music/radio_<id>.ogg. 'program' = orden de los pedazos: 'id:<n>' frase de la estación, 'news:<n>' noticia, 'music:<n>' tema propio (texto = API de efectos, 22 s; {engine: 'music', seconds, prompt} = API de música de ElevenLabs, temas completos), 'file:<ruta>' audio ya existente. Todo ficticio.",
+  "stations": [
+    {
+      "id": "cumbia",
+      "name": "PASCO CUMBIA",
+      "freq": "98.5",
+      "ids": [
+        "Pasco Cumbia, noventa y ocho punto cinco. ¡La que suena en todo el cerro!"
+      ],
+      "music": [],
+      "program": [
+        "id:0",
+        "file:assets/audio/music/radio.ogg"
+      ]
+    },
+    {
+      "id": "huayno",
+      "name": "RADIO HUAYNITO",
+      "freq": "101.3",
+      "ids": [
+        "Radio Huaynito, ciento uno punto tres. El corazón de la sierra, contigo.",
+        "Huaynito. Pa' que el frío se baile."
+      ],
+      "music": [
+        {
+          "engine": "music",
+          "seconds": 75,
+          "prompt": "An energetic, catchy Peruvian huayno instrumental from the central Andes, festive orquesta tipica: bright violins and harp playing a memorable melody in unison, saxophones and clarinets answering the phrases, charango strumming, bombo and tinya drums driving the classic 2/4 huayno rhythm, joyful tempo around 140 bpm, ending with a faster fuga section, polished professional studio recording, no vocals"
+        }
+      ],
+      "program": [
+        "id:0",
+        "music:0",
+        "id:1"
+      ]
+    },
+    {
+      "id": "rock",
+      "name": "ROCK ANDINO",
+      "freq": "104.7",
+      "ids": [
+        "Rock Andino, ciento cuatro punto siete. Aquí el frío se aguanta con guitarra.",
+        "Rock Andino. Súbele, causa."
+      ],
+      "music": [
+        {
+          "engine": "music",
+          "seconds": 75,
+          "prompt": "A powerful anthemic Latin American rock instrumental with an Andean twist: driving distorted electric guitars with a big memorable riff, soaring lead guitar melody, a quena flute hook doubling the guitar in the chorus, punchy drums and bass, 80s and 90s Peruvian rock stadium energy, verse and chorus structure with a guitar solo, professional studio mix, no vocals"
+        }
+      ],
+      "program": [
+        "id:0",
+        "music:0",
+        "id:1"
+      ]
+    },
+    {
+      "id": "salsa",
+      "name": "SALSA BRAVA",
+      "freq": "93.1",
+      "ids": [
+        "Salsa Brava, noventa y tres punto uno. Pa' calentar la noche pasqueña.",
+        "Salsa Brava. ¡Que no pare la rumba!"
+      ],
+      "music": [
+        "Salsa dura instrumental, brass section trumpets and trombones, montuno piano, congas, timbales, cowbell, bass tumbao, energetic 1970s New York salsa band, no vocals",
+        "Peruvian salsa instrumental, romantic salsa piano and trombones, congas and bongos, danceable groove, warm vintage radio recording, no vocals"
+      ],
+      "program": [
+        "id:0",
+        "music:0",
+        "id:1",
+        "music:1"
+      ]
+    },
+    {
+      "id": "noticias",
+      "name": "PASCO NOTICIAS",
+      "freq": "89.9",
+      "ids": [
+        "Pasco Noticias, ochenta y nueve punto nueve. Informamos, usted decide."
+      ],
+      "music": [
+        "news radio background bed, soft ticking clock rhythm, low synth pad, calm serious newsroom underscore, minimal, no melody, no vocals"
+      ],
+      "program": [
+        "id:0",
+        "news:0",
+        "music:0",
+        "news:1",
+        "news:2",
+        "music:0",
+        "news:3"
+      ]
+    }
+  ],
+  "news": [
+    "Noticias de último minuto. En La Cruz, los trabajadores de Cráter siguen frente a la garita. Piden ocho por ciento; la empresa no pasa del cuatro. El Ministerio de Trabajo convocó a una conciliación esta misma noche.",
+    "Atención, choferes: la avenida El Minero sigue en obra por el ensanche de la pista. Hay desvíos y mucho barro. Manejen con cuidado, que la lluvia no para.",
+    "El clima en Pasco: lluvia toda la noche y tres grados bajo cero en la madrugada. Abríguense, que el frío de los cuatro mil metros no perdona.",
+    "Si a las seis de la mañana no hay acuerdo, el sindicato anuncia paro total. Los comerciantes del terminal temen otra semana sin pasajeros."
+  ],
+  "terminal": {
+    "id": "terminal",
+    "program": [
+      "file:assets/audio/music/radio.ogg",
+      "id:cumbia:0",
+      "news:0",
+      "news:3",
+      "file:assets/audio/music/radio.ogg",
+      "news:2"
+    ]
+  }
+}

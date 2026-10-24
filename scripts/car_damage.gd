@@ -25,9 +25,9 @@ var _headlight_energy := 3.0
 var _time := 0.0
 
 
-func setup(taxi: Node3D, visual: Node3D) -> void:
+func setup(taxi: Node3D, visual: Node3D, mesh_root: Node = null) -> void:
 	_taxi = taxi
-	_mesh = visual.find_child("Body", true, false) as MeshInstance3D
+	_mesh = (mesh_root if mesh_root != null else visual).find_child("Body", true, false) as MeshInstance3D
 	_headlight = visual.get_node_or_null("Headlights") as SpotLight3D
 	if _headlight != null:
 		_headlight_energy = _headlight.light_energy

@@ -1,0 +1,102 @@
+extends Node
+## Códigos secretos (Cheats): se escriben con eventos de teclado sueltos; un vehículo cambia el taxi y pone a Nash al volante (sin
+## Wilmer, con medidas de choque propias y pensamientos de Nash en vez de las frases de Wilmer); WILMERVUELVE lo deja como era; la
+## llamada de Lucía (CAFECONLUCIA) solo vale tras el mejor acuerdo, al salir de la reunión, y una sola vez.
+## Ejecutar:  Godot --headless --path . res://tests/TestCheats.tscn -- --no-voice      Código de salida: 0 = PASS, 1 = FAIL.
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	Cheats.reset()
+	# 1. Escribir un código letra por letra (con basura antes): se activa al completarlo
+	_type("xxCAMION")
+	if Cheats.vehicle != "":
+		return _fail("un código incompleto no debía activar nada")
+	_type("AZO")
+	if Cheats.vehicle != "bus" or not Cheats.nash_drives():
+		return _fail("CAMIONAZO debía elegir el bus (vehículo '%s')" % Cheats.vehicle)
+	_type("wilmervuelve")  # minúsculas también valen
+	if Cheats.nash_drives():
+		return _fail("WILMERVUELVE debía devolver el viaje normal")
+	for pair: Array in [["TOYOTITA", "toyota"], ["CARRONEGRO", "negro"], ["WILMERMOVIL", "wilmer"], ["COMBIASESINA", "combi"]]:
+		_type(pair[0])
+		if Cheats.vehicle != pair[1]:
+			return _fail("%s debía elegir '%s' (eligió '%s')" % [pair[0], pair[1], Cheats.vehicle])
+
+	# 2. En el taxi: maneja Nash, sin Wilmer, con el modelo y las medidas del vehículo; las frases son suyas
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	_type("CAMIONAZO")
+	var taxi: Node = (load("res://scenes/Taxi.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(taxi)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var car: Node3D = taxi.get_node("DriveTaxi")
+	var visual := car.get_node("Visual")
+	if visual.get_node_or_null("CheatModel") == null or (visual.get_node("TaxiModel") as Node3D).visible:
+		return _fail("con CAMIONAZO el taxi debía cambiarse por el bus")
+	if (visual.get_node("Driver") as Node3D).visible:
+		return _fail("con un código Wilmer no va en el auto: maneja Nash")
+	if absf(float(car.get("half_length")) - 5.3) > 0.01:
+		return _fail("el bus debía chocar con su largo (medio largo %.2f)" % float(car.get("half_length")))
+	if taxi.call("_cheat_line", "TAXI_TRAFICO_1") != "NASH_MANEJA_TRAFICO_1" or taxi.call("_cheat_line", "TAXI_FRENO") != "NASH_MANEJA_FRENO":
+		return _fail("las quejas de Wilmer debían ser pensamientos de Nash")
+	# escrito manejando, el vehículo cambia en el acto
+	_type("COMBIASESINA")
+	await get_tree().process_frame
+	if absf(float(car.get("half_length")) - 2.4) > 0.01:
+		return _fail("un código escrito durante el viaje debía cambiar el vehículo al instante")
+	_type("WILMERVUELVE")
+	await get_tree().process_frame
+	if not (visual.get_node("TaxiModel") as Node3D).visible or not (visual.get_node("Driver") as Node3D).visible:
+		return _fail("WILMERVUELVE debía devolver el taxi con Wilmer al volante")
+	if taxi.call("_cheat_line", "TAXI_FRENO") != "TAXI_FRENO":
+		return _fail("con Wilmer de vuelta, las frases debían ser las suyas")
+	DialogueManager.stop_dialogue()
+	taxi.queue_free()
+	await get_tree().process_frame
+
+	# 3. La llamada de Lucía: solo tras el mejor acuerdo (ENDING + END_VERDADERO), una vez
+	GameFlow.state = GameFlow.State.TERMINAL
+	ConsequenceManager.ending = ""
+	_type("CAFECONLUCIA")
+	if DialogueManager.current_node_id == Cheats.CALL_NODE:
+		return _fail("la llamada de Lucía no debía sonar antes del final")
+	GameFlow.state = GameFlow.State.ENDING
+	ConsequenceManager.ending = "END_PAZFRIA"
+	_type("CAFECONLUCIA")
+	if DialogueManager.current_node_id == Cheats.CALL_NODE:
+		return _fail("la llamada de Lucía solo vale tras el mejor acuerdo")
+	ConsequenceManager.ending = "END_VERDADERO"
+	_type("CAFECONLUCIA")
+	if DialogueManager.current_node_id != Cheats.CALL_NODE:
+		return _fail("tras el mejor acuerdo, CAFECONLUCIA debía hacer sonar la llamada de Lucía")
+	await get_tree().process_frame
+	if not ConsequenceManager.has_flag("LlamadaLucia"):
+		return _fail("la llamada debía quedar registrada (una sola vez)")
+	DialogueManager.stop_dialogue()
+	if Cheats.call_available():
+		return _fail("la llamada de Lucía no debía repetirse")
+
+	# 4. Juego nuevo: los códigos se olvidan
+	Cheats.reset()
+	if Cheats.nash_drives():
+		return _fail("un juego nuevo debía empezar sin códigos")
+	print("PASS  códigos secretos: se escriben letra por letra (mayúsculas o minúsculas), 5 vehículos con Nash al volante (modelo, medidas y pensamientos propios), cambio en pleno viaje, WILMERVUELVE, llamada de Lucía solo tras el mejor acuerdo y una vez")
+	get_tree().quit(0)
+
+
+func _type(text: String) -> void:
+	for ch in text:
+		var ev := InputEventKey.new()
+		ev.pressed = true
+		ev.unicode = ch.unicode_at(0)
+		ev.keycode = OS.find_keycode_from_string(ch.to_upper())
+		Cheats._input(ev)
+
+
+func _fail(message: String) -> void:
+	push_error("FAIL  " + message)
+	print("FAIL  " + message)
+	get_tree().quit(1)

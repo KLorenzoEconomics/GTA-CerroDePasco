@@ -149,20 +149,26 @@ func _ready() -> void:
 	if player.global_position.x > -0.8 or absf(player.global_position.z - table.global_position.z) > 0.8:
 		return _fail("Nash debía estar de pie frente a Lourdes, al otro lado de la mesa (%s)" % [player.global_position])
 
-	# 4. Plano y contraplano: el plano de Valdivia sale por encima del hombro de Lucía (la cámara detrás de ella, mirándolo)
+	# 4. Planos de cine compuestos a mano (SALA_SHOTS): Lucía de frente desde el lado de la mesa, Valdivia desde el sur con el ventanal
+	# detrás; corte seco entre hablantes y Nash plantado de frente a la mesa (no gira con cada línea)
 	level._lucia_present()
 	await get_tree().process_frame
+	var nash_yaw := (player.get_node("Visual") as Node3D).rotation.y
 	DialogueManager.play_node("SALA_LUCIA")
 	await _until(func() -> bool: return DialogueCamera.active and DialogueCamera.current_speaker == "LUCIA", 5.0)
-	var behind_valdivia := DialogueCamera.last_was_shoulder
+	var lucia_kind := DialogueCamera.last_kind
+	var lucia_cam_z := get_viewport().get_camera_3d().global_position.z
 	DialogueManager.skip_line()
 	await _until(func() -> bool: return DialogueCamera.current_speaker == "VALDIVIA", 5.0)
 	var cam := get_viewport().get_camera_3d()
-	await get_tree().create_timer(0.8).timeout
-	if not behind_valdivia or not DialogueCamera.last_was_shoulder:
-		return _fail("los planos de Lucía y Valdivia debían ir por encima del hombro del otro")
-	if cam.global_position.z < lucia.global_position.z - 0.2:
-		return _fail("el plano de Valdivia debía salir desde detrás de Lucía (cámara z=%.1f, Lucía z=%.1f)" % [cam.global_position.z, lucia.global_position.z])
+	if lucia_kind != "authored" or DialogueCamera.last_kind != "authored" or not DialogueCamera.hard_cuts:
+		return _fail("en la sala los planos debían ser los compuestos a mano, con corte seco (Lucía '%s', Valdivia '%s')" % [lucia_kind, DialogueCamera.last_kind])
+	if lucia_cam_z > lucia.global_position.z or cam.global_position.z < valdivia.global_position.z + 1.5:
+		return _fail("Lucía se filma desde el lado de la mesa y Valdivia desde el sur, con el ventanal detrás (cámaras z=%.1f / %.1f)" % [lucia_cam_z, cam.global_position.z])
+	if not cam.is_position_in_frustum(valdivia.global_position + Vector3(0, 1.6, 0)):
+		return _fail("el plano de Valdivia debía encuadrar su cara")
+	if absf(angle_difference((player.get_node("Visual") as Node3D).rotation.y, nash_yaw)) > 0.01:
+		return _fail("Nash no debía girar con cada línea de la sala")
 	DialogueManager.stop_dialogue()
 
 	# 4b. Cuando Nash escribe la matriz en el vidrio Valdivia se hace a un lado (su cuerpo tapaba la protesta de abajo)

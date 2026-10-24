@@ -37,6 +37,7 @@ var _minimap: MapView
 var _market: MarketPanel
 var _hints: HBoxContainer
 var _map_hint: Control
+var _think_hint: Control  # Q PENSAR: a pie en el terminal y la empresa (los factos de Nash)
 var _skip_hint: Control
 var _map_layer: CanvasLayer
 var _map_full: MapView
@@ -390,6 +391,8 @@ func _build_hints() -> void:
 	_hints.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hints.add_theme_constant_override("separation", 17)
 	add_child(_hints)
+	_think_hint = _hint("vision", "PENSAR")
+	_hints.add_child(_think_hint)
 	_map_hint = _hint("map", "MAPA")
 	_hints.add_child(_map_hint)
 	_skip_hint = _hint("advance", "SALTAR ANIMACIÓN")
@@ -489,6 +492,8 @@ func _refresh_widgets() -> void:
 	_remain_back.visible = playing
 	_hints.visible = _gameplay_state() or GameFlow.is_cinematic()
 	_map_hint.visible = playing
+	var on_foot := GameFlow.state == GameFlow.State.TERMINAL or GameFlow.state == GameFlow.State.PARAGSHA
+	_think_hint.visible = playing and on_foot and not DialogueManager.is_playing()
 	var lift := -96.0 if GameFlow.state == GameFlow.State.TAXI else -24.0  # al manejar, sobre el velocímetro
 	_hints.offset_top = lift
 	_hints.offset_bottom = lift

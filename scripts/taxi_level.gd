@@ -20,9 +20,8 @@ extends "res://scripts/level.gd"
 ## el empujón, tiembla un poco a tope y con los choques, y el ratón la orbita (vuelve sola detrás del auto tras ~1 s sin moverlo; C
 ## mira hacia atrás).
 ##
-## El Castillo de Lourdes está delante de la salida (se ve al arrancar y al salir de la primera horquilla). Cuando ya
-## quedó atrás y fuera de cámara, se reubica en `castle_arrival_position`, delante de la garita: así queda de fondo en la
-## llegada. El jugador nunca los ve a la vez.
+## El Castillo de Lourdes no se ve mientras se maneja: se reubica en `castle_arrival_position`, delante de la garita, y
+## aparece solo en el plano de llegada, de fondo.
 
 signal drive_started
 ## El jugador pierde el control: el taxi entra en la zona de frenado de la garita.
@@ -36,8 +35,6 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 ## Velocidad "normal" de referencia (m/s, 72 km/h): la ruta está diseñada para durar 20 s como máximo a esa velocidad.
 @export var normal_speed := 20.0
 ## Distancias de la calle (m) donde suenan el comentario del Castillo de Lourdes y el QTE (las fija dev/build_taxi.gd).
-## Hasta esta distancia de la calle (m) el castillo no se muestra: al arrancar no debe verse.
-@export var castle_show_from_s := 66.0
 @export var castle_trigger_s := 84.0  # Nash lo comenta cuando el castillo aparece (al salir del tramo urbano)
 @export var qte_trigger_s := 230.0
 @export var qte_boost := 0.3
@@ -52,6 +49,11 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 @export_group("Llegada")
 ## Dónde reaparece el Castillo de Lourdes para el plano de llegada (lo fija dev/build_taxi.gd).
 @export var castle_arrival_position := Vector3.ZERO
+## Dónde queda el castillo en el plano de llegada: a cuántos metros de la ArrivalCam, cuánto girado a su izquierda (rad) y a qué
+## altura sobre el taxi (su loma).
+@export var castle_arrival_distance := 165.0
+@export var castle_arrival_yaw := 0.2
+@export var castle_arrival_rise := -4.0
 ## El castillo solo se reubica cuando ya quedó atrás: pasada esta distancia de la calle y a más de ~80° del frente de la cámara.
 @export var castle_relocate_after_s := 200.0
 ## Cuánto (m) avanza lentamente la cámara de llegada durante la escena.
@@ -99,6 +101,8 @@ var road: RefCounted
 var drive_time := 0.0
 ## Wilmer ya puso la chicha (música a todo volumen en el taxi).
 var chicha_on := false
+## La radio del taxi (estaciones con la rueda del ratón).
+var radio: TaxiRadio
 ## Lo que Wilmer dijo manejando (nodos, en orden): lo lee la prueba.
 var spoken: Array[String] = []
 ## El castillo ya está en su lugar de la llegada.
@@ -145,6 +149,12 @@ func _ready() -> void:
 	_car.stopped.connect(_on_car_stopped)
 	_car.bumped.connect(_on_bumped)
 	DialogueManager.node_event.connect(_on_node_event)
+	radio = TaxiRadio.new()
+	radio.name = "Radio"
+	add_child(radio)
+	Cheats.activated.connect(_on_cheat)
+	if Cheats.nash_drives():
+		_apply_vehicle(Cheats.vehicle)
 	Sfx.set_protest(Sfx.SILENT_DB)
 	_drive_hud.visible = false
 	_style_drive_hud()
@@ -156,7 +166,10 @@ func _ready() -> void:
 	_place_chase_camera(0.0, true)
 	_begin_drive()  # el viaje empieza ya manejando: sin plano de cambio ni espera; Wilmer dice su frase mientras tanto
 	await get_tree().create_timer(intro_wait).timeout
-	DialogueManager.play_node("TAXI_AGARRESE")
+	if Cheats.nash_drives():
+		_nash_start_line()
+	else:
+		DialogueManager.play_node("TAXI_AGARRESE")
 
 
 ## HUD de conducción (reference/ui/ "HUD Conducción"): la velocidad abajo a la derecha, la cifra grande en Barlow Condensed Bold y "km/h"
@@ -228,17 +241,9 @@ func _process(delta: float) -> void:
 	# La protesta de la garita se oye de lejos y apagada: sube al acercarse (y se queda al llegar)
 	var near := clampf((_car.s - (road.length - 140.0)) / 140.0, 0.0, 1.0)
 	Sfx.set_protest(lerpf(Sfx.SILENT_DB, -23.0, near) if near > 0.02 else Sfx.SILENT_DB, 1100.0)
-	# El castillo no aparece al empezar a conducir (tramo urbano): se muestra recién al salir de la zona de edificios
-	# Desde que sale del tramo urbano se ve al frente, pero nunca a la izquierda de la cámara al manejar (el jugador no lo quiere ahí); en la llegada,
-	# ya reubicado delante de la garita, se ve siempre.
-	var show_castle := true
-	if not castle_relocated and mode != Mode.ARRIVED and _car.s < castle_show_from_s:
-		show_castle = false  # no sale al empezar a manejar (tramo urbano): aparece recién al salir de los edificios
-	if not castle_relocated and mode != Mode.ARRIVED:
-		var to_castle := _castle.global_position - _cam.global_position
-		var cam_fwd := -_cam.global_transform.basis.z
-		var left_angle := atan2(cam_fwd.x * to_castle.z - cam_fwd.z * to_castle.x, cam_fwd.x * to_castle.x + cam_fwd.z * to_castle.z)
-		show_castle = left_angle > -0.2  # el ángulo con signo es negativo hacia la izquierda (12° de margen)
+	# El Castillo de Lourdes no se ve mientras se maneja (al salir quedaba suelto en el cielo, al noroeste): sale solo en el plano
+	# de llegada, ya reubicado delante de la garita (el corte de cámara oculta el cambio).
+	var show_castle := mode == Mode.ARRIVED and castle_relocated
 	_castle.visible = show_castle
 	if _mesa != null:
 		_mesa.visible = show_castle
@@ -274,8 +279,8 @@ func _place_chase_camera(delta: float, snap: bool) -> void:
 	var yaw := _cam_yaw + _orbit_yaw
 	var back := Vector3(sin(yaw), 0.0, cos(yaw))
 	# 3. Posición: detrás y arriba; a más velocidad se estira hacia atrás (efecto elástico) y sube un poco
-	var distance := cam_distance + cam_stretch * fraction + (0.8 if _car.boosting() else 0.0)
-	var height := cam_height + 0.25 * fraction + _orbit_pitch * distance
+	var distance := (cam_distance + cam_stretch * fraction + (0.8 if _car.boosting() else 0.0)) * _cam_size
+	var height := cam_height * _cam_size + 0.25 * fraction + _orbit_pitch * distance
 	var wanted := car_pos + back * distance + Vector3(0.0, height, 0.0)
 	var current := _cam.global_position
 	if snap:
@@ -286,7 +291,7 @@ func _place_chase_camera(delta: float, snap: bool) -> void:
 		current.y = lerpf(current.y, wanted.y, 1.0 - exp(-8.0 * delta))
 	# 4. Mira un poco por delante del auto: el taxi queda en el tercio de abajo de la pantalla y se ve más calle
 	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var target: Vector3 = car_pos + ahead * (3.2 + float(_car.speed) * 0.1) + Vector3(0.0, 1.25 + _orbit_pitch * 2.0, 0.0)
+	var target: Vector3 = car_pos + ahead * (3.2 * _cam_size + float(_car.speed) * 0.1) + Vector3(0.0, 1.25 * _cam_size + _orbit_pitch * 2.0, 0.0)
 	var camera_basis := Basis.looking_at((target - current).normalized(), Vector3.UP)
 	# se inclina hacia el lado de la curva (y con el derrape)
 	var roll_target := clampf(-_car.steer * fraction * 0.012 + _car.slip() * 0.02, -0.03, 0.03)
@@ -306,6 +311,13 @@ func _place_chase_camera(delta: float, snap: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# La rueda del ratón cambia de estación de radio (TaxiRadio)
+	if mode == Mode.DRIVE and event is InputEventMouseButton and event.pressed:
+		var button := (event as InputEventMouseButton).button_index
+		if button == MOUSE_BUTTON_WHEEL_UP or button == MOUSE_BUTTON_WHEEL_DOWN:
+			radio.step(1 if button == MOUSE_BUTTON_WHEEL_UP else -1)
+			get_viewport().set_input_as_handled()
+			return
 	# El ratón orbita la cámara alrededor del taxi (como en GTA V); vuelve sola detrás del auto
 	if mode != Mode.DRIVE or not (event is InputEventMouseMotion) or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -349,6 +361,9 @@ func _process_drive(delta: float) -> void:
 func _say(node_id: String, key: String, cooldown: float, interrupt := false) -> bool:
 	if drive_time - float(_last_said.get(key, -999.0)) < cooldown:
 		return false
+	node_id = _cheat_line(node_id)
+	if node_id == "":
+		return false
 	if DialogueManager.is_playing() and not (interrupt and DialogueManager.current_node_id in INTERRUPTIBLE):
 		return false
 	if GameFlow.qte_active:
@@ -357,6 +372,89 @@ func _say(node_id: String, key: String, cooldown: float, interrupt := false) -> 
 	spoken.append(node_id)
 	DialogueManager.play_node(node_id)
 	return true
+
+
+# ---------- códigos secretos: maneja Nash ----------
+
+## Lo que diría Wilmer, en boca (pensamiento) de Nash cuando maneja él; "" = no se dice nada.
+const CHEAT_LINES := {
+	"TAXI_CHICHA": "NASH_MANEJA_RADIO", "TAXI_TRAFICO_1": "NASH_MANEJA_TRAFICO_1", "TAXI_TRAFICO_2": "NASH_MANEJA_TRAFICO_2",
+	"TAXI_FRENO": "NASH_MANEJA_FRENO", "TAXI_CHOQUE_1": "NASH_MANEJA_CHOQUE_1", "TAXI_CHOQUE_2": "NASH_MANEJA_CHOQUE_2",
+	"TAXI_APURA": "NASH_MANEJA_APURA", "TAXI_QTE_OK": "NASH_MANEJA_QTE_OK", "TAXI_QTE_FAIL": "NASH_MANEJA_QTE_FAIL",
+	"TAXI_LOURDES": "TAXI_LOURDES",
+}
+## Por vehículo: medio largo, medio ancho y límite lateral (choques y rieles), asiento del chofer (Nash) y faros.
+const VEHICLE_BODY := {
+	"bus": {"half": Vector2(5.3, 1.3), "lateral": 2.7, "seat": Vector3(-0.78, 1.05, -4.1), "lights": -5.3, "cam": 2.0},
+	"toyota": {"half": Vector2(2.6, 0.97), "lateral": 3.0, "seat": Vector3(-0.43, 0.42, -0.15), "lights": -2.6, "cam": 1.15},
+	"negro": {"half": Vector2(2.25, 0.88), "lateral": 3.1, "seat": Vector3(-0.42, 0.2, 0.0), "lights": -2.3, "cam": 1.05},
+	"wilmer": {"half": Vector2(2.1, 0.88), "lateral": 3.1, "seat": Vector3(-0.42, 0.18, 0.05), "lights": -2.3, "cam": 1.0},
+	"combi": {"half": Vector2(2.4, 0.95), "lateral": 3.0, "seat": Vector3(-0.45, 0.45, -1.35), "lights": -2.5, "cam": 1.2},
+}
+var _cheat_model: Node3D
+## Qué tan lejos y alta va la cámara de persecución según el vehículo (el bus necesita el doble).
+var _cam_size := 1.0
+var _passenger_home := Transform3D.IDENTITY
+var _vehicle_applied := ""
+
+
+func _cheat_line(node_id: String) -> String:
+	if not Cheats.nash_drives():
+		return node_id
+	if node_id == "TAXI_CHICHA" and not chicha_on:  # sin Wilmer, Nash prende la radio él mismo
+		chicha_on = true
+		radio.turn_on_default()
+	return str(CHEAT_LINES.get(node_id, ""))
+
+
+func _nash_start_line() -> void:
+	var line := "NASH_MANEJA_" + Cheats.vehicle.to_upper()
+	if DialogueManager.has_node_id(line):
+		DialogueManager.play_node(line)
+
+
+## Un código secreto escrito durante el viaje: el vehículo cambia en el acto (y Nash lo comenta).
+func _on_cheat(_code: String, effect: String) -> void:
+	if effect == "call_lucia" or mode == Mode.ARRIVED:
+		return
+	_apply_vehicle(effect)
+	if Cheats.nash_drives():
+		DialogueManager.stop_dialogue()
+		_nash_start_line()
+
+
+## Pone el vehículo del código (o devuelve el taxi con Wilmer al volante si `effect` es ""): modelo, Nash en el asiento del chofer,
+## Wilmer fuera, medidas de choque y faros.
+func _apply_vehicle(effect: String) -> void:
+	if effect == _vehicle_applied:
+		return
+	var visual := _car.get_node("Visual") as Node3D
+	var taxi_model := visual.get_node("TaxiModel") as Node3D
+	var driver := visual.get_node_or_null("Driver") as Node3D
+	var passenger := visual.get_node_or_null("Passenger") as Node3D
+	if _vehicle_applied == "" and passenger != null:
+		_passenger_home = passenger.transform
+	if _cheat_model != null:
+		_cheat_model.queue_free()
+		_cheat_model = null
+	_vehicle_applied = effect
+	var body: Dictionary = VEHICLE_BODY.get(effect, VEHICLE_BODY["wilmer"])
+	var model_id: String = Cheats.VEHICLE_MODEL.get(effect, "taxi")
+	taxi_model.visible = model_id == "taxi"
+	if model_id != "taxi":
+		_cheat_model = (load("res://scenes/models/%s.scn" % model_id) as PackedScene).instantiate() as Node3D
+		_cheat_model.name = "CheatModel"
+		visual.add_child(_cheat_model)
+	if driver != null:
+		driver.visible = effect == ""
+	if passenger != null:
+		passenger.transform = _passenger_home if effect == "" else Transform3D(Basis.IDENTITY, body["seat"])
+	var lights := visual.get_node_or_null("Headlights") as Node3D
+	if lights != null:
+		lights.position.z = float(body["lights"])
+	_cam_size = float(body.get("cam", 1.0))
+	var half: Vector2 = body["half"]
+	_car.set_body_size(half.x, half.y, float(body["lateral"]), _cheat_model if _cheat_model != null else taxi_model)
 
 
 ## ¿Hay un auto o bus por delante, a pocos metros y casi en el carril del jugador? (Wilmer se queja de quien estorba).
@@ -427,9 +525,7 @@ func _on_node_event(event_name: String, _node_id: String) -> void:
 		_begin_drive()
 	elif event_name == "chicha_on":
 		chicha_on = true
-		Sfx.play("radio_tune", -9.0)  # Wilmer prende la radio: se sintoniza y entra la cumbia (assets/audio/music/radio.ogg)
-		if DisplayServer.get_name() != "headless":
-			MusicManager.play_for("radio")
+		radio.turn_on_default()  # Wilmer prende la radio: se sintoniza y entra la cumbia (la rueda del ratón cambia de estación)
 
 
 func _begin_drive() -> void:
@@ -461,12 +557,15 @@ func _on_car_stopped() -> void:
 	Sfx.play("handbrake", -7.0)
 	_drive_hud.visible = false
 	_relocate_castle()  # por si no se alcanzó antes (el jugador no lo ve: la cámara cambia de plano ahora mismo)
+	_castle.visible = true  # solo aquí, en el plano de llegada (manejando no se ve)
+	if _mesa != null:
+		_mesa.visible = true
 	for vehicle: Node in _traffic:  # la calle de la garita queda libre para el plano de llegada
 		vehicle.freeze()
 	_arrival_cam.make_current()
 	arrived.emit()
 	_direct_arrival()
-	DialogueManager.play_node("TAXI_LLEGADA")
+	DialogueManager.play_node("NASH_MANEJA_LLEGADA" if Cheats.nash_drives() else "TAXI_LLEGADA")
 
 
 ## La conversación de la llegada se ve solo desde afuera, con tomas del ambiente y de lo que viene (nunca dentro del taxi):
@@ -510,8 +609,9 @@ func _on_qte_finished(success: bool) -> void:
 	if success:
 		_car.boost(qte_boost, qte_boost_seconds)
 	if mode == Mode.DRIVE:
-		spoken.append("TAXI_QTE_OK" if success else "TAXI_QTE_FAIL")
-		DialogueManager.play_node("TAXI_QTE_OK" if success else "TAXI_QTE_FAIL")
+		var line := _cheat_line("TAXI_QTE_OK" if success else "TAXI_QTE_FAIL")
+		spoken.append(line)
+		DialogueManager.play_node(line)
 
 
 ## Reubica el Castillo de Lourdes delante de la garita cuando ya quedó atrás, fuera de la vista del jugador.
@@ -531,8 +631,14 @@ func _relocate_castle() -> void:
 		return
 	castle_relocated = true
 	var drop := _castle.global_position.y - _mesa.global_position.y  # la meseta cuelga bajo el castillo
-	var stop_pos: Vector3 = _car.global_position
-	var toward := stop_pos - castle_arrival_position
+	# Se para dentro del plano de llegada: delante de la ArrivalCam, un poco a la izquierda del cartel de Cráter (la tercera toma sube
+	# la mirada hacia ella) y lo bastante cerca para que la niebla no se la coma.
+	var fwd := -_arrival_cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized().rotated(Vector3.UP, castle_arrival_yaw)
+	var spot := _arrival_cam.global_position + fwd * castle_arrival_distance
+	spot.y = _car.global_position.y + castle_arrival_rise
+	var toward := _arrival_cam.global_position - spot
 	toward.y = 0.0
-	_castle.global_transform = Transform3D(Basis.looking_at(-toward.normalized(), Vector3.UP), castle_arrival_position)
-	_mesa.global_position = castle_arrival_position - Vector3(0.0, drop, 0.0)
+	_castle.global_transform = Transform3D(Basis.looking_at(-toward.normalized(), Vector3.UP), spot)
+	_mesa.global_position = spot - Vector3(0.0, drop, 0.0)

@@ -10,6 +10,8 @@ extends CanvasLayer
 @onready var _line: Label = %LineLabel
 @onready var _translation: Label = %TranslationLabel
 @onready var _screen: Label = %ScreenTextLabel
+var _screen_sub: Label
+var _hud_hidden_by_screen := false
 
 ## Un pensamiento no se confunde con una frase dicha (hoja de estilo): cursiva gris azulado, nombre con "(piensa)" y el
 ## aro del retrato también gris azulado en vez de naranja.
@@ -126,7 +128,27 @@ func _apply_style() -> void:
 	UiStyle.style(_line, UiStyle.body(), UiStyle.px(32), UiStyle.WHITE, 0)
 	_line.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	_line.add_theme_constant_override("shadow_offset_y", 1)
-	UiStyle.style(_screen, UiStyle.title(), UiStyle.px(66), UiStyle.WHITE, 8)
+	# Texto de pantalla de los finales ("EQUILIBRIO ALCANZADO" + detalle): con la letra de las tarjetas de la intro (TitleCards: título
+	# grande espaciado y debajo la línea condensada), centrado y solo (el HUD se oculta mientras se ve).
+	var screen_box := VBoxContainer.new()
+	screen_box.name = "ScreenCard"
+	screen_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	screen_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	screen_box.add_theme_constant_override("separation", 18)
+	screen_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.get_parent().add_child(screen_box)
+	_screen.reparent(screen_box)
+	_screen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_card_style(_screen, "title", 92, Color(1, 1, 1), 10)
+	_screen_sub = Label.new()
+	_screen_sub.name = "ScreenSubLabel"
+	_screen_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_screen_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_screen_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_style(_screen_sub, "cond_semi", 54, Color(0.86, 0.89, 0.93), 8)
+	_screen_sub.hide()
+	screen_box.add_child(_screen_sub)
+	_screen.visibility_changed.connect(_on_screen_visibility)
 
 	# línea "EN SIMPLE:" — rótulo ámbar condensado + texto ámbar normal (solo con la Visión activa)
 	_translation_row = HBoxContainer.new()
@@ -265,8 +287,35 @@ func _on_screen_text(lines: Array, node_id: String) -> void:
 		if tex != null:
 			_show_end_card(tex)
 			return
-	_screen.text = "\n".join(PackedStringArray(lines))
+	_screen.text = str(lines[0]) if lines.size() > 0 else ""
+	_screen_sub.text = "\n".join(PackedStringArray(lines.slice(1)))
+	_screen_sub.visible = _screen_sub.text != ""
 	_screen.show()
+	if not _hud_hidden_by_screen:
+		_hud_hidden_by_screen = true
+		GameFlow.set_hud_visible(false)
+
+
+## Igual que TitleCards._style_label: misma fuente, tamaño y separación entre letras que las tarjetas de la intro.
+func _card_style(label: Label, font_name: String, size: int, color: Color, spacing: int) -> void:
+	var font := FontVariation.new()
+	font.base_font = UiStyle.named(font_name)
+	font.spacing_glyph = spacing
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", UiStyle.title_px(size) if font_name == "title" else size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("outline_size", 6)
+
+
+func _on_screen_visibility() -> void:
+	if _screen.visible:
+		return
+	_screen_sub.hide()
+	if _hud_hidden_by_screen:
+		_hud_hidden_by_screen = false
+		if GameFlow.state != GameFlow.State.EPILOGUE and GameFlow.state != GameFlow.State.CREDITS:
+			GameFlow.set_hud_visible(true)
 
 
 func _show_end_card(tex: Texture2D) -> void:

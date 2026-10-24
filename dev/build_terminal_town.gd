@@ -591,7 +591,7 @@ static func _avenue(b: Node, root: Node3D, rnd: RandomNumberGenerator) -> void:
 	small_car(b, root, "ParkedCar3", Vector3(21, 0, 49.0), 90, Color(0.1, 0.12, 0.16))
 	# (sin ParkedCar4: un auto pegado a la trompa del taxi de Wilmer estorbaba el primer encuentro; ese tramo queda despejado)
 	# Se maneja por la derecha: en la mitad norte de la avenida los autos van al OESTE y en la mitad sur, al ESTE (estacionados igual)
-	small_car(b, root, "ParkedCar5", Vector3(-40, 0, 69.5), -90, Color(0.1, 0.1, 0.13))
+	small_car(b, root, "ParkedCar5", Vector3(-33, 0, 69.5), -90, Color(0.1, 0.1, 0.13))  # en lo plano: en x = -40 empieza la rampa y quedaba medio en el aire
 	small_car(b, root, "ParkedCar6", Vector3(-12, 0, 69.5), -90, Color(0.8, 0.8, 0.82))
 	small_car(b, root, "ParkedCar7", Vector3(30, 0, 69.5), -90, Color(0.5, 0.5, 0.55))
 	combi(b, root, "Combi2", Vector3(36, 0, 49.0), 90)
@@ -976,7 +976,7 @@ static func _kiosk(b: Node, root: Node3D, node_name: String, pos: Vector3, facin
 		cover_mat.emission_enabled = true
 		cover_mat.emission_texture = cover_mat.albedo_texture
 		cover_mat.emission_energy_multiplier = 0.55
-	b._interactable(root, interact_name, "TERM_QUIOSCO", pos + Vector3(0, 1.5, 0) + fwd * 2.0, Vector3(5, 3, 5), "Mirar")
+	b._interactable(root, interact_name, "TERM_QUIOSCO", pos + Vector3(0, 1.5, 0) + fwd * 2.0, Vector3(3, 3, 4), "Mirar")
 
 
 ## Puesto de la anticuchera, como en la ilustración: una parrilla de fierro sobre cuatro patas con las brasas encendidas y los palitos

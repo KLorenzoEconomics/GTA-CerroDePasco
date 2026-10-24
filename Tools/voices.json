@@ -16,6 +16,8 @@
     "JALADOR_2":   { "voice_id": "BStzLkG6gUlS4Yg1aGsm", "note": "Grita 'Huancayo'." },
     "JALADOR_3":   { "voice_id": "fdzQRxr856fVjL8m9qQy", "note": "Grita 'Yanahuanca'." },
     "MINERO_VE":   { "voice_id": "sEVQHGbAYiKNg5x7kPXC", "note": "Venezolano." },
-    "MINERO_PE":   { "voice_id": "BStzLkG6gUlS4Yg1aGsm", "note": "Peruano." }
+    "MINERO_PE":   { "voice_id": "BStzLkG6gUlS4Yg1aGsm", "note": "Peruano." },
+    "CHOFER":      { "voice_id": "fdzQRxr856fVjL8m9qQy", "note": "Chofer molesto en la avenida (voz del jalador 1)." },
+    "COBRADOR_BUS": { "voice_id": "BStzLkG6gUlS4Yg1aGsm", "note": "Cobrador de bus apurado (voz del jalador 2)." }
   }
 }

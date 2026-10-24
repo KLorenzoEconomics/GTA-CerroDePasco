@@ -66,7 +66,7 @@ func _ready() -> void:
 	var t_start := _sim_time
 	DialogueManager.play_node("END_VERDADERO")
 	if not await _until(func() -> bool: return level.ending_phase == "chat", 30.0):
-		return _fail("tras la firma Nash debía ir hacia la puerta y Lucía alcanzarlo")
+		return _fail("tras la firma Nash debía ir a la esquina de la puerta y Lucía alcanzarlo")
 	var t_chat := _sim_time
 	if nash.global_position.distance_to(level.CHAT_NASH) > 0.3 or lucia.global_position.distance_to(level.CHAT_LUCIA) > 0.3:
 		return _fail("Nash y Lucía debían quedar frente a frente (Nash %s, Lucía %s)" % [nash.global_position, lucia.global_position])

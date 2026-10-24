@@ -51,6 +51,7 @@ var _jump_anim: StringName = &""
 
 
 func _ready() -> void:
+	add_to_group("character_models")  # player.gd los busca cuando Nash intenta golpear a alguien
 	_setup_speech()
 	_apply_foot_lift()
 	_base_y = position.y

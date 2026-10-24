@@ -36,6 +36,8 @@ func _ready() -> void:
 		"intro": await _shot_intro(shot)
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
+		"truco": await _shot_truco(shot)
+		"radio": await _shot_radio(shot)
 		"route": await _shot_route(shot)
 		"pit": await _shot_pit(shot)
 		"castle": await _shot_castle(shot)
@@ -200,7 +202,7 @@ func _shot_terminal(_shot: String) -> void:
 		["terminal_subida_oeste", Vector3(-10, 1.7, 55), Vector3(-80, 15.0, 60), 70.0],
 		["terminal_calle_acceso", Vector3(-20, 1.7, 70), Vector3(-20, 5.0, 150), 62.0],  # la calle de acceso hacia el sur, como la foto
 		["terminal_wilmer_alto", Vector3(-28, 6.0, 53), Vector3(-34, 1.0, 45), 62.0],
-		["terminal_calle", Vector3(-70, 1.7, 63), Vector3(10, 4.0, 60), 62.0],  # a lo largo de la avenida, como la foto de referencia
+		["terminal_calle", Vector3(-70, 13.9, 63), Vector3(10, 4.0, 60), 62.0],  # sobre la rampa oeste (sube 0.404 por metro desde x = -40)  # a lo largo de la avenida, como la foto de referencia
 		["terminal_calle_norte", Vector3(-10, 1.7, 52), Vector3(60, 4.0, 62), 62.0],
 		["terminal_pasaje", Vector3(-1, 2.2, -12), Vector3(-1, 3.0, -52), 62.0],
 		["terminal_boleteria", Vector3(24, 2.2, -4), Vector3(32, 1.6, -15.5), 62.0],
@@ -552,6 +554,8 @@ func _shot_map(_shot: String) -> void:
 	Input.action_press("move_forward")
 	await _wait(5.0)
 	Input.action_release("move_forward")
+	ConsequenceManager.mark_fact("NASH_FACTO_01")  # dos apuntes ya pensados, para ver el panel
+	ConsequenceManager.mark_fact("NASH_FACTO_02")
 	GameFlow.get_node("HUD").toggle_map()
 	await _wait(0.5)
 	await _snap("mapa_completo")
@@ -582,6 +586,38 @@ func _shot_drive(_shot: String) -> void:
 	_bot = null
 	await _wait(1.5)
 	await _snap("taxi_k_garita")
+
+
+## La radio del taxi: el cartel de la estación al cambiar con la rueda del ratón.
+func _shot_radio(_shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	await _wait(2.0)
+	taxi.radio.step(1)
+	await _wait(0.6)
+	await _snap("radio_a_huayno")
+	taxi.radio.step(1)
+	taxi.radio.step(1)
+	await _wait(0.6)
+	await _snap("radio_b_salsa")
+
+
+## Códigos secretos: Nash maneja cada vehículo (truco_bus, truco_toyota, truco_negro, truco_wilmer, truco_combi; "truco" = todos).
+func _shot_truco(shot: String) -> void:
+	var list := ["bus", "toyota", "negro", "wilmer", "combi"] if shot == "truco" else [shot.get_slice("_", 1)]
+	for vehicle: String in list:
+		Cheats.vehicle = vehicle
+		var taxi := await _load_scene("res://scenes/Taxi.tscn")
+		await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+		_bot = TaxiBot.new()
+		_bot_car = taxi.get_node("DriveTaxi")
+		await _wait(3.0)
+		await _snap("truco_%s_a" % vehicle)
+		await _until(func() -> bool: return _bot_car.s >= 95.0 or taxi.mode == taxi.Mode.ARRIVED, 30.0)
+		await _snap("truco_%s_b" % vehicle)
+		_bot.release()
+		_bot = null
+	Cheats.vehicle = ""
 
 
 func _physics_process(_delta: float) -> void:
@@ -1055,6 +1091,9 @@ func _shot_salafocus(_shot: String) -> void:
 	DialogueManager.skip_line()
 	await _wait(1.5)
 	await _snap("salafocus_b_nash")
+	DialogueManager.skip_line()
+	await _wait(1.5)
+	await _snap("salafocus_b2_nash")
 	DialogueManager.stop_dialogue()
 	DialogueManager.play_node("SALA_LUCIA")
 	await _wait(2.0)

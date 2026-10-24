@@ -33,6 +33,8 @@ var minutes := float(START_MINUTES)
 ## Detiene el reloj sin importar el estado (la llegada cinematográfica al terminal).
 var hold := false
 var running := false
+## La reunión ya terminó (final): el reloj sigue corriendo, pero ya no hay límite de las 10:30 ni medianoche que cuenten.
+var settled := false
 
 var _start_minutes := float(START_MINUTES)
 var _warned := false
@@ -71,7 +73,7 @@ func set_minutes(value: float) -> void:
 	if not _passed and is_late():
 		_passed = true
 		deadline_passed.emit()
-	if not _midnight and minutes >= float(MIDNIGHT_MINUTES):
+	if not _midnight and not settled and minutes >= float(MIDNIGHT_MINUTES):
 		_midnight = true
 		midnight_passed.emit()
 	clock_changed.emit(minutes)
@@ -82,6 +84,7 @@ func reset() -> void:
 	_warned = false
 	_passed = false
 	_midnight = false
+	settled = false
 	hold = false
 	running = false
 	minutes = _start_minutes
@@ -89,12 +92,12 @@ func reset() -> void:
 
 
 func is_warning() -> bool:
-	return minutes >= float(DEADLINE_MINUTES) - WARNING_MINUTES
+	return not settled and minutes >= float(DEADLINE_MINUTES) - WARNING_MINUTES
 
 
 ## ¿Pasó el límite de las 10:30 p.m.?
 func is_late() -> bool:
-	return minutes >= float(DEADLINE_MINUTES)
+	return not settled and minutes >= float(DEADLINE_MINUTES)
 
 
 func minutes_left() -> float:
@@ -117,5 +120,7 @@ static func format_minutes(total_minutes: float) -> String:
 
 
 func _on_state_changed(new_state: int, _old_state: int) -> void:
-	# Corre mientras el jugador tiene control, hasta que se sienta a negociar.
-	running = new_state == GameFlow.State.TERMINAL or new_state == GameFlow.State.TAXI or new_state == GameFlow.State.PARAGSHA
+	# Corre mientras el jugador tiene control; sentado a negociar se detiene y, terminada la reunión (final), vuelve a correr.
+	if new_state == GameFlow.State.ENDING:
+		settled = true
+	running = new_state == GameFlow.State.TERMINAL or new_state == GameFlow.State.TAXI or new_state == GameFlow.State.PARAGSHA or new_state == GameFlow.State.ENDING

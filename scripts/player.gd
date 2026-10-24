@@ -73,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sensitivity := mouse_sensitivity * GameSettings.look_scale()  # OPCIONES → SENSIBILIDAD
 		_yaw.rotate_y(-event.relative.x * sensitivity)
 		_pitch.rotation.x = clampf(_pitch.rotation.x - event.relative.y * sensitivity, -1.2, 0.35)
+	elif event.is_action_pressed("attack") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_try_punch()
 	elif event.is_action_pressed("jump"):
 		if is_on_floor() and not scripted_motion and not GameFlow.is_player_locked() and not DialogueManager.is_playing():
 			velocity.y = jump_velocity
@@ -153,3 +155,39 @@ func _apply_anim_scale() -> void:
 		return
 	model.walk_speed_scale = SCRIPTED_WALK_SCALE if scripted_motion else MANUAL_WALK_SCALE
 	model.run_speed_scale = MANUAL_RUN_SCALE
+
+
+## Golpear (F o clic, como en GTA): Nash no le pega a nadie. Si hay alguien a mano, lo dice (NASH_NO_PELEA_*, en orden y sin
+## repetir seguido); lejos de todos no pasa nada.
+const PUNCH_REACH := 2.4
+const PUNCH_COOLDOWN := 2.5
+var _punch_line := 0
+var _punch_ready_at := 0.0
+
+
+func _try_punch() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _punch_ready_at or scripted_motion or GameFlow.is_player_locked() or DialogueManager.is_playing():
+		return
+	if GameFlow.state != GameFlow.State.TERMINAL and GameFlow.state != GameFlow.State.PARAGSHA:
+		return
+	var near := false
+	for node: Node in get_tree().get_nodes_in_group("character_models"):
+		var other := node as Node3D
+		if other == null or is_ancestor_of(other) or not other.is_visible_in_tree():
+			continue
+		if other.global_position.distance_to(global_position) < PUNCH_REACH:
+			near = true
+			break
+	if not near:
+		return
+	var lines: Array[String] = []
+	var i := 1
+	while DialogueManager.has_node_id("NASH_NO_PELEA_%02d" % i):
+		lines.append("NASH_NO_PELEA_%02d" % i)
+		i += 1
+	if lines.is_empty():
+		return
+	_punch_ready_at = now + PUNCH_COOLDOWN
+	DialogueManager.play_node(lines[_punch_line % lines.size()])
+	_punch_line += 1

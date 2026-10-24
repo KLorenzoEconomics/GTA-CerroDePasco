@@ -22,8 +22,10 @@ const REBINDABLE := [
 	{"id": "interact", "label": "Interactuar", "actions": ["interact"], "default": KEY_E, "extra": []},
 	{"id": "vision", "label": "Visión de Equilibrio", "actions": ["vision"], "default": KEY_Q, "extra": []},
 	{"id": "map", "label": "Mapa", "actions": ["map"], "default": KEY_M, "extra": []},
+	{"id": "attack", "label": "Golpear", "actions": ["attack"], "default": KEY_F, "extra": [], "mouse": {"attack": MOUSE_BUTTON_LEFT}},
+	# el clic izquierdo también pasa el diálogo, salta cinemáticas (mantenido) y los créditos (solo "advance": no salta ni frena)
 	{"id": "advance", "label": "Acción (diálogo, saltar, freno de mano)", "actions": ["advance", "jump", "qte_press", "handbrake"],
-		"default": KEY_SPACE, "extra": []},
+		"default": KEY_SPACE, "extra": [], "mouse": {"advance": MOUSE_BUTTON_LEFT}},
 ]
 
 static var _cache := {}
@@ -181,6 +183,11 @@ static func apply_bindings() -> void:
 			if main == int(entry["default"]):
 				for extra: int in entry["extra"]:
 					_add_key(action, extra)
+			var mouse: Dictionary = entry.get("mouse", {})
+			if mouse.has(action):  # el clic va siempre, aunque se cambie la tecla
+				var click := InputEventMouseButton.new()
+				click.button_index = int(mouse[action]) as MouseButton
+				InputMap.action_add_event(action, click)
 
 
 static func _add_key(action: String, keycode: int) -> void:

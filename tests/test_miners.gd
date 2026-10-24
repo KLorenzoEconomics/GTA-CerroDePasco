@@ -16,7 +16,7 @@ const MAX_TRIS := 13000  # cuerpo ~7 000 + manos simples + cabeza con textura ~3
 const CROWD_MAX_TRIS := 3000
 const DAWN_ANIMS := {
 	"END_VERDADERO": ["cheer", "fist", "shout"], "END_ORGULLO": ["fist", "shout", "idle"],
-	"END_PAZFRIA": ["walk"], "END_APAGADA": ["idle"],
+	"END_PAZFRIA": ["walk", "idle"], "END_APAGADA": ["idle", "shout", "fist"],  # en paro frente a Lourdes  # paz fría: vuelven al turno caminando y unos pocos se quedan mirando
 }
 
 
@@ -102,7 +102,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 		DialogueManager.stop_dialogue()
 		var models := dawn.find_children("*", "CharacterModel", false, false)
-		var expected := 8 if ending == "END_APAGADA" else 48
+		var lourdes := dawn.get_node_or_null("Lourdes")
+		if ending == "END_APAGADA":  # el paro: los mineros frente a Lourdes, que les habla
+			if lourdes == null:
+				return _fail("END_APAGADA: Lourdes debía estar frente a los mineros en paro")
+			models.erase(lourdes)
+		var expected := 48
 		if models.size() != expected:
 			return _fail("%s: %d mineros animados (se esperaban %d)" % [ending, models.size(), expected])
 		for model in models:

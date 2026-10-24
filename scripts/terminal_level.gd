@@ -6,6 +6,7 @@ extends "res://scripts/level.gd"
 ## Mientras dura la llegada el reloj de la misión (MissionClock) está detenido.
 
 const TIMINGS_PATH := "res://Content/Data/intro_timings.tres"
+const AssetFolder := preload("res://scripts/asset_folder.gd")
 ## El auto viene por la calle que sube hasta el arco azul del sur (x = -20), entra al patio y se detiene en CAR_STOP (centro-sur),
 ## mirando al noreste. El recorrido es una recta hasta ARCH_IN y una curva (Bézier cuadrática) hasta CAR_STOP.
 const CAR_START := Vector3(-20.0, 0.0, 125.0)
@@ -58,6 +59,8 @@ var _path_len: PackedFloat32Array = PackedFloat32Array()
 @onready var _car: Node3D = $BlackCar
 ## El motor del auto negro (sonido con posición pegado al auto) mientras dura la llegada.
 var _car_engine: AudioStreamPlayer3D
+## Copia de la lluvia del jugador que cae durante la llegada mientras Nash sigue dentro del auto (oculto, y su lluvia con él).
+var _arrival_rain: GPUParticles3D
 @onready var _door: Node3D = $BlackCar/RearDoor
 
 
@@ -76,6 +79,10 @@ func _ready() -> void:
 	_build_path()
 	_face_start()
 	_ambient_sound()
+	_hug_avenue_path()
+	for car in get_tree().get_nodes_in_group("traffic_cars"):
+		if is_ancestor_of(car) and car.has_signal("blocked_by_player"):
+			car.blocked_by_player.connect(_on_blocked_by_player)
 	if GameFlow.consume_arrival():
 		_arrival()
 
@@ -99,7 +106,7 @@ func _arrival() -> void:
 	_place_car(0.0)
 	_door.rotation_degrees.y = 0.0
 	_player.visible = false
-	_set_rain(false)  # antes de que Nash baje del auto no llueve
+	_start_arrival_rain()  # llueve desde el primer cuadro, aunque Nash (y su lluvia) siga oculto en el auto
 	_player.scripted_motion = true
 	_player.global_position = DOOR_POS
 	var face: Vector3 = VIA_POS - DOOR_POS
@@ -145,8 +152,10 @@ func _arrival() -> void:
 			_place_car(1.0 - back * back)  # acelera hacia atrás, por el mismo camino
 		# Nash aparece con la puerta ya abierta y camina a su lugar
 		if open_t > 0.5:
-			_player.visible = true
-			_set_rain(true)
+			if not _player.visible:
+				_player.visible = true
+				_set_rain(true)
+				_stop_arrival_rain()
 		if elapsed >= walk0:
 			var walk := clampf((elapsed - walk0) / maxf(walk_secs, 0.01), 0.0, 1.0)
 			var before := _player.global_position
@@ -238,6 +247,87 @@ func _board_taxi() -> void:
 func _ambient_sound() -> void:
 	Sfx.attach_loop_3d(get_node_or_null("AnticuchoStandGroup") as Node3D, "sizzle", -7.0, 1.0, 16.0, 3.0)
 	Sfx.attach_loop_3d(get_node_or_null("BusNW1") as Node3D, "engine_diesel", -17.0, 0.75, 30.0, 5.0)
+	_ticket_radio()
+
+
+## Frases de quien maneja cuando Nash se le para delante (TERM_CRUZA_*: CHOFER en los autos, COBRADOR_BUS en los buses); van
+## rotando por tipo para no repetir seguido y hay una pausa entre reclamos.
+const CRUZA_COOLDOWN := 6.0
+var _cruza_last := -100.0
+var _cruza_next := {"CHOFER": 0, "COBRADOR_BUS": 0}
+
+
+func _on_blocked_by_player(car: Node3D) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _cruza_last < CRUZA_COOLDOWN or DialogueManager.is_playing() or GameFlow.is_player_locked() or not arrival_done:
+		return
+	var speaker := "COBRADOR_BUS" if str(car.get_meta("kind", "car")) == "bus" else "CHOFER"
+	var options: Array[String] = []
+	var i := 1
+	while DialogueManager.has_node_id("TERM_CRUZA_%02d" % i):
+		var node: Dictionary = DialogueManager.nodes["TERM_CRUZA_%02d" % i]
+		if str((node.get("lines", [{}]) as Array)[0].get("speaker", "")) == speaker:
+			options.append("TERM_CRUZA_%02d" % i)
+		i += 1
+	if options.is_empty():
+		return
+	_cruza_last = now
+	var pick: String = options[int(_cruza_next[speaker]) % options.size()]
+	_cruza_next[speaker] = int(_cruza_next[speaker]) + 1
+	Sfx.play_3d("horn", car.global_position, -3.0, randf_range(0.92, 1.05), 60.0)
+	DialogueManager.play_node(pick)
+
+
+## La avenida sube al oeste desde x = -40 con un quiebre (TerminalTown.grade): la curva del tráfico, con puntos cada 8 m, redondeaba
+## ese quiebre y los autos pasaban hasta 0.6 m sobre el asfalto. Se rehace con un punto cada 2 m a la altura exacta de la calzada en
+## los dos carriles rectos (los retornos en U, fuera de la vista, quedan como estaban).
+const AVENUE_GRADE_START := 40.0
+const AVENUE_GRADE_SLOPE := 0.404
+const AVENUE_LANES_Z := [56.0, 61.0]
+
+
+func _hug_avenue_path() -> void:
+	var path := get_node_or_null("AvenueTraffic") as Path3D
+	if path == null or path.curve == null:
+		return
+	var old := path.curve
+	var length := old.get_baked_length()
+	var points: Array[Vector3] = []
+	var offset := 0.0
+	while offset < length - 1.0:
+		var p := old.sample_baked(offset)
+		for lane_z: float in AVENUE_LANES_Z:
+			if absf(p.z - lane_z) < 0.05:
+				p.y = 0.04 + AVENUE_GRADE_SLOPE * maxf(0.0, -p.x - AVENUE_GRADE_START)
+		points.append(p)
+		offset += 2.0
+	var curve := Curve3D.new()
+	curve.bake_interval = old.bake_interval
+	var n := points.size()
+	for i in n + 1:
+		var handle := (points[(i + 1) % n] - points[(i - 1 + n) % n]) / 6.0
+		curve.add_point(points[i % n], -handle, handle)
+	path.curve = curve
+
+
+## Una radio vieja en la boletería: cumbia y, entre canción y canción, el locutor con las noticias de la huelga
+## (assets/audio/music/radio_terminal.ogg, de Tools/generate_radio.py). Se oye clara al acercarse y se pierde a ~22 m.
+func _ticket_radio() -> void:
+	var office := get_node_or_null("TicketOffice") as Node3D
+	var path := AssetFolder.find_file("res://assets/audio/music", "radio_terminal", AssetFolder.AUDIO_EXTS)
+	if office == null or path == "" or DisplayServer.get_name() == "headless":
+		return
+	var radio := AudioStreamPlayer3D.new()
+	radio.name = "Radio"
+	radio.stream = AssetFolder.looped(AssetFolder.load_audio(path))
+	radio.position = Vector3(0.0, 0.4, 1.7)  # en la ventana, hacia el patio
+	radio.volume_db = -6.0
+	radio.unit_size = 4.0
+	radio.max_distance = 22.0
+	radio.attenuation_filter_cutoff_hz = 3500.0  # de lejos suena apagada, como una radio de verdad
+	radio.bus = Sfx.BUS_AMBIENT
+	office.add_child(radio)
+	radio.play(randf() * 60.0)
 
 
 func _wait_free(seconds: float) -> void:
@@ -339,6 +429,34 @@ func _set_rain(on: bool) -> void:
 		rain.emitting = on
 
 
+## La lluvia del jugador cuelga de Nash: oculto él, se oculta ella. Mientras está en el auto cae una copia en su lugar.
+func _start_arrival_rain() -> void:
+	var rain := _player.get_node_or_null("Rain") as GPUParticles3D
+	if rain == null or _arrival_rain != null:
+		return
+	_arrival_rain = rain.duplicate() as GPUParticles3D
+	add_child(_arrival_rain)
+	_arrival_rain.global_transform = rain.global_transform
+	_arrival_rain.emitting = true
+	_arrival_rain.restart()  # con su preprocess ya cae a pleno
+	rain.emitting = true
+	rain.restart()
+
+
+## Al aparecer Nash su lluvia toma el relevo: la copia deja de emitir y sus gotas terminan de caer (o se quita ya).
+func _stop_arrival_rain(now := false) -> void:
+	if _arrival_rain == null:
+		return
+	_arrival_rain.emitting = false
+	if now:
+		_arrival_rain.queue_free()
+		_arrival_rain = null
+		return
+	var drop := _arrival_rain
+	_arrival_rain = null
+	get_tree().create_timer(drop.lifetime + 0.2).timeout.connect(drop.queue_free)
+
+
 func _build_path() -> void:
 	_path = PackedVector3Array([CAR_START, ARCH_IN])
 	for i in range(1, 25):
@@ -407,6 +525,7 @@ func _end_arrival() -> void:
 	if not zoomed:  # tras el zoom se juega desde la cámara en que quedó Nash al bajar (sin giro)
 		_face_start()
 	_set_rain(true)
+	_stop_arrival_rain(true)
 	_player.visible = true
 	_player.scripted_motion = false
 	(_player.get_node("CameraYaw/CameraPitch/Arm/Camera3D") as Camera3D).make_current()

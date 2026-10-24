@@ -36,6 +36,7 @@ const OBJECTIVES := {
 ## Al terminar el nodo (clave) se pasa al estado (valor). La intro la maneja su propio nivel.
 const NODE_TRANSITIONS := {
 	"TAXI_LLEGADA": State.PARAGSHA,
+	"NASH_MANEJA_LLEGADA": State.PARAGSHA,  # la llegada cuando maneja Nash (códigos secretos)
 	"PAR_LOURDES": State.NEGOTIATION,
 	"PAR_LOURDES_TARDE": State.NEGOTIATION,
 	# El final verdadero no tiene amanecer: termina en la escena de la empresa (portada, cartel final y créditos).
@@ -264,6 +265,7 @@ func start_new_game() -> void:
 		await get_tree().process_frame
 	ConsequenceManager.reset()
 	MissionClock.reset()
+	Cheats.reset()  # los códigos duran una partida
 	time_up = false
 	arrival_pending = false
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
@@ -486,6 +488,8 @@ func _setup_input() -> void:
 		"advance": [KEY_SPACE], "jump": [KEY_SPACE], "qte_press": [KEY_SPACE],
 		# Al manejar (como en GTA V con teclado): ESPACIO = freno de mano (derrape), C = mirar hacia atrás
 		"handbrake": [KEY_SPACE], "look_back": [KEY_C],
+		# Golpear (como en GTA): F o clic izquierdo (el clic lo agrega GameSettings); Nash se niega si hay alguien cerca (player.gd)
+		"attack": [KEY_F],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):

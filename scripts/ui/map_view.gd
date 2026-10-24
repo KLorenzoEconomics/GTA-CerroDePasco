@@ -84,10 +84,15 @@ func _font(kind: String, spacing := 0.0) -> Font:
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_targets()
-	clip_contents = true
+	clip_contents = true  # el radar recorta el mapa a su ventana (el mapa completo lo apaga en _ready: sus apuntes van al costado)
 	_build_route()
 	_build_rings()
 	_build_houses()
+
+
+func _ready() -> void:
+	if mode == Mode.FULL:
+		clip_contents = false  # el mapa completo ya dibuja su propio fondo y borde; los apuntes de Nash salen a su derecha
 
 
 func _exit_tree() -> void:
@@ -202,6 +207,35 @@ func _draw_tooltip() -> void:
 
 
 ## Franja de la leyenda bajo el mapa: los iconos con su nombre, en una fila.
+## Apuntes de Nash (a la derecha del mapa, fuera de él: no tapa rótulos): los factos ya pensados con Q, para llegar a la negociación
+## sabiendo qué buscar.
+func _draw_notes() -> void:
+	var ids: Array[String] = ConsequenceManager.all_facts()
+	if ids.is_empty():
+		return
+	var heard: Array[String] = ConsequenceManager.facts_heard
+	var at := Vector2(MAP_SIZE.x + 24, 0)
+	var w := 470.0
+	var h := 96.0 + 30.0 * ids.size()
+	draw_rect(Rect2(at, Vector2(w, h)), Color(INK, 0.97))
+	draw_rect(Rect2(at, Vector2(w, h)), Color(RED, 0.9), false, 2.0)
+	draw_rect(Rect2(at, Vector2(4, h)), RED)
+	var count := 0
+	for id in ids:
+		if heard.has(id):
+			count += 1
+	draw_string(_font("cond_bold", 2.0), at + Vector2(20, 34), "APUNTES DE NASH", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, WHITE)
+	draw_string(_font("cond_semi", 1.0), at + Vector2(w - 20, 34), "%d / %d" % [count, ids.size()], HORIZONTAL_ALIGNMENT_RIGHT, -1, 22, RED_LIGHT)
+	draw_string(_font("cond_semi", 1.0), at + Vector2(20, 62), "Q · PENSAR COMO NASH: PREPARA LA NEGOCIACIÓN", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("f0a94a"))
+	var y := at.y + 96.0
+	for id in ids:
+		var known := heard.has(id)
+		var title := str(DialogueManager.nodes.get(id, {}).get("factTitle", id)) if known else "· · ·"
+		draw_circle(Vector2(at.x + 28, y - 7), 6.0, RED if known else Color(GREY, 0.25))
+		draw_string(_font("cond_semi", 1.0), Vector2(at.x + 44, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, GREY if known else Color(GREY, 0.4))
+		y += 30.0
+
+
 func _draw_legend_strip() -> void:
 	draw_rect(Rect2(0, 1080, 1400, 50), Color(INK, 0.97))
 	draw_line(Vector2(0, 1080), Vector2(1400, 1080), Color(RED, 0.8), 2.0)
@@ -306,6 +340,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(BG, 0.96))
 	_draw_map(true)
 	_draw_selection()
+	_draw_notes()
 	_draw_legend_strip()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(RED, 0.9), false, 2.0)

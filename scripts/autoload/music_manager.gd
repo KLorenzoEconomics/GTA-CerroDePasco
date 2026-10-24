@@ -76,8 +76,9 @@ func resolve(key: String) -> String:
 	return ""
 
 
-## Pone la música de la clave con fundido cruzado. Si resuelve al mismo archivo que ya suena no lo reinicia.
-func play_for(key: String) -> void:
+## Pone la música de la clave con fundido cruzado. Si resuelve al mismo archivo que ya suena no lo reinicia. `start_at` (s, >= 0)
+## la arranca por ese punto (vuelta al principio si pasa del largo): la radio del taxi suena "en vivo".
+func play_for(key: String, start_at := -1.0) -> void:
 	current_key = key
 	var path := resolve(key)
 	if path == current_path:
@@ -93,8 +94,9 @@ func play_for(key: String) -> void:
 	var next := 1 - _active
 	_players[next].stream = stream
 	_players[next].volume_db = -80.0
-	_players[next].play()
-	_fade(next, volume_db, fade_in, false)
+	var length := stream.get_length()
+	_players[next].play(fmod(start_at, length) if start_at >= 0.0 and length > 0.0 else 0.0)
+	_fade(next, volume_db, fade_in if start_at < 0.0 else 0.35, false)
 	_active = next
 
 

@@ -36,6 +36,16 @@
       "name": "Anticuchera",
       "role": "Vendedora ambulante"
     },
+    "CHOFER": {
+      "name": "Chofer",
+      "role": "Avenida del terminal",
+      "portrait": false
+    },
+    "COBRADOR_BUS": {
+      "name": "Cobrador",
+      "role": "Bus interprovincial",
+      "portrait": false
+    },
     "JALADOR_1": {
       "name": "Jalador",
       "role": "Terminal terrestre"
@@ -156,6 +166,513 @@
           "speaker": "ANTICUCHERA",
           "text": "¡Anticuchos, anticuchos!",
           "shout": true
+        }
+      ]
+    },
+    "NASH_FACTO_01": {
+      "factTitle": "Estrategia dominante",
+      "lines": [
+        {
+          "id": "NASH_FACTO_01",
+          "speaker": "NASH",
+          "text": "Estrategia dominante: la que conviene pase lo que pase. Si a un lado le conviene negociar en todos los casos… va a negociar.",
+          "thought": true
+        }
+      ],
+      "translation": "Si una opción siempre te conviene más, la eliges. En la mesa, fíjate qué le conviene a cada lado de verdad.",
+      "focus": false
+    },
+    "NASH_FACTO_02": {
+      "factTitle": "Amenaza creíble",
+      "lines": [
+        {
+          "id": "NASH_FACTO_02",
+          "speaker": "NASH",
+          "text": "Una amenaza solo vale si cumplirla conviene. Si parar cuesta más que negociar, la huelga es un farol.",
+          "thought": true
+        }
+      ],
+      "translation": "Pregúntate si al otro le conviene cumplir su amenaza. Si no, no te asustes… pero tampoco se lo eches en cara.",
+      "focus": false
+    },
+    "NASH_FACTO_03": {
+      "factTitle": "Equilibrio de Nash",
+      "lines": [
+        {
+          "id": "NASH_FACTO_03",
+          "speaker": "NASH",
+          "text": "Equilibrio de Nash: nadie gana cambiando solo. Es estable… pero estable no siempre es lo mejor.",
+          "thought": true
+        }
+      ],
+      "translation": "Que un acuerdo no se mueva no quiere decir que sea el mejor posible para todos.",
+      "focus": false
+    },
+    "NASH_FACTO_04": {
+      "factTitle": "Mejora de Pareto",
+      "lines": [
+        {
+          "id": "NASH_FACTO_04",
+          "speaker": "NASH",
+          "text": "Mejora de Pareto: alguien gana y nadie pierde. Si existe, el trabajo es encontrar cómo llegar a ella.",
+          "thought": true
+        }
+      ],
+      "translation": "Busca el trato en el que los dos salen ganando más que ahora.",
+      "focus": false
+    },
+    "NASH_FACTO_05": {
+      "factTitle": "Inducción hacia atrás",
+      "lines": [
+        {
+          "id": "NASH_FACTO_05",
+          "speaker": "NASH",
+          "text": "Inducción hacia atrás: se empieza por el final. Si sé cómo responderá el otro, sé qué ofrecer primero.",
+          "thought": true
+        }
+      ],
+      "translation": "Piensa qué hará el otro después de tu jugada y decide desde ahí.",
+      "focus": false
+    },
+    "NASH_FACTO_06": {
+      "factTitle": "No humillar al rival",
+      "lines": [
+        {
+          "id": "NASH_FACTO_06",
+          "speaker": "NASH",
+          "text": "Humillar al rival tiene precio. El orgullo vuelve creíble una amenaza que no lo era.",
+          "thought": true
+        }
+      ],
+      "translation": "No ofendas a quien negocia contigo: puede cumplir su amenaza solo por orgullo.",
+      "focus": false
+    },
+    "NASH_FACTO_07": {
+      "factTitle": "MTPE concilia · SUNAFIL fiscaliza",
+      "lines": [
+        {
+          "id": "NASH_FACTO_07",
+          "speaker": "NASH",
+          "text": "Una promesa vale si alguien la hace cumplir. El Ministerio de Trabajo concilia; SUNAFIL fiscaliza.",
+          "thought": true
+        }
+      ],
+      "translation": "Un acuerdo con árbitro y con alguien que lo vigile les da confianza a los dos lados.",
+      "focus": false
+    },
+    "NASH_FACTO_08": {
+      "factTitle": "Esperar también cuesta",
+      "lines": [
+        {
+          "id": "NASH_FACTO_08",
+          "speaker": "NASH",
+          "text": "Esperar también cuesta. Cuando se acaba el tiempo, el valor que nadie tomó se pierde para todos.",
+          "thought": true
+        }
+      ],
+      "translation": "Si hay un buen trato sobre la mesa, no lo dejes pasar esperando algo mejor.",
+      "focus": false
+    },
+    "TERM_CRUZA_01": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_01",
+          "speaker": "CHOFER",
+          "text": "¡Cruza, compadre! ¿Qué esperas, que te toque la bocina?",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_02": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_02",
+          "speaker": "COBRADOR_BUS",
+          "text": "¡Joven, o sube o se quita! ¡Cruza, compadre!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_03": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_03",
+          "speaker": "CHOFER",
+          "text": "¡Oe, causa, muévete, que no tengo toda la noche!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_04": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_04",
+          "speaker": "COBRADOR_BUS",
+          "text": "¡Ahí nomás, ahí nomás! ¡Cruza, que me atraso!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_05": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_05",
+          "speaker": "CHOFER",
+          "text": "¡Ya pues, maestro! La pista no es pa' pararse a mirar.",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_06": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_06",
+          "speaker": "COBRADOR_BUS",
+          "text": "¡Gabardina! ¡Si no viaja, cruce pues, papá!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_07": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_07",
+          "speaker": "CHOFER",
+          "text": "¡Ay, el turista! ¡Cruza, compadre, que llueve!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "TERM_CRUZA_08": {
+      "lines": [
+        {
+          "id": "TERM_CRUZA_08",
+          "speaker": "CHOFER",
+          "text": "¡Avanza, hermanito, que el semáforo de aquí soy yo!",
+          "shout": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_NO_PELEA_01": {
+      "lines": [
+        {
+          "id": "NASH_NO_PELEA_01",
+          "speaker": "NASH",
+          "text": "No estoy tan molesto ahora como para golpear a nadie."
+        }
+      ],
+      "focus": false
+    },
+    "NASH_NO_PELEA_02": {
+      "lines": [
+        {
+          "id": "NASH_NO_PELEA_02",
+          "speaker": "NASH",
+          "text": "Vine a negociar, no a pelear."
+        }
+      ],
+      "focus": false
+    },
+    "NASH_NO_PELEA_03": {
+      "lines": [
+        {
+          "id": "NASH_NO_PELEA_03",
+          "speaker": "NASH",
+          "text": "Un golpe no mejora el pago de nadie. Ni el mío."
+        }
+      ],
+      "focus": false
+    },
+    "NASH_NO_PELEA_04": {
+      "lines": [
+        {
+          "id": "NASH_NO_PELEA_04",
+          "speaker": "NASH",
+          "text": "Tranquilo, Nash. La violencia es una estrategia dominada."
+        }
+      ],
+      "focus": false
+    },
+    "NASH_NO_PELEA_05": {
+      "lines": [
+        {
+          "id": "NASH_NO_PELEA_05",
+          "speaker": "NASH",
+          "text": "Guárdate los puños. Esta noche se gana con la cabeza."
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_BUS": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_BUS",
+          "speaker": "NASH",
+          "text": "Doce toneladas, cuarenta asientos vacíos y un solo pasajero apurado. En algún lugar, Pareto está llorando.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_TOYOTA": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_TOYOTA",
+          "speaker": "NASH",
+          "text": "Una Hilux. En Pasco esto no es una camioneta, es un estatus social con tracción en las cuatro ruedas.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_NEGRO": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_NEGRO",
+          "speaker": "NASH",
+          "text": "El auto que me trajo. El chofer no dijo una palabra en todo el viaje… yo tampoco voy a decirle que me lo llevé.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_WILMER": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_WILMER",
+          "speaker": "NASH",
+          "text": "Don Wilmer, prometo devolvérselo entero. Bueno… prometo devolvérselo.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_COMBI": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_COMBI",
+          "speaker": "NASH",
+          "text": "Una combi. Ya entiendo el idioma local: frenar es opcional y la bocina, obligatoria.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_RADIO": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_RADIO",
+          "speaker": "NASH",
+          "text": "A ver qué suena. Wilmer tenía razón: con música, el viaje sale a cuentas.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_TRAFICO_1": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_TRAFICO_1",
+          "speaker": "NASH",
+          "text": "Tráfico. El dilema del prisionero sobre ruedas: si todos cedieran, llegaríamos antes.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_TRAFICO_2": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_TRAFICO_2",
+          "speaker": "NASH",
+          "text": "Nadie cede el paso. Equilibrio de Nash en estado puro… y ninguno avanza.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_FRENO": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_FRENO",
+          "speaker": "NASH",
+          "text": "Frenar a tiempo también es una estrategia. Poco glamorosa, pero dominante.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_CHOQUE_1": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_CHOQUE_1",
+          "speaker": "NASH",
+          "text": "Eso no estaba en mi matriz de pagos.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_CHOQUE_2": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_CHOQUE_2",
+          "speaker": "NASH",
+          "text": "Nota mental: los rieles no negocian.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_APURA": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_APURA",
+          "speaker": "NASH",
+          "text": "Diez y veinte. Si llego tarde, Lourdes me lo cobra con intereses.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_QTE_OK": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_QTE_OK",
+          "speaker": "NASH",
+          "text": "¡Eso! La velocidad es el único recurso que hoy me sobra.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_QTE_FAIL": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_QTE_FAIL",
+          "speaker": "NASH",
+          "text": "La prisa no siempre paga. Llegaré… entero, que ya es bastante.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_MANEJA_LLEGADA": {
+      "lines": [
+        {
+          "id": "NASH_MANEJA_LLEGADA_01",
+          "speaker": "NASH",
+          "text": "Llegué. El vehículo… digamos que mañana lo devuelvo.",
+          "thought": true
+        },
+        {
+          "id": "NASH_MANEJA_LLEGADA_02",
+          "speaker": "NASH",
+          "text": "Ahora sí: la negociación. Esa no se maneja a lo loco.",
+          "thought": true
+        }
+      ],
+      "cinematic": true,
+      "focus": false
+    },
+    "NASH_TRUCO_ON": {
+      "lines": [
+        {
+          "id": "NASH_TRUCO_ON",
+          "speaker": "NASH",
+          "text": "Qué raro… de pronto tengo unas ganas enormes de manejar.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "NASH_TRUCO_OFF": {
+      "lines": [
+        {
+          "id": "NASH_TRUCO_OFF",
+          "speaker": "NASH",
+          "text": "Mejor que maneje Wilmer. Él conoce estas pistas… y yo conozco mis límites.",
+          "thought": true
+        }
+      ],
+      "focus": false
+    },
+    "CHEAT_LLAMADA_LUCIA": {
+      "call": {
+        "caller": "LUCIA",
+        "ring": 1.6
+      },
+      "effects": {
+        "flags": [
+          "LlamadaLucia"
+        ]
+      },
+      "focus": false,
+      "lines": [
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_01",
+          "speaker": "LUCIA",
+          "text": "¿Ya te vas, Nash? Pensé que los economistas se quedaban a ver los resultados."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_02",
+          "speaker": "NASH",
+          "text": "Los resultados ya los vi. Ocho por ciento y dos años de paz."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_03",
+          "speaker": "LUCIA",
+          "text": "No hablaba de la mina."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_04",
+          "speaker": "NASH",
+          "text": "Ese tono no viene en ningún modelo.",
+          "thought": true
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_05",
+          "speaker": "NASH",
+          "text": "¿Y de qué hablabas, entonces?"
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_06",
+          "speaker": "LUCIA",
+          "text": "De un café. Bien caliente, que aquí hace tres bajo cero. En La Cruz, a medianoche… y sin conciliadora."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_07",
+          "speaker": "NASH",
+          "text": "¿Sin testigos? Eso no lo fiscaliza SUNAFIL."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_08",
+          "speaker": "LUCIA",
+          "text": "Justamente. Esta vez negociamos solos, tú y yo. Sin actas."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_09",
+          "speaker": "NASH",
+          "text": "Entonces llevo mi mejor oferta."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_10",
+          "speaker": "LUCIA",
+          "text": "Más te vale. Y no llegues tarde: esta vez las condiciones las pongo yo."
+        },
+        {
+          "id": "CHEAT_LLAMADA_LUCIA_11",
+          "speaker": "NASH",
+          "text": "La primera negociación de la noche en la que no tengo ningún apuro por llegar al equilibrio.",
+          "thought": true
         }
       ]
     },

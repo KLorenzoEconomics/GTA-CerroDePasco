@@ -45,7 +45,7 @@ static func build(b: Node, root: Node3D) -> void:
 
 static func _ground(b: Node, market: Node3D, town: GDScript) -> void:
 	var road: Node3D = b._box(market, "PassageRoad", Vector3(11.0, 0.08, 40.0), Vector3(AXIS_X, 0.0, (Z_START + Z_END) / 2.0), Color.WHITE, false, 0.0, 0.2)
-	(road.get_child(0) as MeshInstance3D).material_override = town.tex_mat(b, "concrete_wet", Vector3(1.0 / 14.0, 1, 1.0 / 6.6), Vector3.ZERO, 0.0, 0.22, true)
+	(road.get_child(0) as MeshInstance3D).material_override = town.wet_concrete(b)  # el mismo concreto agrietado del patio (antes la textura estirada a toda la calle se veía lisa)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 515
 	for i in 7:  # charcos

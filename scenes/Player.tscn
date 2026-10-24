@@ -17,6 +17,7 @@ spread = 2.0
 initial_velocity_min = 16.0
 initial_velocity_max = 20.0
 gravity = Vector3(0, -6, 0)
+collision_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6eyey"]
 transparency = 1

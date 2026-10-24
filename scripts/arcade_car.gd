@@ -22,8 +22,9 @@ signal stopped
 signal crashed(strength: float, local_point: Vector3)
 
 ## Medidas del taxi (mitad del ancho y del largo, m) para chocar con el tráfico como un cuerpo sólido.
-const HALF_WIDTH := 0.88
-const HALF_LENGTH := 2.1
+## Medio ancho y medio largo de la carrocería para los choques (los cambia set_body_size: un código puede poner un bus).
+var half_width := 0.88
+var half_length := 2.1
 
 @export var max_speed := 26.0
 @export var acceleration := 15.0
@@ -239,7 +240,7 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.82
 			bumped.emit()
 			Sfx.play("crash_rail", clampf(-9.0 + impact * 0.5, -9.0, 0.0), randf_range(0.92, 1.08))
-			crashed.emit(impact, Vector3(outward * HALF_WIDTH, 0.6, -0.4))
+			crashed.emit(impact, Vector3(outward * half_width, 0.6, -0.4))
 	if s >= road.length - 0.3:  # se acabó la calle
 		s = road.length - 0.3
 		speed = minf(speed, 0.0)
@@ -343,7 +344,7 @@ func _resolve_traffic() -> void:
 		var best_axis := Vector2.ZERO
 		var separated := false
 		for axis: Vector2 in [my_f, my_r, of, orr]:
-			var radius_me := HALF_LENGTH * absf(axis.dot(my_f)) + HALF_WIDTH * absf(axis.dot(my_r))
+			var radius_me := half_length * absf(axis.dot(my_f)) + half_width * absf(axis.dot(my_r))
 			var radius_other := hl * absf(axis.dot(of)) + hw * absf(axis.dot(orr))
 			var gap := (my_c - oc).dot(axis)
 			var overlap := radius_me + radius_other - absf(gap)
@@ -388,8 +389,8 @@ func _resolve_traffic() -> void:
 			if car.has_method("shove"):
 				car.shove(away_other, closing)
 			var to_other := Vector2(away_other.x, away_other.z)
-			var local := Vector3(clampf(to_other.dot(my_r) * 3.0, -HALF_WIDTH, HALF_WIDTH), 0.6,
-					clampf(-to_other.dot(my_f) * 5.0, -HALF_LENGTH, HALF_LENGTH))
+			var local := Vector3(clampf(to_other.dot(my_r) * 3.0, -half_width, half_width), 0.6,
+					clampf(-to_other.dot(my_f) * 5.0, -half_length, half_length))
 			bumped.emit()
 			Sfx.play("crash_heavy" if closing > 6.0 else "crash_light", clampf(-8.0 + closing * 0.7, -8.0, 2.0), randf_range(0.92, 1.08))
 			crashed.emit(closing, local)
@@ -519,3 +520,23 @@ func _update_fx(throttle: float) -> void:
 		_sparks.emitting = true
 	else:
 		_sparks.emitting = false
+
+
+## Otro vehículo (códigos secretos): medidas de choque, límite lateral contra los rieles, zona de golpe y daño sobre el modelo nuevo.
+func set_body_size(half_len: float, half_wid: float, lateral: float, model: Node = null) -> void:
+	half_length = half_len
+	half_width = half_wid
+	lateral_limit = lateral
+	var shape := (_hitbox.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	if shape != null:
+		shape = shape.duplicate() as BoxShape3D
+		shape.size = Vector3(half_wid * 2.0, shape.size.y, half_len * 2.0)
+		(_hitbox.get_child(0) as CollisionShape3D).shape = shape
+	if damage != null:
+		crashed.disconnect(damage.hit)
+		damage.queue_free()
+	damage = CarDamage.new()
+	damage.name = "Damage2"
+	add_child(damage)
+	damage.setup(self, _visual, model)  # las abolladuras van sobre el modelo que se ve
+	crashed.connect(damage.hit)

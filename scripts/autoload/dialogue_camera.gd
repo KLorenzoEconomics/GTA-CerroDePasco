@@ -49,6 +49,11 @@ var allow_in_taxi := false
 var shot_plan: Array = []
 ## Quién escucha a cada hablante (claves de Dialogues.json); vacío = solo planos cerrados sobre quien habla.
 var pairs := {}
+## Planos compuestos a mano por la escena (la sala): {hablante: {"pos": Vector3 cámara, "aim": Vector3 desvío del punto de mira respecto
+## de su cara (para dejarlo en un tercio), "fov": float}}. Mandan sobre todo lo calculado.
+var authored := {}
+## Corte seco entre hablantes (cine): sin deslizar la cámara de uno a otro; el mismo hablante seguido conserva su plano.
+var hard_cuts := false
 ## Hay un plano sobre alguien.
 var active := false
 var current_speaker := ""
@@ -153,7 +158,11 @@ func _begin_shot(actor: Node, duration: float) -> void:
 		kind = str(shot_plan[mini(_line_no, shot_plan.size() - 1)])
 	_line_no += 1
 	last_kind = kind
-	var listener := _find_actor(str(pairs.get(str(actor.get("speaker_id")), "")))
+	var speaker_id := str(actor.get("speaker_id"))
+	if authored.has(speaker_id):
+		_authored_shot(actor, speaker_id, duration)
+		return
+	var listener := _find_actor(str(pairs.get(speaker_id, "")))
 	var shot := Transform3D.IDENTITY
 	_shot_fov = FOCUS_FOV
 	match kind:
@@ -210,6 +219,44 @@ func _begin_shot(actor: Node, duration: float) -> void:
 	set_process(true)
 
 
+## Plano compuesto a mano (`authored`). Con `hard_cuts`: al cambiar de hablante corta seco al plano nuevo (sin barrido); si sigue
+## hablando el mismo, el plano continúa y el empuje lento se estira a lo que dure la línea nueva.
+func _authored_shot(actor: Node, speaker_id: String, duration: float) -> void:
+	var plan: Dictionary = authored[speaker_id]
+	var face: Vector3 = actor.call("focus_point")
+	var pos: Vector3 = plan["pos"]
+	var aim: Vector3 = face + (plan.get("aim", Vector3.ZERO) as Vector3)
+	var shot := Transform3D(Basis.looking_at((aim - pos).normalized(), Vector3.UP), pos)
+	var fov := float(plan.get("fov", FOCUS_FOV))
+	last_kind = "authored"
+	last_was_shoulder = false
+	if active and hard_cuts and current_speaker == speaker_id:
+		_line_length = _line_time + duration  # el mismo plano sigue: el empuje continúa sin saltos
+		return
+	if not active:
+		var game_cam := get_viewport().get_camera_3d()
+		if game_cam == _cam or game_cam == null:
+			return
+		_prev = game_cam
+		_prev_fov = game_cam.fov
+		_cam.make_current()
+		active = true
+		GameFlow.focus_lock = true
+	_releasing = false
+	_from = shot
+	_to = shot
+	_glide = 1.0
+	_shot_fov = fov
+	_fov_from = fov
+	_cam.fov = fov
+	_cam.global_transform = shot
+	_line_time = 0.0
+	_line_length = duration
+	current_speaker = speaker_id
+	shots += 1
+	set_process(true)
+
+
 ## Vuelve a la cámara del juego (de golpe o con un deslizamiento corto).
 func release(instant := false) -> void:
 	_idle_frames = -1
@@ -260,7 +307,7 @@ func compute_shot(actor: Node) -> Transform3D:
 	var space := body.get_world_3d().direct_space_state
 	var best_pos := head + front * DISTANCE
 	var best_clear := -1.0
-	for angle: float in [SIDE_ANGLE, -SIDE_ANGLE, SIDE_ANGLE * 2.4, -SIDE_ANGLE * 2.4]:
+	for angle: float in [SIDE_ANGLE, -SIDE_ANGLE, SIDE_ANGLE * 2.4, -SIDE_ANGLE * 2.4, SIDE_ANGLE * 3.4, -SIDE_ANGLE * 3.4]:
 		var dir := front.rotated(Vector3.UP, angle)
 		var want := head + dir * DISTANCE + Vector3(0.0, -0.05, 0.0)
 		var query := PhysicsRayQueryParameters3D.create(head, want, 1, exclude)
@@ -270,6 +317,8 @@ func compute_shot(actor: Node) -> Transform3D:
 		if not hit.is_empty():
 			clear = head.distance_to(hit.position) - 0.2
 			pos = head + (want - head).normalized() * maxf(clear, 0.3)
+		if _player_blocks(pos, head, body):
+			clear = 0.05  # Nash (en otra capa de colisión, los rayos no lo ven) se interpone: se veía su espalda, no la cara
 		if clear > best_clear:
 			best_clear = clear
 			best_pos = pos
@@ -277,6 +326,19 @@ func compute_shot(actor: Node) -> Transform3D:
 			break  # este lado alcanza: no hace falta seguir probando
 	var look_at := head + Vector3(0.0, -FRAME_DROP, 0.0)
 	return Transform3D(Basis.looking_at((look_at - best_pos).normalized(), Vector3.UP), best_pos)
+
+
+## ¿El cuerpo de Nash corta la línea cámara → cara? (su eje vertical, de los pies a la coronilla, a menos de 0.45 m de la línea)
+func _player_blocks(from: Vector3, to: Vector3, speaker_body: Node) -> bool:
+	for node: Node in get_tree().get_nodes_in_group("player"):
+		var player := node as Node3D
+		if player == null or player == speaker_body or not player.is_visible_in_tree():
+			continue
+		var feet := player.global_position
+		var segment := Geometry3D.get_closest_points_between_segments(from, to, feet + Vector3(0, 0.2, 0), feet + Vector3(0, 1.85, 0))
+		if (segment[0] as Vector3).distance_to(segment[1]) < 0.45:
+			return true
+	return false
 
 
 ## Plano desde atrás del hablante: se le ve la espalda y la nuca, a un lado del cuadro, y lo que tiene delante (el parabrisas, la calle).

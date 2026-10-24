@@ -57,10 +57,10 @@ const NPC_CHARACTERS := {
 		 "max_tris": 10000, "head_texture": true, "fist_hands": true},
 	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3",
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
-	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
+	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",  # su reposo dobla la muñeca hacia afuera: más caída
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_droop": -34.0, "hand_sweep": 46.0, "variants": []},
 	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros",
-		"bake": true, "max_tris": 9000, "head_texture": true, "variants": [[0.5, 0.8], [0.15, 0.8]]},
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]]},  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
 	# Minero animado (el mismo OBJ de Meshy de las mallas estaticas, con casco y chaleco): Breathing Idle, Cheering, Fist Pump y Shouting propios; camina con la caminata prestada.
 	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
 	# El vigilante del lobby: el mismo OBJ y el mismo arreglo, con gorra y chaleco azul marino (respira detrás del mostrador).
@@ -312,10 +312,14 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	var base: Node = (load(folder + "base.fbx") as PackedScene).instantiate()
 	var body := _find_mesh(base)
 	var skeleton := base.get_node("Skeleton3D") as Skeleton3D
-	var mesh := _save_mesh(_simplify(body.mesh as ArrayMesh, CHAR_MAX_TRIS), folder + id + "_mesh.res")
+	var reduced := _simplify(body.mesh as ArrayMesh, CHAR_MAX_TRIS)
+	var albedo: Texture2D = load(folder + id + "_albedo.png")
+	if id == "nash":
+		albedo = _paint_nape(reduced, folder + id + "_albedo.png", folder + id + "_albedo_fixed.png")
+	var mesh := _save_mesh(reduced, folder + id + "_mesh.res")
 	var mat := StandardMaterial3D.new()
 	mat.resource_name = id
-	mat.albedo_texture = load(folder + id + "_albedo.png")
+	mat.albedo_texture = albedo
 	mat.roughness = 0.85
 	body.mesh = mesh
 	body.material_override = mat
@@ -347,6 +351,86 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans))
 	_foot_fix = {}
 	_save_scene(root, OUT_DIR + id + ".scn")
+
+
+## Cuello de las prendas de Nash (espacio de Mixamo, mira a +Z): alrededor del cuello, por detrás y a los costados, a la altura del
+## cuello del abrigo, y más lejos del eje del cuello que la piel (de ahí para adentro es cuello de verdad y conserva su piel).
+const COLLAR_Y := Vector2(1.53, 1.645)
+const COLLAR_MIN_RADIUS := 0.084
+const COLLAR_MAX_Z := 0.03  # adelante (z mayor) van la camisa y la corbata: no se tocan
+## Color del abrigo si en las islas no hubiera paño oscuro para medirlo.
+const SUIT_CLOTH := Color(0.105, 0.1, 0.115)
+
+
+func _is_back_collar(c: Vector3) -> bool:
+	var r := Vector2(c.x, c.z + 0.01).length()
+	return c.y >= COLLAR_Y.x and c.y < COLLAR_Y.y and c.z < COLLAR_MAX_Z and absf(c.x) < 0.14 and r >= COLLAR_MIN_RADIUS
+
+
+## La textura de Meshy deja manchas claras (color piel y gris) en el cuello del saco, por detrás: se ven sentado en el auto de la
+## intro. Se corrige la textura, no la malla: en las islas de UV de los triángulos del cuello de las prendas (`_is_back_collar`) cada píxel claro
+## pasa al color del paño conservando su luz relativa (la trama y los pliegues siguen ahí); lo oscuro no se toca y el borde se funde.
+## Guarda `dst` (PNG; después `Godot --headless --path . --import` y volver a correr) y devuelve la textura corregida.
+func _paint_nape(mesh: ArrayMesh, src: String, dst: String) -> Texture2D:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(src))
+	image.convert(Image.FORMAT_RGB8)
+	var w := image.get_width()
+	var h := image.get_height()
+	var arrays := mesh.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var mask := PackedByteArray()
+	mask.resize(w * h)
+	var triangles := 0
+	for t in range(0, indices.size(), 3):
+		var c := (verts[indices[t]] + verts[indices[t + 1]] + verts[indices[t + 2]]) / 3.0
+		if not _is_back_collar(c):
+			continue
+		triangles += 1
+		var p: Array[Vector2] = []
+		for k in 3:
+			p.append(Vector2(uvs[indices[t + k]].x * w, uvs[indices[t + k]].y * h))
+		var center := (p[0] + p[1] + p[2]) / 3.0
+		for k in 3:  # 1.5 px más grande: cubre el borde que el filtrado bilineal mezcla
+			p[k] += (p[k] - center).normalized() * 1.5
+		var lo := Vector2i(floori(minf(p[0].x, minf(p[1].x, p[2].x))), floori(minf(p[0].y, minf(p[1].y, p[2].y))))
+		var hi := Vector2i(ceili(maxf(p[0].x, maxf(p[1].x, p[2].x))), ceili(maxf(p[0].y, maxf(p[1].y, p[2].y))))
+		for y in range(maxi(lo.y, 0), mini(hi.y + 1, h)):
+			for x in range(maxi(lo.x, 0), mini(hi.x + 1, w)):
+				if Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), p[0], p[1], p[2]):
+					mask[y * w + x] = 1
+	# el color del abrigo: el promedio del paño oscuro de esas mismas islas (así el retoque no queda más negro que la tela de al lado)
+	var cloth := Color(0, 0, 0)
+	var cloth_n := 0
+	for y in h:
+		for x in w:
+			if mask[y * w + x] == 1:
+				var dark := image.get_pixel(x, y)
+				if dark.v < 0.2:
+					cloth += dark
+					cloth_n += 1
+	cloth = cloth / float(cloth_n) if cloth_n > 0 else SUIT_CLOTH
+	var changed := 0
+	for y in h:
+		for x in w:
+			if mask[y * w + x] == 0:
+				continue
+			var col := image.get_pixel(x, y)
+			if col.v < 0.2:
+				continue  # ya es paño del abrigo
+			if col.s < 0.12 and col.v > 0.5:
+				continue  # blanco: el cuello de la camisa se queda
+			# el beige del cuello del saco de tweed que asoma: al color del abrigo, con su misma luz relativa; el borde se funde
+			var amount := smoothstep(0.2, 0.3, col.v)
+			var shade := clampf(1.0 + (col.get_luminance() - 0.5) * 0.5, 0.8, 1.2)
+			image.set_pixel(x, y, col.lerp(Color(cloth.r * shade, cloth.g * shade, cloth.b * shade), amount))
+			changed += 1
+	image.save_png(ProjectSettings.globalize_path(dst))
+	print("    cuello de las prendas: %d píxeles al color del abrigo %s (%d triángulos)" % [changed, cloth.to_html(false), triangles])
+	if ResourceLoader.exists(dst):
+		return load(dst)
+	return ImageTexture.create_from_image(image)  # primera corrida: aún no está importada
 
 
 ## Todas las animaciones de la carpeta anims/ con el nombre de su archivo, los alias y, si falta, un "idle" parado.
@@ -531,6 +615,8 @@ func _retarget_rotations(anim: Animation, src: Dictionary, dst: Dictionary) -> i
 
 func _build_npc_character(id: String, cfg: Dictionary) -> void:
 	print("== NPC ", id)
+	_hand_droop = float(cfg.get("hand_droop", HAND_DROOP_DEG))
+	_hand_sweep = float(cfg.get("hand_sweep", 0.0))
 	var dir_name: String = cfg["dir"]
 	var folder: String = NPC_ROOT + dir_name + "/"
 	# 1. escena base: el FBX de anims/ que trae la malla con skin o, si ninguno la trae, uno cualquiera (solo esqueleto)
@@ -857,7 +943,8 @@ func _split_fist_hands(source: ArrayMesh, skeleton: Skeleton3D, skin: Skin) -> D
 	var result := _fist_hands(tinted_mesh, skeleton, binds).surface_get_arrays(0)
 	var result_bones := result[Mesh.ARRAY_BONES] as PackedInt32Array
 	for v in range(count, result_bones.size() / 4):  # los huesos del Skin van por índice de enlace, no por índice del esqueleto
-		result_bones[v * 4] = bind_of_bone.get(result_bones[v * 4], result_bones[v * 4])
+		for k in 2:  # mano y antebrazo
+			result_bones[v * 4 + k] = bind_of_bone.get(result_bones[v * 4 + k], result_bones[v * 4 + k])
 	result[Mesh.ARRAY_BONES] = result_bones
 	var indices := result[Mesh.ARRAY_INDEX] as PackedInt32Array
 	var body_indices := PackedInt32Array()
@@ -872,6 +959,15 @@ func _split_fist_hands(source: ArrayMesh, skeleton: Skeleton3D, skin: Skin) -> D
 ## hueso de la muñeca queda lejos de donde la malla tiene la mano). Se quita todo lo que pasa del plano de la muñeca (en la T-pose los
 ## brazos van por X) y se arma ahí una palma, cuatro dedos y un pulgar achatados, pegados 100 % al hueso de la mano. Los puños de la
 ## chamarra (antes de la muñeca) no se tocan. El color es el de la piel de la mano original (o el de sus guantes si no hay piel).
+## Caída de la mano hacia la palma (grados) y tamaño respecto de la mano de 1.78 m de estatura (las de Meshy salían grandes).
+const HAND_DROOP_DEG := 16.0
+const HAND_SIZE := 0.88
+## La caída del personaje que se está armando (cfg "hand_droop" de NPC_CHARACTERS; si falta, HAND_DROOP_DEG).
+var _hand_droop := HAND_DROOP_DEG
+## Inclinación de la mano hacia la espalda (grados; cfg "hand_sweep").
+var _hand_sweep := 0.0
+
+
 func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {}) -> ArrayMesh:
 	var arrays := skinned.surface_get_arrays(0)
 	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
@@ -885,6 +981,19 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 		var bone_name := skeleton.get_bone_name(b)
 		if bone_name.ends_with("LeftHand") or bone_name.ends_with("RightHand"):
 			hand_bones.append(b)
+	# tamaño de la mano según la estatura (el hueso de la cabeza está a ~92 % de la altura); las medidas de abajo son de 1.78 m
+	var hand_scale := HAND_SIZE
+	var head_bone := -1
+	var toe_bone := -1
+	for b in skeleton.get_bone_count():
+		if skeleton.get_bone_name(b).ends_with("Head"):
+			head_bone = b
+		elif skeleton.get_bone_name(b).ends_with("ToeBase"):
+			toe_bone = b
+	if head_bone >= 0 and toe_bone >= 0:  # de la punta del pie a la cabeza (algunos esqueletos tienen el origen en la cadera)
+		var height := (_bone_origin(skeleton, binds, head_bone).y - _bone_origin(skeleton, binds, toe_bone).y) / 0.89
+		hand_scale = clampf(height / 1.78, 0.8, 1.05) * HAND_SIZE
+		print("    manos: estatura %.2f m, escala %.2f" % [height, hand_scale])
 	var is_hand := PackedByteArray()
 	is_hand.resize(verts.size())
 	var owner_of := PackedInt32Array()  # a qué mano pertenece cada vértice quitado
@@ -935,7 +1044,16 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 		tint.a = 1.0
 		tint = tint.lerp(Color(0.40, 0.27, 0.22), 0.3)  # un poco más apagada, cerca del tono de la cara
 		var wrist := _bone_origin(skeleton, binds, hb)
+		var forearm := skeleton.get_bone_parent(hb)
 		var f: Vector3 = hand_dir[hb]  # hacia donde apuntan los dedos
+		# un poco caída hacia la palma: con el brazo colgando la mano queda junto al muslo y no abierta hacia afuera
+		var droop_axis := f.cross(Vector3.DOWN)
+		if droop_axis.length() > 0.01:
+			f = f.rotated(droop_axis.normalized(), deg_to_rad(_hand_droop))
+		# y un poco hacia la espalda (Mixamo mira a +Z): al caminar la mano cuelga en diagonal hacia atrás, no hacia adelante
+		var sweep_axis := f.cross(Vector3.FORWARD)
+		if _hand_sweep != 0.0 and sweep_axis.length() > 0.01:
+			f = f.rotated(sweep_axis.normalized(), deg_to_rad(_hand_sweep))
 		var side := (Vector3.BACK - f * Vector3.BACK.dot(f)).normalized()  # hacia el pulgar (al frente en la T-pose, palmas abajo)
 		var palm := (Vector3.DOWN - f * Vector3.DOWN.dot(f) - side * Vector3.DOWN.dot(side)).normalized()  # hacia la palma
 		# el puño de la manga puede terminar antes que el hueso de la muñeca (la malla de Meshy): la palma arranca ahí para no dejar hueco
@@ -952,27 +1070,33 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 		var reach := (wrist + f * 0.085 - base).length()  # la palma llega hasta donde antes
 		# cada pieza: [centro, eje largo, eje lateral, medio largo, medio ancho, medio grueso]; las piezas son elipsoides
 		var parts: Array = [[base + f * reach * 0.5, f, side, reach * 0.5, 0.042, 0.019]]  # palma
+		# muñeca: un tapón que entra 7 cm en la manga; al doblar la muñeca no queda hueco entre la manga y la mano
+		parts.append([wrist + f * -0.035, f, side, 0.06, 0.03, 0.024])
 		# dedos (índice a meñique): posición lateral, largo, apertura hacia afuera. Cada uno son dos falanges que se curvan hacia la palma
 		for finger: Array in [[0.032, 0.086, 0.03], [0.011, 0.096, 0.0], [-0.010, 0.088, -0.025], [-0.030, 0.070, -0.055]]:
-			var origin: Vector3 = wrist + f * 0.079 + side * float(finger[0])
-			var total: float = finger[1]
+			var origin: Vector3 = wrist + f * 0.062 + side * float(finger[0])  # nacen dentro de la palma (antes asomaban sueltos en su punta)
+			var total: float = float(finger[1]) + 0.017
 			var spread: float = finger[2]
 			for phalanx in 2:
 				var curl := deg_to_rad(10.0 if phalanx == 0 else 32.0)
 				var run := total * (0.56 if phalanx == 0 else 0.44)
 				var dir := ((f * cos(spread) + side * sin(spread)) * cos(curl) + palm * sin(curl)).normalized()
 				var lateral := (side - dir * side.dot(dir)).normalized()
-				parts.append([origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.011, 0.0112, 0.0106])  # las falanges se solapan: dedos continuos
+				parts.append([origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.016, 0.0122, 0.0114])  # las falanges se solapan: dedos continuos
 				origin += dir * run
 		# pulgar: sale del lado de la palma, abierto hacia el frente, con la punta doblada hacia los dedos
-		var thumb_origin := wrist + f * 0.01 + side * 0.028 + palm * 0.004
+		var thumb_origin := wrist + f * 0.01 + side * 0.022 + palm * 0.004  # dentro del borde de la palma
 		for segment in 2:
 			var run := 0.046 if segment == 0 else 0.038
 			var dir := (f * 0.67 + side * 0.55 + palm * 0.1).normalized() if segment == 0 else (f * 0.9 + side * 0.35 + palm * 0.25).normalized()
 			var lateral := (palm - dir * palm.dot(dir)).normalized()
 			parts.append([thumb_origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.005, 0.0125, 0.0115])
 			thumb_origin += dir * run
-		for part: Array in parts:
+		for part: Array in parts:  # todo a la escala del personaje, desde la muñeca
+			part[0] = wrist + ((part[0] as Vector3) - wrist) * hand_scale
+			part[3] = float(part[3]) * hand_scale
+			part[4] = float(part[4]) * hand_scale
+			part[5] = float(part[5]) * hand_scale
 			var center: Vector3 = part[0]
 			var ax: Vector3 = part[1]
 			var ay: Vector3 = part[2]
@@ -994,8 +1118,10 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 					out_verts.append(center + ax * boxy.x * half_len + ay * boxy.y * half_wide + az * boxy.z * half_thick)
 					out_normals.append((ax * unit.x / half_len + ay * unit.y / half_wide + az * unit.z / half_thick).normalized())
 					out_colors.append(tint)
-					out_bones.append_array([hb, 0, 0, 0])
-					out_weights.append_array([1.0, 0.0, 0.0, 0.0])
+					# lo que entra en la manga se reparte con el antebrazo (sigue a la manga); de la muñeca en adelante, solo la mano
+					var hand_w := smoothstep(-0.07, 0.015, (out_verts[out_verts.size() - 1] - wrist).dot(f)) if forearm >= 0 else 1.0
+					out_bones.append_array([hb, maxi(forearm, 0), 0, 0])
+					out_weights.append_array([hand_w, 1.0 - hand_w, 0.0, 0.0])
 			for i in lat:
 				for j in lon:
 					var va := base_index + i * lon + j

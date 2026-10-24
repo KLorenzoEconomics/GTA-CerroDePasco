@@ -14,6 +14,9 @@ const AssetFolder := preload("res://scripts/asset_folder.gd")
 @export var video_dir := "res://assets/ui/credits"
 @export var backdrop_path := "res://assets/ui/menu/credits_bg.jpg"
 @export var end_card_path := "res://assets/ui/end_card.png"
+## El video de créditos trae al final la cartela "EQUILIBRIO ALCANZADO" (desde ~21 s): se corta justo antes, cuando su imagen ya
+## se fue a negro, y se vuelve al menú con el fundido (0 = el video entero).
+@export var video_cut_seconds := 20.8
 
 ## Lo que se vio en la última reproducción (lo comprueban las pruebas).
 var mode := ""  # "video" | "built"
@@ -304,6 +307,8 @@ func _play_video(stream: VideoStream, mine: int) -> void:
 	_video.play()
 	while _video.is_playing() and mine == _token:
 		await get_tree().process_frame
+		if video_cut_seconds > 0.0 and _video.stream_position >= video_cut_seconds:
+			break
 	_video.stop()
 
 
@@ -439,6 +444,13 @@ func _reset_view() -> void:
 	_end_art.modulate.a = 0.0
 	_end_title.modulate.a = 0.0
 	_fader.color.a = 1.0
+
+
+## ESPACIO (una pulsación) salta los créditos y vuelve al menú.
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and _node_id != "" and event.is_action_pressed("advance") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_skip()
 
 
 func _skip() -> void:

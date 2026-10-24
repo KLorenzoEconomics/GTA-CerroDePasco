@@ -115,7 +115,7 @@ func _ready() -> void:
 
 	# 3. Zonas prohibidas: seguir de largo (este, oeste) o cruzar al otro lado regresa a Nash junto a Wilmer
 	var expected_text := "volver para encontrar un taxi"
-	for spot: Array in [[Vector3(24.0, 0.1, 49.0), "este"], [Vector3(-62.0, 0.1, 48.0), "oeste"], [Vector3(-75.0, 14.0, 48.0), "oeste, subiendo por la rampa"], [Vector3(-20.0, 0.1, 64.0), "sur"]]:
+	for spot: Array in [[Vector3(24.0, 0.1, 49.0), "este"], [Vector3(-62.0, 0.1, 48.0), "oeste"], [Vector3(-75.0, 14.0, 48.0), "oeste, subiendo por la rampa"], [Vector3(-20.0, 0.1, 71.0), "sur"]]:
 		var count_before: int = terminal.returns
 		player.set_physics_process(false)
 		player.global_position = spot[0]

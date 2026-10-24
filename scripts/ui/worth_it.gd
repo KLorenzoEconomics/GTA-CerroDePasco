@@ -8,7 +8,7 @@ const POSITIVE := UiStyle.GREEN
 const NEGATIVE := Color("ff6b5e")
 const NEUTRAL := Color("c4c4ca")
 const MINE := UiStyle.AMBER
-## El Equilibrio de Nash (4 %, Negocia): lo que gana Pasco se muestra contra ese punto de partida ("+5").
+## El Equilibrio de Nash (4 %, Negocia): en la tarjeta, Pasco muestra su valor social y la diferencia contra ese punto de partida ("195 (+5)").
 const BASELINE_ENDING := "END_PAZFRIA"
 const CARD_WIDTH := 330.0
 
@@ -65,8 +65,10 @@ func _fill_card(mine: Dictionary) -> void:
 	var rows := [
 		["EMPRESA", "%d" % _metric(mine, "company"), UiStyle.ORANGE, float(_metric(mine, "company")) / float(DialogueManager.payoff_scale.get("company", 100))],
 		["TRABAJADORES", "%d" % _metric(mine, "workers"), UiStyle.AMBER, float(_metric(mine, "workers")) / float(DialogueManager.payoff_scale.get("workers", 100))],
-		["PASCO", "%+d" % pasco_gain if pasco_gain != 0 else "0", UiStyle.WHITE if pasco_gain >= 0 else NEGATIVE,
-				maxf(float(pasco_gain), 0.0) / float(DialogueManager.payoff_scale.get("pasco", 200))],
+		# el valor social de verdad (Empresa + Trabajadores) y, si cambia, la diferencia contra el equilibrio de Nash
+		["PASCO", ("%d  (%+d)" % [DialogueManager.ending_pasco(mine), pasco_gain]) if pasco_gain != 0 else "%d" % DialogueManager.ending_pasco(mine),
+				UiStyle.WHITE if pasco_gain >= 0 else NEGATIVE,
+				float(DialogueManager.ending_pasco(mine)) / float(DialogueManager.payoff_scale.get("pasco", 200))],
 	]
 	for row: Array in rows:
 		var head := HBoxContainer.new()

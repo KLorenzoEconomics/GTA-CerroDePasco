@@ -78,6 +78,65 @@ static func build(b: Node) -> void:
 ## entre ellas (el hueco de cada fila está del lado contrario al de la anterior). Cada tramo es un `CrowdFill` con su pared invisible.
 ## Detrás de la última fila, la banderola. Filas: [z, x del centro del hueco].
 const MAZE_ROWS := [[29.0, 10.0], [23.0, -10.0], [17.0, 8.0]]
+## Toldo de plástico sobre un tramo de mineros (vigilia bajo la lluvia): lona azul o amarilla un poco caída hacia el sur, con palos
+## de eucalipto a los costados y amarrada con soguillas; la lluvia de la explanada choca con él (GPUParticlesCollisionBox3D) y abajo
+## no llueve.
+const TARP_COLORS := [Color(0.13, 0.32, 0.62), Color(0.86, 0.66, 0.12), Color(0.13, 0.36, 0.56)]
+const TARP_HEIGHT := 3.75  # sobre los carteles en alto
+const TARP_DEPTH := 3.2
+
+
+static func _tarp(ext: Node3D, node_name: String, x0: float, x1: float, z: float, variant: int) -> void:
+	var tarp := Node3D.new()
+	tarp.name = node_name
+	tarp.position = Vector3((x0 + x1) * 0.5, TARP_HEIGHT, z)
+	ext.add_child(tarp)
+	var length := x1 - x0 - 0.3
+	var cloth := MeshInstance3D.new()
+	cloth.name = "Cloth"
+	var plane := BoxMesh.new()
+	plane.size = Vector3(length, 0.03, TARP_DEPTH)
+	cloth.mesh = plane
+	cloth.rotation.x = deg_to_rad(-7.0)  # cae hacia el sur (+Z): el agua escurre hacia la explanada
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = TARP_COLORS[variant % TARP_COLORS.size()]
+	mat.roughness = 0.35
+	mat.specular = 0.7
+	mat.emission_enabled = true  # la lona deja pasar algo de luz: de noche se lee su color
+	mat.emission = mat.albedo_color * 0.35
+	mat.emission_energy_multiplier = 0.9
+	cloth.material_override = mat
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tarp.add_child(cloth)
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.36, 0.25, 0.15)
+	pole_mat.roughness = 0.85
+	var poles := maxi(2, int(length / 5.0) + 1)
+	for i in poles:
+		var x := -length * 0.5 + length * float(i) / float(poles - 1)
+		for side in [-1.0, 1.0]:
+			var stick := CylinderMesh.new()
+			stick.top_radius = 0.035
+			stick.bottom_radius = 0.04
+			var top: float = TARP_HEIGHT - float(side) * 0.2  # el lado sur (+Z) del toldo queda más bajo
+			stick.height = top
+			var pole := MeshInstance3D.new()
+			pole.mesh = stick
+			pole.material_override = pole_mat
+			pole.position = Vector3(x, top * 0.5 - TARP_HEIGHT, float(side) * TARP_DEPTH * 0.5 * 0.98)
+			tarp.add_child(pole)
+	var collider := GPUParticlesCollisionBox3D.new()
+	collider.name = "RainStop"
+	collider.size = Vector3(length, 0.4, TARP_DEPTH)
+	collider.position = Vector3(0.0, 0.15, 0.0)
+	tarp.add_child(collider)
+
+
+## Banderola de los mineros: centro en x (lejos del hueco de la última fila), tamaño de la tela y altura de su borde de abajo (m).
+const BANNER_X := -3.5
+const BANNER_SIZE := Vector2(6.4, 1.15)
+const BANNER_BOTTOM := 1.55
+const BANNER_ART := "res://assets/signs/BANNER_PARAMOS.png"
 const MAZE_GAP_HALF := 1.7
 const MAZE_X := 34.0
 
@@ -122,15 +181,57 @@ static func _entrance_maze(b: Node, ext: Node3D) -> void:
 			node.add_child(fist_node)
 			# la pared (invisible) que los hace sólidos
 			b._wall(ext, "MazeWall%d_%d" % [row_index, seg_index], Vector3(length, 3.0, 1.2), Vector3((x0 + x1) * 0.5, 1.5, z))
+			_tarp(ext, "Tarp%d_%d" % [row_index, seg_index], x0, x1, z, row_index + seg_index)
 	# Lluvia sobre la explanada que se ve desde dentro por los ventanales del lobby (la que sigue al jugador se apaga bajo techo)
 	var facade_rain: GPUParticles3D = b._rain(ext, Vector3(0, 11, 24))
 	facade_rain.name = "FacadeRain"
 	facade_rain.amount = 900
 	(facade_rain.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(26, 0.5, 17)
+	(facade_rain.process_material as ParticleProcessMaterial).collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # no llueve bajo los toldos
 	facade_rain.visibility_aabb = AABB(Vector3(-30, -30, -30), Vector3(60, 36, 60))
-	# Banderola detrás de la última fila, de cara al sur
-	b._box(ext, "Banner", Vector3(12, 1.8, 0.15), Vector3(0, 4.6, 10.8), Color(0.75, 0.12, 0.1), false, 0.35)
-	b._label3d(ext, "BannerLabel", "8 % O PARAMOS", Vector3(0, 4.6, 10.95), 100, Color.WHITE)
+	# Banderola "8 % O PARAMOS" en manos de los mineros: tela entre dos palos que sostienen dos de ellos, justo detrás de la última fila
+	# (la que queda frente a la puerta), a la altura de sus cabezas y de cara a quien llega (sur). Si existe
+	# assets/signs/BANNER_PARAMOS.png se usa esa imagen en la tela; si no, tela roja con el texto.
+	var banner_center := Vector3(BANNER_X, 0.0, MAZE_ROWS[2][0] - 0.75)
+	var banner := Node3D.new()
+	banner.name = "Banner"
+	banner.position = banner_center
+	ext.add_child(banner)
+	var cloth := MeshInstance3D.new()
+	cloth.name = "Cloth"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(BANNER_SIZE.x, BANNER_SIZE.y)
+	cloth.mesh = quad
+	cloth.position = Vector3(0.0, BANNER_BOTTOM + BANNER_SIZE.y * 0.5, 0.0)
+	var cloth_mat := StandardMaterial3D.new()
+	cloth_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth_mat.roughness = 0.75
+	cloth_mat.emission_enabled = true  # se lee de noche, bajo la lluvia
+	cloth_mat.emission_energy_multiplier = 0.35
+	var art := BANNER_ART if ResourceLoader.exists(BANNER_ART) else ""
+	if art != "":
+		cloth_mat.albedo_texture = load(art)
+		cloth_mat.emission_texture = cloth_mat.albedo_texture
+	else:
+		cloth_mat.albedo_color = Color(0.72, 0.1, 0.08)
+		cloth_mat.emission = Color(0.72, 0.1, 0.08)
+		b._label3d(banner, "BannerLabel", "8 % O PARAMOS", Vector3(0.0, BANNER_BOTTOM + BANNER_SIZE.y * 0.5, 0.03), 72, Color.WHITE)
+	cloth.material_override = cloth_mat
+	banner.add_child(cloth)
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.36, 0.25, 0.15)
+	pole_mat.roughness = 0.85
+	for side in [-1.0, 1.0]:  # palos de eucalipto, de la mano del minero al borde de la tela
+		var pole := MeshInstance3D.new()
+		pole.name = "Pole%s" % ("L" if side < 0.0 else "R")
+		var stick := CylinderMesh.new()
+		stick.top_radius = 0.025
+		stick.bottom_radius = 0.03
+		stick.height = BANNER_BOTTOM + BANNER_SIZE.y + 0.25 - 1.0
+		pole.mesh = stick
+		pole.material_override = pole_mat
+		pole.position = Vector3(side * (BANNER_SIZE.x * 0.5 + 0.03), 1.0 + stick.height * 0.5, -0.02)
+		banner.add_child(pole)
 	# Apenas se entra a la explanada los mineros avisan que no se mueven (PAR_MINEROS)
 	b._interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 33.5), Vector3(40, 3, 3), "", true, true)
 
@@ -165,6 +266,20 @@ static func _textured(tex_name: String, per_meter: float, rough: float, fallback
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE * per_meter
 	return m
+
+
+## Un volumen sólido invisible: los muebles hechos de varias piezas (sillones, mesa, vitrina, plantas) no se atraviesan.
+static func _blocker(parent: Node, node_name: String, size: Vector3, pos: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+	return body
 
 
 ## Una caja con material propio (brillo / metal / vidrio). `solid` = con colisión.
@@ -274,6 +389,7 @@ static func _plant(b: Node, parent: Node, node_name: String, pos: Vector3, tall 
 	plant.name = node_name
 	plant.position = pos
 	parent.add_child(plant)
+	_blocker(plant, "Block", Vector3(0.72, 1.4, 0.72), Vector3(0, 0.7, 0))
 	var pot := _cylinder(plant, "Pot", 0.34, 0.55, Vector3(0, 0.28, 0), _pbr(Color(0.16, 0.14, 0.13), 0.35, 0.1))
 	pot.mesh.set("top_radius", 0.38)
 	_cylinder(plant, "Soil", 0.33, 0.03, Vector3(0, 0.55, 0), _pbr(Color(0.08, 0.05, 0.03), 0.9))
@@ -296,6 +412,7 @@ static func _sofa(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_de
 	sofa.rotation_degrees.y = yaw_degrees  # 0: el asiento mira a +Z (el respaldo queda hacia -Z)
 	parent.add_child(sofa)
 	var leather := _textured("TEX_LEATHER", 1.4, 0.45, Color(0.42, 0.2, 0.11))
+	_blocker(sofa, "Block", Vector3(length, 1.05, 0.95), Vector3(0, 0.52, -0.02))
 	_piece(b, sofa, "Seat", Vector3(length, 0.34, 0.9), Vector3(0, 0.32, 0), leather)
 	_piece(b, sofa, "Back", Vector3(length, 0.62, 0.22), Vector3(0, 0.74, -0.34), leather)
 	for side in [-1.0, 1.0]:
@@ -434,7 +551,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	relief.material_override = relief_mat
 	relief.position = Vector3(-8.4, 0.95, -3.0)
 	lobby.add_child(relief)
-	_piece(b, lobby, "ModelCase", Vector3(3.2, 1.3, 3.2), Vector3(-8.4, 1.6, -3.0), glass)
+	_piece(b, lobby, "ModelCase", Vector3(3.2, 1.3, 3.2), Vector3(-8.4, 1.6, -3.0), glass, true)  # el vidrio de la vitrina no se atraviesa
 	for cx in [-1.6, 1.6]:
 		for cz in [-1.6, 1.6]:
 			_piece(b, lobby, "CasePost%d%d" % [int(cx), int(cz)], Vector3(0.06, 1.3, 0.06), Vector3(-8.4 + cx, 1.6, -3.0 + cz), steel)
@@ -449,6 +566,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	_sofa(b, lobby, "SofaE", Vector3(9.7, 0.0, -3.0), -90.0, 2.6)  # respaldo contra el muro, mira a -X
 	_sofa(b, lobby, "SofaW", Vector3(5.4, 0.0, -3.0), 90.0, 2.6)  # mira a +X
 	_piece(b, lobby, "CoffeeTable", Vector3(1.3, 0.05, 0.8), Vector3(7.6, 0.45, -3.0), _pbr(Color(0.85, 0.88, 0.9, 0.5), 0.05, 0.1))
+	_blocker(lobby, "CoffeeTableBlock", Vector3(1.3, 0.5, 0.8), Vector3(7.6, 0.35, -3.0))
 	for lx in [-0.5, 0.5]:
 		_piece(b, lobby, "CoffeeLeg%d" % int(lx * 10), Vector3(0.06, 0.4, 0.06), Vector3(7.6 + lx, 0.22, -3.0), gold)
 	_piece(b, lobby, "Magazine", Vector3(0.3, 0.02, 0.22), Vector3(7.5, 0.49, -3.1), _pbr(Color(0.8, 0.2, 0.1), 0.6))
@@ -457,6 +575,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	lamp_post.name = "FloorLampPost"
 	_piece(b, lobby, "FloorLampShade", Vector3(0.5, 0.4, 0.5), Vector3(10.2, 1.8, 1.2), _pbr(Color(1.0, 0.88, 0.62), 0.6, 0.0, 1.8))
 	_light(lobby, "FloorLamp", Vector3(10.0, 1.8, 1.2), 1.1, 5.5)
+	_blocker(lobby, "FloorLampBlock", Vector3(0.5, 2.0, 0.5), Vector3(10.2, 1.0, 1.2))
 
 	# Plantas (palmeras en macetas) y cuadros de operaciones mineras
 	_plant(b, lobby, "PlantFrontL", Vector3(-9.6, 0.1, 6.4), 1.2)
@@ -498,9 +617,10 @@ static func _stairs(b: Node, lobby: Node3D) -> void:
 	var rise := SALA_Y - FLOOR_Y
 	var dz := run / STAIRS_STEPS
 	var dy := rise / STAIRS_STEPS
-	var tread := _pbr(Color(0.22, 0.2, 0.19), 0.3)
+	var tread := _textured("TEX_STONE", 0.9, 0.3, Color(0.22, 0.2, 0.19), 0.0, Color(0.42, 0.39, 0.37))  # piedra oscura pulida
 	var brass := _pbr(Color(0.85, 0.68, 0.3), 0.28, 0.85)
-	var plaster := _pbr(Color(0.8, 0.72, 0.6), 0.8)
+	var plaster := _textured("TEX_WALL", 0.25, 0.8, Color(0.8, 0.72, 0.6))  # el mismo revoque del lobby (antes color liso)
+	var wood := _textured("TEX_WOOD", 0.8, 0.32, Color(0.3, 0.17, 0.09))
 	for i in STAIRS_STEPS:
 		var top_y := FLOOR_Y + dy * (i + 0.5)  # la cara superior pasa por el centro de la línea de la rampa: los pies quedan a ±8 cm
 		var zc := STAIRS_FOOT_Z - dz * (i + 0.5)
@@ -532,7 +652,25 @@ static func _stairs(b: Node, lobby: Node3D) -> void:
 		for k in 5:  # soportes del pasamanos
 			var post_z: float = STAIRS_FOOT_Z - run * (k + 0.5) / 5.0
 			_piece(b, stairs, "RailPost%d_%d" % [int(side), k], Vector3(0.04, 0.95, 0.04), Vector3(STAIRS_X + side * (half - 0.16), stair_y(post_z) + 0.47, post_z), brass)
-	_piece(b, stairs, "Roof", Vector3(STAIRS_WIDTH + 0.6, 0.3, 10.6), Vector3(STAIRS_X, 8.55, -21.05), _pbr(Color(0.88, 0.84, 0.78), 0.9))
+		# zócalo de nogal que baja con la escalera (como en el lobby y la sala)
+		var skirting := _piece(b, stairs, "Skirting%d" % int(side), Vector3(0.04, 0.22, length), mid + Vector3(side * (half - 0.12), 0.08, 0.0), wood)
+		skirting.rotation.x = angle
+	_piece(b, stairs, "Roof", Vector3(STAIRS_WIDTH + 0.6, 0.3, 10.6), Vector3(STAIRS_X, 8.55, -21.05), _textured("TEX_CEILING", 0.5, 0.9, Color(0.88, 0.84, 0.78)))
+	# Sobre la salida al lobby (entre el techo del lobby, a 6.3 m, y el de la escalera) había un hueco abierto al cielo: ahora es un
+	# ventanal de vidrio con marco de nogal y parteluces de latón, con la noche detrás.
+	var transom_z := STAIRS_FOOT_Z - 0.38
+	var transom_w := STAIRS_WIDTH + 0.4
+	var glass := _pbr(Color(0.42, 0.55, 0.62, 0.32), 0.05, 0.4)
+	glass.specular = 0.9
+	glass.rim_enabled = true
+	glass.rim = 0.35
+	_piece(b, stairs, "TransomGlass", Vector3(transom_w, 2.25, 0.03), Vector3(STAIRS_X, 7.42, transom_z), glass)
+	_piece(b, stairs, "TransomSill", Vector3(transom_w, 0.16, 0.24), Vector3(STAIRS_X, 6.3, transom_z), wood, true)
+	_piece(b, stairs, "TransomHead", Vector3(transom_w, 0.16, 0.24), Vector3(STAIRS_X, 8.47, transom_z), wood)
+	for k in 4:  # parteluces verticales y un travesaño
+		var x := STAIRS_X - transom_w * 0.5 + transom_w * float(k) / 3.0
+		_piece(b, stairs, "TransomMullion%d" % k, Vector3(0.07, 2.25, 0.1), Vector3(clampf(x, STAIRS_X - transom_w * 0.5 + 0.035, STAIRS_X + transom_w * 0.5 - 0.035), 7.42, transom_z), brass)
+	_piece(b, stairs, "TransomRail", Vector3(transom_w, 0.05, 0.08), Vector3(STAIRS_X, 7.1, transom_z), brass)
 	_piece(b, stairs, "RoofStrip", Vector3(0.3, 0.05, 9.4), Vector3(STAIRS_X, 8.37, -21.0), _pbr(Color(1.0, 0.86, 0.6), 0.5, 0.0, 1.5))
 	for lamp_z in [-18.0, -21.2, -24.2]:  # lámparas de pared y luz cálida a lo largo de la subida
 		for side in [-1.0, 1.0]:
@@ -555,10 +693,55 @@ static func _chair(b: Node, parent: Node, node_name: String, pos: Vector3, yaw_d
 	chair.rotation_degrees.y = yaw_degrees  # 0: el asiento mira a -Z
 	parent.add_child(chair)
 	var leather := _textured("TEX_LEATHER", 1.4, 0.4, Color(0.07, 0.07, 0.09), 0.0, Color(0.5, 0.46, 0.46))  # cuero oscuro
+	_blocker(chair, "Block", Vector3(0.58, 1.1, 0.62), Vector3(0, 0.55, 0.03))
 	_piece(b, chair, "Seat", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.46, 0), leather)
 	_piece(b, chair, "Back", Vector3(0.55, 0.62, 0.08), Vector3(0, 0.82, 0.26), leather)
 	_piece(b, chair, "Post", Vector3(0.07, 0.4, 0.07), Vector3(0, 0.22, 0), _pbr(Color(0.6, 0.62, 0.66), 0.3, 0.9))
 	_piece(b, chair, "Base", Vector3(0.5, 0.04, 0.5), Vector3(0, 0.02, 0), _pbr(Color(0.6, 0.62, 0.66), 0.3, 0.9))
+
+
+## La taza de café de Valdivia: platito, taza de loza blanca un poco más ancha arriba, asa, el café adentro y un filo dorado.
+static func _coffee_cup(parent: Node, base: Vector3) -> void:
+	var cup := Node3D.new()
+	cup.name = "CoffeeCup"
+	cup.position = base
+	cup.rotation.y = 0.6
+	parent.add_child(cup)
+	var porcelain := _pbr(Color(0.96, 0.95, 0.92), 0.12)
+	porcelain.specular = 0.7
+	porcelain.clearcoat_enabled = true
+	porcelain.clearcoat = 0.6
+	var parts := [  # [nombre, radio arriba, radio abajo, alto, y del centro, material]
+		["Saucer", 0.075, 0.06, 0.012, 0.006, porcelain],
+		["Body", 0.041, 0.031, 0.08, 0.052, porcelain],
+		["Rim", 0.0415, 0.0415, 0.004, 0.091, _pbr(Color(0.85, 0.68, 0.3), 0.3, 0.8)],
+		["Coffee", 0.038, 0.038, 0.004, 0.083, _pbr(Color(0.14, 0.07, 0.03), 0.08)],
+	]
+	for part: Array in parts:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = part[1]
+		mesh.bottom_radius = part[2]
+		mesh.height = part[3]
+		mesh.radial_segments = 32
+		var mi := MeshInstance3D.new()
+		mi.name = part[0]
+		mi.mesh = mesh
+		mi.material_override = part[5]
+		mi.position = Vector3(0.0, part[4], 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cup.add_child(mi)
+	var handle_mesh := TorusMesh.new()
+	handle_mesh.inner_radius = 0.016
+	handle_mesh.outer_radius = 0.024
+	handle_mesh.rings = 24
+	handle_mesh.ring_segments = 10
+	var handle := MeshInstance3D.new()
+	handle.name = "Handle"
+	handle.mesh = handle_mesh
+	handle.material_override = porcelain
+	handle.position = Vector3(0.042, 0.055, 0.0)
+	handle.rotation.x = PI / 2.0  # el aro queda de pie, al costado de la taza
+	cup.add_child(handle)
 
 
 static func _sala(b: Node, root: Node3D) -> void:
@@ -603,7 +786,7 @@ static func _sala(b: Node, root: Node3D) -> void:
 	# Papeles, un vaso de café de Valdivia y el casco de Lucía (aparece cuando ella entra)
 	for i in 3:
 		_piece(b, sala, "Papers%d" % i, Vector3(0.3, 0.012, 0.22), TABLE_CENTER + Vector3(-0.3 + i * 0.3, 0.835, 2.0 - i * 0.7), _pbr(Color(0.92, 0.92, 0.9), 0.8))
-	_piece(b, sala, "CoffeeCup", Vector3(0.09, 0.11, 0.09), TABLE_CENTER + Vector3(0.25, 0.89, -2.6), _pbr(Color(0.95, 0.95, 0.95), 0.5))
+	_coffee_cup(sala, TABLE_CENTER + Vector3(0.25, 0.835, -2.6))
 	var helmet := Node3D.new()
 	helmet.name = "TableHelmet"
 	helmet.position = TABLE_CENTER + Vector3(0.0, 0.83, 2.7)

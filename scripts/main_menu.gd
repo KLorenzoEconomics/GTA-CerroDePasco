@@ -82,7 +82,8 @@ func _build_background() -> void:
 		_video.finished.connect(_on_video_finished)
 		_stage.add_child(_video)
 		using_video = true
-		_video.play()
+		if DisplayServer.get_name() != "headless":  # el render vacío de las pruebas no muestra video (y a veces fallaba al crear el cuadro)
+			_video.play()
 	else:
 		_use_still()
 	# lienzo de diseño: las opciones se miden en px de 1280×720 sobre el cuadro de fondo, sea cual sea el tamaño de la ventana

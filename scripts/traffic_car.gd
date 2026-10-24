@@ -62,8 +62,23 @@ func _ready() -> void:
 			_engine_base, 40.0, 6.0)
 
 
+## Nash a pie se paró delante y el vehículo lleva `BLOCKED_COMPLAIN_AFTER` s detenido por él: el chofer (o el cobrador del bus)
+## le reclama (terminal_level.gd elige la frase). Una vez por parada.
+signal blocked_by_player(car: Node3D)
+const BLOCKED_COMPLAIN_AFTER := 1.1
+var _blocked_time := 0.0
+var _blocked_by_player := false
+
+
 func _physics_process(delta: float) -> void:
+	_blocked_by_player = false
 	var target := minf(speed, _speed_cap())
+	if _blocked_by_player and visible:
+		_blocked_time += delta
+		if _blocked_time >= BLOCKED_COMPLAIN_AFTER and _blocked_time - delta < BLOCKED_COMPLAIN_AFTER:
+			blocked_by_player.emit(self)
+	elif target > 2.0:
+		_blocked_time = 0.0
 	braking_for_obstacle = target < speed - 0.5
 	current_speed = move_toward(current_speed, target, (accel if target > current_speed else brake) * delta)
 	progress += current_speed * delta
@@ -123,6 +138,8 @@ func _speed_cap() -> float:
 		var ahead := -local.z - front_offset  # distancia desde el parachoques hasta el obstáculo
 		if ahead > -1.5 and ahead < reach and absf(local.x) < lane_half_width:
 			cap = minf(cap, sqrt(2.0 * brake * 0.6 * maxf(ahead - 2.0, 0.0)))
+			if ahead < 7.0 and node.is_in_group("player"):
+				_blocked_by_player = true
 		# pegado al cuerpo (de lado, o ya contra el parachoques): se detiene, no lo roza ni lo arrastra
 		if absf(local.x) < 2.0 and local.z > -front_offset - 0.8 and local.z < front_offset + 0.8:
 			cap = 0.0

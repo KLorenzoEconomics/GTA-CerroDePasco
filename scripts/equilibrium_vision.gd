@@ -44,9 +44,61 @@ func _ready() -> void:
 	DialogueManager.vision_requested.connect(func(active: bool, _node_id: String) -> void: set_active(active))
 
 
+## Q a pie, sin diálogo (terminal y empresa, antes de la sala): Nash piensa un "facto" económico que prepara la negociación. El
+## mundo va en cámara lenta mientras lo piensa (y el reloj de la misión, que corre con el tiempo del juego, también se frena);
+## la voz y el subtítulo no (sus temporizadores ignoran la escala de tiempo). Otra Q lo corta.
+const FACT_SLOWMO := 0.7  # cámara lenta suave (0.4 se sentía demasiado fuerte)
+var _fact := ""
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("vision") and not GameFlow.is_player_locked():
-		set_active(not active)
+	if not event.is_action_pressed("vision") or GameFlow.is_player_locked():
+		return
+	if _fact != "":
+		DialogueManager.stop_dialogue()
+		_end_fact()
+		return
+	if not active and _can_think():
+		_start_fact()
+		return
+	set_active(not active)
+
+
+func _can_think() -> bool:
+	var state := GameFlow.state
+	return (state == GameFlow.State.TERMINAL or state == GameFlow.State.PARAGSHA) and not DialogueManager.is_playing() and ConsequenceManager.next_fact() != ""
+
+
+func _start_fact() -> void:
+	_fact = ConsequenceManager.next_fact()
+	set_active(true)
+	Engine.time_scale = FACT_SLOWMO
+	if not DialogueManager.node_finished.is_connected(_on_fact_finished):
+		DialogueManager.node_finished.connect(_on_fact_finished)
+		DialogueManager.dialogue_stopped.connect(_on_fact_stopped)
+	DialogueManager.play_node(_fact)
+
+
+func _on_fact_finished(node_id: String) -> void:
+	if node_id == _fact:
+		ConsequenceManager.mark_fact(node_id)
+		_end_fact()
+
+
+func _on_fact_stopped() -> void:
+	if _fact != "":
+		_end_fact()
+
+
+func _end_fact() -> void:
+	_fact = ""
+	Engine.time_scale = 1.0
+	set_active(false)
+
+
+func _exit_tree() -> void:
+	if _fact != "":
+		Engine.time_scale = 1.0
 
 
 func set_active(value: bool) -> void:

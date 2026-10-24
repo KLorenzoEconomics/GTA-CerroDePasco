@@ -120,6 +120,7 @@ var _manifests: Dictionary = {}
 func _ready() -> void:
 	for t in [_line_timer, _hold_timer, _choice_timer, _ring_timer, _stakes_timer, _stakes_appear_timer, _linger_timer]:
 		t.one_shot = true
+		t.ignore_time_scale = true  # la cámara lenta del facto de Nash (Q) no estira las líneas: la voz suena a velocidad normal
 		add_child(t)
 	_line_timer.timeout.connect(_advance_line)
 	_hold_timer.timeout.connect(_finish_current_node)
@@ -426,7 +427,7 @@ func _advance_line() -> void:
 	_line_index += 1
 	if gap > 0.0 and _line_index < lines.size():
 		var waiting_index := _line_index
-		await get_tree().create_timer(gap / maxf(speed_scale, 0.01)).timeout
+		await get_tree().create_timer(gap / maxf(speed_scale, 0.01), true, false, true).timeout
 		if current_node_id != gap_node or _line_index != waiting_index:
 			return  # el diálogo se paró o cambió durante el silencio
 		_play_line(lines[_line_index])

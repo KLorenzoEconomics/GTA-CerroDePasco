@@ -26,6 +26,7 @@ DialogueCamera="*res://scripts/autoload/dialogue_camera.gd"
 MusicManager="*res://scripts/autoload/music_manager.gd"
 Sfx="*res://scripts/autoload/sfx_manager.gd"
 CinematicGrade="*res://scripts/autoload/cinematic_grade.gd"
+Cheats="*res://scripts/autoload/cheats.gd"
 
 [display]
 

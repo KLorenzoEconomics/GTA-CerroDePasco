@@ -1175,7 +1175,7 @@ func _build_terminal() -> void:
 	# Anticuchera en el norte, entre los dos quioscos (el puesto lo arma TerminalTown._anticucho_stand); atiende de cara al patio (sur)
 	var ap: Vector3 = TerminalTown.ANTICUCHO_POS
 	_npc(root, "Anticuchera", Vector3(ap.x, 0, ap.z - 0.95), Color(0.8, 0.3, 0.3), "", "ANTICUCHERA", 180.0, "npc_anticuchera")
-	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(ap.x, 1.5, ap.z + 0.7), Vector3(5, 3, 5), "Hablar")
+	_interactable(root, "InteractAnticuchera", "TERM_ANTICUCHERA", Vector3(ap.x + 0.4, 1.5, ap.z + 1.3), Vector3(2.6, 3, 3), "Hablar")  # angosta: no se pisa con el quiosco de al lado
 	# Mientras está de pie, pregona solo "¡Anticuchos, anticuchos!" (voz 3D que se apaga con la distancia; ver JaladoresChase.call_lines)
 	var anticuchera_chase := Node.new()
 	anticuchera_chase.name = "JaladoresChaseAnticuchera"
@@ -1247,7 +1247,7 @@ func _build_terminal() -> void:
 	# Y el mercado del norte (el pasaje): entrar más de unos pasos lo regresa a la boca ("Por ahí no: no llegaré a la reunión")
 	for zone: Array in [["ReturnEast", Vector3(49, 18, 76.5), Vector3(78, 40, 71), "avenue"],
 			["ReturnWest", Vector3(-70, 18, 76.5), Vector3(36, 40, 71), "avenue"],
-			["ReturnSouth", Vector3(-21, 18, 84.7), Vector3(62, 40, 54.6), "avenue"],  # empieza 1 m antes de la baranda central (z 58.5): Nash, de radio 0.35, no puede llegar más lejos
+			["ReturnSouth", Vector3(-21, 18, 89.5), Vector3(62, 40, 45), "avenue"],  # empieza en z 67: Nash cruza por el hueco de la mediana a la otra pista, hasta poco antes de los autos estacionados del sur (z 69.5)
 			["ReturnPassage", Vector3(-1.0, 1.5, -41.0), Vector3(12, 3, 36), "passage"]]:
 		var area := Area3D.new()
 		area.name = zone[0]
