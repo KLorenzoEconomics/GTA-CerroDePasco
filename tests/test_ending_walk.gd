@@ -128,8 +128,8 @@ func _ready() -> void:
 	# Sin la despedida de Lucía (voz, que dura lo que dure su audio) todo el final debe correr a la mitad: antes ~75 s, ahora < 40 s
 	var farewell := t_stairs - t_chat
 	var walking := (t_chat - t_start) + (t_cover - t_stairs) + (t_credits - t_cover)
-	if t_chat - t_start > 9.0:
-		return _fail("la firma y la caminata hasta Lucía duraron %.1f s (máximo 9)" % (t_chat - t_start))
+	if t_chat - t_start > 15.0:
+		return _fail("la firma y la caminata hasta Lucía duraron %.1f s (máximo 15: incluye la frase de Lourdes al sellar)" % (t_chat - t_start))
 	if t_cover - t_stairs > 36.0:
 		return _fail("dla escalera a la portada pasaron %.1f s (máximo 36; antes eran ~43)" % (t_cover - t_stairs))
 	if walking > 50.0:
