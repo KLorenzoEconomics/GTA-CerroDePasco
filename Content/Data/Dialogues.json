@@ -164,7 +164,7 @@
         {
           "id": "AMBIENTE_ANTICUCHERA_01",
           "speaker": "ANTICUCHERA",
-          "text": "¡Anticuchos, anticuchos! ¡Ricos anticuchos!",
+          "text": "¡Anticuchos, anticuchos!",
           "shout": true
         }
       ]
@@ -1229,7 +1229,7 @@
         {
           "id": "SALA_VISION_B_01",
           "speaker": "LUCIA",
-          "text": "¿Y usted qué tanto escribe en esa ventana? ¿Brujería de gringo?",
+          "text": "¿Y usted qué tanto ve la ventana? ¿Brujería de gringo?",
           "pause": 0.8
         },
         {

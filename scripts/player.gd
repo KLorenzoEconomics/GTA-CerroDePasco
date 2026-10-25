@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("attack") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_try_punch()
 	elif event.is_action_pressed("jump"):
-		if is_on_floor() and not scripted_motion and not GameFlow.is_player_locked() and not DialogueManager.is_playing():
+		if is_on_floor() and not scripted_motion and not GameFlow.is_player_locked() and (not DialogueManager.is_playing() or DialogueManager.current_node_id.begins_with("NASH_FACTO_")):  # pensando un facto (Q) también se salta
 			velocity.y = jump_velocity
 			_jump_age = 0.0
 			if model != null:  # el salto físico manda; la animación lo acompaña y dura lo que el salto en el aire

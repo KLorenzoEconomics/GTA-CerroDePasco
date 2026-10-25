@@ -244,7 +244,7 @@ Cambiar también `translation` = "En simple: si la empresa ofrece 4 %, a los tra
 ### SALA_VISION_B
 | LineId | Hablante | Tipo | Texto nuevo | Estado |
 |---|---|---|---|---|
-| SALA_VISION_B_01 | LUCIA | normal | ¿Y usted qué tanto escribe en esa ventana? ¿Brujería de gringo? | CAMBIA |
+| SALA_VISION_B_01 | LUCIA | normal | ¿Y usted qué tanto ve la ventana? ¿Brujería de gringo? | CAMBIA |
 | SALA_VISION_B_02 | NASH | normal | No es brujería. Es lo que van a hacer los dos… antes de que lo hagan. | CAMBIA |
 
 ### SALA_D1 (solo cambia el texto de las opciones; efectos y destinos iguales)

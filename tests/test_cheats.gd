@@ -8,6 +8,12 @@ extends Node
 func _ready() -> void:
 	await get_tree().process_frame
 	Cheats.reset()
+	# 0. En el menú y en la intro los códigos no valen
+	GameFlow.state = GameFlow.State.INTRO
+	_type("CAMIONAZO")
+	if Cheats.vehicle != "":
+		return _fail("en el menú o la intro los códigos no debían activarse")
+	GameFlow.state = GameFlow.State.TERMINAL
 	# 1. Escribir un código letra por letra (con basura antes): se activa al completarlo
 	_type("xxCAMION")
 	if Cheats.vehicle != "":
@@ -57,27 +63,34 @@ func _ready() -> void:
 	taxi.queue_free()
 	await get_tree().process_frame
 
-	# 3. La llamada de Lucía: solo tras el mejor acuerdo (ENDING + END_VERDADERO), una vez
+	# 3. La llamada de Lucía: se desbloquea terminando el juego con el mejor final; ya desbloqueada vale en la partida siguiente
+	Cheats.cafe_unlocked = false
+	_type("CAFECONLUCIA")
+	if Cheats.cafe_armed or DialogueManager.current_node_id == Cheats.CALL_NODE:
+		return _fail("sin haber terminado el juego con el mejor final CAFECONLUCIA debía decir TODAVÍA NO")
+	Cheats.cafe_unlocked = true
 	GameFlow.state = GameFlow.State.TERMINAL
 	ConsequenceManager.ending = ""
 	_type("CAFECONLUCIA")
-	if DialogueManager.current_node_id == Cheats.CALL_NODE:
-		return _fail("la llamada de Lucía no debía sonar antes del final")
+	if DialogueManager.current_node_id == Cheats.CALL_NODE or not Cheats.cafe_armed:
+		return _fail("antes del final la llamada debía quedar preparada, sin sonar")
 	GameFlow.state = GameFlow.State.ENDING
-	ConsequenceManager.ending = "END_PAZFRIA"
-	_type("CAFECONLUCIA")
-	if DialogueManager.current_node_id == Cheats.CALL_NODE:
-		return _fail("la llamada de Lucía solo vale tras el mejor acuerdo")
 	ConsequenceManager.ending = "END_VERDADERO"
-	_type("CAFECONLUCIA")
+	Cheats.on_ending_outside()  # sale al paseo libre tras el mejor acuerdo: la llamada preparada suena
 	if DialogueManager.current_node_id != Cheats.CALL_NODE:
-		return _fail("tras el mejor acuerdo, CAFECONLUCIA debía hacer sonar la llamada de Lucía")
+		return _fail("tras el mejor acuerdo, la llamada preparada con CAFECONLUCIA debía sonar")
 	await get_tree().process_frame
 	if not ConsequenceManager.has_flag("LlamadaLucia"):
 		return _fail("la llamada debía quedar registrada (una sola vez)")
 	DialogueManager.stop_dialogue()
-	if Cheats.call_available():
+	if Cheats.call_available() or Cheats.cafe_armed:
 		return _fail("la llamada de Lucía no debía repetirse")
+	# escrita ya en el paseo libre, con el código desbloqueado, suena en el acto
+	ConsequenceManager.flags.erase("LlamadaLucia")
+	_type("CAFECONLUCIA")
+	if DialogueManager.current_node_id != Cheats.CALL_NODE:
+		return _fail("desbloqueado, escrito tras el mejor acuerdo debía sonar en el acto")
+	DialogueManager.stop_dialogue()
 
 	# 4. Juego nuevo: los códigos se olvidan
 	Cheats.reset()

@@ -26,6 +26,11 @@ const MAX_BUFFER := 16
 
 ## Vehículo elegido con un código ("" = el viaje normal, maneja Wilmer). Dura hasta un juego nuevo.
 var vehicle := ""
+## CAFECONLUCIA se desbloquea al terminar el juego una vez con el mejor final (se guarda en user://progress.cfg) y vale en las
+## partidas siguientes: se puede escribir en cualquier momento y la llamada de Lucía llega al salir de la reunión con el mejor acuerdo.
+const PROGRESS_PATH := "user://progress.cfg"
+var cafe_unlocked := false
+var cafe_armed := false
 var _buffer := ""
 var _layer: CanvasLayer
 var _toast: PanelContainer
@@ -37,10 +42,32 @@ var _toast_time := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_toast()
+	var config := ConfigFile.new()
+	if config.load(PROGRESS_PATH) == OK:
+		cafe_unlocked = bool(config.get_value("unlocks", "cafe", false))
+	if not DisplayServer.get_name() == "headless":  # las pruebas no escriben el progreso del jugador
+		DialogueManager.node_started.connect(_on_node_started)
+
+
+## Terminar el juego con el mejor final (la cartela final, justo antes de los créditos) desbloquea CAFECONLUCIA para las siguientes partidas.
+func _on_node_started(node_id: String) -> void:
+	if node_id == "END_VERDADERO_FIN":
+		unlock_cafe()
+
+
+func unlock_cafe() -> void:
+	if cafe_unlocked:
+		return
+	cafe_unlocked = true
+	var config := ConfigFile.new()
+	config.load(PROGRESS_PATH)
+	config.set_value("unlocks", "cafe", true)
+	config.save(PROGRESS_PATH)
 
 
 func reset() -> void:
 	vehicle = ""
+	cafe_armed = false
 	_buffer = ""
 
 
@@ -53,6 +80,9 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.unicode == 0:
 		return
+	if not _codes_enabled():
+		_buffer = ""
+		return
 	var letter := char(key.unicode).to_upper()
 	if letter < "A" or letter > "Z":
 		return
@@ -64,17 +94,34 @@ func _input(event: InputEvent) -> void:
 			return
 
 
+## Los códigos solo valen jugando: no en el menú ni en la intro, y en el terminal solo cuando Nash ya bajó del auto negro.
+func _codes_enabled() -> bool:
+	var state := GameFlow.state
+	if state == GameFlow.State.INTRO or state == GameFlow.State.EPILOGUE or state == GameFlow.State.CREDITS:
+		return false
+	var scene := get_tree().current_scene
+	if state == GameFlow.State.TERMINAL and scene != null and "arrival_running" in scene and scene.arrival_running:
+		return false
+	return true
+
+
 func _activate(code: String) -> void:
 	var entry: Array = CODES[code]
 	if str(entry[0]) == "call_lucia":
-		if not call_available():
+		if not cafe_unlocked:  # primero hay que terminar el juego con el mejor final; vale desde la partida siguiente
 			Sfx.play("ui_tick", -8.0)
-			_show_toast("AHORA NO… PRIMERO, EL MEJOR ACUERDO", "TODAVÍA NO")
+			_show_toast("SE DESBLOQUEA AL TERMINAR EL JUEGO CON EL MEJOR FINAL", "TODAVÍA NO")
 			return
+		if call_available():
+			_ring_lucia()
+			activated.emit(code, "call_lucia")
+			return
+		if ConsequenceManager.has_flag("LlamadaLucia") or cafe_armed:
+			return
+		cafe_armed = true  # la llamada llegará al salir de la reunión con el mejor acuerdo
 		Sfx.play("chime_pareto", -6.0)
-		_show_toast(str(entry[1]))
-		DialogueManager.play_node(CALL_NODE)
-		activated.emit(code, "call_lucia")
+		_show_toast("LUCÍA TE LLAMARÁ SI LOGRAS EL MEJOR ACUERDO", str(entry[1]))
+		activated.emit(code, "call_lucia_armed")
 		return
 	vehicle = str(entry[0])
 	Sfx.play("chime_pareto", -6.0)
@@ -82,6 +129,19 @@ func _activate(code: String) -> void:
 	activated.emit(code, vehicle)
 	if GameFlow.state == GameFlow.State.TERMINAL and not DialogueManager.is_playing():  # aún a pie: Nash lo comenta
 		DialogueManager.play_node("NASH_TRUCO_ON" if nash_drives() else "NASH_TRUCO_OFF")
+
+
+func _ring_lucia() -> void:
+	Sfx.play("chime_pareto", -6.0)
+	_show_toast("UNA LLAMADA PENDIENTE")
+	cafe_armed = false
+	DialogueManager.play_node(CALL_NODE)
+
+
+## Al empezar el paseo libre afuera tras el mejor acuerdo (paragsha_level.gd): si el código estaba preparado, Lucía llama.
+func on_ending_outside() -> void:
+	if cafe_armed and cafe_unlocked and not ConsequenceManager.has_flag("LlamadaLucia"):
+		_ring_lucia()
 
 
 func _build_toast() -> void:

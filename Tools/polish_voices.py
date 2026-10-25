@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VO = ROOT / "Tools" / "out" / "VO"
 TARGET = {"normal": -17.5, "shout": -14.5, "thought": -21.5}
 # solo se recorta el silencio del INICIO: el final se deja completo (recortar la cola cortaba el final de algunas frases)
-TRIM = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.04"
+TRIM = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.04,afade=t=in:d=0.01,areverse,afade=t=in:d=0.06,areverse"  # el final se cierra con un fundido de 60 ms: sin clics ni colas bruscas
 
 
 def ffmpeg_exe():

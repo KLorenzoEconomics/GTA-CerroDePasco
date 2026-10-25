@@ -5,7 +5,7 @@ extends CanvasLayer
 ## suena por donde iría si nunca se hubiera cambiado. Al cambiar sale arriba al centro el nombre y la frecuencia unos segundos.
 
 const STATIONS := [
-	{"id": "cumbia", "name": "PASCO CUMBIA", "freq": "98.5 FM"},
+	{"id": "cumbia", "name": "PASCO CHICHA", "freq": "98.5 FM"},
 	{"id": "huayno", "name": "RADIO HUAYNITO", "freq": "101.3 FM"},
 	{"id": "rock", "name": "ROCK ANDINO", "freq": "104.7 FM"},
 	{"id": "salsa", "name": "SALSA BRAVA", "freq": "93.1 FM"},

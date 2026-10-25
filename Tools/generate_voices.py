@@ -140,6 +140,7 @@ def main_with_args(argv) -> int:
     ap.add_argument("--force", action="store_true", help="regenerar aunque el archivo exista")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--legacy", action="store_true", help="ignora Tools/voice_direction.json (ajustes base de antes de la dirección de actuación)")
+    ap.add_argument("--speaker", default="", help="solo las líneas de estos hablantes (separados por coma)")
     ap.add_argument("--audit", action="store_true", help="lista voces ok / viejas / sin registro / faltantes y sale")
     ap.add_argument("--adopt", action="store_true", help="registra como buenas las voces sin registro (texto actual) y sale")
     args = ap.parse_args(argv)
@@ -184,6 +185,8 @@ def main_with_args(argv) -> int:
         line_id, speaker, text = line["id"], line["speaker"], line["text"]
         if args.only and not line_id.startswith(args.only):
             continue
+        if args.speaker and speaker not in args.speaker.split(","):
+            continue
 
         target = args.out / f"{line_id}.wav"
         status = line_status(args.out, manifest, line_id, text)
@@ -224,9 +227,16 @@ def main_with_args(argv) -> int:
         settings.update(speaker_dir.get(kind, {}))
         settings.update(line_dir.get("settings", {}))
         api_text = line_dir.get("input", text)
+        for word, spoken in direction.get("pronounce", {}).items():  # cómo se envía a la API una palabra que la voz lee mal (el subtítulo no cambia)
+            api_text = re.sub(r"%s" % re.escape(word), spoken, api_text)
+        if speaker in direction.get("plain_ending", []):  # un "…" al final hace que la voz deje un sonido raro de cola: se cierra con punto
+            api_text = re.sub(r"(…|\.\.\.)\s*$", ".", api_text)
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)
         try:
-            pcm = synthesize_short_safe(api_key, voice_id, api_text, model_id, settings, args.format)
+            if line_dir.get("long_take"):  # pregones lentos: sin el filtro de frases cortas (que se queda con la toma más breve)
+                pcm = synthesize(api_key, voice_id, api_text, model_id, settings, args.format)
+            else:
+                pcm = synthesize_short_safe(api_key, voice_id, api_text, model_id, settings, args.format)
             write_wav(target, pcm, PCM_RATES[args.format])
             manifest[line_id] = text_hash(text)
             save_manifest(args.out, manifest)  # tras cada línea: un corte a la mitad no pierde el registro

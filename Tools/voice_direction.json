@@ -23,30 +23,30 @@
     },
     "WILMER": {
       "normal": {
-        "stability": 0.4,
-        "similarity_boost": 0.75,
-        "style": 0.35,
-        "speed": 1.05
+        "stability": 0.5,
+        "similarity_boost": 0.8,
+        "style": 0.2,
+        "speed": 1.0
       },
       "thought": {
-        "stability": 0.45,
-        "similarity_boost": 0.75,
-        "style": 0.4,
-        "speed": 1.14
+        "stability": 0.6,
+        "similarity_boost": 0.8,
+        "style": 0.2,
+        "speed": 1.04
       },
       "shout": {
-        "stability": 0.28,
-        "similarity_boost": 0.75,
-        "style": 0.7,
-        "speed": 1.08
+        "stability": 0.4,
+        "similarity_boost": 0.8,
+        "style": 0.45,
+        "speed": 1.0
       }
     },
     "LUCIA": {
       "normal": {
-        "stability": 0.45,
+        "stability": 0.5,
         "similarity_boost": 0.8,
-        "style": 0.3,
-        "speed": 0.98
+        "style": 0.25,
+        "speed": 0.97
       }
     },
     "VALDIVIA": {
@@ -97,10 +97,10 @@
     },
     "ANTICUCHERA": {
       "shout": {
-        "stability": 0.4,
-        "similarity_boost": 0.7,
-        "style": 0.5,
-        "speed": 0.88
+        "stability": 0.3,
+        "similarity_boost": 0.75,
+        "style": 0.6,
+        "speed": 1.0
       }
     }
   },
@@ -110,50 +110,6 @@
         "stability": 0.55,
         "style": 0.1,
         "speed": 1.06
-      }
-    },
-    "SALA_01_TARDE_01": {
-      "settings": {
-        "stability": 0.5,
-        "style": 0.2,
-        "speed": 1.08
-      }
-    },
-    "SALA_LUCIA_TARDE_02": {
-      "settings": {
-        "stability": 0.3,
-        "style": 0.5,
-        "speed": 1.08
-      }
-    },
-    "SALA_PROPUESTA_02": {
-      "settings": {
-        "stability": 0.3,
-        "style": 0.45,
-        "speed": 1.02
-      }
-    },
-    "SALA_LUCIA_03": {
-      "settings": {
-        "stability": 0.4,
-        "style": 0.55,
-        "speed": 1.0
-      }
-    },
-    "SALA_LUCIA_03B": {
-      "settings": {
-        "stability": 0.7,
-        "similarity_boost": 0.8,
-        "style": 0.1,
-        "speed": 0.8
-      },
-      "input": "Mi papá le dio treinta años a ese tajo… Treinta. …Y se fue tosiendo. Así que no me hable de regatear."
-    },
-    "SALA_LUCIA_TARDE_03": {
-      "settings": {
-        "stability": 0.4,
-        "style": 0.5,
-        "speed": 1.0
       }
     },
     "SALA_PROPUESTA_01": {
@@ -179,21 +135,6 @@
         "speed": 0.9
       },
       "input": "Veinte años en esto… y es la primera vez que veo a los dos salir ganando."
-    },
-    "END_VERDADERO_01": {
-      "settings": {
-        "stability": 0.4,
-        "style": 0.35,
-        "speed": 0.98
-      }
-    },
-    "END_VERDADERO_03": {
-      "settings": {
-        "stability": 0.35,
-        "style": 0.55,
-        "speed": 1.0
-      },
-      "input": "…Tienes mi número, Nash. Úsalo para algo que no sea negociar."
     },
     "END_VERDADERO_04": {
       "settings": {
@@ -265,9 +206,6 @@
         "speed": 0.88
       }
     },
-    "TERM_TAXI_02": {
-      "input": "Uy… cara de ser de fuera. Este tiene plata… y La Cruz es acá nomás."
-    },
     "INTRO_01_01": {
       "legacy": true
     },
@@ -290,7 +228,35 @@
       "legacy": true
     },
     "AMBIENTE_ANTICUCHERA_01": {
-      "input": "¡Anticuchos… anticuchos! ¡Ricos anticuchos!"
+      "legacy": true
+    },
+    "SALA_LUCIA_03": {
+      "settings": {
+        "stability": 0.45,
+        "style": 0.4,
+        "speed": 1.0
+      }
+    },
+    "SALA_LUCIA_03B": {
+      "settings": {
+        "stability": 0.6,
+        "style": 0.1,
+        "speed": 0.85
+      },
+      "input": "Mi papá le dio treinta años a ese tajo… Treinta. Y se fue tosiendo. Así que no me hable de regatear."
+    },
+    "END_VERDADERO_03": {
+      "settings": {
+        "stability": 0.45,
+        "style": 0.4,
+        "speed": 1.0
+      }
     }
-  }
+  },
+  "pronounce": {
+    "yapa": "yápa"
+  },
+  "plain_ending": [
+    "LUCIA"
+  ]
 }

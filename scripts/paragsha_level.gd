@@ -751,6 +751,7 @@ func _ending_release() -> void:
 ## se vean las luces del tajo al fondo.
 func _ending_outside_begins() -> void:
 	ending_outside = true
+	Cheats.on_ending_outside()  # CAFECONLUCIA preparado en una partida anterior: Lucía llama
 	ending_phase = "plaza"
 	for row in find_children("MazeRow*", "MultiMeshInstance3D", true, false):  # los mineros de la entrada festejan el acuerdo
 		if row.has_method("celebrate"):
