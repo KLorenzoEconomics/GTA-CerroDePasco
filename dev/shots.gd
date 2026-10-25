@@ -36,7 +36,11 @@ func _ready() -> void:
 		"intro": await _shot_intro(shot)
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
-		"truco": await _shot_truco(shot)
+		"truco":
+			if shot == "truco_terminal":
+				await _shot_truco_terminal(shot)
+			else:
+				await _shot_truco(shot)
 		"radio": await _shot_radio(shot)
 		"route": await _shot_route(shot)
 		"pit": await _shot_pit(shot)
@@ -600,6 +604,26 @@ func _shot_radio(_shot: String) -> void:
 	taxi.radio.step(1)
 	await _wait(0.6)
 	await _snap("radio_b_salsa")
+
+
+## El auto de un truco aparece afuera del terminal, en la orilla de la avenida (truco_terminal).
+func _shot_truco_terminal(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Terminal.tscn")
+	for vehicle in ["bus", "negro"]:
+		Cheats.vehicle = vehicle
+		level._refresh_cheat_car()
+		await _wait(0.5)
+		for view: Array in [["a", Vector3(-12, 1.7, 53.5), Vector3(-26, 1.5, 48.5), 62.0], ["b", Vector3(-45, 5.0, 57), Vector3(-22, 1.5, 48.5), 62.0], ["c", Vector3(-6, 14, 70), Vector3(-26, 0.5, 49.0), 60.0]]:
+			var cam := Camera3D.new()
+			level.add_child(cam)
+			cam.global_position = view[1]
+			cam.look_at(view[2], Vector3.UP)
+			cam.fov = view[3]
+			cam.make_current()
+			await _wait(0.4)
+			await _snap("truco_terminal_%s_%s" % [vehicle, view[0]])
+			cam.queue_free()
+	Cheats.vehicle = ""
 
 
 ## Códigos secretos: Nash maneja cada vehículo (truco_bus, truco_toyota, truco_negro, truco_wilmer, truco_combi; "truco" = todos).

@@ -77,19 +77,24 @@ func _ready() -> void:
 	if player.model != null and player.model.is_jumping():
 		return _fail("al caer la animación de salto debía terminar")
 
-	# 3. Con diálogo, ESPACIO pasa a la siguiente línea y NO salta
+	# 3. Con diálogo, el clic pasa a la siguiente línea (ESPACIO no) y nada salta
 	DialogueManager.play_node("TERM_JALADORES")  # 4 líneas
 	await _wait(0.3)
 	var before := _lines_started
 	var y1 := player.global_position.y
 	_space(true)
 	_space(false)
+	await _wait(0.15)
+	if _lines_started - before != 0:
+		return _fail("ESPACIO ya no pasa los diálogos: solo el clic (pasó %d líneas)" % (_lines_started - before))
+	_click(true)
+	_click(false)
 	await _wait(0.1)
-	_space(true)
-	_space(false)
+	_click(true)
+	_click(false)
 	await _wait(0.15)
 	if _lines_started - before != 2:
-		return _fail("dos pulsaciones de ESPACIO debían pasar dos líneas (pasaron %d)" % (_lines_started - before))
+		return _fail("dos clics debían pasar dos líneas (pasaron %d)" % (_lines_started - before))
 	if absf(player.global_position.y - y1) > 0.05 or not player.is_on_floor():
 		return _fail("con un diálogo en curso ESPACIO no debía hacer saltar al jugador")
 	if player.model != null and player.model.is_jumping():
@@ -143,6 +148,14 @@ func _key(keycode: int, physical: bool) -> InputEventKey:
 	else:
 		ev.keycode = keycode as Key
 	return ev
+
+
+func _click(pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = Vector2(100, 100)
+	Input.parse_input_event(ev)
 
 
 func _space(pressed: bool) -> void:

@@ -242,7 +242,7 @@ func _build_controls() -> void:
 	left.add_child(_bind_row([k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right")], "Moverse"))
 	left.add_child(_bind_row([k.call("run")], "Correr"))
 	left.add_child(_bind_row([k.call("advance")], "Saltar"))
-	left.add_child(_bind_row([k.call("advance"), "Clic"], "Pasar el diálogo"))
+	left.add_child(_bind_row(["Clic"], "Pasar el diálogo"))
 	left.add_child(_bind_row([k.call("interact")], "Interactuar"))
 	left.add_child(_bind_row([k.call("vision")], "Visión de Equilibrio · pensar como Nash"))
 	left.add_child(_bind_row([k.call("attack"), "Clic"], "Golpear"))

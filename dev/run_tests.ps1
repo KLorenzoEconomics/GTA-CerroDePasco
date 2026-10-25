@@ -53,6 +53,7 @@ $tests = @(
   @{ Name = "Tramo manejable del taxi";  Scene = "res://tests/TestDrive.tscn";             Extra = $fixed },
   @{ Name = "Recorrido completo taxi";   Scene = "res://tests/TestTaxiRide.tscn";          Extra = $fixed },
   @{ Name = "Reacciones de Wilmer";      Scene = "res://tests/TestTaxiReactions.tscn";     Extra = $fixed },
+  @{ Name = "Truco: auto en el terminal"; Scene = "res://tests/TestCheatCar.tscn";        Extra = $fixed },
   @{ Name = "Sala: ramas tarde";         Scene = "res://tests/TestSalaLate.tscn";          Extra = @() },
   @{ Name = "QTE (3 pulsaciones)";       Scene = "res://tests/TestQte.tscn";               Extra = $fixed },
   @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },

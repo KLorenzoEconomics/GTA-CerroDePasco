@@ -83,6 +83,8 @@ func _ready() -> void:
 	for car in get_tree().get_nodes_in_group("traffic_cars"):
 		if is_ancestor_of(car) and car.has_signal("blocked_by_player"):
 			car.blocked_by_player.connect(_on_blocked_by_player)
+	Cheats.activated.connect(func(_code: String, _effect: String) -> void: _refresh_cheat_car())
+	_refresh_cheat_car()
 	if GameFlow.consume_arrival():
 		_arrival()
 
@@ -232,6 +234,60 @@ func _on_node_finished(node_id: String) -> void:
 		DialogueCamera.pairs = {}
 		DialogueCamera.shot_plan = []
 		_board_taxi()
+
+
+## Con un truco de vehículo (CAMIONAZO, TOYOTITA...) el auto elegido aparece afuera del terminal, estacionado en la orilla de la
+## avenida (junto al taxi de Wilmer, mirando al oeste como el carril norte, sin tocar los carriles de los autos). Con E se pasa
+## directo a manejarlo: no hay charla con Wilmer. WILMERVUELVE lo quita y vuelve el taxi de Wilmer.
+const CHEAT_CAR_POS := Vector3(-19.0, 0.0, 48.6)
+## Medio largo y medio ancho de cada vehículo (los mismos de taxi_level.gd: VEHICLE_BODY).
+const CHEAT_CAR_HALF := {"bus": Vector2(5.3, 1.3), "toyota": Vector2(2.6, 0.97), "negro": Vector2(2.25, 0.88), "wilmer": Vector2(2.1, 0.88), "combi": Vector2(2.4, 0.95)}
+var _cheat_car: Node3D
+
+
+func _refresh_cheat_car() -> void:
+	if _cheat_car != null:
+		_cheat_car.queue_free()
+		_cheat_car = null
+	var wilmer_zone := get_node_or_null("InteractTaxi") as Area3D
+	var driving := Cheats.nash_drives()
+	if wilmer_zone != null:  # sin el truco se habla con Wilmer; con él, no
+		wilmer_zone.monitoring = not driving
+		if driving:
+			GameFlow.hide_prompt()
+	if not driving:
+		return
+	var effect: String = Cheats.vehicle
+	var model_path := "res://scenes/models/%s.scn" % str(Cheats.VEHICLE_MODEL.get(effect, "taxi"))
+	if not ResourceLoader.exists(model_path):
+		return
+	var half: Vector2 = CHEAT_CAR_HALF.get(effect, Vector2(2.1, 0.9))
+	_cheat_car = Node3D.new()
+	_cheat_car.name = "CheatCar"
+	add_child(_cheat_car)
+	_cheat_car.global_position = CHEAT_CAR_POS
+	_cheat_car.rotation_degrees.y = 90.0  # la trompa al oeste, como el carril norte de la avenida
+	_cheat_car.add_child((load(model_path) as PackedScene).instantiate())
+	var body := StaticBody3D.new()  # sólido: Nash no lo atraviesa
+	var box := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(half.y * 2.0, 1.6, half.x * 2.0)
+	box.shape = shape
+	box.position = Vector3(0.0, 0.8, 0.0)
+	body.add_child(box)
+	_cheat_car.add_child(body)
+	var zone := Area3D.new()
+	zone.name = "InteractCheatCar"
+	zone.set_script(load("res://scripts/interactable.gd"))
+	zone.set("prompt_text", "Subir al vehículo")
+	var zone_shape := CollisionShape3D.new()
+	var zone_box := BoxShape3D.new()
+	zone_box.size = Vector3(half.y * 2.0 + 3.0, 3.0, half.x * 2.0 + 3.0)
+	zone_shape.shape = zone_box
+	zone_shape.position = Vector3(0.0, 1.5, 0.0)
+	zone.add_child(zone_shape)
+	_cheat_car.add_child(zone)
+	zone.connect("interacted", func(_who: Node3D) -> void: _board_taxi())
 
 
 func _board_taxi() -> void:

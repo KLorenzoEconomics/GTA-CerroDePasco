@@ -216,11 +216,11 @@ def main_with_args(argv) -> int:
             if "stability" in voices[speaker]:
                 settings["stability"] = voices[speaker]["stability"]
         # Dirección de actuación (Tools/voice_direction.json): por hablante y tipo, y por línea (ajustes y texto de entrada)
-        speaker_dir = direction.get("speakers", {}).get(speaker, {})
+        line_dir = direction.get("lines", {}).get(line_id, {})
+        speaker_dir = {} if line_dir.get("legacy") else direction.get("speakers", {}).get(speaker, {})  # "legacy": ajustes base de antes de la dirección
         if kind == "dry" and "dry" not in speaker_dir:
             kind = "thought"
         settings.update(speaker_dir.get(kind, {}))
-        line_dir = direction.get("lines", {}).get(line_id, {})
         settings.update(line_dir.get("settings", {}))
         api_text = line_dir.get("input", text)
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)

@@ -152,7 +152,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _transitioning or qte_active:
 		return
-	if event.is_action_pressed("advance") and DialogueManager.can_advance():
+	# los diálogos se pasan solo con el clic (ESPACIO queda para saltar cinemáticas, el freno de mano y el QTE)
+	if event.is_action_pressed("advance") and not (event is InputEventKey) and DialogueManager.can_advance():
 		Sfx.play("ui_advance", -10.0)
 		DialogueManager.skip_line()
 		get_viewport().set_input_as_handled()
