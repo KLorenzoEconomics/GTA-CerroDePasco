@@ -396,6 +396,7 @@ func _build_hints() -> void:
 	_map_hint = _hint("map", "MAPA")
 	_hints.add_child(_map_hint)
 	_skip_hint = _hint("advance", "SALTAR ANIMACIÓN")
+	(_skip_hint.find_child("Key", true, false) as Label).text = "CLIC"  # los diálogos y las cinemáticas se saltan con el clic
 	_skip_hint.hide()
 	_hints.add_child(_skip_hint)
 

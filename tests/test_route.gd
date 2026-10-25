@@ -166,8 +166,8 @@ func _ready() -> void:
 	var castle_node := taxi.get_node_or_null("CastilloDeLourdes") as Node3D
 	if castle_node == null or castle_node.get_node_or_null("Windows") == null:
 		return _fail("falta el Castillo de Lourdes con sus ventanas")
-	if Vector2(castle_node.global_position.x, castle_node.global_position.z).distance_to(RouteBuilder.CASTLE_XZ) > 0.5:
-		return _fail("el castillo debía estar en RouteBuilder.CASTLE_XZ")
+	if not taxi.castle_relocated and Vector2(castle_node.global_position.x, castle_node.global_position.z).distance_to(RouteBuilder.CASTLE_XZ) > 0.5:
+		return _fail("el castillo debía estar en su sitio (delante de la garita, visible todo el viaje)")
 	var end_pos: Vector3 = points[points.size() - 1]
 	for gate_part in ["Garita", "Barrier", "StopLine"]:
 		var node := taxi.get_node_or_null(gate_part) as Node3D

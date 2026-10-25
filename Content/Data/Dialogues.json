@@ -152,7 +152,7 @@
         {
           "id": "INTRO_01_01",
           "speaker": "LOCUTOR",
-          "text": "¡Último minuto, Pasco! Los mineros de Cráter piden ocho por ciento, la empresa ofrece cuatro. Si no hay acuerdo hasta las seis de la mañana… paran todo.",
+          "text": "¡Último minuto, Pasco! Esta noche, en La Cruz, Cráter y el sindicato tienen hasta las diez y media para ponerse de acuerdo. Los mineros piden ocho por ciento de aumento salarial; la empresa ofrece cuatro. Si no hay firma… empieza la huelga, y ni un camión baja al tajo.",
           "shout": true
         }
       ],
@@ -1031,19 +1031,19 @@
         {
           "id": "PAR_MINEROS_01",
           "speaker": "MINERO_VE",
-          "text": "¡Alto ahí, pana! ¿A dónde cree que va, con ese abrigo? Por aquí no pasa nadie hasta que den respuesta, ¿oíste?",
+          "text": "¡Epa, pana! ¿Pa' dónde va con ese abrigo de patrón? ¡Aquí nadie pasa hasta que haya respuesta!",
           "shout": true
         },
         {
           "id": "PAR_MINEROS_02",
           "speaker": "MINERO_PE",
-          "text": "¡Así es, causa! ¿Viene a subirnos el ocho o a defender el cuatro? ¡Responda, pues!",
+          "text": "¡Así es, causa! ¿Viene a subirnos el ocho o a defender el cuatro? ¡Diga, pues!",
           "shout": true
         },
         {
           "id": "PAR_MINEROS_03",
           "speaker": "MINERO_PE",
-          "text": "Pase pues, señor, pero por donde se pueda. Y allá arriba diga: ocho por ciento o paramos.",
+          "text": "Ya, pase… pero allá arriba dígales: ocho por ciento, o mañana el tajo se queda mudo.",
           "shout": true
         }
       ]
@@ -1539,17 +1539,17 @@
         {
           "id": "INTRO_LLAMADA_LUCIA_01",
           "speaker": "LUCIA",
-          "text": "¿Señor Nash? Lucía Quispe, del sindicato. A las seis, si no hay ocho por ciento, paramos."
+          "text": "¿Señor Nash? Habla Lucía Quispe, secretaria general del sindicato. Me contaron que usted apuesta por invertir en Cráter."
         },
         {
           "id": "INTRO_LLAMADA_LUCIA_02",
           "speaker": "NASH",
-          "text": "Entendido. Voy en camino."
+          "text": "Solo si hay acuerdo. Si no, no pongo ni un sol."
         },
         {
           "id": "INTRO_LLAMADA_LUCIA_03",
           "speaker": "LUCIA",
-          "text": "No es amenaza, es fecha. Aquí lo espero."
+          "text": "Entonces ya sabe lo que necesitamos: ocho por ciento de aumento para mis compañeros. Lo espero en La Cruz antes de las diez y media."
         }
       ],
       "duration": 0.3,

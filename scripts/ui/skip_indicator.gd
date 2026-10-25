@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Indicador de saltar (reference/ui/ "12 · Saltar"): un anillo naranja que se llena mientras se mantiene ESPACIO durante una
-## cinemática, con el texto "Mantén [ESPACIO] para saltar". Solo aparece al empezar a mantener la tecla (a los 0.2 s).
+## cinemática, con el texto "Mantén [CLIC] para saltar". Solo aparece al empezar a mantener la tecla (a los 0.2 s).
 ## GameFlow emite skip_progress(0-1); a 1 la cinemática se salta.
 
 const RING_SIZE := 33.0
@@ -51,7 +51,7 @@ func _build_row() -> void:
 	frame.border_color = Color(1, 1, 1, 0.75)
 	frame.set_corner_radius_all(3)
 	key.add_theme_stylebox_override("panel", frame)
-	var key_label := _text("ESPACIO")
+	var key_label := _text("CLIC")
 	UiStyle.style(key_label, UiStyle.cond_bold(1.5), UiStyle.px(20), UiStyle.WHITE, 0)
 	key.add_child(key_label)
 	_row.add_child(key)

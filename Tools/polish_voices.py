@@ -16,8 +16,8 @@ from collections import defaultdict
 ROOT = Path(__file__).resolve().parent.parent
 VO = ROOT / "Tools" / "out" / "VO"
 TARGET = {"normal": -17.5, "shout": -14.5, "thought": -21.5}
-TRIM = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,areverse,"
-        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse")
+# solo se recorta el silencio del INICIO: el final se deja completo (recortar la cola cortaba el final de algunas frases)
+TRIM = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.04"
 
 
 def ffmpeg_exe():

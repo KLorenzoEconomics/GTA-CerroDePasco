@@ -20,8 +20,9 @@ extends "res://scripts/level.gd"
 ## el empujón, tiembla un poco a tope y con los choques, y el ratón la orbita (vuelve sola detrás del auto tras ~1 s sin moverlo; C
 ## mira hacia atrás).
 ##
-## El Castillo de Lourdes no se ve mientras se maneja: se reubica en `castle_arrival_position`, delante de la garita, y
-## aparece solo en el plano de llegada, de fondo.
+## El Castillo de Lourdes está desde el primer segundo donde de verdad queda: sobre su cerro, delante de la garita
+## (`castle_arrival_position`). Se ve de lejos mientras se maneja (sin niebla encima y algo más grande cuanto más lejos, para que no
+## sea un puntito) y llega a su tamaño real en el plano de llegada, de fondo.
 
 signal drive_started
 ## El jugador pierde el control: el taxi entra en la zona de frenado de la garita.
@@ -93,7 +94,7 @@ const RoadModel := preload("res://scripts/road_model.gd")
 const RouteBuilder := preload("res://scripts/route_builder.gd")
 ## Comentarios de Wilmer que un choque puede interrumpir (el QTE y la frase de arranque no).
 const INTERRUPTIBLE := ["TAXI_CHICHA", "TAXI_TRAFICO_1", "TAXI_TRAFICO_2", "TAXI_FRENO", "TAXI_APURA", "TAXI_LOURDES",
-	"TAXI_CHOQUE_2"]
+	"TAXI_CHOQUE_1", "TAXI_CHOQUE_2"]
 
 var mode := Mode.WAIT
 var road: RefCounted
@@ -107,6 +108,10 @@ var radio: TaxiRadio
 var spoken: Array[String] = []
 ## El castillo ya está en su lugar de la llegada.
 var castle_relocated := false
+var _castle_spot := Vector3.ZERO
+var _castle_drop := 0.0
+## Cuántas veces más grande se ve el castillo al arrancar (y se encoge hasta 1 al llegar).
+@export var castle_far_scale := 2.0
 
 var _castle_done := false
 var _qte_done := false
@@ -145,6 +150,7 @@ var _arrival_base_basis := Basis.IDENTITY
 func _ready() -> void:
 	super._ready()
 	road = RoadModel.new(_path.curve, 1.0)
+	_place_castle()
 	_qte.finished.connect(_on_qte_finished)
 	_car.stopped.connect(_on_car_stopped)
 	_car.bumped.connect(_on_bumped)
@@ -237,16 +243,10 @@ func _process(delta: float) -> void:
 		_speed_label.text = "%d" % int(absf(_car.speed) * 3.6)
 	if mode == Mode.DRIVE:
 		_process_drive(delta)
-	_try_relocate_castle()
+	_scale_castle()
 	# La protesta de la garita se oye de lejos y apagada: sube al acercarse (y se queda al llegar)
 	var near := clampf((_car.s - (road.length - 140.0)) / 140.0, 0.0, 1.0)
 	Sfx.set_protest(lerpf(Sfx.SILENT_DB, -23.0, near) if near > 0.02 else Sfx.SILENT_DB, 1100.0)
-	# El Castillo de Lourdes no se ve mientras se maneja (al salir quedaba suelto en el cielo, al noroeste): sale solo en el plano
-	# de llegada, ya reubicado delante de la garita (el corte de cámara oculta el cambio).
-	var show_castle := mode == Mode.ARRIVED and castle_relocated
-	_castle.visible = show_castle
-	if _mesa != null:
-		_mesa.visible = show_castle
 
 
 ## Cuánto (rad, + = a la izquierda) se abre la cámara hacia el tajo: máximo `pit_look_yaw` mientras la calle lo bordea.
@@ -380,7 +380,7 @@ func _say(node_id: String, key: String, cooldown: float, interrupt := false) -> 
 ## Lo que diría Wilmer, en boca (pensamiento) de Nash cuando maneja él; "" = no se dice nada.
 const CHEAT_LINES := {
 	"TAXI_CHICHA": "NASH_MANEJA_RADIO", "TAXI_TRAFICO_1": "NASH_MANEJA_TRAFICO_1", "TAXI_TRAFICO_2": "NASH_MANEJA_TRAFICO_2",
-	"TAXI_FRENO": "NASH_MANEJA_FRENO", "TAXI_CHOQUE_2": "NASH_MANEJA_CHOQUE_2",
+	"TAXI_FRENO": "NASH_MANEJA_FRENO", "TAXI_CHOQUE_1": "NASH_MANEJA_CHOQUE_1", "TAXI_CHOQUE_2": "NASH_MANEJA_CHOQUE_2",
 	"TAXI_APURA": "NASH_MANEJA_APURA", "TAXI_QTE_OK": "NASH_MANEJA_QTE_OK", "TAXI_QTE_FAIL": "NASH_MANEJA_QTE_FAIL",
 	"TAXI_LOURDES": "TAXI_LOURDES",
 }
@@ -518,7 +518,7 @@ func _play_crash() -> void:
 		return
 	# Wilmer tiene una sola queja ante un choque (TAXI_CHOQUE_2); cuando maneja Nash (código secreto) sus pensamientos sí alternan
 	# entre NASH_MANEJA_CHOQUE_1 y _2 (CHEAT_LINES).
-	var crash_node := "TAXI_CHOQUE_2"
+	var crash_node := "TAXI_CHOQUE_%d" % (1 + _crash_index % 2) if DialogueManager.has_node_id("TAXI_CHOQUE_1") else "TAXI_CHOQUE_2"
 	if Cheats.nash_drives():
 		crash_node = "NASH_MANEJA_CHOQUE_%d" % (1 + _crash_index % 2)
 	if _say(crash_node, "crash", crash_cooldown):
@@ -564,10 +564,7 @@ func _on_car_stopped() -> void:
 	mode = Mode.ARRIVED
 	Sfx.play("handbrake", -7.0)
 	_drive_hud.visible = false
-	_relocate_castle()  # por si no se alcanzó antes (el jugador no lo ve: la cámara cambia de plano ahora mismo)
-	_castle.visible = true  # solo aquí, en el plano de llegada (manejando no se ve)
-	if _mesa != null:
-		_mesa.visible = true
+	_scale_castle()
 	for vehicle: Node in _traffic:  # la calle de la garita queda libre para el plano de llegada
 		vehicle.freeze()
 	_arrival_cam.make_current()
@@ -622,31 +619,41 @@ func _on_qte_finished(success: bool) -> void:
 		DialogueManager.play_node(line)
 
 
-## Reubica el Castillo de Lourdes delante de la garita cuando ya quedó atrás, fuera de la vista del jugador.
-func _try_relocate_castle() -> void:
-	if castle_relocated or mode == Mode.WAIT or _car.s < castle_relocate_after_s:
-		return
-	var to_castle := _castle.global_position - _cam.global_position
-	to_castle.y = 0.0
-	var forward := -_cam.global_transform.basis.z
-	forward.y = 0.0
-	if to_castle.length() > 1.0 and forward.normalized().dot(to_castle.normalized()) < 0.17:
-		_relocate_castle()
-
-
-func _relocate_castle() -> void:
+## Coloca el Castillo de Lourdes sobre su cerro, delante de la garita, de cara a la ArrivalCam; se ve durante todo el viaje.
+func _place_castle() -> void:
 	if castle_relocated:
 		return
 	castle_relocated = true
-	var drop := _castle.global_position.y - _mesa.global_position.y  # la meseta cuelga bajo el castillo
-	# Se para dentro del plano de llegada: delante de la ArrivalCam, un poco a la izquierda del cartel de Cráter (la tercera toma sube
-	# la mirada hacia ella) y lo bastante cerca para que la niebla no se la coma.
+	_castle_drop = _castle.global_position.y - _mesa.global_position.y  # la meseta cuelga bajo el castillo
+	# Dentro del plano de llegada: delante de la ArrivalCam, un poco a la izquierda del cartel de Cráter (la tercera toma sube la
+	# mirada hacia ella) y lo bastante cerca para que se vea bien al llegar.
 	var fwd := -_arrival_cam.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized().rotated(Vector3.UP, castle_arrival_yaw)
 	var spot := _arrival_cam.global_position + fwd * castle_arrival_distance
-	spot.y = _car.global_position.y + castle_arrival_rise
+	spot.y = _arrival_cam.global_position.y - 2.3 + castle_arrival_rise  # 2.3 = altura de la ArrivalCam sobre el taxi detenido
 	var toward := _arrival_cam.global_position - spot
 	toward.y = 0.0
+	_castle_spot = spot
 	_castle.global_transform = Transform3D(Basis.looking_at(-toward.normalized(), Vector3.UP), spot)
-	_mesa.global_position = spot - Vector3(0.0, drop, 0.0)
+	_mesa.global_position = spot - Vector3(0.0, _castle_drop, 0.0)
+	_castle.visible = true
+	_mesa.visible = true
+	for root: Node3D in [_castle, _mesa]:  # la niebla se comería la torre a 400 m: sus materiales no la reciben
+		for node in root.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := node as MeshInstance3D
+			for i in mesh_node.get_surface_override_material_count():
+				var material := mesh_node.get_active_material(i)
+				if material is BaseMaterial3D:
+					(material as BaseMaterial3D).disable_fog = true
+
+
+## De lejos el castillo va más grande (y su meseta con él) y se encoge hasta su tamaño real al llegar a la garita.
+func _scale_castle() -> void:
+	var ratio := clampf(_car.s / maxf(road.length, 1.0), 0.0, 1.0) if mode != Mode.ARRIVED else 1.0
+	var factor := lerpf(castle_far_scale, 1.0, ratio)
+	_castle.scale = Vector3.ONE * factor
+	if _mesa != null:
+		_mesa.scale = Vector3.ONE * factor
+		_mesa.global_position = _castle_spot - Vector3(0.0, _castle_drop * factor, 0.0)
+	_castle.global_position = _castle_spot

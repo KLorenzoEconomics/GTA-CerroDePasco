@@ -135,7 +135,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TERM_TAXI`
 - **Condición / disparo:** Interactuar (E) con Wilmer/taxi **antes de las 10:30 p.m.** Si ya pasaron las 10:30 se usa `TERM_TAXI_TARDE` en su lugar. Plano y contraplano (TAXI_SHOT_PLAN).
-- **Llega desde:** código/escenas: `scenes/Terminal.tscn:19030`, `scripts/terminal_level.gd:205`, `scripts/terminal_level.gd:226`, `scripts/terminal_level.gd:229`, `scripts/terminal_level.gd:231`
+- **Llega desde:** código/escenas: `scenes/Terminal.tscn:19030`, `scripts/terminal_level.gd:207`, `scripts/terminal_level.gd:228`, `scripts/terminal_level.gd:231`, `scripts/terminal_level.gd:233`
 - *(export previo)* **Escena:** Terminal.tscn · avenida, afuera del arco; Wilmer apoyado en su station wagon
 - *(export previo)* **Acotación:** Nash y Wilmer se acercan a 2 m, Wilmer se despega del taxi y se miran. Plano y contraplano sobre el hombro; el pensamiento de Wilmer en plano medio (TAXI_SHOT_PLAN: ['', 'front_left', '', '', '']). Pensamiento = cursiva violeta, boca quieta, voz por bus Pensamiento.
 - *(export previo)* **Condición / banderas:** Interacción con E ('Tomar el taxi') en InteractTaxi. Si MissionClock.is_late() (pasadas las 10:30 p.m.) se reproduce TERM_TAXI_TARDE en su lugar. Encadena a TERM_TAXI_DATO.
@@ -150,7 +150,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TERM_TAXI_DATO`
 - **Condición / disparo:** `next` de TERM_TAXI.
-- **Llega desde:** nodos: `TERM_TAXI` (next); código/escenas: `scripts/terminal_level.gd:231`
+- **Llega desde:** nodos: `TERM_TAXI` (next); código/escenas: `scripts/terminal_level.gd:233`
 - *(export previo)* **Escena:** Terminal.tscn · mismo sitio (continúa TERM_TAXI)
 - *(export previo)* **Acotación:** Visión de Equilibrio activa; sin plano de cámara. Cartel 'MÁS INFO:' con el dato de Akerlof (Nobel 2001, asimetría de información). Los dos pensamientos de Nash llevan 'dry' (tono seco). 4 s de pausa tras las líneas.
 - *(export previo)* **Condición / banderas:** Encadenado desde TERM_TAXI. Encadena a TERM_TAXI_FIN.
@@ -165,7 +165,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TERM_TAXI_FIN`
 - **Condición / disparo:** `next` de TERM_TAXI_DATO. Al terminar: `_board_taxi()` → escena Taxi.
-- **Llega desde:** nodos: `TERM_TAXI_DATO` (next); código/escenas: `scripts/terminal_level.gd:231`
+- **Llega desde:** nodos: `TERM_TAXI_DATO` (next); código/escenas: `scripts/terminal_level.gd:233`
 - *(export previo)* **Escena:** Terminal.tscn · mismo sitio
 - *(export previo)* **Acotación:** Plano y contraplano. Al terminar: fundido a negro y pasa directo a Taxi.tscn (sin escena de subir al taxi ni plano sentado).
 - *(export previo)* **Condición / banderas:** Encadenado desde TERM_TAXI_DATO.
@@ -178,7 +178,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TERM_TAXI_TARDE`
 - **Condición / disparo:** Variante `_TARDE` de TERM_TAXI (`Interactable`, `MissionClock.is_late()` = reloj pasó las 10:30 p.m.). Al terminar también pasa al taxi.
-- **Llega desde:** código/escenas: `scripts/terminal_level.gd:205`, `scripts/terminal_level.gd:231`
+- **Llega desde:** código/escenas: `scripts/terminal_level.gd:207`, `scripts/terminal_level.gd:233`
 - *(export previo)* **Escena:** Terminal.tscn · mismo sitio (variante de TERM_TAXI)
 - *(export previo)* **Acotación:** Wilmer, Nash, Wilmer: sin pensamiento, todo sobre el hombro. Al terminar pasa al taxi igual que TERM_TAXI_FIN.
 - *(export previo)* **Condición / banderas:** RAMA TARDE: solo si el reloj pasó las 10:30 p.m. al interactuar con el taxi (Interactable, sufijo _TARDE).
@@ -327,7 +327,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `NASH_FACTO_02`
 - **Condición / disparo:** (familia) Q a pie, sin diálogo, en terminal o empresa: piensa el siguiente 'facto' (01→08 en orden); cámara lenta 0.7; el mapa (M) los lista como APUNTES DE NASH.
-- **Llega desde:** sólo constructor de escenas: `dev/shots.gd:558`; código dinámico: `scripts/autoload/consequence_manager.gd:80` — bucle `NASH_FACTO_%02d` (apuntes de Nash; Q a pie sin diálogo)
+- **Llega desde:** sólo constructor de escenas: `dev/shots.gd:562`; código dinámico: `scripts/autoload/consequence_manager.gd:80` — bucle `NASH_FACTO_%02d` (apuntes de Nash; Q a pie sin diálogo)
 - **Nodo:** sin cámara de diálogo (`focus: false`)
 - **translation («En simple»):** Pregúntate si al otro le conviene cumplir su amenaza. Si no, no te asustes… pero tampoco se lo eches en cara.
 - **factTitle** (título del apunte en el mapa): Amenaza creíble
@@ -453,7 +453,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_AGARRESE`
 - **Condición / disparo:** Al cargar Taxi.tscn (arranca ya manejable). `onFinish: start_drive` suelta el volante.
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:172`, `scripts/taxi_level.gd:3`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:178`, `scripts/taxi_level.gd:3`
 - *(export previo)* **Escena:** Taxi.tscn · salida del terminal
 - *(export previo)* **Acotación:** Primer segundo del viaje: Wilmer ya al volante. Al terminar (onFinish start_drive) el jugador toma el control (no se puede retroceder más allá de la salida).
 - *(export previo)* **Condición / banderas:** Automático al cargar la escena.
@@ -465,7 +465,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_LOURDES`
 - **Condición / disparo:** Apenas arranca el viaje / al ver el castillo (`castle_trigger_s`).
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:351`, `scripts/taxi_level.gd:385`, `scripts/taxi_level.gd:6`, `scripts/taxi_level.gd:95`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:351`, `scripts/taxi_level.gd:385`, `scripts/taxi_level.gd:6`, `scripts/taxi_level.gd:96`
 - *(export previo)* **Escena:** Taxi.tscn · tramo urbano
 - *(export previo)* **Acotación:** Se ve de frente el Castillo de Lourdes (torre de la foto) sobre el cerro. Línea en off de Nash, sin plano. Interrumpible por un choque.
 - *(export previo)* **Condición / banderas:** Disparo por tiempo de manejo (castle_trigger_s); prioridad menor que el QTE y TAXI_APURA.
@@ -476,7 +476,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_CHICHA`
 - **Condición / disparo:** ~1 s de manejo; evento `chicha_on` mete la cumbia (radio `radio`) tras el silencio de 1.1 s.
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:348`, `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:407`, `scripts/taxi_level.gd:6`, `scripts/taxi_level.gd:95`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:348`, `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:407`, `scripts/taxi_level.gd:6`, `scripts/taxi_level.gd:96`
 - *(export previo)* **Escena:** Taxi.tscn · ~1 s de manejo
 - *(export previo)* **Acotación:** Wilmer enciende la radio (silencio de 1.1 s, se oye sintonizar, entra la cumbia radio.ogg). Luego conversación. Evento chicha_on.
 - *(export previo)* **Condición / banderas:** Automático por tiempo de manejo. Interrumpible por choque.
@@ -491,7 +491,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_TRAFICO_1`
 - **Condición / disparo:** Tráfico en el camino (se alternan 1 y 2 con `_traffic_index`), con enfriamiento.
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:8`, `scripts/taxi_level.gd:95`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:8`, `scripts/taxi_level.gd:96`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
 - *(export previo)* **Escena:** Taxi.tscn · tráfico en el camino
 - *(export previo)* **Acotación:** Wilmer reacciona a buses/autos delante (medido en coordenadas de calle); alterna con _2.
 - *(export previo)* **Condición / banderas:** Cuando hay tráfico en el camino; enfriamiento propio; alterna por contador.
@@ -502,7 +502,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_TRAFICO_2`
 - **Condición / disparo:** —
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:8`, `scripts/taxi_level.gd:95`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:382`, `scripts/taxi_level.gd:8`, `scripts/taxi_level.gd:96`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
 - *(export previo)* **Escena:** Taxi.tscn · tráfico en el camino
 - *(export previo)* **Acotación:** Igual que TAXI_TRAFICO_1 (alterna).
 - *(export previo)* **Condición / banderas:** Ídem.
@@ -513,7 +513,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_FRENO`
 - **Condición / disparo:** Frenada fuerte.
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:353`, `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:9`, `scripts/taxi_level.gd:95`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:353`, `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:9`, `scripts/taxi_level.gd:96`
 - *(export previo)* **Escena:** Taxi.tscn · bajadas
 - *(export previo)* **Acotación:** Reacción a una frenada fuerte del jugador.
 - *(export previo)* **Condición / banderas:** Frenada dura; enfriamiento.
@@ -524,7 +524,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_CHOQUE_2`
 - **Condición / disparo:** —
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:10`, `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:519`, `scripts/taxi_level.gd:521`, `scripts/taxi_level.gd:96`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:10`, `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:519`, `scripts/taxi_level.gd:521`, `scripts/taxi_level.gd:97`; código dinámico: `scripts/taxi_level.gd:354/516` — `TAXI_TRAFICO_%d` / `TAXI_CHOQUE_%d` alternados
 - *(export previo)* **Escena:** Taxi.tscn · choque
 - *(export previo)* **Acotación:** Igual que TAXI_CHOQUE_1 (alterna).
 - *(export previo)* **Condición / banderas:** Ídem.
@@ -535,7 +535,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_APURA`
 - **Condición / disparo:** Reloj en rojo (desde las 10:20 p.m.).
-- **Llega desde:** código/escenas: `scripts/autoload/mission_clock.gd:5`, `scripts/taxi_level.gd:11`, `scripts/taxi_level.gd:344`, `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:95`
+- **Llega desde:** código/escenas: `scripts/autoload/mission_clock.gd:5`, `scripts/taxi_level.gd:11`, `scripts/taxi_level.gd:344`, `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:96`
 - *(export previo)* **Escena:** Taxi.tscn · reloj en rojo
 - *(export previo)* **Acotación:** Wilmer apura.
 - *(export previo)* **Condición / banderas:** RAMA TARDE (aviso): solo desde las 10:20 p.m. (MissionClock.is_warning()).
@@ -546,7 +546,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_QTE_OK`
 - **Condición / disparo:** QTE «¡MÁS RÁPIDO!» superado (3 pulsaciones de ESPACIO en 2 s).
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:620`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:617`
 - *(export previo)* **Escena:** Taxi.tscn · al 62 % de la ruta
 - *(export previo)* **Acotación:** QTE '¡MÁS RÁPIDO!' (ESPACIO 3 veces en 2 s). Éxito: empujón de velocidad.
 - *(export previo)* **Condición / banderas:** QTE completado.
@@ -557,7 +557,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_QTE_FAIL`
 - **Condición / disparo:** QTE fallido.
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:620`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:384`, `scripts/taxi_level.gd:617`
 - *(export previo)* **Escena:** Taxi.tscn · al 62 % de la ruta
 - *(export previo)* **Acotación:** QTE fallado: sin empujón.
 - *(export previo)* **Condición / banderas:** QTE no completado.
@@ -568,7 +568,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TAXI_LLEGADA`
 - **Condición / disparo:** Al detenerse el taxi frente a la garita (si Nash NO maneja por truco). Lleva a Paragsha.
-- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:38`, `scripts/taxi_level.gd:15`, `scripts/taxi_level.gd:576`
+- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:38`, `scripts/taxi_level.gd:15`, `scripts/taxi_level.gd:573`
 - *(export previo)* **Escena:** Taxi.tscn · explanada frente a la garita de Cráter S.A.A.
 - *(export previo)* **Acotación:** El taxi frena solo y se estaciona. Solo planos desde afuera (ArrivalCam cambia de plano con cada línea: general → cerca y bajo hacia la garita → inclinada hacia la torre del Castillo). Nash deja un billete de cien. Cinemática saltable.
 - *(export previo)* **Condición / banderas:** Al detenerse el taxi. No hay variante tarde. Lleva a Paragsha.tscn.
@@ -685,7 +685,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `NASH_MANEJA_CHOQUE_1`
 - **Condición / disparo:** En el taxi con un truco de vehículo activo; sustituye a la línea de Wilmer equivalente (`CHEAT_LINES`, `taxi_level.gd:380`).
-- **Llega desde:** código/escenas: `scripts/taxi_level.gd:520`
+- **Llega desde:** código/escenas: `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:520`
 - **Nodo:** sin cámara de diálogo (`focus: false`)
 
 | LineId | speaker | texto | flags | pause | anim | voz |
@@ -730,7 +730,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `NASH_MANEJA_LLEGADA`
 - **Condición / disparo:** Sustituye a TAXI_LLEGADA si Nash maneja. Lleva a Paragsha.
-- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:39`, `scripts/taxi_level.gd:576`
+- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:39`, `scripts/taxi_level.gd:573`
 - **Nodo:** cinemático (ESPACIO 1 s salta) · sin cámara de diálogo (`focus: false`)
 
 | LineId | speaker | texto | flags | pause | anim | voz |
@@ -757,7 +757,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `PAR_REGRESA_1`
 - **Condición / disparo:** Nash intenta salir de la explanada (cerco oeste/este o portón); alterna 1 y 2.
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:168`; código dinámico: `scripts/paragsha_level.gd:184` — `PAR_REGRESA_%d` 1/2 alternados (Nash intenta salir de la explanada)
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:167`; código dinámico: `scripts/paragsha_level.gd:184` — `PAR_REGRESA_%d` 1/2 alternados (Nash intenta salir de la explanada)
 - *(export previo)* **Escena:** Paragsha.tscn · explanada
 - *(export previo)* **Acotación:** Si Nash intenta salir (cerco oeste, este o portón): fundido corto, vuelve a (x·0.4, z=36) mirando a las oficinas; pantalla negra con el texto.
 - *(export previo)* **Condición / banderas:** Zona 'yard' de return_zone; alterna _1/_2 por contador.
@@ -781,7 +781,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `PAR_LOURDES`
 - **Condición / disparo:** Interactuar con Lourdes en el lobby **antes de las 10:30 p.m.** Al terminar suben solos.
-- **Llega desde:** código/escenas: `scenes/Paragsha.tscn:7531`, `scripts/autoload/game_flow.gd:40`, `scripts/interactable.gd:9`, `scripts/paragsha_level.gd:393`
+- **Llega desde:** código/escenas: `scenes/Paragsha.tscn:7531`, `scripts/autoload/game_flow.gd:40`, `scripts/interactable.gd:9`, `scripts/paragsha_level.gd:392`
 - *(export previo)* **Escena:** Paragsha.tscn · lobby corporativo (mármol, recepción con vigilante, logo, maqueta del tajo)
 - *(export previo)* **Acotación:** Lourdes recibe a Nash en el lobby. Al terminar Lourdes camina al pie de la escalera y Nash sube con ella (pasos, no ascensor); el objetivo del HUD cambia a 'Sube a la reunión'.
 - *(export previo)* **Condición / banderas:** Automático al entrar en TriggerLourdes. Variante tarde: PAR_LOURDES_TARDE.
@@ -794,7 +794,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `PAR_LOURDES_TARDE`
 - **Condición / disparo:** Variante `_TARDE` si `MissionClock.is_late()`. Efectos: +15 termómetro, flag `LlegoTarde`.
-- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:41`, `scripts/autoload/mission_clock.gd:5`, `scripts/interactable.gd:9`, `scripts/paragsha_level.gd:321`, `scripts/paragsha_level.gd:393`
+- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:41`, `scripts/autoload/mission_clock.gd:5`, `scripts/interactable.gd:9`, `scripts/paragsha_level.gd:320`, `scripts/paragsha_level.gd:392`
 - *(export previo)* **Escena:** Paragsha.tscn · lobby (variante de PAR_LOURDES)
 - *(export previo)* **Acotación:** Igual que PAR_LOURDES. Aplica effects al empezar: termómetro +15 y flag LlegoTarde (el termómetro está oculto en el HUD y nada lee el flag).
 - *(export previo)* **Condición / banderas:** RAMA TARDE: solo si MissionClock.is_late() (pasadas las 10:30 p.m.) al entrar en TriggerLourdes.
@@ -812,7 +812,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_01`
 - **Condición / disparo:** Entrada a la sala (NEGOTIATION) si Nash NO llegó tarde.
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:14`, `scripts/paragsha_level.gd:318`, `scripts/paragsha_level.gd:367`
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:14`, `scripts/paragsha_level.gd:317`, `scripts/paragsha_level.gd:366`
 - *(export previo)* **Escena:** Paragsha.tscn · sala (estado NEGOTIATION)
 - *(export previo)* **Acotación:** Mesa larga a lo largo de Z. Valdivia de pie en la cabecera norte, junto al ventanal, al teléfono (anim 'phone'); Lourdes sentada al centro del lado este; Nash de pie al centro del lado oeste. Lucía todavía no está. Plano y contraplano (pairs). Reloj de misión detenido.
 - *(export previo)* **Condición / banderas:** Inicia al terminar la subida (fundido). No hay variante tarde: la sala es idéntica.
@@ -837,7 +837,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_LUCIA`
 - **Condición / disparo:** Tras SALA_01; la puerta se abre de golpe.
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:14`, `scripts/paragsha_level.gd:147`, `scripts/paragsha_level.gd:15`, `scripts/paragsha_level.gd:16`, `scripts/paragsha_level.gd:398`
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:14`, `scripts/paragsha_level.gd:146`, `scripts/paragsha_level.gd:15`, `scripts/paragsha_level.gd:16`, `scripts/paragsha_level.gd:397`
 - *(export previo)* **Escena:** Paragsha.tscn · sala
 - *(export previo)* **Acotación:** La puerta del sur se abre de golpe, Lucía entra mojada, pone el casco sobre la mesa y se para en el extremo sur. Valdivia y Lucía discuten (anim 'argue'). Plano sobre el hombro del oyente.
 - *(export previo)* **Condición / banderas:** Encadenado desde SALA_01 tras _lucia_enters().
@@ -865,7 +865,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_VISION`
 - **Condición / disparo:** Tras SALA_LUCIA. Activa la Visión de Equilibrio sola.
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:16`, `scripts/paragsha_level.gd:17`, `scripts/paragsha_level.gd:18`, `scripts/paragsha_level.gd:370`
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:16`, `scripts/paragsha_level.gd:17`, `scripts/paragsha_level.gd:18`, `scripts/paragsha_level.gd:369`
 - *(export previo)* **Escena:** Paragsha.tscn · sala
 - *(export previo)* **Acotación:** Visión de Equilibrio (efecto celeste). Nash escribe la matriz con plumón en el ventanal (números con halo, reflejo tenue); poda hacia atrás; Valdivia se aparta del ventanal. Plano abierto/del vidrio; el jugador camina libre con Nash. Subtítulo 'En simple' con la traducción. Nash hace anim 'point'.
 - *(export previo)* **Condición / banderas:** Encadenado desde SALA_LUCIA. Encadena a SALA_VISION_B.
@@ -892,7 +892,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_D1`
 - **Condición / disparo:** Primera decisión: panel LO QUE ESTÁ EN JUEGO + opciones con tiempo (6 s, por defecto = opción B).
-- **Llega desde:** nodos: `SALA_VISION_B` (next); código/escenas: `scripts/paragsha_level.gd:374`
+- **Llega desde:** nodos: `SALA_VISION_B` (next); código/escenas: `scripts/paragsha_level.gd:373`
 - *(export previo)* **Escena:** Paragsha.tscn · sala · plano del vidrio
 - *(export previo)* **Acotación:** La cámara se queda 3.5 s en el vidrio (lingerSeconds); aparece el panel LO QUE ESTÁ EN JUEGO; luego las opciones con barra de tiempo. Nash sigue pudiendo caminar; Visión celeste activa; latidos mientras decide; los mineros se agitan abajo. Q oculta/muestra el panel.
 - *(export previo)* **Condición / banderas:** Encadenado desde SALA_VISION_B. Sin condiciones por banderas.
@@ -906,7 +906,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_PROPUESTA`
 - **Condición / disparo:** Solo si se elige la opción C en SALA_D1.
-- **Llega desde:** nodos: `SALA_D1` (opción «Hay un trato donde los dos ganan más.»); código/escenas: `scripts/paragsha_level.gd:377`
+- **Llega desde:** nodos: `SALA_D1` (opción «Hay un trato donde los dos ganan más.»); código/escenas: `scripts/paragsha_level.gd:376`
 - *(export previo)* **Escena:** Paragsha.tscn · sala
 - *(export previo)* **Acotación:** La matriz se reconfigura (Antes 120/70 → Ahora 122/73). Sin plano de cámara. Subtítulo con la traducción.
 - *(export previo)* **Condición / banderas:** Solo si en SALA_D1 se elige la opción C.
@@ -923,7 +923,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `SALA_D2`
 - **Condición / disparo:** Segunda decisión (5 s, por defecto = Esperar). El nodo del JSON tiene `choices`: ver la tabla.
-- **Llega desde:** nodos: `SALA_PROPUESTA` (next); código/escenas: `scripts/paragsha_level.gd:374`
+- **Llega desde:** nodos: `SALA_PROPUESTA` (next); código/escenas: `scripts/paragsha_level.gd:373`
 - *(export previo)* **Escena:** Paragsha.tscn · sala · plano del vidrio
 - *(export previo)* **Acotación:** Igual que SALA_D1: pausa en el vidrio (3 s), panel LO QUE ESTÁ EN JUEGO, opciones con barra de tiempo.
 - *(export previo)* **Condición / banderas:** Encadenado desde SALA_PROPUESTA.
@@ -952,7 +952,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `END_VERDADERO_ADIOS`
 - **Condición / disparo:** Tras la firma, esquina de la puerta de la sala (Nash y Lucía).
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:389`, `scripts/paragsha_level.gd:669`, `scripts/paragsha_level.gd:7`
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:388`, `scripts/paragsha_level.gd:613`, `scripts/paragsha_level.gd:642`, `scripts/paragsha_level.gd:7`
 - *(export previo)* **Escena:** Paragsha.tscn · sala → ascensor
 - *(export previo)* **Acotación:** Nash camina hacia el ascensor; Lucía lo alcanza y se miran (sin cámara de diálogo). Al terminar el jugador recupera el control, baja la escalera él mismo (entra la canción ending_verdadero.mp3), cruza el lobby, y al llegar a la puerta de vidrio sale solo a la plaza.
 - *(export previo)* **Condición / banderas:** Encadenado desde END_VERDADERO.
@@ -967,7 +967,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `END_VERDADERO_PORTADA`
 - **Condición / disparo:** Tras salir a la plaza (paseo libre `FREE_WALK_SECONDS` y luces del tajo).
-- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:391`, `scripts/paragsha_level.gd:774`
+- **Llega desde:** código/escenas: `scripts/paragsha_level.gd:390`, `scripts/paragsha_level.gd:747`
 - *(export previo)* **Escena:** Paragsha.tscn · plaza norte bajo la lluvia
 - *(export previo)* **Acotación:** Tras ~12 s de control libre entre los mineros que festejan, se encienden las luces del tajo en cascada y sale la portada ampliada (FRONT_END_VERDADERO.png; el arte aún dice 'PARAGSHA').
 - *(export previo)* **Condición / banderas:** Encadenado tras END_VERDADERO_ADIOS y la salida libre.
@@ -1020,7 +1020,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `END_APAGADA`
 - **Condición / disparo:** SALA_D1 opción A (llamar farol a Lucía; flag `LuciaOfendida`).
-- **Llega desde:** nodos: `SALA_D1` (opción «Lucía, su huelga es puro farol.»); código/escenas: `scripts/autoload/consequence_manager.gd:23`, `scripts/autoload/game_flow.gd:250`, `scripts/autoload/game_flow.gd:254`, `scripts/autoload/game_flow.gd:324`, `scripts/autoload/game_flow.gd:45`, `scripts/autoload/sfx_manager.gd:536` (+6)
+- **Llega desde:** nodos: `SALA_D1` (opción «Lucía, su huelga es puro farol.»); código/escenas: `scripts/autoload/consequence_manager.gd:23`, `scripts/autoload/game_flow.gd:251`, `scripts/autoload/game_flow.gd:255`, `scripts/autoload/game_flow.gd:325`, `scripts/autoload/game_flow.gd:45`, `scripts/autoload/sfx_manager.gd:536` (+6)
 - *(export previo)* **Escena:** Paragsha.tscn · sala (ENDING)
 - *(export previo)* **Acotación:** Lucía se va; huelga. Cartel de texto 6 s. Luego epílogo PASCO_APAGADA. También es el final al que lleva la medianoche (ver TIEMPO_AGOTADO).
 - *(export previo)* **Condición / banderas:** Si en SALA_D1 se elige A, o por medianoche (GameFlow.on_midnight).
@@ -1046,7 +1046,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `TIEMPO_AGOTADO`
 - **Condición / disparo:** Se cumple medianoche (12:00 a.m. del reloj) con control: `GameFlow.on_midnight` → final END_APAGADA «Nadie firmó».
-- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:260`, `scripts/autoload/game_flow.gd:47`
+- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:261`, `scripts/autoload/game_flow.gd:47`
 - *(export previo)* **Escena:** Cualquier escena con control (terminal, taxi, lobby) · medianoche
 - *(export previo)* **Acotación:** Fundido a negro; locutor en off; cartel. Fija el final END_APAGADA, luego epílogo y créditos.
 - *(export previo)* **Condición / banderas:** A las 12:00 a.m. del reloj de misión (160 min de juego = 30 min reales con control). Nunca ocurre dentro de la sala (reloj detenido).
@@ -1078,7 +1078,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `PASCO_PAZFRIA`
 - **Condición / disparo:** Tras END_PAZFRIA (`game_flow.gd:326`: `PASCO_` + final).
-- **Llega desde:** sólo constructor de escenas: `dev/shots.gd:1077`; código dinámico: `scripts/autoload/game_flow.gd:326` — `PASCO_` + final alcanzado
+- **Llega desde:** sólo constructor de escenas: `dev/shots.gd:1101`; código dinámico: `scripts/autoload/game_flow.gd:326` — `PASCO_` + final alcanzado
 - *(export previo)* **Escena:** Dawn.tscn · amanecer gris azulado
 - *(export previo)* **Acotación:** Luces fijas y tenues; la multitud se dispersa en silencio; el tajo vuelve despacio; portada.
 - *(export previo)* **Condición / banderas:** Tras END_PAZFRIA.
@@ -1093,7 +1093,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `PASCO_APAGADA`
 - **Condición / disparo:** Tras END_APAGADA / TIEMPO_AGOTADO.
-- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:324`; código dinámico: `scripts/autoload/game_flow.gd:326` — `PASCO_` + final alcanzado
+- **Llega desde:** código/escenas: `scripts/autoload/game_flow.gd:325`; código dinámico: `scripts/autoload/game_flow.gd:326` — `PASCO_` + final alcanzado
 - *(export previo)* **Escena:** Dawn.tscn · cielo oscuro
 - *(export previo)* **Acotación:** Luces del tajo se apagan una por una; plaza casi vacía; camiones parados; portada.
 - *(export previo)* **Condición / banderas:** Tras END_APAGADA (incluye la medianoche).
@@ -1137,7 +1137,7 @@ Si no hay acuerdo, empieza la huelga.» (body)
 
 ### `CREDITS`
 - **Condición / disparo:** `next` de VALIO_LA_PENA y de END_VERDADERO_FIN. ESPACIO/clic los salta; el video se corta a los 20.8 s.
-- **Llega desde:** nodos: `END_VERDADERO_FIN` (next), `VALIO_LA_PENA` (next); código/escenas: `scripts/autoload/game_flow.gd:2`, `scripts/autoload/game_flow.gd:20`, `scripts/autoload/game_flow.gd:330`, `scripts/autoload/game_flow.gd:43`, `scripts/autoload/game_flow.gd:48`, `scripts/autoload/game_flow.gd:8` (+6)
+- **Llega desde:** nodos: `END_VERDADERO_FIN` (next), `VALIO_LA_PENA` (next); código/escenas: `scripts/autoload/game_flow.gd:2`, `scripts/autoload/game_flow.gd:20`, `scripts/autoload/game_flow.gd:331`, `scripts/autoload/game_flow.gd:43`, `scripts/autoload/game_flow.gd:48`, `scripts/autoload/game_flow.gd:8` (+6)
 - *(export previo)* **Escena:** Dawn.tscn / menú · créditos
 - *(export previo)* **Acotación:** El nodo entrega el control a la UI de créditos (secciones con reparto, escenarios, scroll). En el menú, la opción CRÉDITOS reproduce creditos.ogv.
 - *(export previo)* **Condición / banderas:** Tras VALIO_LA_PENA o END_VERDADERO_FIN; también desde el menú.
@@ -1349,7 +1349,9 @@ Matices (nodos alcanzables solo por mecanismos indirectos):
 
 ### b.2 Referencias en escenas/código a IDs que **no existen** en el JSON
 
-Ninguno (se revisaron los literales entre comillas con prefijos TERM_, TAXI_, PAR_, SALA_, END_, PASCO_, INTRO_, NASH_, CHEAT_, AMBIENTE_, VALIO_, TIEMPO_ en `scripts/`, `scenes/` y `dev/`).
+| ID referenciado | dónde | comentario |
+|---|---|---|
+| `TAXI_CHOQUE_1` | `scripts/taxi_level.gd:97`, `scripts/taxi_level.gd:383`, `scripts/taxi_level.gd:521` | se arma en código (¿es un estado/clave y no una línea?) |
 
 Prefijos de formato detectados (no son IDs): `END_`, `NASH_FACTO_`, `NASH_MANEJA_`, `PASCO_`, `TERM_PASAJE_`, `TERM_REGRESA_`.
 

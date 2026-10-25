@@ -139,6 +139,7 @@ def main_with_args(argv) -> int:
     ap.add_argument("--only", default="", help="prefijo de LineId a generar")
     ap.add_argument("--force", action="store_true", help="regenerar aunque el archivo exista")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--legacy", action="store_true", help="ignora Tools/voice_direction.json (ajustes base de antes de la dirección de actuación)")
     ap.add_argument("--audit", action="store_true", help="lista voces ok / viejas / sin registro / faltantes y sale")
     ap.add_argument("--adopt", action="store_true", help="registra como buenas las voces sin registro (texto actual) y sale")
     args = ap.parse_args(argv)
@@ -151,7 +152,7 @@ def main_with_args(argv) -> int:
     shout_settings = cfg.get("shout_settings", default_settings)
 
     direction_path = ROOT / "Tools" / "voice_direction.json"
-    direction = json.loads(direction_path.read_text(encoding="utf-8")) if direction_path.exists() else {}
+    direction = json.loads(direction_path.read_text(encoding="utf-8")) if direction_path.exists() and not args.legacy else {}
 
     manifest = load_manifest(args.out)
     if args.audit or args.adopt:
