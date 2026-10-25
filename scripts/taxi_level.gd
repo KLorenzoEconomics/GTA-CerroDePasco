@@ -380,7 +380,7 @@ func _say(node_id: String, key: String, cooldown: float, interrupt := false) -> 
 ## Lo que diría Wilmer, en boca (pensamiento) de Nash cuando maneja él; "" = no se dice nada.
 const CHEAT_LINES := {
 	"TAXI_CHICHA": "NASH_MANEJA_RADIO", "TAXI_TRAFICO_1": "NASH_MANEJA_TRAFICO_1", "TAXI_TRAFICO_2": "NASH_MANEJA_TRAFICO_2",
-	"TAXI_FRENO": "NASH_MANEJA_FRENO", "TAXI_CHOQUE_1": "NASH_MANEJA_CHOQUE_1", "TAXI_CHOQUE_2": "NASH_MANEJA_CHOQUE_2",
+	"TAXI_FRENO": "NASH_MANEJA_FRENO", "TAXI_CHOQUE_2": "NASH_MANEJA_CHOQUE_2",
 	"TAXI_APURA": "NASH_MANEJA_APURA", "TAXI_QTE_OK": "NASH_MANEJA_QTE_OK", "TAXI_QTE_FAIL": "NASH_MANEJA_QTE_FAIL",
 	"TAXI_LOURDES": "TAXI_LOURDES",
 }
@@ -401,6 +401,8 @@ var _vehicle_applied := ""
 
 func _cheat_line(node_id: String) -> String:
 	if not Cheats.nash_drives():
+		return node_id
+	if node_id.begins_with("NASH_MANEJA_"):  # ya es un pensamiento de Nash (los choques alternan entre dos)
 		return node_id
 	if node_id == "TAXI_CHICHA" and not chicha_on:  # sin Wilmer, Nash prende la radio él mismo
 		chicha_on = true
@@ -518,7 +520,7 @@ func _play_crash() -> void:
 	# entre NASH_MANEJA_CHOQUE_1 y _2 (CHEAT_LINES).
 	var crash_node := "TAXI_CHOQUE_2"
 	if Cheats.nash_drives():
-		crash_node = "TAXI_CHOQUE_%d" % (1 + _crash_index % 2)
+		crash_node = "NASH_MANEJA_CHOQUE_%d" % (1 + _crash_index % 2)
 	if _say(crash_node, "crash", crash_cooldown):
 		_crash_index += 1
 

@@ -47,8 +47,7 @@ func _ready() -> void:
 	var wanted_lines := {
 		"TAXI_CHICHA": [["WILMER", "Música pa' cambiarle lo malo al tiempo, ¿no, joven?"], ["WILMER", "Chicha, pues. Calienta más que un emoliente de esquina."],
 			["WILMER", "¿Y qué lo trae a La Cruz a esta hora? ¿Negocios o problemas?"],
-			["NASH", "Las dos cosas. Si no hay acuerdo antes de las diez y media, la mina para… y mi plata se queda en el bolsillo."],
-			["WILMER", "Uy… entonces usted no es turista, joven. Es bombero."]],
+			["NASH", "Las dos cosas. Si no hay acuerdo antes de las diez y media, la mina para… y mi plata se queda en el bolsillo."]],
 		"TAXI_TRAFICO_1": [["WILMER", "¡Muévete, pe, cojudo! ¡La pista no es tuya!"]],
 		"TAXI_TRAFICO_2": [["WILMER", "¡Ya pues, gil! ¡Maneja o bájate!"]],
 		"TAXI_FRENO": [["WILMER", "¡Miércoles! ¡Despacio, joven, que esta bajada se ha comido más frenos que yo anticuchos!"]],

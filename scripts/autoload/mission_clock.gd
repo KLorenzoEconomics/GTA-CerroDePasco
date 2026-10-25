@@ -4,11 +4,11 @@ extends Node
 ## lo dibuja hud.gd. NO reinicia la misión: si llega tarde cambia el recibimiento de Lourdes y el termómetro social
 ## empieza más alto (nodo PAR_LOURDES_TARDE). Cerca del límite el reloj se pone rojo y Wilmer apura (TAXI_APURA).
 ##
-## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 10.9 la partida dura como máximo 22 minutos reales
-## (con control) hasta las 12:00 a.m., cuando ya no hay forma de resolver el problema y se va al final sin acuerdo; un minuto de
-## juego son ~5.5 s. Una conducción limpia (~4 min reales) llega a Lourdes hacia las 8:45 p.m., con casi dos horas de margen;
-## pasar de las 10:30 (Wilmer: "Ya es tarde, mister"; Lourdes y la sala usan sus ramas _TARDE) exige perder unos 14 min reales
-## (desvíos, vueltas por el terminal, quedarse parado). Para probar:
+## Escala de tiempo: `time_scale` segundos de juego por segundo real. Con 23 un minuto de juego son ~2.6 s: las 10:30 caen a ~6.5 min
+## reales con control y las 12:00 a.m. (cuando ya no hay forma de resolver el problema y se va al final sin acuerdo) a ~10.4 min,
+## muy dentro del tope de 22 min (`MAX_REAL_SECONDS`). Una conducción limpia (~4 min reales) llega a Lourdes hacia las 9:30 p.m., con
+## ~2.5 min reales de margen; dar vueltas o equivocarse pasa de las 10:30 sin esfuerzo (Wilmer: "Ya es tarde"; Lourdes y la sala
+## usan sus ramas _TARDE). En la sala el reloj queda detenido. Para probar:
 ##   Godot --path . -- --clock=22:25        (arranca a esa hora)
 
 signal clock_changed(minutes: float)
@@ -24,10 +24,10 @@ const DEADLINE_MINUTES := 22 * 60 + 30
 const MIDNIGHT_MINUTES := 24 * 60
 ## Desde que faltan tantos minutos para el límite, el reloj va en rojo.
 const WARNING_MINUTES := 10.0
-## Segundos reales máximos de juego (con control) entre las 8:00 p.m. y la medianoche: 22 minutos.
+## Tope de segundos reales de juego con control (22 min): la medianoche tiene que caer siempre dentro de él.
 const MAX_REAL_SECONDS := 22.0 * 60.0
-## Segundos de juego por segundo real: 240 minutos de juego (8:00 p.m. a 12:00 a.m.) en 22 minutos reales.
-const DEFAULT_TIME_SCALE := float(MIDNIGHT_MINUTES - START_MINUTES) * 60.0 / MAX_REAL_SECONDS
+## Segundos de juego por segundo real: 240 minutos de juego (8:00 p.m. a 12:00 a.m.) en ~10.4 minutos reales.
+const DEFAULT_TIME_SCALE := 23.0
 var time_scale := DEFAULT_TIME_SCALE
 ## Minutos de juego desde la medianoche (20:00 = 1200).
 var minutes := float(START_MINUTES)

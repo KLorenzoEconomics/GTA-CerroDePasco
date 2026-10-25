@@ -128,6 +128,16 @@ def main() -> None:
         front.save(os.path.join(NEWS, "FRONT_%s.png" % ending), optimize=True)
         print("  FRONT_%s.png:" % ending, endings[ending]["headline"])
 
+    # 2b. Paz fría: se conserva su ilustración (Lucía con el puño en alto) y solo se reescribe el titular
+    pazfria = Image.open(backup("FRONT_END_PAZFRIA.png")).convert("RGB")  # siempre desde el original guardado
+    head, sub = (20, 222, 1066, 396), (140, 402, 946, 446)  # esta portada tiene la bajada más arriba que la del verdadero
+    erase_text(pazfria, head)
+    erase_text(pazfria, sub)
+    draw_lines(pazfria, head, split_headline(endings["END_PAZFRIA"]["headline"]), FONT_BOLD, 96)
+    draw_lines(pazfria, sub, [endings["END_PAZFRIA"]["offer"]], FONT_REG, 40)
+    pazfria.save(os.path.join(NEWS, "FRONT_END_PAZFRIA.png"), optimize=True)
+    print("  FRONT_END_PAZFRIA.png:", endings["END_PAZFRIA"]["headline"])
+
     # 3. Quiosco: sin la etiqueta PLACEHOLDER (se tapa con el cielo de al lado, con borde suave)
     kiosk_path = backup("FRONT_KIOSCO.png")
     kiosk = Image.open(kiosk_path).convert("RGB")  # siempre desde el original guardado

@@ -424,5 +424,27 @@ class ProtestSignTests(unittest.TestCase):
                 self.assertTrue((ROOT / "assets" / "signs" / f"SIGN_{sign['id']}{suffix}.png").exists(), msg=sign["id"] + suffix)
 
 
+
+class VoiceCoverageTests(unittest.TestCase):
+    """Cada línea del guion tiene su .wav vigente (huella del texto) y no sobra ningún .wav ni entrada del manifest."""
+
+    def test_every_line_has_a_current_voice_and_nothing_is_left_over(self):
+        import hashlib
+        data = json.loads((ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8"))
+        lines = {l["id"]: l["text"] for n in data["nodes"].values() for l in n.get("lines", [])}
+        vo = ROOT / "Tools" / "out" / "VO"
+        manifest = json.loads((vo / "manifest.json").read_text(encoding="utf-8"))
+        wavs = {p.stem for p in vo.glob("*.wav")}
+        self.assertEqual(sorted(set(lines) - wavs), [], "líneas sin .wav")
+        self.assertEqual(sorted(wavs - set(lines)), [], ".wav sin línea")
+        self.assertEqual(sorted(set(manifest) - set(lines)), [], "entradas del manifest sin línea")
+        stale = [i for i, t in lines.items() if manifest.get(i) != hashlib.sha1(t.encode("utf-8")).hexdigest()[:12]]
+        self.assertEqual(stale, [], "voces desactualizadas")
+
+    def test_no_text_mentions_the_old_deadline_or_names(self):
+        data = (ROOT / "Content" / "Data" / "Dialogues.json").read_text(encoding="utf-8")
+        for banned in ("6:00 a.m. si", "Paragsha", "Altiplano", "_placeholder"):
+            self.assertNotIn(banned, data)
+
 if __name__ == "__main__":
     unittest.main()

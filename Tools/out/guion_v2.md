@@ -47,7 +47,7 @@ Reescritura de diálogos sobre el guion actual. Reglas:
 ### TERM_QUIOSCO
 | LineId | Hablante | Tipo | Texto nuevo | Estado |
 |---|---|---|---|---|
-| TERM_QUIOSCO_01 | NASH | normal | Toda la ciudad sabe cómo empieza mañana. Nadie sabe cómo termina. | IGUAL |
+| TERM_QUIOSCO_01 | NASH | normal | Todos saben cómo empieza mañana. Nadie sabe cómo termina. | IGUAL |
 
 ### TERM_JALADORES
 | LineId | Hablante | Tipo | Texto nuevo | Estado |
@@ -127,7 +127,7 @@ Cartel corto: `info` = "Asimetría de información: cuando uno sabe más que el 
 | TAXI_CHICHA_B | WILMER | normal | Chicha, pues. Calienta más que un emoliente de esquina. | CAMBIA |
 | TAXI_CHICHA_01 | WILMER | normal | ¿Y qué lo trae a La Cruz a esta hora? ¿Negocios o problemas? | CAMBIA |
 | TAXI_CHICHA_02 | NASH | normal | Las dos cosas. Si no hay acuerdo antes de las diez y media, la mina para… y mi plata se queda en el bolsillo. | CAMBIA |
-| TAXI_CHICHA_03 | WILMER | normal | Uy… entonces usted no es turista, joven. Es bombero. | NUEVA |
+| TAXI_CHICHA_03 | WILMER | normal | Uy… entonces usted no es turista, joven. Es bombero. | ELIMINADA (no cabe en la ruta: terminaría hacia los 24 s) |
 
 ### TAXI_TRAFICO_1 / TAXI_TRAFICO_2
 | LineId | Hablante | Tipo | Texto nuevo | Estado |

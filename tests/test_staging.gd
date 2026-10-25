@@ -15,14 +15,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = stage
 
-	# 0. El reloj: una partida normal (~4 min reales) llega a Lourdes hacia las 8:45 p.m.; el juego dura 22 min como máximo (hasta las 12:00)
+	# 0. El reloj: una partida normal (~4 min reales) llega a Lourdes hacia las 9:34 p.m.; la medianoche cae a ~10.4 min reales, dentro del tope de 22
 	var normal_run_seconds := 245.0
 	var arrival := MissionClock.START_MINUTES + normal_run_seconds * MissionClock.DEFAULT_TIME_SCALE / 60.0
-	if arrival < 20 * 60 + 38 or arrival > 20 * 60 + 52:
-		return _fail("una partida normal debía llegar hacia las 8:45 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
+	if arrival < 21 * 60 + 25 or arrival > 21 * 60 + 45:
+		return _fail("una partida normal debía llegar hacia las 9:34 p.m. (llega a las %s)" % MissionClock.format_minutes(arrival))
 	var to_midnight := float(MissionClock.MIDNIGHT_MINUTES - MissionClock.START_MINUTES) * 60.0 / MissionClock.DEFAULT_TIME_SCALE
-	if absf(to_midnight - 1320.0) > 1.0:
-		return _fail("de las 8:00 p.m. a las 12:00 a.m. debían pasar 22 minutos reales (pasan %.0f s)" % to_midnight)
+	if to_midnight > MissionClock.MAX_REAL_SECONDS or absf(to_midnight - 626.0) > 5.0:
+		return _fail("de las 8:00 p.m. a las 12:00 a.m. debían pasar ~10.4 minutos reales (dentro del tope de 22) (pasan %.0f s)" % to_midnight)
 
 	# 1. La intro enfoca a Nash (rostro, frontal, ventana), no el parabrisas
 	var intro: Node = (load("res://scenes/Intro.tscn") as PackedScene).instantiate()

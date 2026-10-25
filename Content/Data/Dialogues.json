@@ -1,5 +1,5 @@
 {
-  "_notes": "Guion v2 aplicado (Tools/out/guion_v2.md): ya no hay textos marcados _placeholder. Las traducciones (translation) y los subtítulos de stakes también son borrador. 'cinematic': true marca los nodos que se saltan manteniendo ESPACIO 1 s. Reemplazar por el texto final. Animaciones de los modelos: cada línea puede traer 'anim' (la animación que hace quien habla; por defecto 'talk') y cada nodo 'poses' {HABLANTE: animación} (la pose que mantiene ese personaje mientras dura el nodo, hable o no).",
+  "_notes": "Guion v2 aplicado (Tools/out/guion_v2.md): texto final, sin marcas de borrador. 'cinematic': true marca los nodos que se saltan manteniendo ESPACIO 1 s. Animaciones de los modelos: cada línea puede traer 'anim' (la animación que hace quien habla; por defecto 'talk') y cada nodo 'poses' {HABLANTE: animación} (la pose que mantiene ese personaje mientras dura el nodo, hable o no).",
   "gameTitle": "GRAND THEORY AUTO: CERRO DE PASCO",
   "speakers": {
     "NASH": {
@@ -923,11 +923,6 @@
           "id": "TAXI_CHICHA_02",
           "speaker": "NASH",
           "text": "Las dos cosas. Si no hay acuerdo antes de las diez y media, la mina para… y mi plata se queda en el bolsillo."
-        },
-        {
-          "id": "TAXI_CHICHA_03",
-          "speaker": "WILMER",
-          "text": "Uy… entonces usted no es turista, joven. Es bombero."
         }
       ],
       "onStart": "chicha_on"
@@ -1637,7 +1632,7 @@
         {
           "id": "PASCO_ORGULLO_01",
           "speaker": "LOCUTOR",
-          "text": "Seis de la mañana en Cerro de Pasco. Se acabó el tiempo.",
+          "text": "Seis de la mañana en Pasco. Se acabó el tiempo.",
           "shout": true
         },
         {

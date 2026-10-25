@@ -1,0 +1,62 @@
+{
+  "_help": "Dirección de actuación (eleven_multilingual_v2 no admite etiquetas de audio: el tono se controla con voice_settings —stability baja = más expresiva, style alto = más actuada, speed 0.7–1.2— y con la puntuación de 'input'). Orden de aplicación: ajustes base (voices.json) < speakers[HABLANTE][normal|thought|shout|dry] < lines[LineId].settings. 'input' reemplaza el texto que se envía a la API (solo puntuación y pausas '…': las palabras son las del subtítulo; la huella del manifest sigue siendo la del texto subtitulado).",
+  "speakers": {
+    "NASH": {
+      "normal":  { "stability": 0.72, "similarity_boost": 0.8, "style": 0.15, "speed": 0.95 },
+      "thought": { "stability": 0.88, "similarity_boost": 0.8, "style": 0.0,  "speed": 0.86 },
+      "dry":     { "stability": 0.92, "similarity_boost": 0.8, "style": 0.0,  "speed": 0.9 }
+    },
+    "WILMER": {
+      "normal":  { "stability": 0.4,  "similarity_boost": 0.75, "style": 0.35, "speed": 1.05 },
+      "thought": { "stability": 0.45, "similarity_boost": 0.75, "style": 0.4,  "speed": 1.14 },
+      "shout":   { "stability": 0.28, "similarity_boost": 0.75, "style": 0.7,  "speed": 1.08 }
+    },
+    "LUCIA": {
+      "normal":  { "stability": 0.45, "similarity_boost": 0.8, "style": 0.3, "speed": 0.98 }
+    },
+    "VALDIVIA": {
+      "normal":  { "stability": 0.45, "similarity_boost": 0.75, "style": 0.2, "speed": 1.04 }
+    },
+    "LOURDES": {
+      "normal":  { "stability": 0.8,  "similarity_boost": 0.8, "style": 0.1, "speed": 0.95 }
+    },
+    "LOCUTOR": {
+      "normal":  { "stability": 0.6,  "similarity_boost": 0.75, "style": 0.3, "speed": 0.92 },
+      "shout":   { "stability": 0.3,  "similarity_boost": 0.75, "style": 0.65, "speed": 1.08 }
+    },
+    "MINERO_VE":   { "shout": { "stability": 0.25, "similarity_boost": 0.7, "style": 0.8, "speed": 1.08 } },
+    "MINERO_PE":   { "shout": { "stability": 0.25, "similarity_boost": 0.7, "style": 0.8, "speed": 1.08 } },
+    "ANTICUCHERA": { "shout": { "stability": 0.3,  "similarity_boost": 0.7, "style": 0.7, "speed": 1.08 } }
+  },
+  "lines": {
+    "SALA_01_01":        { "settings": { "stability": 0.55, "style": 0.1, "speed": 1.06 } },
+    "SALA_01_TARDE_01":  { "settings": { "stability": 0.5,  "style": 0.2, "speed": 1.08 } },
+    "SALA_LUCIA_TARDE_02": { "settings": { "stability": 0.3, "style": 0.5, "speed": 1.08 } },
+    "SALA_PROPUESTA_02": { "settings": { "stability": 0.3,  "style": 0.45, "speed": 1.02 } },
+    "SALA_LUCIA_03":     { "settings": { "stability": 0.4,  "style": 0.55, "speed": 1.0 } },
+    "SALA_LUCIA_03B":    { "settings": { "stability": 0.7,  "similarity_boost": 0.8, "style": 0.1, "speed": 0.8 },
+                           "input": "Mi papá le dio treinta años a ese tajo… Treinta. …Y se fue tosiendo. Así que no me hable de regatear." },
+    "SALA_LUCIA_TARDE_03": { "settings": { "stability": 0.4, "style": 0.5, "speed": 1.0 } },
+    "SALA_PROPUESTA_01": { "settings": { "stability": 0.7,  "style": 0.2, "speed": 0.93 },
+                           "input": "Ocho por ciento, ingeniero. Pero no de regalo: ellos producen más, usted paga más… y nadie para en dos años. Con acta del Ministerio." },
+    "TERM_JALADORES_04": { "settings": { "stability": 0.72, "style": 0.15, "speed": 0.93 },
+                           "input": "Si uno se calla y los otros gritan, pierde al pasajero. Si todos se callan, se reparten la noche. Pero callarse solo es de tontos… así que los tres gritan, y el pasajero se les escapa. El dilema del prisionero: lo mejor para cada uno… termina siendo lo peor para todos." },
+    "END_VERDADERO_SELLO_01": { "settings": { "stability": 0.55, "style": 0.3, "speed": 0.9 },
+                           "input": "Veinte años en esto… y es la primera vez que veo a los dos salir ganando." },
+    "END_VERDADERO_01":  { "settings": { "stability": 0.4, "style": 0.35, "speed": 0.98 } },
+    "END_VERDADERO_03":  { "settings": { "stability": 0.35, "style": 0.55, "speed": 1.0 },
+                           "input": "…Tienes mi número, Nash. Úsalo para algo que no sea negociar." },
+    "END_VERDADERO_04":  { "settings": { "stability": 0.8, "style": 0.05, "speed": 0.88 } },
+    "PASCO_VERDADERO_01": { "settings": { "stability": 0.25, "style": 0.75, "speed": 1.1 } },
+    "PASCO_VERDADERO_02": { "settings": { "stability": 0.25, "style": 0.75, "speed": 1.1 } },
+    "PASCO_PAZFRIA_01":  { "settings": { "stability": 0.6, "style": 0.2, "speed": 0.92 } },
+    "PASCO_PAZFRIA_02":  { "settings": { "stability": 0.6, "style": 0.2, "speed": 0.92 } },
+    "PASCO_APAGADA_01":  { "settings": { "stability": 0.65, "style": 0.3, "speed": 0.86 } },
+    "PASCO_APAGADA_02":  { "settings": { "stability": 0.65, "style": 0.3, "speed": 0.86 } },
+    "PASCO_ORGULLO_01":  { "settings": { "stability": 0.45, "style": 0.5, "speed": 1.0 } },
+    "PASCO_ORGULLO_02":  { "settings": { "stability": 0.45, "style": 0.5, "speed": 1.0 } },
+    "TIEMPO_AGOTADO_01": { "settings": { "stability": 0.65, "style": 0.3, "speed": 0.88 } },
+    "INTRO_01_01":       { "settings": { "stability": 0.3, "style": 0.6, "speed": 1.06 } },
+    "TERM_TAXI_02":      { "input": "Uy… cara de ser de fuera. Este tiene plata… y La Cruz es acá nomás." }
+  }
+}

@@ -150,6 +150,9 @@ def main_with_args(argv) -> int:
     thought_settings = cfg.get("thought_settings", default_settings)
     shout_settings = cfg.get("shout_settings", default_settings)
 
+    direction_path = ROOT / "Tools" / "voice_direction.json"
+    direction = json.loads(direction_path.read_text(encoding="utf-8")) if direction_path.exists() else {}
+
     manifest = load_manifest(args.out)
     if args.audit or args.adopt:
         counts = {"ok": 0, "stale": 0, "unknown": 0, "missing": 0}
@@ -202,16 +205,27 @@ def main_with_args(argv) -> int:
 
         # Gritos y pensamientos tienen su propio perfil; el resto usa el base con la estabilidad propia del hablante.
         if line.get("shout"):
-            settings = shout_settings
+            settings = dict(shout_settings)
+            kind = "shout"
         elif line.get("thought"):
-            settings = thought_settings
+            settings = dict(thought_settings)
+            kind = "dry" if line.get("dry") else "thought"
         else:
             settings = dict(default_settings)
+            kind = "normal"
             if "stability" in voices[speaker]:
                 settings["stability"] = voices[speaker]["stability"]
+        # Dirección de actuación (Tools/voice_direction.json): por hablante y tipo, y por línea (ajustes y texto de entrada)
+        speaker_dir = direction.get("speakers", {}).get(speaker, {})
+        if kind == "dry" and "dry" not in speaker_dir:
+            kind = "thought"
+        settings.update(speaker_dir.get(kind, {}))
+        line_dir = direction.get("lines", {}).get(line_id, {})
+        settings.update(line_dir.get("settings", {}))
+        api_text = line_dir.get("input", text)
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)
         try:
-            pcm = synthesize_short_safe(api_key, voice_id, text, model_id, settings, args.format)
+            pcm = synthesize_short_safe(api_key, voice_id, api_text, model_id, settings, args.format)
             write_wav(target, pcm, PCM_RATES[args.format])
             manifest[line_id] = text_hash(text)
             save_manifest(args.out, manifest)  # tras cada línea: un corte a la mitad no pierde el registro
