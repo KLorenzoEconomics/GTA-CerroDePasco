@@ -3,7 +3,7 @@ extends "res://scripts/level.gd"
 ## En la sala el encuadre lo lleva la cámara de la sala (plano abierto en los diálogos, plano del ventanal en las
 ## decisiones) y la protesta de abajo se agita durante las decisiones. También encadena la escena de la sala y
 ## dirige la matriz del ventanal.
-## El final verdadero (END_VERDADERO): tras la firma, Nash camina hacia la esquina de la puerta de la sala y Lucía lo alcanza allí, del
+## El final verdadero (END_VERDADERO): tras la firma, un fundido a negro deja a Nash y a Lucía frente a frente en la esquina de la puerta de la sala, del
 ## lado de adentro (END_VERDADERO_ADIOS: su última conversación); después el jugador abre la puerta, baja la escalera, cruza el lobby y
 ## sale bajo la lluvia entre los mineros que festejan mientras las luces del tajo se encienden en cascada; después la portada del
 ## periódico, el cartel final (assets/ui/end_card.png si existe) y los créditos. No hay amanecer: la escena donde Nash sale caminando se queda.
@@ -58,10 +58,9 @@ const DOOR_OUTSIDE := Vector3(STAIRS_X, SALA_FLOOR_Y, -25.4)
 ## Final verdadero: dónde queda cada quien. Nash se detiene a medio camino cuando Lucía lo alcanza; de ahí sale por la puerta de la
 ## sala, baja la escalera, cruza el lobby y la puerta da a la plaza.
 ## La despedida es en la esquina de la puerta, del lado de adentro (Nash no la cruza: la puerta se abre recién cuando el jugador
-## recupera el control): Nash camina hasta allí por el sur de la mesa y Lucía lo alcanza por el lado este.
+## recupera el control): tras la firma un fundido a negro los deja ya ahí, frente a frente.
 const CHAT_NASH := Vector3(3.15, 4.5, -27.2)  # al costado de la puerta, fuera del giro de la hoja (bisagra en x = 4.4)
 const CHAT_LUCIA := Vector3(1.7, 4.5, -27.55)
-const DOOR_WAYPOINT := Vector3(-1.0, 4.5, -27.6)  # por el sur de la mesa, rumbo a la esquina de la puerta
 const LOBBY_DOOR := Vector3(0.0, 0.1, 7.5)
 const PLAZA_STOP := Vector3(10.0, 0.1, 34.0)  # Nash se aleja hacia el sur zigzagueando entre las filas de mineros
 ## Los huecos del laberinto de mineros por los que sale (el último punto es PLAZA_STOP).
@@ -610,62 +609,36 @@ func _move_along(body: Node3D, points: Array[Vector3], dist: float) -> void:
 		left -= leg
 
 
-## Tras la firma: Nash camina hacia la esquina de la puerta (sin cruzarla) y Lucía lo alcanza allí; se miran y hablan.
+## Tras la firma: fundido a negro y, al volver, Nash y Lucía ya están en la esquina de la puerta (del lado de adentro), frente a frente;
+## hablan ahí (END_VERDADERO_ADIOS). Sin la caminata: el corte lleva directo a la conversación.
+const CHAT_FADE := 0.6
+
+
 func _ending_walk_to_chat() -> void:
 	ending_phase = "walk"
 	while not _handshake_done and is_inside_tree():  # el apretón de manos termina primero
 		await get_tree().process_frame
-	_prepare_ending_cam(52.0)
-	var nash_from := _player.global_position
 	_player.scripted_motion = true
 	_player.velocity = Vector3.ZERO
-	var nash_route: Array[Vector3] = [nash_from, DOOR_WAYPOINT, CHAT_NASH]
-	var nash_length := _path_length(nash_route)
-	var seconds := nash_length / WALK_SPEED
-	var lucia_route: Array[Vector3] = [_lucia.global_position, Vector3(3.4, SALA_FLOOR_Y, -34.0), CHAT_LUCIA]
-	if _lucia.global_position.z > -30.0:  # sin apretón de manos ella sigue al sur de la mesa: va directo a la esquina
-		lucia_route = [_lucia.global_position, CHAT_LUCIA]
-	var lucia_length := _path_length(lucia_route)
-	var lucia_seconds := lucia_length / (WALK_SPEED * 1.2)
+	await GameFlow.screen_to_black(CHAT_FADE / (40.0 if DialogueManager.fast_forward else 1.0))
+	if not is_inside_tree():
+		return
 	var lucia_model := _lucia.get_node_or_null("Model") as CharacterModel
-	_player.model.locomote(true, false)
-	var visual := _player.get_node("Visual") as Node3D
-	var elapsed := 0.0
-	var lucia_started := false
-	while elapsed < maxf(seconds, lucia_seconds + 0.6) + 0.2 and is_inside_tree():
-		await get_tree().process_frame
-		elapsed += _ending_dt()
-		if elapsed <= seconds:
-			var before := _player.global_position
-			_move_along(_player, nash_route, nash_length * clampf(elapsed / seconds, 0.0, 1.0))
-			var step := _player.global_position - before
-			step.y = 0.0
-			if step.length() > 0.0005:
-				visual.rotation.y = atan2(-step.x, -step.z)
-			_player.rotation.y = 0.0  # el cuerpo no gira: solo su modelo (Visual)
-		elif _player.model != null:
-			_player.model.locomote(false, false)  # Nash se detiene en la esquina al oír a Lucía
-			_player.global_position = CHAT_NASH
-		_player.velocity = Vector3.ZERO
-		if elapsed > 0.5:  # Lucía sale detrás de él
-			if not lucia_started:
-				lucia_started = true
-				if lucia_model != null:
-					lucia_model.set_pose(&"walk", 2.0)
-			_move_along(_lucia, lucia_route, lucia_length * clampf((elapsed - 0.5) / lucia_seconds, 0.0, 1.0))
-		_ending_cam.global_position = Vector3(0.0, 6.4, -32.0)
-		_ending_cam.look_at(_player.global_position.lerp(_lucia.global_position, 0.4) + Vector3(0.0, 1.5, 0.0), Vector3.UP)
-	_player.model.locomote(false, false)
 	if lucia_model != null:
 		lucia_model.set_pose(&"")
+	_player.model.locomote(false, false)
 	_lucia.global_position = CHAT_LUCIA
 	_player.global_position = CHAT_NASH
-	# se miran: Nash gira hacia Lucía y ella hacia él
+	# se miran: Nash hacia Lucía y ella hacia él
+	var visual := _player.get_node("Visual") as Node3D
 	var to_lucia := CHAT_LUCIA - CHAT_NASH
 	visual.rotation.y = atan2(-to_lucia.x, -to_lucia.z)
+	_player.rotation.y = 0.0  # el cuerpo no gira: solo su modelo (Visual)
 	_lucia.rotation.y = atan2(to_lucia.x, to_lucia.z)
 	ending_phase = "chat"
 	_chat_shot("LUCIA")
+	await get_tree().process_frame  # que el primer cuadro visible ya sea el plano de la conversación
+	GameFlow.screen_from_black(CHAT_FADE / (40.0 if DialogueManager.fast_forward else 1.0))
 	DialogueManager.play_node("END_VERDADERO_ADIOS")
 	while ending_phase == "chat" and is_inside_tree():  # quietos mientras hablan (la física no los corre)
 		_player.global_position = CHAT_NASH
