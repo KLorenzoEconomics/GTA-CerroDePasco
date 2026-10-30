@@ -65,7 +65,10 @@ $tests = @(
   @{ Name = "Patio de Paragsha";          Scene = "res://tests/TestParagshaYard.tscn";       Extra = $fixed },
   @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
   @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed },
-  @{ Name = "VUELTA AL TAJO (minijuego)";  Scene = "res://tests/TestRace.tscn";              Extra = $fixed }
+  @{ Name = "VUELTA AL TAJO (minijuego)";  Scene = "res://tests/TestRace.tscn";              Extra = $fixed },
+  @{ Name = "Choque de frente (sin trabarse)"; Scene = "res://tests/TestHeadOn.tscn";          Extra = $fixed },
+  @{ Name = "Oficina: corta a los mineros";  Scene = "res://tests/TestOfficeEntry.tscn";       Extra = @() },
+  @{ Name = "Epílogo: sonido por final";     Scene = "res://tests/TestDawnSound.tscn";         Extra = $fixed; Sfx = $true }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 

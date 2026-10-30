@@ -5,9 +5,9 @@ extends "res://scripts/level.gd"
 ## La escena la arma dev/build_dawn.gd con los recursos del resto del juego (concreto y fachadas del terminal, roca del tajo, cerros...).
 ##   VERDADERO  amanecer dorado; las luces del tajo se encienden en cascada; la gente celebra; el tajo trabaja
 ##   PAZFRIA    amanecer gris; luces fijas y tenues; los mineros vuelven al turno hacia el tajo en grupos sueltos, cada grupo a su
-##              ritmo (unos pocos se quedan quietos mirando a la cámara); sin el castillo; la cámara los sigue a ras del suelo
+##              ritmo y todos caminando (nadie se queda parado); sin el castillo; la cámara los sigue a ras del suelo
 ##   APAGADA    cielo oscuro; las luces del tajo se apagan una por una; camiones parados: el paro. Los mineros, reunidos en semicírculo
-##              con sus carteles frente a Lourdes (MTPE), que intenta volver a sentarlos a conversar
+##              con sus carteles frente a Lucía Quispe, al frente, que los arenga («¡a la plaza!»)
 ##   ORGULLO    cielo encapotado; plaza llena y apretada frente a la cámara, con carteles; el tajo, detenido
 ## Para ver uno suelto:  Godot --path . res://scenes/Dawn.tscn -- --ending=END_APAGADA
 
@@ -19,19 +19,24 @@ const SIGN_IDS := ["PARAMOS", "SIN_MINEROS", "PULMONES", "RESPETO", "JUSTICIA"]
 ## de MultiMesh. Cada tipo de multitud usa unas animaciones y una velocidad.
 const CrowdMiners := preload("res://scripts/crowd_miners.gd")
 const ANIMATED_COUNT := 48
+## Paz fría: todos caminan; los más cercanos a la cámara son modelos animados (más que en los otros finales) y los de atrás, que son mallas
+## fijas, se balancean con el compás del paso (rebote y vaivén) para que no parezcan deslizarse de pie.
+const ANIMATED_COUNT_WALK := 90
+const WALK_STEP_HZ := 1.7
 const MINER_ANIMS := {
 	"cheer": [&"cheer", &"fist", &"cheer", &"shout"], "packed": [&"fist", &"shout", &"fist", &"idle"],
 	"disperse": [&"walk"], "empty": [&"idle"], "strike": [&"idle", &"shout", &"fist", &"idle"],
 }
-## Ciudad apagada: Lourdes de pie frente a los mineros en paro, que la rodean en semicírculo (centro, radios y abertura).
-const LOURDES_SPOT := Vector3(0.0, 0.12, 25.0)
+## Ciudad apagada: Lucía de pie al frente de los mineros en paro, que la rodean en semicírculo (centro, radios y abertura).
+const LEADER_SPOT := Vector3(0.0, 0.12, 25.0)
 const STRIKE_CENTER := Vector3(0.0, 0.0, 22.0)
 const STRIKE_RADIUS := Vector2(2.6, 10.0)
 const PLAZA_TOP := 0.12  # el concreto de la plaza
-## Paz fría: cuántos grupos vuelven al tajo, su paso (m/s, cada grupo el suyo) y cuántos de los más cercanos a la cámara se quedan quietos.
+## Paz fría: cuántos grupos vuelven al tajo, su paso (m/s, cada grupo el suyo) y cuánto (s) tarda en arrancar el más lento (todos ya caminan
+## a los pocos segundos: nadie se queda parado en medio de la plaza).
 const DISPERSE_GROUPS := 24
 const DISPERSE_SPEED := Vector2(0.7, 1.25)
-const DISPERSE_WATCHERS := 5
+const DISPERSE_START_DELAY := 0.5
 const PLAZA_CENTER := Vector3(0, 0, 14)
 
 const LOOKS := {
@@ -54,7 +59,7 @@ const LOOKS := {
 		"fog": Color(0.13, 0.16, 0.25), "ambient": Color(0.22, 0.26, 0.36),
 		"fill": 0.6, "sun_energy": 0.0, "sun_color": Color(0.5, 0.6, 0.9),
 		"lamps": "cascade_off", "crowd": "strike", "trucks": 0.0, "banner": true,
-		"cam_from": Vector3(3.6, 1.75, 30.5), "cam_to": Vector3(2.2, 1.95, 28.6), "cam_look": Vector3(-0.4, 1.5, 21.0), "cam_seconds": 18.0,
+		"cam_from": Vector3(5.6, 1.7, 29.5), "cam_to": Vector3(4.3, 1.85, 27.6), "cam_look": Vector3(0.2, 1.55, 21.5), "cam_seconds": 18.0,
 	},
 	"END_ORGULLO": {
 		"sky": Color(0.62, 0.42, 0.34), "sky_top": Color(0.2, 0.2, 0.26), "cloud": Color(0.55, 0.4, 0.36, 0.9),
@@ -219,7 +224,7 @@ func _setup_crowd() -> void:
 		for g in DISPERSE_GROUPS:
 			group_info.append({"center": Vector3(rng.randf_range(-21.0, 21.0), 0.0, rng.randf_range(0.0, 34.0)),
 				"radius": rng.randf_range(0.9, 2.2), "speed": rng.randf_range(DISPERSE_SPEED.x, DISPERSE_SPEED.y),
-				"delay": rng.randf_range(0.0, 2.5), "drift": rng.randf_range(-0.14, 0.14)})
+				"delay": rng.randf_range(0.0, DISPERSE_START_DELAY), "drift": rng.randf_range(-0.14, 0.14)})
 		var weights: Array[float] = []
 		for g in DISPERSE_GROUPS:
 			weights.append(rng.randf_range(0.3, 1.6))
@@ -245,11 +250,8 @@ func _setup_crowd() -> void:
 			x = center.x + spot.x
 			z = center.z + spot.y
 			speed = float(group_info[group]["speed"]) * rng.randf_range(0.92, 1.08)
-			delay = float(group_info[group]["delay"]) + rng.randf_range(0.0, 0.6)
+			delay = float(group_info[group]["delay"]) + rng.randf_range(0.0, 0.2)
 			drift = float(group_info[group]["drift"]) + rng.randf_range(-0.03, 0.03)
-			if i >= CROWD_COUNT - DISPERSE_WATCHERS:  # los que se quedan: sueltos, cerca de la cámara
-				x = rng.randf_range(-1.0, 10.0)
-				z = rng.randf_range(17.0, 27.0)
 		_crowd_speed.append(speed)
 		_crowd_delay.append(delay)
 		_crowd_drift.append(drift)
@@ -260,20 +262,13 @@ func _setup_crowd() -> void:
 		if mode == "empty":
 			yaw = rng.randf() * TAU
 		elif mode == "strike":
-			var to_her := LOURDES_SPOT - Vector3(x, 0.0, z)
-			yaw = atan2(to_her.x, to_her.z) + rng.randf_range(-0.25, 0.25)  # miran a Lourdes (la malla mira a +Z con yaw 0)
+			var to_her := LEADER_SPOT - Vector3(x, 0.0, z)
+			yaw = atan2(to_her.x, to_her.z) + rng.randf_range(-0.25, 0.25)  # miran a Lucía (la malla mira a +Z con yaw 0)
 		elif mode == "disperse":
 			yaw = atan2(_crowd_drift[i], -1.0) + rng.randf_range(-0.12, 0.12)  # hacia el tajo (-Z), con el desvío de su grupo
-			if i >= CROWD_COUNT - DISPERSE_WATCHERS:
-				yaw = PI + rng.randf_range(-0.5, 0.5)  # en _update_crowd se le suma PI: miran hacia la cámara
 		_crowd_yaw.append(yaw)
 		_crowd_now[i] = _crowd_base[i]
 	_spawn_animated(mode, rng)
-
-
-## Paz fría: los últimos de las filas (los más cercanos a la cámara) no se van: se quedan mirando, con la calma tensa del 4 %.
-func _is_watcher(i: int) -> bool:
-	return look.get("crowd", "") == "disperse" and i >= CROWD_COUNT - DISPERSE_WATCHERS
 
 
 ## Los `ANIMATED_COUNT` más cercanos a la cámara pasan a ser modelos con esqueleto, cada uno con su animación y su compás.
@@ -282,34 +277,35 @@ func _spawn_animated(mode: String, rng: RandomNumberGenerator) -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return _crowd_base[a].z > _crowd_base[b].z)
 	var count := ANIMATED_COUNT if mode != "empty" else 8
 	if mode == "strike":
-		_spawn_lourdes()
+		_spawn_lucia()
+	if mode == "disperse":
+		count = ANIMATED_COUNT_WALK
 	var anims: Array = MINER_ANIMS[mode]
 	for k in count:
 		var i: int = order[k]
 		var anim: StringName = anims[rng.randi() % anims.size()]
-		if _is_watcher(i):
-			anim = &"idle"
 		var model := CrowdMiners.spawn(self, anim, rng)
 		if model == null:
 			return
 		_animated[i] = model
 
 
-## Lourdes Ccanto (MTPE) de pie frente a los mineros en paro, hablándoles (de espaldas a la cámara, de cara al semicírculo).
-func _spawn_lourdes() -> void:
-	var scene := load("res://scenes/models/lourdes.scn") as PackedScene
+## Lucía Quispe (secretaria general del sindicato) al frente de los mineros en paro, arengándolos: de cara al semicírculo y de perfil a la
+## cámara, con su chaqueta reflectiva a la luz para que sea lo primero que se ve.
+func _spawn_lucia() -> void:
+	var scene := load("res://scenes/models/lucia.scn") as PackedScene
 	if scene == null:
 		return
-	var lourdes := scene.instantiate() as Node3D
-	lourdes.name = "Lourdes"
-	add_child(lourdes)
-	lourdes.position = LOURDES_SPOT
-	var to_crowd := STRIKE_CENTER - LOURDES_SPOT
-	lourdes.rotation.y = atan2(-to_crowd.x, -to_crowd.z)  # los modelos con esqueleto miran a -Z con yaw 0
-	if lourdes.has_method("play"):
-		lourdes.call("play", &"talk", 0.3)
+	var lucia := scene.instantiate() as Node3D
+	lucia.name = "Lucia"
+	add_child(lucia)
+	lucia.position = LEADER_SPOT
+	var to_crowd := STRIKE_CENTER - LEADER_SPOT
+	lucia.rotation.y = atan2(-to_crowd.x, -to_crowd.z)  # los modelos con esqueleto miran a -Z con yaw 0
+	if lucia.has_method("play"):
+		lucia.call("play", &"argue", 0.3)
 	var key := OmniLight3D.new()  # una luz fría de amanecer sobre ella, que no se pierda contra la multitud
-	key.position = LOURDES_SPOT + Vector3(2.0, 2.6, 2.2)
+	key.position = LEADER_SPOT + Vector3(2.0, 2.6, 2.2)
 	key.light_color = Color(0.78, 0.84, 1.0)
 	key.light_energy = 3.0
 	key.omni_range = 7.0
@@ -380,16 +376,18 @@ func _update_crowd() -> void:
 		var pos := _crowd_base[i]
 		var s := 1.0
 		var yaw := _crowd_yaw[i]
+		var sway := 0.0
 		match mode:
 			"cheer":  # saltan y festejan
 				pos.y += absf(sin(_t * 5.0 + _crowd_phase[i])) * 0.45
-			"disperse":  # vuelven al turno en filas, despacio y sin festejar; los que se quedan, quietos mirando a la cámara
-				if _is_watcher(i):
-					yaw = _crowd_yaw[i] + PI
-				else:
-					var walked := maxf(_t - _crowd_delay[i], 0.0) * _crowd_speed[i]
-					pos.z -= walked
-					pos.x += walked * _crowd_drift[i] + sin(_t * 0.7 + _crowd_phase[i]) * 0.12  # no van en línea recta perfecta
+			"disperse":  # vuelven al turno en grupos, despacio y sin festejar: todos caminando
+				var walked := maxf(_t - _crowd_delay[i], 0.0) * _crowd_speed[i]
+				pos.z -= walked
+				pos.x += walked * _crowd_drift[i] + sin(_t * 0.7 + _crowd_phase[i]) * 0.12  # no van en línea recta perfecta
+				if walked > 0.0:  # la malla de los de atrás no tiene piernas animadas: rebote y vaivén al compás de su paso
+					var stride := _t * PI * WALK_STEP_HZ * _crowd_speed[i] + _crowd_phase[i]
+					pos.y += absf(sin(stride)) * 0.05
+					sway = sin(stride) * 0.045
 			"empty":  # casi nadie: solo los animados (o los 8 primeros si falta el modelo)
 				if (not _animated.has(i)) if not _animated.is_empty() else i >= 8:
 					s = 0.0
@@ -398,7 +396,7 @@ func _update_crowd() -> void:
 				pos.y += absf(sin(_t * 1.5 + _crowd_phase[i])) * 0.05
 			"strike":  # en paro, quietos escuchando (un leve balanceo)
 				pos.y += absf(sin(_t * 1.1 + _crowd_phase[i])) * 0.02
-		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * maxf(s, 0.001))
+		var basis := (Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, sway)).scaled(Vector3.ONE * maxf(s, 0.001))
 		var mm := (_crowd_a if i % 2 == 0 else _crowd_b).multimesh
 		if _animated.has(i):  # el modelo animado ocupa su lugar (la animación ya salta o camina: sin rebote a mano)
 			var model := _animated[i] as Node3D

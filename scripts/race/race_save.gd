@@ -20,6 +20,23 @@ const COVERS := {
 	"END_APAGADA": "res://assets/newspapers/FRONT_END_APAGADA.png",
 	"END_ORGULLO": "res://assets/newspapers/FRONT_END_ORGULLO.png",
 }
+## Qué logro es cada final y qué dice la tarjeta "FINAL X/4 DESBLOQUEADO": [nombre, descripción].
+const ACHIEVEMENTS := {
+	"END_VERDADERO": ["EQUILIBRIO ALCANZADO", "Cerraste el acuerdo que mejora a los dos lados: 8 % más cláusula de productividad (122 / 73)."],
+	"END_PAZFRIA": ["PAZ FRÍA", "Firmaste con 4 %: el equilibrio de Nash. Estable, pero se perdieron 5 de valor social."],
+	"END_APAGADA": ["CIUDAD APAGADA", "Humillar a Lucía convirtió un farol en una huelga de verdad."],
+	"END_ORGULLO": ["ORGULLO", "El 8 % estuvo sobre la mesa toda la noche y nadie estiró la mano: venció el plazo."],
+}
+## Cada final que el jugador alcanza por primera vez le revela un truco, en este orden (el primero siempre es el auto negro): ver cheats.gd.
+## Con el cuarto final se activa además VUELTA AL TAJO. [código, nombre, qué hace].
+const REWARDS := [
+	["CARRONEGRO", "EL AUTO NEGRO", "En el viaje a La Cruz manejas tú el auto negro de la intro."],
+	["TOYOTITA", "CAMIONETA TOYOTA", "En el viaje a La Cruz manejas la camioneta Toyota."],
+	["COMBIASESINA", "COMBI ASESINA", "En el viaje a La Cruz manejas la combi."],
+	["CAMIONAZO", "BUS INTERPROVINCIAL", "Manejas el bus. Y se activa VUELTA AL TAJO."],
+]
+## Código que desbloquea VUELTA AL TAJO de una (menú o durante la partida) sin ver los 4 finales; queda guardado.
+const CHEAT_CODES := ["VUELTAALTAJO", "TAJOLIBRE"]
 const DEFAULT_PATH := "user://progress.cfg"
 const GHOST_DIR := "user://"
 
@@ -40,7 +57,8 @@ static func _can_write() -> bool:
 
 static func _load() -> ConfigFile:
 	var config := ConfigFile.new()
-	config.load(path)
+	if _can_write():  # las pruebas headless no leen el progreso real del jugador (un guardado con los 4 finales les cambiaría el menú)
+		config.load(path)
 	return config
 
 
@@ -79,11 +97,53 @@ static func record_ending(ending: String) -> void:
 	seen.append(ending)
 	var config := _load()
 	config.set_value("race", "endings", seen)
+	var pending := pending_announcements()  # la tarjeta "FINAL X/4 DESBLOQUEADO" sale al volver al menú
+	pending.append(ending)
+	config.set_value("race", "pending", pending)
 	_save(config)
 
 
+## Finales nuevos que todavía no se le anunciaron al jugador (la tarjeta de logro sale en el menú, tras los créditos).
+static func pending_announcements() -> Array[String]:
+	var result: Array[String] = []
+	var stored: Variant = _load().get_value("race", "pending", [])
+	if stored is Array:
+		for id: Variant in stored:
+			if ENDINGS.has(str(id)) and not result.has(str(id)):
+				result.append(str(id))
+	return result
+
+
+static func clear_pending() -> void:
+	var config := _load()
+	config.set_value("race", "pending", [])
+	_save(config)
+
+
+## El truco que reveló un final (por el orden en que el jugador los fue alcanzando): {"code", "name", "text", "index"}; vacío si no lo ha visto.
+static func reward_for(ending: String) -> Dictionary:
+	var index := seen_endings().find(ending)
+	if index < 0 or index >= REWARDS.size():
+		return {}
+	var reward: Array = REWARDS[index]
+	return {"code": reward[0], "name": reward[1], "text": reward[2], "index": index}
+
+
+## VUELTAALTAJO / TAJOLIBRE: desbloquea la carrera de una y queda guardado.
+static func unlock_by_cheat() -> void:
+	if not FEATURE_RACE:
+		return
+	var config := _load()
+	config.set_value("race", "cheat", true)
+	_save(config)
+
+
+static func cheat_unlocked() -> bool:
+	return bool(_load().get_value("race", "cheat", false))
+
+
 static func is_unlocked() -> bool:
-	return FEATURE_RACE and (dev_unlocked or OS.get_cmdline_user_args().has("--race-unlock") or seen_count() >= ENDINGS.size())
+	return FEATURE_RACE and (dev_unlocked or OS.get_cmdline_user_args().has("--race-unlock") or cheat_unlocked() or seen_count() >= ENDINGS.size())
 
 
 # ---------- tiempos ----------

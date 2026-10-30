@@ -16,10 +16,14 @@ const LATE_SUFFIX := "_TARDE"
 @export var single_use := false
 ## Si no está vacío, reemplaza el objetivo del HUD al interactuar.
 @export var objective_on_interact := ""
+## Nodos de diálogo en curso que este disparo automático puede cortar (con un fundido de la voz y del subtítulo) para empezar ya, en vez
+## de esperar a que terminen: los mineros de la entrada al entrar a la oficina, para que Lourdes reciba a Nash de inmediato.
+@export var interrupts: PackedStringArray = []
 
 var _player: Node3D = null
 var _consumed := false
 var _retry := Timer.new()
+var _cutting := false
 
 
 func _ready() -> void:
@@ -65,7 +69,20 @@ func _try_auto_trigger() -> void:
 	if _player == null or _consumed:
 		_retry.stop()
 		return
-	if not DialogueManager.is_playing():
+	if DialogueManager.is_playing():
+		if interrupts.has(DialogueManager.current_node_id) and not _cutting:
+			_cut_then_fire()
+		return
+	_retry.stop()
+	_fire()
+
+
+## Baja la voz del diálogo que estorba y arranca el nuestro apenas queda libre.
+func _cut_then_fire() -> void:
+	_cutting = true
+	await DialogueManager.fade_out_dialogue()
+	_cutting = false
+	if _player != null and not _consumed and not DialogueManager.is_playing():
 		_retry.stop()
 		_fire()
 

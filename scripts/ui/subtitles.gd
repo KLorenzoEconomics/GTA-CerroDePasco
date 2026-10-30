@@ -38,6 +38,7 @@ var _role: Label
 var _think: Label
 var _translation_row: HBoxContainer
 var _hide_timer := Timer.new()
+var _fade_tween: Tween
 var _translation_text := ""
 var _info_text := ""  # texto extra del nodo (campo "info"): se ve siempre, con su propio rótulo
 var _info_tag := "MÁS INFO:"
@@ -73,6 +74,7 @@ func _ready() -> void:
 	DialogueManager.node_finished.connect(_on_node_finished)
 	DialogueManager.info_changed.connect(func(text: String, tag: String, _id: String) -> void: _set_info(text, tag))
 	DialogueManager.dialogue_stopped.connect(_on_dialogue_stopped)
+	DialogueManager.dialogue_fading.connect(_on_dialogue_fading)
 	DialogueManager.screen_text.connect(_on_screen_text)
 	DialogueManager.translation_changed.connect(func(text: String, _id: String) -> void: _set_translation(text))
 	GameFlow.vision_changed.connect(func(_active: bool) -> void: _refresh_translation())
@@ -211,10 +213,27 @@ func _on_node_started(_node_id: String) -> void:
 	_hide_end_card()
 
 
+## El diálogo se corta con un fundido (DialogueManager.fade_out_dialogue): el subtítulo se desvanece junto con la voz.
+func _on_dialogue_fading(seconds: float) -> void:
+	_kill_fade()
+	if not _box.visible:
+		return
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_box, "modulate:a", 0.0, seconds)
+
+
+func _kill_fade() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = null
+	_box.modulate.a = 1.0
+
+
 func _on_dialogue_stopped() -> void:
 	_screen.hide()
 	_hide_end_card()
 	_box.hide()
+	_kill_fade()
 	_set_translation("")
 	_set_info("")
 
@@ -262,6 +281,7 @@ func _on_line_started(speaker: String, text: String, duration: float, thought: b
 	_role.text = DialogueManager.get_speaker_role(speaker)
 	_role.visible = not thought and _role.text != ""
 	_think.visible = thought
+	_kill_fade()  # un fundido a medias no deja el subtítulo nuevo transparente
 	_place_box(GameFlow.state == GameFlow.State.TAXI)
 	_paginate(text, duration / DialogueManager.speed_scale)
 	apply_thought_style(thought)

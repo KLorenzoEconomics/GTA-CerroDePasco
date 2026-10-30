@@ -483,6 +483,9 @@ func _compute_mode() -> String:
 			return "out" if _player_rain_on(scene) else "car"
 		GameFlow.State.TAXI, GameFlow.State.RACE:
 			return "taxi"
+		GameFlow.State.EPILOGUE:
+			# Ciudad apagada: «en la plaza solo se escucha la lluvia… y la rabia» (llueve y la multitud se oye; ver start_dawn)
+			return "out" if _dawn_ending == "END_APAGADA" else "off"
 		GameFlow.State.PARAGSHA, GameFlow.State.NEGOTIATION, GameFlow.State.ENDING:
 			if _player_rain_on(scene):
 				return "out"
@@ -529,7 +532,7 @@ func _update_ambience(delta: float) -> void:
 		"indoor":
 			room = -27.0
 	if GameFlow.state == GameFlow.State.EPILOGUE:
-		city = -30.0
+		city = SILENT_DB if _dawn_ending == "END_APAGADA" else -30.0  # en la plaza en paro no se oye la ciudad: solo la lluvia y la gente
 	_city_target = move_toward(_city_target, city, AMBIENT_RATE * delta)
 	_room_target = move_toward(_room_target, room, AMBIENT_RATE * delta)
 	_drive_persistent("city", "city_night", _city_target, BUS_AMBIENT)
@@ -558,21 +561,25 @@ func _drive_persistent(channel: String, key: String, volume_db: float, bus: Stri
 		stop_loop(channel, 0.4)
 
 
-## Epílogo "PASCO, 6:00 A.M.": viento de la mañana, motores de camiones si el tajo trabaja y pájaros solo en los amaneceres tranquilos.
+## Epílogo "PASCO, 6:00 A.M.": suena a lo que dice el locutor. Viento de la mañana, motores de camiones si el tajo trabaja y pájaros solo en
+## los amaneceres tranquilos; en "Ciudad apagada" («el tajo amaneció mudo, los camiones parados, y en la plaza solo se escucha la lluvia… y la
+## rabia») ni viento ni camiones ni ciudad: llueve (modo "out", ver _compute_mode) y la multitud en paro se oye con rabia.
+## Los bucles son persistentes (si no, el cambio de escena los cortaba al primer fotograma); _update_dawn los apaga al salir del epílogo.
 func start_dawn(ending: String) -> void:
 	_dawn_ending = ending
 	_bird_timer = 2.0
 	var working := ending == "END_VERDADERO" or ending == "END_PAZFRIA" or ending == "END_ORGULLO"
-	loop("dawn_wind", "wind_dawn", -17.0, 1.0, 1.5, BUS_AMBIENT)
+	if ending != "END_APAGADA":
+		loop("dawn_wind", "wind_dawn", -17.0, 1.0, 1.5, BUS_AMBIENT, 0.0, false, true)
 	if working and ending != "END_ORGULLO":
-		loop("dawn_trucks", "engine_diesel", -26.0, 0.7, 2.0, BUS_AMBIENT)
+		loop("dawn_trucks", "engine_diesel", -26.0, 0.7, 2.0, BUS_AMBIENT, 0.0, false, true)
 	# las luces del tajo se encienden o se apagan en cascada 1.5 s después de empezar (dawn.gd)
 	if ending == "END_APAGADA" or ending == "END_VERDADERO":
 		var key := "lights_off" if ending == "END_APAGADA" else "lights_on"
 		get_tree().create_timer(1.3).timeout.connect(func() -> void:
 			if GameFlow.state == GameFlow.State.EPILOGUE:
 				play(key, -5.0))
-	var crowd := {"END_VERDADERO": -13.0, "END_ORGULLO": -10.0, "END_PAZFRIA": -30.0, "END_APAGADA": -60.0}
+	var crowd := {"END_VERDADERO": -13.0, "END_ORGULLO": -10.0, "END_PAZFRIA": -30.0, "END_APAGADA": -13.0}
 	set_protest(float(crowd.get(ending, SILENT_DB)), 5500.0)
 
 
@@ -581,6 +588,8 @@ func _update_dawn(delta: float) -> void:
 		if _dawn_ending != "":
 			_dawn_ending = ""
 			set_protest(SILENT_DB)
+			stop_loop("dawn_wind", 0.6)
+			stop_loop("dawn_trucks", 0.6)
 		return
 	if _dawn_ending == "END_VERDADERO" or _dawn_ending == "END_PAZFRIA":
 		_bird_timer -= delta

@@ -6,6 +6,7 @@ extends Control
 ## Teclado (flechas + Enter), ratón y sonido de selección (tonos generados aquí, sin archivos).
 
 const RaceSave := preload("res://scripts/race/race_save.gd")
+const FinalsCard := preload("res://scripts/race/finals_card.gd")
 const MENU_DIR := "res://assets/ui/menu/"
 const VIDEO_PATH := MENU_DIR + "menu1.ogv"
 const STILL_CANDIDATES := ["menu1_still.jpg", "menu_bg.png", "menu_bg.jpg", "nash.png"]
@@ -14,8 +15,6 @@ const FPS_PROBE_SECONDS := 4.0
 const ITEMS := [["JUGAR", "play"], ["OPCIONES", "options"], ["CRÉDITOS", "credits"], ["SALIR", "quit"]]
 ## Opción extra del minijuego (scripts/race/): solo existe con RaceSave.FEATURE_RACE y los 4 finales vistos. Va justo debajo de JUGAR.
 const RACE_ITEM := ["VUELTA AL TAJO", "race"]
-## Código de desarrollo para desbloquear la carrera sin ver los finales (se escribe en el menú; dura la sesión).
-const RACE_DEV_CODE := "TAJOLIBRE"
 ## Diseño del bloque de opciones (lienzo 1280×720 del cuadro de fondo, medido en menu2.mp4): borde izquierdo de la barra, ancho,
 ## alto de la fila, centro vertical de la primera fila y separación entre filas.
 const COLUMN_X := 53.0
@@ -43,6 +42,8 @@ var _options: Control = null
 var _items: Array = []
 var _finals: Control = null
 var _code_buffer := ""
+var _card: Control = null
+var _announce_queue: Array[String] = []
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func _ready() -> void:
 	resized.connect(_fit_stage)
 	_fit_stage()
 	_buttons[0].grab_focus()
+	_announce_new_finals()
 
 
 # ---------- Fondo ----------
@@ -244,6 +246,10 @@ func _on_pressed(action: String) -> void:
 		_sfx_accept.play()
 	match action:
 		"play":
+			if _wants_progress_card():
+				_busy = false
+				_show_card(FinalsCard.Mode.GATE)
+				return
 			GameFlow.start_new_game()  # fundido a negro y la intro arranca sobre negro
 		"race":
 			GameFlow.start_race()
@@ -289,17 +295,18 @@ func _open_credits() -> void:
 
 # ---------- Finales vistos y VUELTA AL TAJO (minijuego, scripts/race/) ----------
 
-## "FINALES X/4" con las cuatro portadas (a oscuras mientras no se hayan visto) abajo a la derecha. Con el minijuego apagado no hay nada.
+## "FINALES X/4" con las cuatro portadas (a oscuras mientras no se hayan visto) abajo a la derecha. No sale con el minijuego apagado ni
+## mientras no se haya visto ningún final (el menú de la primera vez es el de siempre).
 func _build_finals() -> void:
 	if _finals != null:
 		_finals.free()
 		_finals = null
-	if not RaceSave.FEATURE_RACE:
+	if not RaceSave.FEATURE_RACE or RaceSave.seen_count() == 0:
 		return
 	_finals = Control.new()
 	_finals.name = "Finals"
 	_finals.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_finals.position = Vector2(838.0, 478.0)
+	_finals.position = Vector2(838.0, 398.0)  # sobre la franja de noticias del video (abajo)
 	_ui.add_child(_finals)
 	var seen := RaceSave.seen_endings()
 	var title := Label.new()
@@ -357,18 +364,78 @@ func _build_finals() -> void:
 	_finals.add_child(note)
 
 
-## Código de desarrollo TAJOLIBRE: se escribe en el menú y desbloquea VUELTA AL TAJO durante la sesión (no se guarda).
+## Código VUELTAALTAJO (o TAJOLIBRE): escrito en el menú desbloquea VUELTA AL TAJO de una y queda guardado (también vale durante la partida:
+## cheats.gd). Aparece el botón y un aviso "TRUCO ACTIVADO".
 func _input(event: InputEvent) -> void:
-	if not RaceSave.FEATURE_RACE or _options != null:
+	if not RaceSave.FEATURE_RACE or _options != null or _card != null:
 		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.unicode == 0:
 		return
-	_code_buffer = (_code_buffer + char(key.unicode).to_upper()).right(RACE_DEV_CODE.length())
-	if _code_buffer == RACE_DEV_CODE and not RaceSave.is_unlocked():
-		_code_buffer = ""
-		RaceSave.dev_unlocked = true
-		_rebuild_menu()
+	_code_buffer = (_code_buffer + char(key.unicode).to_upper()).right(16)
+	for code: String in RaceSave.CHEAT_CODES:
+		if _code_buffer.ends_with(code):
+			_code_buffer = ""
+			if not RaceSave.is_unlocked():
+				RaceSave.unlock_by_cheat()
+				Cheats.notify("VUELTA AL TAJO ESTÁ EN EL MENÚ")
+				_rebuild_menu()
+			return
+
+
+# ---------- Tarjetas de los finales ----------
+
+## JUGAR: la primera vez (ningún final visto) arranca sin más; mientras falten finales por ver y la carrera siga bloqueada, antes sale el progreso.
+func _wants_progress_card() -> bool:
+	return RaceSave.FEATURE_RACE and RaceSave.seen_count() > 0 and not RaceSave.is_unlocked()
+
+
+## Al volver al menú tras terminar una partida con un final nuevo: "FINAL X/4 DESBLOQUEADO" con el logro y el truco que revela.
+func _announce_new_finals() -> void:
+	if not RaceSave.FEATURE_RACE:
+		return
+	var pending := RaceSave.pending_announcements()
+	if pending.is_empty():
+		return
+	_announce_queue = pending
+	RaceSave.clear_pending()
+	await get_tree().create_timer(0.8).timeout
+	if is_inside_tree():
+		_show_next_announcement()
+
+
+func _show_next_announcement() -> void:
+	if _announce_queue.is_empty():
+		return
+	_show_card(FinalsCard.Mode.UNLOCKED, _announce_queue.pop_front())
+
+
+func _show_card(mode: int, ending := "") -> void:
+	if _card != null:
+		return
+	_set_menu_focusable(false)
+	_card = FinalsCard.new()
+	_card.mode = mode
+	_card.ending = ending
+	_card.finished.connect(_on_card_finished.bind(mode))
+	add_child(_card)
+
+
+func _on_card_finished(play: bool, mode: int) -> void:
+	if _card == null:
+		return
+	_card.queue_free()
+	_card = null
+	_set_menu_focusable(true)
+	if mode == FinalsCard.Mode.UNLOCKED:
+		_rebuild_menu()  # ya hay finales vistos: sale el cuadro de finales y, con los 4, el botón de la carrera
+		_show_next_announcement()
+	elif play:
+		_busy = true
+		_sfx_accept.play()
+		GameFlow.start_new_game()
+	else:
+		_buttons[_action_index("play")].grab_focus()
 
 
 ## Vuelve a armar las opciones y los finales (cuando cambia lo desbloqueado).

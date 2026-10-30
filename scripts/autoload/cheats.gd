@@ -18,8 +18,12 @@ const CODES := {
 	"WILMERVUELVE": ["", "VUELVE DON WILMER"],
 	# Solo tras el mejor acuerdo, al salir de la reunión (final verdadero): Lucía llama a Nash (CHEAT_LLAMADA_LUCIA)
 	"CAFECONLUCIA": ["call_lucia", "UNA LLAMADA PENDIENTE"],
+	# VUELTA AL TAJO (minijuego, scripts/race/): desbloquea la carrera de una y queda guardado (vale con RaceSave.FEATURE_RACE)
+	"VUELTAALTAJO": ["race", "VUELTA AL TAJO ESTÁ EN EL MENÚ"],
+	"TAJOLIBRE": ["race", "VUELTA AL TAJO ESTÁ EN EL MENÚ"],
 }
 const CALL_NODE := "CHEAT_LLAMADA_LUCIA"
+const RaceSave := preload("res://scripts/race/race_save.gd")
 ## Modelo (scenes/models/<x>.scn) de cada vehículo.
 const VEHICLE_MODEL := {"bus": "bus", "toyota": "auto_trafico", "negro": "auto_negro", "wilmer": "taxi", "combi": "combi"}
 const MAX_BUFFER := 16
@@ -110,6 +114,15 @@ func _codes_enabled() -> bool:
 
 func _activate(code: String) -> void:
 	var entry: Array = CODES[code]
+	if str(entry[0]) == "race":
+		if not RaceSave.FEATURE_RACE:
+			return  # con el minijuego apagado el código no existe
+		var was_unlocked := RaceSave.is_unlocked()
+		RaceSave.unlock_by_cheat()
+		Sfx.play("chime_pareto", -6.0)
+		_show_toast("VUELTA AL TAJO YA ESTABA DESBLOQUEADA" if was_unlocked else str(entry[1]))
+		activated.emit(code, "race")
+		return
 	if str(entry[0]) == "call_lucia":
 		if not cafe_unlocked:  # primero hay que terminar el juego con el mejor final; vale desde la partida siguiente
 			Sfx.play("ui_tick", -8.0)
@@ -191,6 +204,11 @@ func call_available() -> bool:
 	if GameFlow.state != GameFlow.State.ENDING or ConsequenceManager.ending != "END_VERDADERO":
 		return false
 	return not DialogueManager.is_playing() and not clearing and not ConsequenceManager.has_flag("LlamadaLucia")
+
+
+## Aviso arriba al centro (lo usa también el menú al escribir un código de VUELTA AL TAJO).
+func notify(text: String, title := "TRUCO ACTIVADO") -> void:
+	_show_toast(text, title)
 
 
 func _show_toast(text: String, title := "TRUCO ACTIVADO") -> void:

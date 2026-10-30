@@ -16,7 +16,7 @@ const MAX_TRIS := 13000  # cuerpo ~7 000 + manos simples + cabeza con textura ~3
 const CROWD_MAX_TRIS := 3000
 const DAWN_ANIMS := {
 	"END_VERDADERO": ["cheer", "fist", "shout"], "END_ORGULLO": ["fist", "shout", "idle"],
-	"END_PAZFRIA": ["walk", "idle"], "END_APAGADA": ["idle", "shout", "fist"],  # en paro frente a Lourdes  # paz fría: vuelven al turno caminando y unos pocos se quedan mirando
+	"END_PAZFRIA": ["walk"], "END_APAGADA": ["idle", "shout", "fist"],  # en paro frente a Lucía; paz fría: todos vuelven al turno caminando
 }
 
 
@@ -102,12 +102,16 @@ func _ready() -> void:
 		await get_tree().process_frame
 		DialogueManager.stop_dialogue()
 		var models := dawn.find_children("*", "CharacterModel", false, false)
-		var lourdes := dawn.get_node_or_null("Lourdes")
-		if ending == "END_APAGADA":  # el paro: los mineros frente a Lourdes, que les habla
-			if lourdes == null:
-				return _fail("END_APAGADA: Lourdes debía estar frente a los mineros en paro")
-			models.erase(lourdes)
-		var expected := 48
+		var lucia := dawn.get_node_or_null("Lucia")
+		if ending == "END_APAGADA":  # el paro: los mineros frente a Lucía, al frente, que los arenga
+			if lucia == null:
+				return _fail("END_APAGADA: Lucía debía estar al frente de los mineros en paro")
+			if dawn.get_node_or_null("Lourdes") != null:
+				return _fail("END_APAGADA: ya no es Lourdes quien está frente a los mineros")
+			models.erase(lucia)
+		elif lucia != null:
+			return _fail("%s: Lucía solo sale en la ciudad apagada" % ending)
+		var expected := 90 if ending == "END_PAZFRIA" else 48  # paz fría: casi todos los que se ven caminan con animación
 		if models.size() != expected:
 			return _fail("%s: %d mineros animados (se esperaban %d)" % [ending, models.size(), expected])
 		for model in models:

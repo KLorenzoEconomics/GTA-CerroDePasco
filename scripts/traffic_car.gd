@@ -76,11 +76,29 @@ const BLOCKED_COMPLAIN_EVERY := 5.5
 var complaints := 0
 var _blocked_time := 0.0
 var _blocked_by_player := false
+## El taxi del jugador está pegado a su trompa y no se mueve: tras BACK_AFTER s retrocede BACK_SECONDS s (como un conductor de verdad)
+## para dejarlo salir, si no tiene a nadie detrás. Sin esto un choque de frente contra el riel dejaba a los dos clavados.
+const BACK_AFTER := 0.9
+const BACK_SECONDS := 1.8
+const BACK_SPEED := 2.4
+var _nose_to_nose := false
+var _nose_time := 0.0
+var _backing := 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_blocked_by_player = false
+	_nose_to_nose = false
 	var target := minf(speed, _speed_cap())
+	if _nose_to_nose and absf(current_speed) < 0.5:
+		_nose_time += delta
+		if _nose_time > BACK_AFTER and _backing <= 0.0 and _room_behind():
+			_backing = BACK_SECONDS
+	elif not _nose_to_nose:
+		_nose_time = 0.0
+	if _backing > 0.0:
+		_backing -= delta
+		target = -BACK_SPEED if _room_behind() else 0.0
 	if _blocked_by_player and visible:
 		_blocked_time += delta
 		var next_complaint := BLOCKED_COMPLAIN_AFTER + complaints * BLOCKED_COMPLAIN_EVERY
@@ -104,7 +122,7 @@ func _process(_delta: float) -> void:
 	_update_visibility()
 	if _engine != null:  # solo suena lo que se ve; el tono sube con la velocidad
 		_engine.stream_paused = not visible
-		_engine.pitch_scale = _engine_base * (0.8 + 0.9 * clampf(current_speed / maxf(speed, 1.0), 0.0, 1.3))
+		_engine.pitch_scale = _engine_base * (0.8 + 0.9 * clampf(absf(current_speed) / maxf(speed, 1.0), 0.0, 1.3))
 
 
 ## Deja de moverse y de verse (la calle de la garita queda libre para el plano de llegada).
@@ -158,7 +176,22 @@ func _speed_cap() -> float:
 		# pegado al cuerpo (de lado, o ya contra el parachoques): se detiene, no lo roza ni lo arrastra
 		if absf(local.x) < 2.0 and local.z > -front_offset - 0.8 and local.z < front_offset + 0.8:
 			cap = 0.0
+			if node.has_method("begin_stop") and local.z < 0.0:  # el taxi del jugador de frente, contra su trompa
+				_nose_to_nose = true
 	return cap
+
+
+## ¿Hay sitio para retroceder? (ningún otro auto de su carril a menos de su largo + 3 m detrás)
+func _room_behind() -> bool:
+	if _path_length <= 0.0:
+		return true
+	for other: Node in get_tree().get_nodes_in_group("traffic_cars"):
+		if other == self or other.get_parent() != get_parent() or not (other as Node3D).visible:
+			continue
+		var behind := fposmod(progress - (other as PathFollow3D).progress, _path_length)
+		if behind < length + 3.0 and behind > 0.0:
+			return false
+	return true
 
 
 ## Apoya el cuerpo sobre la calle por debajo de sus dos ejes (a 0.7 del largo hacia cada lado): se inclina con la cuerda entre la calle

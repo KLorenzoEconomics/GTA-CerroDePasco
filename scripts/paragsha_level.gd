@@ -167,6 +167,10 @@ func _ready() -> void:
 	DialogueManager.choices_presented.connect(_on_choices_heartbeat)
 	DialogueManager.line_started.connect(_on_line_started)
 	_stairs_trigger.interacted.connect(_on_stairs_interacted)
+	# Al entrar a la oficina los mineros de la entrada se callan con un fundido y Lourdes recibe a Nash de inmediato
+	var lourdes_trigger := get_node_or_null("Lobby/TriggerLourdes")
+	if lourdes_trigger != null:
+		lourdes_trigger.set("interrupts", PackedStringArray(["PAR_MINEROS"]))
 	_stairs_trigger.monitoring = false  # sin aviso "Subir a la reunión" (E): se sube con solo empezar a subir (_check_stairs_climb)
 	GameFlow.state_changed.connect(_on_state_changed)
 	_lucia.visible = false  # entra por la puerta cuando empieza SALA_LUCIA

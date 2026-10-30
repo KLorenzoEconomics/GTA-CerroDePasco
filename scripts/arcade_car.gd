@@ -80,6 +80,11 @@ var _smoke: Array[GPUParticles3D] = []
 ## Chispas al rozar el riel y en cada choque (car_sparks.gd).
 var _sparks: CarSparks
 var _crash_cooldown := 0.0
+## Segundos seguidos tocando a otro vehículo y, mientras dura, el choque no empuja (red de seguridad: nunca se queda clavado; ver _resolve_traffic).
+var _overlap_time := 0.0
+var _traffic_ghost := 0.0
+const STUCK_GHOST_AFTER := 3.0
+const STUCK_GHOST_SECONDS := 2.2
 ## Sonido: tono suavizado del motor y si el freno de mano estaba puesto el fotograma anterior.
 var _engine_pitch := 0.8
 var _was_handbrake := false
@@ -328,6 +333,12 @@ func _resolve_traffic() -> void:
 	var my_c := Vector2(me.x, me.z)
 	var my_f := Vector2(-sin(yaw), -cos(yaw))
 	var my_r := Vector2(cos(yaw), -sin(yaw))
+	var road_yaw: float = road.yaw_at(s)
+	var road_f := Vector2(-sin(road_yaw), -cos(road_yaw))
+	var road_r := Vector2(cos(road_yaw), -sin(road_yaw))
+	var delta := get_physics_process_delta_time()
+	_traffic_ghost = maxf(_traffic_ghost - delta, 0.0)
+	var touching := false
 	for node in get_tree().get_nodes_in_group("traffic_cars"):
 		var car := node as Node3D
 		if car == null or not car.is_visible_in_tree():
@@ -342,10 +353,11 @@ func _resolve_traffic() -> void:
 		var hw := 1.3 if big else 0.95
 		var of := Vector2(-xf.basis.z.x, -xf.basis.z.z).normalized()
 		var orr := Vector2(xf.basis.x.x, xf.basis.x.z).normalized()
-		var best := INF
-		var best_axis := Vector2.ZERO
+		var candidates: Array[Vector4] = []  # (eje hacia afuera del otro auto, solape, peso)
 		var separated := false
+		var axis_index := -1
 		for axis: Vector2 in [my_f, my_r, of, orr]:
+			axis_index += 1
 			var radius_me := half_length * absf(axis.dot(my_f)) + half_width * absf(axis.dot(my_r))
 			var radius_other := hl * absf(axis.dot(of)) + hw * absf(axis.dot(orr))
 			var gap := (my_c - oc).dot(axis)
@@ -353,16 +365,28 @@ func _resolve_traffic() -> void:
 			if overlap <= 0.0:
 				separated = true
 				break
-			if overlap < best:
-				best = overlap
-				best_axis = axis * (1.0 if gap >= 0.0 else -1.0)
+			var outward := axis * (1.0 if gap >= 0.0 else -1.0)
+			# Los ejes de lado (my_r, orr) pesan más: un auto que se hunde en el otro de frente sale hacia atrás, no de lado de un salto de 2 m.
+			candidates.append(Vector4(outward.x, outward.y, overlap, 1.0 if axis_index % 2 == 0 else 1.7))
 		if separated:
 			continue
-		# Sale del cuerpo del otro: el empuje (en el mundo) se pasa a la calle (s adelante, d a la derecha).
+		touching = true
+		if _traffic_ghost > 0.0:
+			continue  # red de seguridad: atascado demasiado rato, atraviesa un momento al otro auto para poder seguir
+		# Sale del cuerpo del otro por el eje de menor solape que SE PUEDA: pegado al riel no hay sitio para salir de lado (el límite lateral
+		# se tragaba el empuje y el taxi quedaba clavado dentro del otro auto), así que se elige el siguiente eje (hacia atrás o hacia el centro).
+		candidates.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.z * a.w < b.z * b.w)
+		var best := candidates[0].z
+		var best_axis := Vector2(candidates[0].x, candidates[0].y)
+		for candidate in candidates:
+			var axis_out := Vector2(candidate.x, candidate.y)
+			var new_d := d + (axis_out * (candidate.z + 0.02)).dot(road_r)
+			if absf(new_d) <= lateral_limit + 0.02 or absf(new_d) < absf(d):
+				best = candidate.z
+				best_axis = axis_out
+				break
+		# el empuje (en el mundo) se pasa a la calle (s adelante, d a la derecha).
 		var push := best_axis * (best + 0.02)
-		var road_yaw: float = road.yaw_at(s)
-		var road_f := Vector2(-sin(road_yaw), -cos(road_yaw))
-		var road_r := Vector2(cos(road_yaw), -sin(road_yaw))
 		s += push.dot(road_f)
 		d = clampf(d + push.dot(road_r), -lateral_limit, lateral_limit)
 		# Cuánto se acercaban (m/s) a lo largo de la normal del choque.
@@ -396,6 +420,14 @@ func _resolve_traffic() -> void:
 			bumped.emit()
 			Sfx.play("crash_heavy" if closing > 6.0 else "crash_light", clampf(-8.0 + closing * 0.7, -8.0, 2.0), randf_range(0.92, 1.08))
 			crashed.emit(closing, local)
+	# Red de seguridad: si lleva más de STUCK_GHOST_AFTER s tocando a otro vehículo sin poder soltarse, lo atraviesa un momento (nunca queda clavado).
+	if touching:
+		_overlap_time += delta
+		if _overlap_time > STUCK_GHOST_AFTER:
+			_traffic_ghost = STUCK_GHOST_SECONDS
+			_overlap_time = 0.0
+	else:
+		_overlap_time = maxf(_overlap_time - delta * 2.0, 0.0)
 
 
 # ---------- sonido ----------

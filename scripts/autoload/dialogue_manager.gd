@@ -34,6 +34,8 @@ signal choice_made(choice: Dictionary, node_id: String)
 signal screen_text(lines: Array, node_id: String)
 signal node_finished(node_id: String)
 signal dialogue_stopped
+## El diálogo en curso se está cortando con un fundido (`fade_out_dialogue`): la voz baja y el subtítulo se desvanece en `seconds`.
+signal dialogue_fading(seconds: float)
 signal call_started(caller: String, node_id: String)
 signal call_connected(node_id: String)
 signal stakes_presented(stakes: Dictionary, node_id: String)
@@ -268,6 +270,26 @@ func play_node(node_id: String) -> bool:
 	else:
 		_begin_lines()
 	return true
+
+
+## Corta el diálogo en curso sin golpe: la voz baja y el subtítulo se desvanece en `seconds` y recién entonces se detiene. Sirve para pasar a
+## otro momento (Lourdes recibe a Nash en cuanto entra a la oficina) sin dejar a los mineros hablando solos ni cortar una palabra de golpe.
+## Si otro nodo toma la palabra durante el fundido no se detiene nada. Espera hasta que el diálogo quedó detenido.
+func fade_out_dialogue(seconds := 0.45) -> void:
+	var node_id := current_node_id
+	if node_id == "":
+		return
+	var start_db := _voice.volume_db
+	dialogue_fading.emit(seconds)
+	var elapsed := 0.0
+	while elapsed < seconds:
+		await get_tree().process_frame
+		if current_node_id != node_id:
+			return
+		elapsed += get_process_delta_time()
+		_voice.volume_db = lerpf(start_db, -60.0, clampf(elapsed / seconds, 0.0, 1.0))
+	stop_dialogue()
+	_voice.volume_db = 0.0
 
 
 func stop_dialogue() -> void:

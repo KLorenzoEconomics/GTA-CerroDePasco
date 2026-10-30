@@ -178,48 +178,151 @@ func _test_track() -> bool:
 # ---------------------------------------------------------------- menú
 
 func _test_menu(stage: Node) -> bool:
-	var menu: Control = (load("res://scenes/MainMenu.tscn") as PackedScene).instantiate()
-	stage.add_child(menu)
-	await get_tree().process_frame
+	# 1. La primera vez (ningún final visto): menú de siempre, sin cuadro de finales ni botón de carrera, y JUGAR arranca sin tarjetas
+	var menu: Control = await _new_menu(stage)
 	var design: Node = menu.get_node("Stage/Design")
-	var finals: Node = design.get_node_or_null("Finals")
-	if finals == null or not str((finals.get_child(0) as Label).text).begins_with("FINALES 0/4"):
-		return _fail("el menú debía mostrar 'FINALES 0/4'")
+	if design.get_node_or_null("Finals") != null:
+		return _fail("sin finales vistos el menú no debía mostrar el cuadro de finales")
 	if design.get_node("Options").get_child_count() != 4:
 		return _fail("bloqueado, el menú no debía traer el botón de la carrera")
+	if menu._wants_progress_card() or menu.get_node_or_null("FinalsCard") != null:
+		return _fail("la primera vez JUGAR debía arrancar con normalidad, sin tarjetas")
 	for ending in RaceSave.ENDINGS:
-		if finals.get_node_or_null("Cover_" + ending) == null:
-			return _fail("falta la portada de %s" % ending)
 		if not ResourceLoader.exists(RaceSave.COVERS[ending]):
 			return _fail("no existe la portada %s" % RaceSave.COVERS[ending])
-	# el código de desarrollo escrito en el menú lo desbloquea
-	for letter in "TAJOLIBRE":
-		var press := InputEventKey.new()
-		press.pressed = true
-		press.unicode = letter.unicode_at(0)
-		menu._input(press)
+
+	# 2. El código VUELTAALTAJO escrito en el menú desbloquea la carrera de una y queda guardado
+	_type(menu, "VUELTAALTAJO")
 	await get_tree().process_frame
-	if design.get_node("Options").get_child_count() != 5:
-		return _fail("tras el código de desarrollo el menú debía traer 5 opciones")
+	if design.get_node("Options").get_child_count() != 5 or not RaceSave.cheat_unlocked():
+		return _fail("tras VUELTAALTAJO el menú debía traer 5 opciones y quedar guardado")
 	var texts: Array[String] = []
 	for row in design.get_node("Options").get_children():
 		texts.append((row.get_child(row.get_child_count() - 1) as Button).text)
 	if texts[1] != "VUELTA AL TAJO":
-		return _fail("VUELTA AL TAJO debía ir debajo de JUGAR (%s)" % texts)
-	RaceSave.dev_unlocked = false
-	# con los 4 finales vistos (sin código) también aparece, y el contador dice 4/4
-	for ending in RaceSave.ENDINGS:
-		RaceSave.record_ending(ending)
+		return _fail("VUELTA AL TAJO debía ir debajo de JUGAR (%s)" % [texts])
 	menu.free()
-	menu = (load("res://scenes/MainMenu.tscn") as PackedScene).instantiate()
-	stage.add_child(menu)
+	_clean()
+
+	# 3. Primer final: al volver al menú sale "FINAL 1/4 DESBLOQUEADO" con el logro y el truco CARRONEGRO; JUGAR muestra el progreso
+	RaceSave.record_ending("END_PAZFRIA")
+	if RaceSave.pending_announcements() != ["END_PAZFRIA"]:
+		return _fail("el final nuevo debía quedar pendiente de anunciar")
+	menu = await _new_menu(stage)
+	await get_tree().create_timer(1.2).timeout
+	var card := menu.get_node_or_null("FinalsCard")
+	if card == null or card.mode != card.Mode.UNLOCKED:
+		return _fail("al volver con un final nuevo debía salir la tarjeta de logro")
+	if not RaceSave.pending_announcements().is_empty():
+		return _fail("la tarjeta de logro debía anunciarse una sola vez")
+	var on_card := _texts(card)
+	if not on_card.has("FINAL 1/4 DESBLOQUEADO") or not on_card.has("CARRONEGRO") or not on_card.has("★  PAZ FRÍA"):
+		return _fail("la tarjeta debía decir FINAL 1/4 DESBLOQUEADO, el logro y el truco CARRONEGRO (dice %s)" % [on_card])
+	if not on_card.any(func(t: String) -> bool: return t.contains("VUELTA AL TAJO") and t.contains("3")):
+		return _fail("la tarjeta debía avisar que con los 4 finales se activa VUELTA AL TAJO (faltan 3)")
+	(card._primary as Button).pressed.emit()
 	await get_tree().process_frame
+	await get_tree().process_frame
+	if menu.get_node_or_null("FinalsCard") != null:
+		return _fail("CONTINUAR debía cerrar la tarjeta")
+	design = menu.get_node("Stage/Design")
+	if design.get_node_or_null("Finals") == null or not str((design.get_node("Finals").get_child(0) as Label).text).begins_with("FINALES 1/4"):
+		return _fail("con un final visto el menú debía mostrar FINALES 1/4")
+	if design.get_node("Options").get_child_count() != 4:
+		return _fail("con 1/4 la carrera sigue bloqueada")
+	# JUGAR otra vez: antes de empezar sale el progreso con los trucos revelados y los que faltan
+	if not menu._wants_progress_card():
+		return _fail("con 1/4 JUGAR debía mostrar primero el progreso")
+	menu._on_pressed("play")
+	await get_tree().create_timer(0.5).timeout
+	card = menu.get_node_or_null("FinalsCard")
+	if card == null or card.mode != card.Mode.GATE:
+		return _fail("JUGAR con 1/4 debía abrir la tarjeta de finales completados")
+	on_card = _texts(card)
+	if not on_card.has("FINALES COMPLETADOS 1/4") or not on_card.has("CARRONEGRO") or on_card.count("?  ?  ?") != 3:
+		return _fail("el progreso debía decir 1/4, mostrar CARRONEGRO y tres trucos por revelar (dice %s)" % [on_card])
+	if card.find_child("Cover_END_PAZFRIA", true, false) == null:
+		return _fail("faltan las portadas en el progreso")
+	menu._on_card_finished(false, card.Mode.GATE)  # VOLVER: sin jugar
+	await get_tree().process_frame
+	if menu.get_node_or_null("FinalsCard") != null or GameFlow.is_transitioning():
+		return _fail("VOLVER debía regresar al menú sin empezar la partida")
+	menu.free()
+
+	# 4. Cada final revela su truco en orden; con el cuarto se activa la carrera y JUGAR ya no pasa por la tarjeta
+	RaceSave.record_ending("END_APAGADA")
+	RaceSave.record_ending("END_ORGULLO")
+	RaceSave.record_ending("END_VERDADERO")
+	var codes: Array[String] = []
+	for ending in ["END_PAZFRIA", "END_APAGADA", "END_ORGULLO", "END_VERDADERO"]:
+		codes.append(str(RaceSave.reward_for(ending)["code"]))
+	if codes != ["CARRONEGRO", "TOYOTITA", "COMBIASESINA", "CAMIONAZO"]:
+		return _fail("los trucos debían revelarse en orden (%s)" % [codes])
+	for code: String in codes:
+		if not Cheats.CODES.has(code):
+			return _fail("el truco %s que revela un final no existe en cheats.gd" % code)
+	if not RaceSave.is_unlocked():
+		return _fail("con los 4 finales la carrera debía desbloquearse")
+	menu = await _new_menu(stage)
+	await get_tree().create_timer(1.2).timeout
+	card = menu.get_node_or_null("FinalsCard")
+	if card == null or card.mode != card.Mode.UNLOCKED:
+		return _fail("los finales nuevos debían anunciarse")
+	if not _texts(card).any(func(t: String) -> bool: return t.contains("DESBLOQUEADA")):
+		return _fail("con 4/4 la tarjeta debía anunciar VUELTA AL TAJO desbloqueada")
+	var guard := 0
+	while menu.get_node_or_null("FinalsCard") != null and guard < 6:  # (tres finales pendientes: salen uno tras otro)
+		menu._on_card_finished(true, card.Mode.UNLOCKED)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		guard += 1
 	design = menu.get_node("Stage/Design")
 	if design.get_node("Options").get_child_count() != 5 or not str((design.get_node("Finals").get_child(0) as Label).text).begins_with("FINALES 4/4"):
 		return _fail("con los 4 finales debía verse 4/4 y el botón")
+	if menu._wants_progress_card():
+		return _fail("con la carrera desbloqueada JUGAR no pasa por la tarjeta")
 	menu.free()
 	_clean()
+
+	# 5. El código también vale en plena partida (cheats.gd)
+	GameFlow.state = GameFlow.State.TERMINAL
+	if Cheats.CODES["VUELTAALTAJO"][0] != "race" or Cheats.CODES["TAJOLIBRE"][0] != "race":
+		return _fail("faltan los códigos de la carrera en cheats.gd")
+	for letter in "VUELTAALTAJO":
+		var press := InputEventKey.new()
+		press.pressed = true
+		press.unicode = letter.unicode_at(0)
+		Cheats._input(press)
+	if not RaceSave.cheat_unlocked() or not RaceSave.is_unlocked():
+		return _fail("el código escrito en la partida debía desbloquear la carrera")
+	GameFlow.state = GameFlow.State.INTRO
+	_clean()
 	return true
+
+
+func _new_menu(stage: Node) -> Control:
+	var menu: Control = (load("res://scenes/MainMenu.tscn") as PackedScene).instantiate()
+	stage.add_child(menu)
+	await get_tree().process_frame
+	return menu
+
+
+func _type(menu: Control, letters: String) -> void:
+	for letter in letters:
+		var press := InputEventKey.new()
+		press.pressed = true
+		press.unicode = letter.unicode_at(0)
+		menu._input(press)
+
+
+## Todos los textos de Label y Button de una tarjeta.
+func _texts(root: Node) -> Array[String]:
+	var result: Array[String] = []
+	for node in root.find_children("*", "Label", true, false):
+		result.append((node as Label).text)
+	for node in root.find_children("*", "Button", true, false):
+		result.append((node as Button).text)
+	return result
 
 
 # ---------------------------------------------------------------- carrera
