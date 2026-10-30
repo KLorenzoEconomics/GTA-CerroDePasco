@@ -23,18 +23,21 @@ const RoadModel := preload("res://scripts/road_model.gd")
 
 ## Los vehículos de los códigos secretos (sin modelos nuevos): modelo, medidas de choque, cámara, faros y manejo.
 const VEHICLES := {
-	"taxi": {"label": "TAXI DE WILMER", "model": "taxi", "half": Vector2(2.1, 0.88), "lateral": 3.1, "cam": 1.0, "lights": -2.3,
+	"taxi": {"label": "TAXI DE WILMER", "model": "taxi", "half": Vector2(2.1, 0.88), "lateral": 3.1, "cam": 1.0, "lights": -2.3, "seat": Vector3(-0.42, 0.1, 0.05),
 		"max": 26.0, "accel": 15.0, "desc": "Ágil y equilibrado. El que conoce cada curva de Pasco."},
-	"bus": {"label": "CAMIONAZO", "model": "bus", "half": Vector2(5.3, 1.3), "lateral": 2.7, "cam": 2.0, "lights": -5.3,
+	"bus": {"label": "CAMIONAZO", "model": "bus", "half": Vector2(5.3, 1.3), "lateral": 2.7, "cam": 2.0, "lights": -5.3, "seat": Vector3(-0.78, 1.05, -4.1),
 		"max": 22.5, "accel": 10.5, "desc": "Un bus interprovincial. Pesado y largo: cuesta mover cada tonelada."},
-	"toyota": {"label": "CAMIONETA TOYOTA", "model": "auto_trafico", "half": Vector2(2.6, 0.97), "lateral": 3.0, "cam": 1.15, "lights": -2.6,
+	"toyota": {"label": "CAMIONETA TOYOTA", "model": "auto_trafico", "half": Vector2(2.6, 0.97), "lateral": 3.0, "cam": 1.15, "lights": -2.6, "seat": Vector3(-0.43, 0.13, -0.15),
 		"max": 27.5, "accel": 16.5, "desc": "La Hilux de la mina: potencia de sobra."},
-	"combi": {"label": "COMBI ASESINA", "model": "combi", "half": Vector2(2.4, 0.95), "lateral": 3.0, "cam": 1.2, "lights": -2.5,
+	"combi": {"label": "COMBI ASESINA", "model": "combi", "half": Vector2(2.4, 0.95), "lateral": 3.0, "cam": 1.2, "lights": -2.5, "seat": Vector3(-0.45, 0.45, -1.35),
 		"max": 24.5, "accel": 12.5, "desc": "Ruidosa, alta y con fama. Cuidado en las curvas."},
-	"negro": {"label": "EL AUTO NEGRO", "model": "auto_negro", "half": Vector2(2.25, 0.88), "lateral": 3.1, "cam": 1.05, "lights": -2.3,
+	"negro": {"label": "EL AUTO NEGRO", "model": "auto_negro", "half": Vector2(2.25, 0.88), "lateral": 3.1, "cam": 1.05, "lights": -2.3, "seat": Vector3(-0.42, 0.0, 0.0),
 		"max": 27.0, "accel": 16.0, "desc": "El sedán que dejó a Nash en el terminal. Rápido y discreto."},
 }
 const ORDER := ["taxi", "bus", "toyota", "combi", "negro"]
+## Quién maneja el vehículo del jugador: la Lucía de alta resolución (scenes/models/lucia_hd.scn, con la animación de manejar).
+## La historia usa la otra Lucía ("lucia"); con "" el taxi vuelve a llevar a Wilmer y los demás vehículos van sin conductor.
+const DRIVER_MODEL := "lucia_hd"
 
 ## Parrilla: el jugador a la izquierda y el rival, un poco adelante, a la derecha.
 const GRID_S := 3.0
@@ -74,6 +77,7 @@ var last_safe_s := GRID_S
 var respawns := 0
 
 var _model: Node3D
+var _driver: Node3D
 var _cam_size := 1.0
 var _cam_yaw := 0.0
 var _cam_roll := 0.0
@@ -159,15 +163,25 @@ func apply_vehicle(id: String) -> void:
 	if _model != null:
 		_model.free()
 		_model = null
+	if _driver != null:
+		_driver.free()
+		_driver = null
 	var is_taxi: bool = spec["model"] == "taxi"
 	taxi_model.visible = is_taxi
 	if driver != null:
-		driver.visible = is_taxi
+		driver.visible = is_taxi and DRIVER_MODEL == ""
 	if not is_taxi:
 		_model = (load("res://scenes/models/%s.scn" % spec["model"]) as PackedScene).instantiate() as Node3D
 		_model.name = "RaceModel"
 		visual.add_child(_model)
 		VehicleLights.dress(_model, VehicleLights.Mode.ON)
+	if DRIVER_MODEL != "":
+		_driver = (load("res://scenes/models/%s.scn" % DRIVER_MODEL) as PackedScene).instantiate() as Node3D
+		_driver.name = "RaceDriver"
+		_driver.position = spec["seat"]
+		_driver.set("rest_anim", &"drive")
+		_driver.set("talk_anim", &"drive")
+		visual.add_child(_driver)
 	var lights := visual.get_node_or_null("Headlights") as Node3D
 	if lights != null:
 		lights.position.z = float(spec["lights"])

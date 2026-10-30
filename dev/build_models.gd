@@ -23,6 +23,9 @@ const CHARACTERS := {
 	"nash": {"title": "Nash", "idle_from": "talking"},
 	"wilmer": {"title": "Wilmer", "idle_from": "telling_a_secret"},
 	"lucia": {"title": "Lucia", "idle_from": "talking"},
+	# La Lucía de alta resolución (VUELTA AL TAJO): la malla de 40 000 triángulos ya viene con skin de Mixamo y no se reduce;
+	# textura de 2048 px con mapa de normales y de rugosidad. La historia sigue usando "lucia".
+	"lucia_hd": {"title": "LuciaHD", "idle_from": "talking", "max_tris": 40000, "normal": true, "roughness": true},
 	"valdivia": {"title": "Valdivia", "idle_from": "talking"},
 	"lourdes": {"title": "Lourdes", "idle_from": "talking"},
 }
@@ -45,6 +48,7 @@ const BREATHING_LOAN := {
 const BORROWED_ANIMS := {
 	"lourdes": {"sitting_idle": "res://assets/characters/nash/anims/Sitting Idle.fbx"},
 	"valdivia": {"walking": "res://assets/characters/nash/anims/Walking.fbx"},
+	"lucia_hd": {"walking": "res://assets/characters/lucia/anims/Walking.fbx"},  # de Mixamo bajó "Female Start Walking", que no es un ciclo
 }
 
 ## NPC con esqueleto (assets/characters/npc/<carpeta>/: un OBJ de Meshy y anims/*.fbx de Mixamo). Si algún FBX trae la malla con
@@ -316,7 +320,7 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	var base: Node = (load(folder + "base.fbx") as PackedScene).instantiate()
 	var body := _find_mesh(base)
 	var skeleton := base.get_node("Skeleton3D") as Skeleton3D
-	var reduced := _simplify(body.mesh as ArrayMesh, CHAR_MAX_TRIS)
+	var reduced := _simplify(body.mesh as ArrayMesh, int(cfg.get("max_tris", CHAR_MAX_TRIS)))
 	var albedo: Texture2D = load(folder + id + "_albedo.png")
 	if id == "nash":
 		albedo = _paint_nape(reduced, folder + id + "_albedo.png", folder + id + "_albedo_fixed.png")
@@ -325,6 +329,12 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	mat.resource_name = id
 	mat.albedo_texture = albedo
 	mat.roughness = 0.85
+	if cfg.get("normal", false):
+		mat.normal_enabled = true
+		mat.normal_texture = load(folder + id + "_normal.png")
+	if cfg.get("roughness", false):
+		mat.roughness_texture = load(folder + id + "_roughness.png")
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	body.mesh = mesh
 	body.material_override = mat
 	body.name = "Body"
