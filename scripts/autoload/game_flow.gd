@@ -109,6 +109,8 @@ func is_transitioning() -> bool:
 	return _transitioning
 
 var _hud: Node
+## Menú de pausa (Esc): scripts/ui/pause_menu.gd.
+var _pause_menu: CanvasLayer
 var _fade: ColorRect
 var _loading_image: TextureRect
 var _loading_label: Label
@@ -121,7 +123,7 @@ var _loading_generic := false
 
 
 func _ready() -> void:
-	if OS.has_feature("template") and DisplayServer.get_name() != "headless":
+	if OS.has_feature("template") and DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--windowed") and not OS.get_cmdline_args().has("-w"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)  # el juego exportado arranca a pantalla completa (F11 la quita)
 	_setup_input()
 	_setup_loading_layer()
@@ -133,6 +135,8 @@ func _ready() -> void:
 				_hud = ui
 			elif path.ends_with("TitleCards.tscn"):
 				title_cards = ui
+	_pause_menu = (load("res://scripts/ui/pause_menu.gd") as GDScript).new() as CanvasLayer
+	add_child(_pause_menu)
 	DialogueManager.node_finished.connect(_on_node_finished)
 	if RaceSave.FEATURE_RACE:
 		DialogueManager.node_started.connect(_on_node_started_for_race)
@@ -162,6 +166,29 @@ func _input(event: InputEvent) -> void:
 		Sfx.play("ui_advance", -10.0)
 		DialogueManager.skip_line()
 		get_viewport().set_input_as_handled()
+
+
+## Esc durante la partida abre el menú de pausa (lo que ya consumió otro —el mapa, las opciones— no llega aquí).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _pause_menu != null and _pause_menu.can_open():
+		get_viewport().set_input_as_handled()
+		_pause_menu.open()
+
+
+## El juego exportado se pausa solo al perder el foco (Alt+Tab, otra ventana): sin esto la partida seguiría corriendo con el sonido puesto.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("template") and _pause_menu != null and _pause_menu.can_open():
+		_pause_menu.open()
+
+
+## ¿Esc abriría ahora el menú de pausa? (el jugador solo suelta el ratón con Esc cuando no)
+func can_open_pause() -> bool:
+	return _pause_menu != null and _pause_menu.can_open()
+
+
+## ¿El menú de pausa está abierto? (el juego, la música y los efectos están detenidos)
+func is_pause_menu_open() -> bool:
+	return _pause_menu != null and _pause_menu.is_open
 
 
 func toggle_fullscreen() -> void:
@@ -266,9 +293,30 @@ func on_midnight() -> void:
 	DialogueManager.play_node("TIEMPO_AGOTADO")
 
 
+## Deja los bloqueos y banderas de una partida como al arrancar (se vuelve al menú a mitad de una partida desde la pausa: nada de eso debe
+## llegar a la siguiente: un QTE, una cinemática, la Visión de Equilibrio, un plano de diálogo o la cámara lenta del facto sin terminar).
+func reset_session() -> void:
+	choice_lock = false
+	choice_walk = false
+	focus_lock = false
+	cinematic_lock = false
+	qte_active = false
+	time_up = false
+	arrival_pending = false
+	next_fade_in_seconds = -1.0
+	Engine.time_scale = 1.0
+	_cinematic_skip = Callable()
+	_hold = 0.0
+	_hold_spent = false
+	set_vision_active(false)
+	DialogueCamera.release(true)
+	hide_prompt()
+
+
 func start_new_game() -> void:
 	while _transitioning:  # un clic en JUGAR durante el fundido del menú no se pierde: espera a que termine
 		await get_tree().process_frame
+	reset_session()
 	ConsequenceManager.reset()
 	MissionClock.reset()
 	Cheats.reset()  # los códigos duran una partida
@@ -283,6 +331,7 @@ func start_race() -> void:
 		return
 	while _transitioning:
 		await get_tree().process_frame
+	reset_session()
 	ConsequenceManager.reset()
 	MissionClock.reset()
 	Cheats.reset()
@@ -298,6 +347,7 @@ func _on_node_started_for_race(node_id: String) -> void:
 
 
 func go_main_menu() -> void:
+	reset_session()
 	_pending_state = -1
 	_transition(MAIN_MENU, State.INTRO)
 
@@ -526,3 +576,4 @@ func _setup_input() -> void:
 			ev.physical_keycode = keycode as Key
 			InputMap.action_add_event(action, ev)
 	GameSettings.apply_bindings()  # las teclas que el jugador cambió en OPCIONES pisan las de fábrica
+	GameSettings.apply_audio()  # y el volumen general que dejó

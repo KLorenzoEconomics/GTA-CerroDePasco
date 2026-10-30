@@ -58,6 +58,7 @@ func _ready() -> void:
 	_build_background()
 	_build_menu()
 	_build_finals()
+	_build_version()
 	_build_sounds()
 	resized.connect(_fit_stage)
 	_fit_stage()
@@ -291,6 +292,17 @@ func _set_menu_focusable(on: bool) -> void:
 func _open_credits() -> void:
 	await get_tree().create_timer(0.15).timeout
 	DialogueManager.play_node("CREDITS")
+
+
+## Versión del juego (project.godot) en la esquina de arriba a la izquierda, discreta.
+func _build_version() -> void:
+	var label := Label.new()
+	label.name = "Version"
+	label.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	label.position = Vector2(24.0, 12.0)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.style(label, UiStyle.cond_semi(2.0), 15, Color(1, 1, 1, 0.45), 2)
+	_ui.add_child(label)
 
 
 # ---------- Finales vistos y VUELTA AL TAJO (minijuego, scripts/race/) ----------

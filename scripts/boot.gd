@@ -8,6 +8,7 @@ extends Control
 ## Las escenas quedan referenciadas en GameFlow.preloaded para que los cambios de escena no lean del HDD.
 
 const AssetFolder := preload("res://scripts/asset_folder.gd")
+const Selfcheck := preload("res://scripts/selfcheck.gd")
 
 const SCENES := [
 	"res://scenes/MainMenu.tscn",
@@ -35,6 +36,10 @@ var _fade_rect: ColorRect
 
 
 func _ready() -> void:
+	if Selfcheck.requested():  # `--selfcheck`: comprueba el paquete exportado y sale (ver selfcheck.gd)
+		set_process(false)
+		Selfcheck.run(get_tree())
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_build()
 	for path in SCENES:

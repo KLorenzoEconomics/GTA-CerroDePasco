@@ -474,7 +474,7 @@ func _play_line(line: Dictionary) -> void:
 	var hold := duration
 	if stream != null and not fast_forward:
 		_voice.bus = THOUGHT_BUS if thought and not bool(line.get("dry", false)) else "Master"  # "dry": pensamiento sin efecto en la voz
-		_voice.volume_db = float(line.get("gain_db", 0.0))  # "gain_db": más volumen para una línea (los pensamientos de Nash manejando)
+		_voice.volume_db = float(line.get("gain_db", 0.0)) + GameSettings.audio_db("voice")  # VOCES de OPCIONES > AUDIO; "gain_db": más volumen para una línea (los pensamientos de Nash manejando)
 		if bool(line.get("inner", false)):  # "inner": la idea nace dentro de la cabeza (latido, soplo y voz con eco de cuarto chico)
 			_voice.bus = INNER_BUS
 			Sfx.play("inner_voice", -9.0)

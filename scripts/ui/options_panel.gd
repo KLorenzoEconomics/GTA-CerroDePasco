@@ -2,13 +2,16 @@ extends Control
 ## OPCIONES del menú principal (se arma por código; lo abre main_menu.gd sobre el video de fondo).
 ##   CONTROLES     los controles del juego a pie y manejando, con las teclas que el jugador tiene ahora;
 ##   SENSIBILIDAD  la del ratón a pie y la de la cámara al manejar (deslizadores, se aplican al instante);
+##   AUDIO         volumen general, música, voces y efectos / ambiente (deslizadores, se aplican al instante);
 ##   BOTONES       cambiar la tecla de cada acción (clic y pulsar la nueva; Esc cancela; si la tecla ya la usaba otra acción, se intercambian).
 ## Se guardan en user://settings.cfg (GameSettings). Teclado: ↑ ↓ para elegir, ← → para ajustar o cambiar de pestaña, Enter confirma,
 ## Esc vuelve. El estilo es el del kit de la interfaz (reference/ui/): panel oscuro, filete rojo, rótulos en mayúsculas con espaciado.
 
 signal closed
 
-const TABS := ["CONTROLES", "SENSIBILIDAD", "BOTONES"]
+const AssetFolder := preload("res://scripts/asset_folder.gd")
+
+const TABS := ["CONTROLES", "SENSIBILIDAD", "AUDIO", "BOTONES"]
 const PANEL_SIZE := Vector2(860.0, 560.0)
 const CHIP_BG := Color("1b1c26")
 const CHIP_BORDER := Color("454858")
@@ -21,6 +24,11 @@ var _tab_buttons: Array[Button] = []
 var _content: VBoxContainer
 var _footer: Label
 var _key_buttons := {}
+## Muestras que suenan al mover un deslizador de AUDIO: capa ("voice", "music", "effects") -> reproductores. Sin ventana (pruebas) no suenan.
+var samples_enabled := DisplayServer.get_name() != "headless"
+var _samples := {}
+var _sample_tweens := {}
+var _sample_timer: Timer
 var _hint_default := "↑ ↓ elegir  ·  ← → ajustar  ·  Enter confirmar  ·  Esc volver"
 
 
@@ -75,7 +83,7 @@ func _ready() -> void:
 		button.flat = true
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.custom_minimum_size = Vector2(190, 38)
+		button.custom_minimum_size = Vector2(180, 38)
 		button.pressed.connect(show_tab.bind(i))
 		tabs.add_child(button)
 		_tab_buttons.append(button)
@@ -112,6 +120,7 @@ func _ready() -> void:
 func show_tab(index: int) -> void:
 	tab = clampi(index, 0, TABS.size() - 1)
 	cancel_capture()
+	_release_samples()
 	for i in _tab_buttons.size():
 		_style_tab(_tab_buttons[i], i == tab)
 	for child in _content.get_children():
@@ -124,6 +133,8 @@ func show_tab(index: int) -> void:
 		1:
 			_build_sensitivity()
 		2:
+			_build_audio()
+		3:
 			_build_buttons()
 
 
@@ -284,7 +295,35 @@ func _build_sensitivity() -> void:
 	(_content.get_node("look") as Control).get_node("Slider").grab_focus()
 
 
-func _slider_row(id: String, text: String, value: float, setter: Callable) -> Control:
+# ---------- AUDIO ----------
+
+const AUDIO_ROWS := [["master", "Volumen general"], ["music", "Música"], ["voice", "Voces"], ["effects", "Efectos y ambiente"]]
+
+
+func _build_audio() -> void:
+	_content.add_child(_section("VOLUMEN"))
+	for entry: Array in AUDIO_ROWS:
+		var id: String = entry[0]
+		var setter := func(value: float) -> void:
+			GameSettings.set_audio_level(value, id)
+			play_sample(id)
+		_content.add_child(_slider_row("audio_" + id, str(entry[1]), GameSettings.audio_level(id), setter, 0.0, 1.0, 0.05, true))
+	var note := Label.new()
+	note.text = "100 % es el volumen de fábrica. Al mover un deslizador suena una muestra para que oigas cuánto baja o sube. Se aplica al instante y se guarda solo."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.style(note, UiStyle.body(), 16, UiStyle.CAPTION, 0)
+	_content.add_child(note)
+	var reset := _flat_button("RESTABLECER", 170)
+	reset.name = "ResetAudio"
+	reset.pressed.connect(func() -> void:
+		GameSettings.reset_audio()
+		show_tab(2))
+	_content.add_child(reset)
+	(_content.get_node("audio_master") as Control).get_node("Slider").grab_focus()
+
+
+func _slider_row(id: String, text: String, value: float, setter: Callable, min_value := GameSettings.LOOK_MIN, max_value := GameSettings.LOOK_MAX,
+		step := 0.05, percent := false) -> Control:
 	var row := HBoxContainer.new()
 	row.name = id
 	row.add_theme_constant_override("separation", 16)
@@ -297,9 +336,9 @@ func _slider_row(id: String, text: String, value: float, setter: Callable) -> Co
 	row.add_child(label)
 	var slider := HSlider.new()
 	slider.name = "Slider"
-	slider.min_value = GameSettings.LOOK_MIN
-	slider.max_value = GameSettings.LOOK_MAX
-	slider.step = 0.05
+	slider.min_value = min_value
+	slider.max_value = max_value
+	slider.step = step
 	slider.value = value
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -322,11 +361,11 @@ func _slider_row(id: String, text: String, value: float, setter: Callable) -> Co
 	readout.custom_minimum_size = Vector2(82, 0)
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	readout.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	readout.text = "%.2f×" % value
+	readout.text = "%d %%" % int(round(value * 100.0)) if percent else "%.2f×" % value
 	UiStyle.style(readout, UiStyle.cond_bold(1.0), 24, UiStyle.WHITE, 0)
 	row.add_child(readout)
 	slider.value_changed.connect(func(v: float) -> void:
-		readout.text = "%.2f×" % v
+		readout.text = "%d %%" % int(round(v * 100.0)) if percent else "%.2f×" % v
 		setter.call(v))
 	return row
 

@@ -181,7 +181,7 @@ func _build_select() -> void:
 	column.add_child(buttons)
 	_start_button = _button(buttons, "EMPEZAR", 30, func() -> void: level.begin_countdown())
 	_button(buttons, "MENÚ", 30, func() -> void: level.quit_to_menu())
-	var tips := _label(_select, "A / D o ◄ ►  cambiar vehículo      ENTER  empezar      ESC  menú", UiStyle.cond_semi(1.0), UiStyle.px(22), UiStyle.CAPTION, 2)
+	var tips := _label(_select, "A / D o ◄ ►  cambiar vehículo      ENTER  empezar      ESC  pausa", UiStyle.cond_semi(1.0), UiStyle.px(22), UiStyle.CAPTION, 2)
 	_place(tips, Control.PRESET_BOTTOM_LEFT, 52, -34, 1000, -8)
 
 

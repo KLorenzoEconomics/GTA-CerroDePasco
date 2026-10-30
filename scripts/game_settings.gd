@@ -2,6 +2,7 @@ class_name GameSettings
 extends RefCounted
 ## Ajustes del jugador (menú → OPCIONES), guardados en user://settings.cfg:
 ##  * sensibilidad del ratón (a pie y manejando),
+##  * volumen (general, música, voces y efectos/ambiente; 0-1, 1 = el de fábrica),
 ##  * cambio de botones: una tecla por acción; ESPACIO es una sola acción para el juego ("Acción": pasar el diálogo, saltar, freno
 ##    de mano y el QTE usan la misma tecla) y por eso se reasigna junto.
 ## `apply_bindings()` lo llama GameFlow al crear el mapa de teclas; cambiar un botón en OPCIONES actualiza el InputMap al instante.
@@ -10,6 +11,10 @@ extends RefCounted
 const DEFAULT_PATH := "user://settings.cfg"
 const LOOK_MIN := 0.25
 const LOOK_MAX := 3.0
+## Volúmenes del jugador (OPCIONES > AUDIO): general (bus Master), música (bus "Musica" y "IntroMusic"), voces (el reproductor de diálogos) y efectos y
+## ambiente (los buses de Sfx). 1.0 es el nivel de fábrica; solo se puede bajar.
+const AUDIO_IDS := ["master", "music", "voice", "effects"]
+const MUSIC_BUS := "Musica"
 
 ## Acciones que se pueden reasignar: [grupo de acciones del InputMap, texto en pantalla, tecla de fábrica, teclas secundarias de fábrica].
 ## El primer elemento del grupo es el que se muestra.
@@ -43,12 +48,14 @@ static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	_cache = {"look": 1.0, "drive": 1.0, "keys": {}}
+	_cache = {"look": 1.0, "drive": 1.0, "keys": {}, "audio": {"master": 1.0, "music": 1.0, "voice": 1.0, "effects": 1.0}}
 	var file := ConfigFile.new()
 	if file.load(_path) != OK:
 		return
 	_cache["look"] = clampf(float(file.get_value("mouse", "look", 1.0)), LOOK_MIN, LOOK_MAX)
 	_cache["drive"] = clampf(float(file.get_value("mouse", "drive", 1.0)), LOOK_MIN, LOOK_MAX)
+	for audio_id: String in AUDIO_IDS:
+		_cache["audio"][audio_id] = clampf(float(file.get_value("audio", audio_id, 1.0)), 0.0, 1.0)
 	if file.has_section("keys"):
 		for id in file.get_section_keys("keys"):
 			if _entry(id) != {}:
@@ -59,6 +66,8 @@ static func _save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("mouse", "look", _cache["look"])
 	file.set_value("mouse", "drive", _cache["drive"])
+	for audio_id: String in AUDIO_IDS:
+		file.set_value("audio", audio_id, _cache["audio"][audio_id])
 	for id: String in _cache["keys"]:
 		file.set_value("keys", id, _cache["keys"][id])
 	file.save(_path)
@@ -95,6 +104,47 @@ static func set_drive_scale(value: float) -> void:
 	_ensure_loaded()
 	_cache["drive"] = clampf(value, LOOK_MIN, LOOK_MAX)
 	_save()
+
+
+# ---------- volumen ----------
+
+## Nivel (0-1) de "master", "music", "voice" o "effects".
+static func audio_level(id: String) -> float:
+	_ensure_loaded()
+	return float(_cache["audio"].get(id, 1.0))
+
+
+## El nivel en decibelios (1 = 0 dB; 0 = silencio).
+static func audio_db(id: String) -> float:
+	var level := audio_level(id)
+	return -80.0 if level <= 0.001 else linear_to_db(level)
+
+
+static func set_audio_level(value: float, id: String) -> void:
+	_ensure_loaded()
+	if not AUDIO_IDS.has(id):
+		return
+	_cache["audio"][id] = clampf(value, 0.0, 1.0)
+	_save()
+	apply_audio()
+
+
+static func reset_audio() -> void:
+	_ensure_loaded()
+	for id: String in AUDIO_IDS:
+		_cache["audio"][id] = 1.0
+	_save()
+	apply_audio()
+
+
+## Pone los volúmenes en los buses que ya existen (Master, música). Los demás se leen al sonar: la voz en cada línea y los efectos en cada fotograma
+## (Sfx); los buses de música creados después arrancan con `audio_db("music")`.
+static func apply_audio() -> void:
+	AudioServer.set_bus_volume_db(0, audio_db("master"))
+	for bus_name in [MUSIC_BUS, "IntroMusic"]:
+		var index := AudioServer.get_bus_index(bus_name)
+		if index != -1:
+			AudioServer.set_bus_volume_db(index, audio_db("music"))
 
 
 # ---------- botones ----------

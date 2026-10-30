@@ -85,9 +85,9 @@ func _ready() -> void:
 	menu._buttons[1].emit_signal("pressed")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if menu._options == null or menu._options.TABS != ["CONTROLES", "SENSIBILIDAD", "BOTONES"]:
-		return _fail("OPCIONES debía abrir el panel con CONTROLES, SENSIBILIDAD y BOTONES")
-	for tab in 3:
+	if menu._options == null or menu._options.TABS != ["CONTROLES", "SENSIBILIDAD", "AUDIO", "BOTONES"]:
+		return _fail("OPCIONES debía abrir el panel con CONTROLES, SENSIBILIDAD, AUDIO y BOTONES")
+	for tab in 4:
 		menu._options.show_tab(tab)
 		await get_tree().process_frame
 		if menu._options._content.get_child_count() == 0:

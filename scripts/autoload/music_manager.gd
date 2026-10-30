@@ -28,8 +28,15 @@ func _ready() -> void:
 		fade_in = settings.fade_in
 		fade_out_seconds = settings.fade_out
 		volume_db = settings.volume_db
+	if AudioServer.get_bus_index(GameSettings.MUSIC_BUS) == -1:  # bus propio: el volumen de MÚSICA de OPCIONES > AUDIO lo mueve entero
+		AudioServer.add_bus()
+		var bus := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus, GameSettings.MUSIC_BUS)
+		AudioServer.set_bus_send(bus, "Master")
+		AudioServer.set_bus_volume_db(bus, GameSettings.audio_db("music"))
 	for i in 2:
 		var player := AudioStreamPlayer.new()
+		player.bus = GameSettings.MUSIC_BUS
 		player.volume_db = -80.0
 		add_child(player)
 		_players.append(player)

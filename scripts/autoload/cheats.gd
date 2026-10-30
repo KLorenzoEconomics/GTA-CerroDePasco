@@ -103,6 +103,8 @@ func _input(event: InputEvent) -> void:
 
 ## Los códigos solo valen jugando: no en el menú ni en la intro, y en el terminal solo cuando Nash ya bajó del auto negro.
 func _codes_enabled() -> bool:
+	if get_tree().paused:  # con el menú de pausa abierto las letras son del menú
+		return false
 	var state := GameFlow.state
 	if state == GameFlow.State.INTRO or state == GameFlow.State.EPILOGUE or state == GameFlow.State.CREDITS or state == GameFlow.State.RACE:
 		return false

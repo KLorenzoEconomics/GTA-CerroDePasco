@@ -82,7 +82,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if model != null:  # el salto físico manda; la animación lo acompaña y dura lo que el salto en el aire
 				model.start_jump(is_running and _moving_input, 2.0 * jump_velocity / gravity)
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if not GameFlow.can_open_pause():  # con el menú de pausa disponible Esc lo abre (él recuerda si el ratón estaba capturado)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE \
 			and not GameFlow.choice_lock and not GameFlow.is_map_open():  # un clic fuera de la ventana del mapa no le roba el ratón
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

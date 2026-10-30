@@ -1,0 +1,63 @@
+GRAND THEORY AUTO: CERRO DE PASCO
+Misión única: "Equilibrio a 4,338 metros"
+Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4
+Versión __VERSION__
+
+Una noche de lluvia en Cerro de Pasco. A las 6:00 a.m. empieza una huelga minera si la empresa y el sindicato no llegan a un acuerdo.
+Tú eres Jon Nash, el economista que puede evitarlo. Cada decisión tiene un precio.
+
+
+REQUISITOS
+- Windows 10 u 11 de 64 bits.
+- Tarjeta gráfica compatible con Vulkan 1.0 (cualquier integrada reciente sirve: se probó a 60 fps en una Radeon Vega 11).
+- 8 GB de RAM (se recomiendan 16) y 1 GB libre en disco.
+- Auriculares: el juego tiene voces y mucho ambiente sonoro.
+
+
+CÓMO EMPEZAR
+1. Descomprime la carpeta (no lo ejecutes desde dentro del .zip).
+2. Abre GrandTheoryAuto_CerroDePasco.exe. Arranca a pantalla completa.
+3. F11 (o Alt+Enter) alterna entre pantalla completa y ventana. Esc abre la pausa (reanudar, opciones, menú principal, salir).
+
+
+CONTROLES (se pueden cambiar en OPCIONES > BOTONES)
+  W A S D / flechas   mover (manejando: W y S aceleran y frenan, A y D giran)
+  SHIFT               correr
+  ESPACIO             saltar · manejando: freno de mano (derrape) · en el QTE del taxi: pulsa 3 veces
+  Clic izquierdo      pasar el diálogo (los diálogos solo avanzan con el clic)
+  ESPACIO mantenido   saltar una cinemática (un anillo se va llenando)
+  E                   interactuar
+  Q                   Visión de Equilibrio · a pie: Nash piensa un "facto" económico
+  M                   mapa
+  F                   golpear (Nash se niega)
+  1, 2, 3 o clic      elegir una opción
+  Ratón               mirar · manejando: orbita la cámara · rueda: cambia la estación de radio del taxi
+  Esc                 pausa
+
+
+JUEGO
+- Una partida dura unos 10 a 15 minutos y se rejuega. Hay cuatro finales y cada uno cambia el epílogo, la portada del periódico y el análisis
+  "¿VALIÓ LA PENA?". Con otros finales se te revelarán secretos... y quizá una carrera.
+- Tienes hasta las 10:30 p.m. para llegar y negociar; si te demoras, la historia lo recuerda.
+- En las decisiones, el panel LO QUE ESTÁ EN JUEGO muestra qué gana o pierde cada lado. Q lo oculta o lo muestra.
+
+
+GUARDADO Y AJUSTES
+El juego guarda tu progreso (finales vistos, récords) y tus ajustes (teclas, sensibilidad) en:
+  %APPDATA%\Godot\app_userdata\Grand Theory Auto- Cerro de Pasco\
+Para empezar de cero borra progress.cfg y settings.cfg de esa carpeta.
+
+
+SI ALGO FALLA
+- Va lento: actualiza los controladores de la tarjeta gráfica. Como último recurso abre el juego con el modo de compatibilidad
+  (crea un acceso directo y añade al final del destino):  --rendering-method gl_compatibility
+- Quieres jugar en ventana: añade  --windowed  al acceso directo.
+- No hay sonido: revisa el dispositivo de salida de Windows y vuelve a abrir el juego.
+- El antivirus bloquea el .exe: es un ejecutable nuevo sin firma digital; permítelo desde la advertencia de Windows.
+
+
+AVISO
+Cráter S.A.A., sus personajes, el sindicato y los hechos del juego son ficticios. Los datos del modelo económico (negociación salarial,
+MTPE y SUNAFIL) son de referencia académica. Los porcentajes y pagos son ilustrativos.
+
+Licencias de terceros: LICENCIAS.txt

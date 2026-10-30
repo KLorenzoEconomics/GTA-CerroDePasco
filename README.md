@@ -3,9 +3,9 @@
 Misión única "Equilibrio a 4,338 metros" · Godot 4 (GDScript) · ver `CLAUDE.md` para el diseño completo.
 
 ## Jugar / abrir
-- Abrir `project.godot` con Godot 4.7 (`E:\Godot`) y pulsar F5 (escena principal: `scenes/MainMenu.tscn`).
+- Abrir `project.godot` con Godot 4.7 (`E:\Godot`) y pulsar F5 (escena principal: `scenes/Boot.tscn`, que pasa al menú).
 - Controles (el juego no muestra carteles de controles):
-  - WASD / flechas mover · **SHIFT corre** · ratón cámara · E interactuar · Q Visión de Equilibrio · Esc suelta el ratón.
+  - WASD / flechas mover · **SHIFT corre** · ratón cámara · E interactuar · Q Visión de Equilibrio · M mapa · **Esc pausa** (reanudar, opciones, menú principal, salir).
   - **ESPACIO**: pasa a la siguiente línea del diálogo; sin diálogo, salta; en el QTE del taxi se machaca.
   - **ESPACIO mantenido 1 s** durante una cinemática la salta entera (se llena un anillo circular).
   - 1-3 o clic para elegir. En las decisiones de la sala, **Q oculta o muestra el panel LO QUE ESTÁ EN JUEGO**.
@@ -35,7 +35,7 @@ Añade `--dry-run` para ver el comando de ffmpeg sin ejecutarlo. Los tiempos de 
 y la música en `Content/Data/music_settings.tres` (se editan en el Inspector de Godot).
 
 ## Pruebas
-Todas de una vez (35 pruebas: 34 de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script):
+Todas de una vez (las de Godot en headless + las herramientas en Python; falla ante cualquier `ERROR` de script; ver `dev/run_tests.ps1`):
 ```
 powershell -ExecutionPolicy Bypass -File dev\run_tests.ps1
 ```
@@ -86,3 +86,20 @@ python -m unittest discover -s tests -p "test_*.py"    trim_audio.py (con un ffm
 Sobrescribe `scenes/*.tscn`: no regenerar las que editaste a mano en el editor (usa `--only` con las demás).
 Los `MultiMesh` se rellenan al arrancar (`route_dressing.gd`, `route_scenery.gd`, `crowd_fill.gd`, `protest_crowd.gd`), no al construir: ver `CLAUDE.md` §0.2.
 La ruta del taxi se cambia en `scripts/route_builder.gd` (tramos y alturas) y se vuelve a correr el builder; `TestRoute` avisa si deja de cumplir los 20 s o las curvas.
+
+## Publicar (Windows)
+```
+powershell -ExecutionPolicy Bypass -File dev\build_release.ps1            # pruebas + exportación + LEEME y licencias + .zip con su SHA-256
+powershell -ExecutionPolicy Bypass -File dev\build_release.ps1 -SkipTests   # solo exportar y empaquetar
+```
+Sale en `build\release\` y `build\GrandTheoryAuto_CerroDePasco_v<versión>_win64.zip`. La versión es `application/config/version` de `project.godot`
+(súbela también en `export_presets.cfg`: `file_version` / `product_version`). El texto para el jugador es `docs/LEEME_JUGADOR.txt` y las licencias
+`docs/LICENCIAS.txt`. Hacen falta las plantillas de exportación de Godot 4.7.2 y `rcedit` (para el icono; Configuración del editor > Exportar > Windows).
+
+Comprobar el paquete exportado (escenas, modelos, las 146 voces vigentes, retratos, portadas, fuentes, videos, efectos y música; deja `user://selfcheck.txt`):
+```
+build\release\GrandTheoryAuto_CerroDePasco.exe --selfcheck --windowed
+```
+El juego exportado arranca a pantalla completa; `--windowed` lo deja en ventana y F11 alterna. `--rendering-method gl_compatibility` es el modo de respaldo para GPU antiguas.
+Las voces viven en `Tools/out/VO/` (la carpeta está en `.gitignore`: **respáldala aparte**, no están en git). `Tools/out/venv_mesh`, `lucia_mixamo` y `radio`
+llevan un `.gdignore` para que Godot no los importe ni los exporte.

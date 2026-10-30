@@ -4,7 +4,7 @@ extends "res://scripts/level.gd"
 ##
 ## Fases: SELECT (elegir vehículo; el auto gira detrás) → COUNTDOWN (3-2-1) → RACING → FINISHED (resultado).
 ## Reglas: 8 puertas de control por vuelta que hay que pasar EN ORDEN y luego la meta; cada vuelta se mide con el cruce exacto de la meta
-## (interpolado dentro del paso de física). R vuelve al último punto de control (quieto, centrado). Esc vuelve al menú.
+## (interpolado dentro del paso de física). R vuelve al último punto de control (quieto, centrado). Esc abre la pausa (que también vuelve al menú).
 ## Al terminar se guarda el récord (race_save.gd), se da una medalla según el vehículo y, si es récord, se guarda el fantasma
 ## de la carrera (posición del auto 30 veces por segundo) para correr contra él la próxima vez.
 ## El rival (Don Wilmer) va a velocidad constante por el otro carril.
@@ -481,10 +481,7 @@ func _show_ghost_at(seconds: float) -> void:
 
 # ---------------------------------------------------------------- entrada
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		quit_to_menu()
-		get_viewport().set_input_as_handled()
+## (Esc abre el menú de pausa de GameFlow, que también vuelve al menú principal.)
 
 
 # ---------------------------------------------------------------- cámara

@@ -39,6 +39,22 @@ func _ready() -> void:
 	GameSettings.use_file(FILE)
 	if GameSettings.key_of("interact") != KEY_R or GameSettings.key_of("advance") != KEY_F or absf(GameSettings.look_scale() - 1.7) > 0.001:
 		return _fail("los ajustes debían quedar guardados en el archivo")
+	# volumen: valores de fábrica, se limitan a 0-1, se guardan, se pasan a decibelios y mueven el bus general
+	if GameSettings.audio_level("master") != 1.0 or GameSettings.audio_db("voice") != 0.0:
+		return _fail("el volumen de fábrica debía ser 100 % (0 dB)")
+	GameSettings.set_audio_level(0.5, "master")
+	GameSettings.set_audio_level(2.0, "music")
+	GameSettings.set_audio_level(0.0, "voice")
+	if absf(GameSettings.audio_db("master") - linear_to_db(0.5)) > 0.01 or GameSettings.audio_level("music") != 1.0 or GameSettings.audio_db("voice") > -79.0:
+		return _fail("los volúmenes debían pasar a decibelios y limitarse a 0-1")
+	if absf(AudioServer.get_bus_volume_db(0) - linear_to_db(0.5)) > 0.01:
+		return _fail("el volumen general debía mover el bus Master")
+	GameSettings.use_file(FILE)
+	if absf(GameSettings.audio_level("master") - 0.5) > 0.001 or GameSettings.audio_level("voice") != 0.0:
+		return _fail("el volumen debía quedar guardado en el archivo")
+	GameSettings.reset_audio()
+	if GameSettings.audio_level("master") != 1.0 or absf(AudioServer.get_bus_volume_db(0)) > 0.01:
+		return _fail("restablecer debía devolver el volumen de fábrica")
 	# restablecer
 	GameSettings.reset_bindings()
 	GameSettings.set_look_scale(1.0)

@@ -145,7 +145,7 @@ func _update_duck(delta: float) -> void:
 	for bus_name in DUCK_BUSES:
 		var index := AudioServer.get_bus_index(bus_name)
 		if index != -1:
-			AudioServer.set_bus_volume_db(index, _duck)
+			AudioServer.set_bus_volume_db(index, _duck + GameSettings.audio_db("effects"))  # EFECTOS de OPCIONES > AUDIO
 
 
 ## Crea el bus (si no existe) enviado a Master; con `cutoff` > 0 le pone un filtro paso-bajo.
@@ -600,8 +600,16 @@ func _update_dawn(delta: float) -> void:
 
 # ---------- ciclo ----------
 
+## Pausa (menú de pausa): los efectos en marcha —bucles de lluvia, motor, ambiente— se detienen sin perder su sitio. Sfx sigue vivo con el
+## árbol pausado (process_mode ALWAYS), así que sus reproductores se pausan a mano.
+func set_paused(on: bool) -> void:
+	for child in get_children():
+		if child is AudioStreamPlayer:
+			(child as AudioStreamPlayer).stream_paused = on
+
+
 func _process(delta: float) -> void:
-	if not enabled:
+	if not enabled or get_tree().paused:
 		return
 	var scene := get_tree().current_scene
 	var id := scene.get_instance_id() if scene != null else 0

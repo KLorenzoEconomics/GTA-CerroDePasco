@@ -66,6 +66,7 @@ $tests = @(
   @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
   @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed },
   @{ Name = "VUELTA AL TAJO (minijuego)";  Scene = "res://tests/TestRace.tscn";              Extra = $fixed },
+  @{ Name = "Menú de pausa (Esc)";           Scene = "res://tests/TestPause.tscn";             Extra = @() },
   @{ Name = "Choque de frente (sin trabarse)"; Scene = "res://tests/TestHeadOn.tscn";          Extra = $fixed },
   @{ Name = "Oficina: corta a los mineros";  Scene = "res://tests/TestOfficeEntry.tscn";       Extra = @() },
   @{ Name = "Epílogo: sonido por final";     Scene = "res://tests/TestDawnSound.tscn";         Extra = $fixed; Sfx = $true }
