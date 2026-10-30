@@ -86,8 +86,9 @@ func _ready() -> void:
 	var late: Dictionary = nodes.get("PAR_LOURDES_TARDE", {})
 	if late.is_empty() or float(late.get("effects", {}).get("thermometer", 0.0)) != 15.0:
 		return _fail("PAR_LOURDES_TARDE debía existir y subir el termómetro social 15 puntos")
-	if late["lines"][0]["speaker"] != "LOURDES" or not "más de las diez y media" in str(late["lines"][0]["text"]).to_lower():
-		return _fail("Lourdes debía comentar la demora en PAR_LOURDES_TARDE")
+	var late_text := str(late["lines"][0]["text"]).to_lower()
+	if late["lines"][0]["speaker"] != "LOURDES" or not "venció el plazo" in late_text or not "prórroga hasta medianoche" in late_text:
+		return _fail("Lourdes debía comentar la demora en PAR_LOURDES_TARDE (venció el plazo y hay prórroga hasta medianoche, como el HUD)")
 	if not GameFlow.NODE_TRANSITIONS.has("PAR_LOURDES_TARDE"):
 		return _fail("PAR_LOURDES_TARDE debía llevar a la sala igual que PAR_LOURDES")
 

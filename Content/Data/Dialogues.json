@@ -119,15 +119,16 @@
       "company": 60,
       "workers": 55,
       "headline": "HUELGA PARALIZA EL TAJO: PASCO A OSCURAS",
-      "verdict": "No. Una frase de más convirtió un farol en huelga, y la pagó toda la ciudad."
+      "verdict": "No. Una frase de más convirtió un farol en huelga, y la pagó toda la ciudad.",
+      "timeUpVerdict": "No. Nadie llegó a la mesa: el reloj decidió por todos, y la huelga la pagó toda la ciudad."
     },
     "END_ORGULLO": {
       "title": "Orgullo",
-      "offer": "8 % y huelga",
-      "company": 70,
-      "workers": 80,
+      "offer": "8 % retirado: 4 % y huelga",
+      "company": 60,
+      "workers": 55,
       "headline": "SE ACABÓ EL TIEMPO: PARO TOTAL EN PASCO",
-      "verdict": "No. El acuerdo estaba ahí; esperar a que el otro cediera lo destruyó."
+      "verdict": "No. El acuerdo estaba ahí; esperar a que el otro cediera hizo que Lima retirara el ocho, y perdieron los dos."
     }
   },
   "nodes": {
@@ -416,6 +417,7 @@
         {
           "id": "NASH_MANEJA_BUS",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Doce toneladas, cuarenta asientos vacíos y un solo pasajero apurado. En algún lugar, Pareto está llorando.",
           "thought": true
         }
@@ -427,6 +429,7 @@
         {
           "id": "NASH_MANEJA_TOYOTA",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Una Hilux. En Pasco esto no es una camioneta, es un estatus social con tracción en las cuatro ruedas.",
           "thought": true
         }
@@ -438,6 +441,7 @@
         {
           "id": "NASH_MANEJA_NEGRO",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "El auto que me trajo. El chofer no dijo una palabra en todo el viaje… yo tampoco voy a decirle que me lo llevé.",
           "thought": true
         }
@@ -449,6 +453,7 @@
         {
           "id": "NASH_MANEJA_WILMER",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Don Wilmer, prometo devolvérselo entero. Bueno… prometo devolvérselo.",
           "thought": true
         }
@@ -460,6 +465,7 @@
         {
           "id": "NASH_MANEJA_COMBI",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Una combi. Ya entiendo el idioma local: frenar es opcional y la bocina, obligatoria.",
           "thought": true
         }
@@ -471,6 +477,7 @@
         {
           "id": "NASH_MANEJA_RADIO",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "A ver qué suena. Esta noche, la música es lo único que no cobra nadie.",
           "thought": true
         }
@@ -482,6 +489,7 @@
         {
           "id": "NASH_MANEJA_TRAFICO_1",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Cada auto que se mete le suma un minuto a todos y no paga por eso. Eso se llama externalidad.",
           "thought": true
         }
@@ -493,6 +501,7 @@
         {
           "id": "NASH_MANEJA_TRAFICO_2",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Nadie cede, porque ceder es perder el turno. Es un equilibrio… de los que no sirven.",
           "thought": true
         }
@@ -504,6 +513,7 @@
         {
           "id": "NASH_MANEJA_FRENO",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Frenar a tiempo también es una estrategia. Poco glamorosa, pero dominante.",
           "thought": true
         }
@@ -515,6 +525,7 @@
         {
           "id": "NASH_MANEJA_CHOQUE_1",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Eso no estaba en mi matriz de pagos.",
           "thought": true
         }
@@ -526,6 +537,7 @@
         {
           "id": "NASH_MANEJA_CHOQUE_2",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Nota mental: los rieles no negocian.",
           "thought": true
         }
@@ -537,7 +549,8 @@
         {
           "id": "NASH_MANEJA_APURA",
           "speaker": "NASH",
-          "text": "Diez y veinte. Si llego tarde, Lourdes me lo cobra con intereses.",
+          "gain_db": 3.0,
+          "text": "Diez y veinte. Si llego tarde, la mesa se arma sin mí… y me lo cobran con intereses.",
           "thought": true
         }
       ],
@@ -548,6 +561,7 @@
         {
           "id": "NASH_MANEJA_QTE_OK",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "¡Eso! La velocidad es el único recurso que hoy me sobra.",
           "thought": true
         }
@@ -559,6 +573,7 @@
         {
           "id": "NASH_MANEJA_QTE_FAIL",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "La prisa no siempre paga. Llegaré… entero, que ya es bastante.",
           "thought": true
         }
@@ -570,12 +585,14 @@
         {
           "id": "NASH_MANEJA_LLEGADA_01",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Llegué. El vehículo… digamos que mañana lo devuelvo.",
           "thought": true
         },
         {
           "id": "NASH_MANEJA_LLEGADA_02",
           "speaker": "NASH",
+          "gain_db": 3.0,
           "text": "Ahora sí: la negociación. Esa no se maneja a lo loco.",
           "thought": true
         }
@@ -620,58 +637,58 @@
         {
           "id": "CHEAT_LLAMADA_LUCIA_01",
           "speaker": "LUCIA",
-          "text": "¿Ya te vas, Nash? Pensé que los economistas se quedaban a ver los resultados."
+          "text": "Nash… dejó de llover."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_02",
           "speaker": "NASH",
-          "text": "Los resultados ya los vi. Ocho por ciento de aumento y dos años de paz."
+          "text": "Ya lo noté. Hace diez minutos."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_03",
           "speaker": "LUCIA",
-          "text": "No hablaba de la mina."
+          "text": "Dijiste que lo pensarías cuando dejara de llover."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_04",
           "speaker": "NASH",
-          "text": "Ese tono no viene en ningún modelo.",
+          "text": "Qué mala costumbre la suya: acordarse de lo que uno dice a medias.",
           "thought": true
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_05",
           "speaker": "NASH",
-          "text": "¿Y de qué hablabas, entonces?"
+          "text": "Lo estaba pensando. Con calma, como se piensan las cosas que importan."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_06",
           "speaker": "LUCIA",
-          "text": "De un café. Bien caliente, que aquí hace tres bajo cero. En La Cruz, a medianoche… y sin conciliadora."
+          "text": "Pues piensa rápido: hay un café en La Cruz, bien caliente, que aquí hace tres bajo cero. A medianoche."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_07",
           "speaker": "NASH",
-          "text": "¿Sin testigos? Eso no lo fiscaliza SUNAFIL."
+          "text": "¿Sin conciliadora, sin actas, sin testigos?"
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_08",
           "speaker": "LUCIA",
-          "text": "Justamente. Esta vez negociamos solos, tú y yo. Sin actas."
+          "text": "Sin nada que firmar. Por esta noche ya firmé bastante."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_09",
           "speaker": "NASH",
-          "text": "Entonces llevo mi mejor oferta."
+          "text": "Entonces no llevo ninguna oferta. Solo tiempo."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_10",
           "speaker": "LUCIA",
-          "text": "Más te vale. Y no llegues tarde: esta vez las condiciones las pongo yo."
+          "text": "Con eso me conformo. Y no llegues tarde, que hoy ya esperé bastante por ti."
         },
         {
           "id": "CHEAT_LLAMADA_LUCIA_11",
           "speaker": "NASH",
-          "text": "La primera negociación de la noche en la que no tengo ningún apuro por llegar al equilibrio.",
+          "text": "La primera cita de la noche en la que no busco ningún equilibrio.",
           "thought": true
         }
       ]
@@ -742,6 +759,7 @@
           "id": "TERM_TAXI_02",
           "speaker": "WILMER",
           "thought": true,
+          "inner": true,
           "text": "Uy… cara de ser de fuera. Este tiene plata… y La Cruz es acá nomás."
         },
         {
@@ -758,7 +776,7 @@
     "TERM_TAXI_DATO": {
       "focus": false,
       "vision": true,
-      "info": "Asimetría de información: cuando uno sabe más que el otro, el que sabe pone el precio. (George Akerlof, Nobel 2001)",
+      "info": "Asimetría de información: cuando uno sabe más que el otro, puede cobrarle de más. (Akerlof, Spence y Stiglitz, Nobel 2001)",
       "infoTag": "MÁS INFO:",
       "duration": 4.0,
       "lines": [
@@ -887,7 +905,7 @@
         {
           "id": "PAR_REGRESA_2_01",
           "speaker": "NASH",
-          "text": "Lourdes no me va a esperar toda la noche."
+          "text": "Allá adentro se decide la noche. Aquí afuera solo me mojo."
         }
       ]
     },
@@ -1070,6 +1088,50 @@
         }
       ]
     },
+    "PAR_LOURDES_ESPERA_1": {
+      "lines": [
+        {
+          "id": "PAR_LOURDES_ESPERA_1_01",
+          "speaker": "LOURDES",
+          "text": "Señor Nash… la escalera está aquí. En esa mesa se firma, o se pierde todo. Y el reloj no espera a nadie."
+        }
+      ]
+    },
+    "PAR_LOURDES_ESPERA_2": {
+      "lines": [
+        {
+          "id": "PAR_LOURDES_ESPERA_2_01",
+          "speaker": "LOURDES",
+          "text": "Se lo digo una vez más: si no sube ahora, subo yo sola. Y usted llega tarde a su propio negocio.",
+          "anim": "thoughtful_head_shake"
+        }
+      ]
+    },
+    "PAR_LOURDES_SUBE_SOLA": {
+      "effects": {
+        "thermometer": 15,
+        "flags": [
+          "LlegoTarde"
+        ],
+        "memory": "Lourdes subió sin él: llegó tarde."
+      },
+      "lines": [
+        {
+          "id": "PAR_LOURDES_SUBE_SOLA_01",
+          "speaker": "LOURDES",
+          "text": "Ya fue suficiente. Yo subo a apagar incendios; usted suba cuando termine de pensar. Pero ahí arriba ya nadie lo va a esperar."
+        }
+      ]
+    },
+    "SALA_LOURDES_REPROCHE": {
+      "lines": [
+        {
+          "id": "SALA_LOURDES_REPROCHE_01",
+          "speaker": "LOURDES",
+          "text": "Llega tarde, señor Nash. Allá afuera ya no cantan: gritan. Ahora sí. Convénzalos… o que Dios nos ampare."
+        }
+      ]
+    },
     "PAR_LOURDES_TARDE": {
       "effects": {
         "thermometer": 15,
@@ -1082,7 +1144,7 @@
         {
           "id": "PAR_LOURDES_TARDE_01",
           "speaker": "LOURDES",
-          "text": "Señor Nash. Son más de las diez y media. El ingeniero ya llamó tres veces a Lima, y la señorita Quispe ya habló de bajar a la plaza.",
+          "text": "Señor Nash. Ya venció el plazo. Le arranqué al Ministerio una prórroga hasta medianoche… pero el ingeniero ya llamó tres veces a Lima, y la señorita Quispe ya habló de bajar a la plaza.",
           "pause": 0.6
         },
         {
@@ -1299,7 +1361,7 @@
         {
           "id": "SALA_PROPUESTA_03",
           "speaker": "LUCIA",
-          "text": "Y mis compañeros ganan más que parando. Pero si ustedes no cumplen…",
+          "text": "Y mis compañeros ganan más que con el cuatro… sin parar ni un día. Pero si ustedes no cumplen…",
           "pause": 0.7
         },
         {
@@ -1334,7 +1396,7 @@
         "minSeconds": 8.0,
         "value": "END_VERDADERO",
         "marker": "END_ORGULLO",
-        "subtitle": "Barra: si firman ahora. Marca roja: si esperan y estalla la huelga."
+        "subtitle": "Barra: si firman ahora. Marca roja: si esperan, Lima retira el 8 % y estalla la huelga."
       }
     },
     "END_VERDADERO": {
@@ -1435,7 +1497,7 @@
         {
           "id": "END_ORGULLO_01",
           "speaker": "LOURDES",
-          "text": "Son las diez y media, señores. Ya no hay acta… y abajo ya no hay paciencia."
+          "text": "Se acabó el plazo, señores. Ya no hay acta… y abajo ya no hay paciencia."
         }
       ],
       "screenText": [
@@ -1549,7 +1611,7 @@
         {
           "id": "INTRO_LLAMADA_LUCIA_03",
           "speaker": "LUCIA",
-          "text": "Entonces ya sabe lo que necesitamos: ocho por ciento de aumento para mis compañeros. Lo espero en La Cruz antes de las diez y media."
+          "text": "Entonces queremos lo mismo. Mis compañeros piden ocho por ciento, ni uno menos. Lo espero en La Cruz antes de las diez y media… después, ya no hay nada que hablar."
         }
       ],
       "duration": 0.3,
@@ -1638,7 +1700,7 @@
         {
           "id": "PASCO_ORGULLO_02",
           "speaker": "LOCUTOR",
-          "text": "El aumento del ocho por ciento estuvo sobre la mesa toda la noche. Nadie quiso ser el primero en estirar la mano.",
+          "text": "El ocho por ciento estuvo sobre la mesa toda la noche. Nadie quiso estirar la mano primero… y al vencer el plazo, Lima lo retiró.",
           "shout": true
         }
       ],

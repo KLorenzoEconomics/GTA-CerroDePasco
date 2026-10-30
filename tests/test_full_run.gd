@@ -52,7 +52,7 @@ func _ready() -> void:
 
 	# --- la garita lo frena y la llegada lleva a la empresa
 	if not await _until(func() -> bool: return _transitions.has("res://scenes/Paragsha.tscn"), 120.0):
-		return _fail("tras manejar hasta la garita debía pasar a Paragsha.tscn (s=%.0f/%.0f, transiciones: %s)" % [car.s, 380.0, _transitions])
+		return _fail("tras manejar hasta la garita debía pasar a Paragsha.tscn (s=%.0f/%.0f, transiciones: %s)" % [car.s, 501.0, _transitions])
 	_driving = false
 	if not await _until(func() -> bool: return GameFlow.state == GameFlow.State.PARAGSHA and get_tree().current_scene != null and get_tree().current_scene.name == "Paragsha", 15.0):
 		return _fail("no cargó la empresa (estado %d)" % GameFlow.state)

@@ -97,14 +97,31 @@
     },
     "ANTICUCHERA": {
       "shout": {
-        "stability": 0.3,
-        "similarity_boost": 0.75,
-        "style": 0.6,
-        "speed": 1.0
+        "stability": 0.55,
+        "similarity_boost": 0.8,
+        "style": 0.3,
+        "speed": 0.92
       }
     }
   },
   "lines": {
+    "TERM_CRUZA_02": {
+      "input": "Joven, o sube o se quita! Cruza, compadre!"
+    },
+    "TERM_CRUZA_06": {
+      "input": "Gabardina! Si no viaja, cruce pues, papá!"
+    },
+    "TERM_CRUZA_07": {
+      "input": "Ay, el turista! Cruza, compadre, que llueve!"
+    },
+    "TAXI_CHOQUE_2_01": {
+      "settings": {
+        "stability": 0.62,
+        "style": 0.3,
+        "speed": 1.0
+      },
+      "input": "Miércoles. Eso se lo descuento del billete, ah."
+    },
     "SALA_01_01": {
       "settings": {
         "stability": 0.55,
@@ -119,6 +136,15 @@
         "speed": 0.93
       },
       "input": "Ocho por ciento, ingeniero. Pero no de regalo: ellos producen más, usted paga más… y nadie para en dos años. Con acta del Ministerio."
+    },
+    "TERM_JALADORES_03": {
+      "long_take": true,
+      "settings": {
+        "stability": 0.45,
+        "style": 0.45,
+        "speed": 1.0
+      },
+      "input": "Yana-huánca, sube, sube, sube!"
     },
     "TERM_JALADORES_04": {
       "settings": {
@@ -175,14 +201,14 @@
       "settings": {
         "stability": 0.65,
         "style": 0.3,
-        "speed": 0.86
+        "speed": 0.92
       }
     },
     "PASCO_APAGADA_02": {
       "settings": {
         "stability": 0.65,
         "style": 0.3,
-        "speed": 0.86
+        "speed": 0.92
       }
     },
     "PASCO_ORGULLO_01": {
@@ -216,7 +242,8 @@
       "legacy": true
     },
     "INTRO_LLAMADA_LUCIA_03": {
-      "legacy": true
+      "legacy": true,
+      "input": "Entonces queremos lo mismo. Mis compañeros piden ocho por ciento, ni uno menos. Lo espero en La Cruz antes de las diez y media. <break time=\"0.7s\" /> Después, ya no hay nada que hablar."
     },
     "PAR_MINEROS_01": {
       "legacy": true
@@ -228,7 +255,10 @@
       "legacy": true
     },
     "AMBIENTE_ANTICUCHERA_01": {
-      "legacy": true
+      "input": "¡Anticuuuchos…! ¡Anticuuuchos!"
+    },
+    "TERM_ANTICUCHERA_01": {
+      "input": "¡Anticuuuchos, papay, calientitos! ¡Con su papita, con su ají!"
     },
     "SALA_LUCIA_03": {
       "settings": {
@@ -258,5 +288,6 @@
   },
   "plain_ending": [
     "LUCIA"
-  ]
+  ],
+  "_plain_ending": "Ya no hace falta: generate_voices.py cierra con punto el '…' final de todas las líneas y quita los '¡' / '¿' de apertura."
 }

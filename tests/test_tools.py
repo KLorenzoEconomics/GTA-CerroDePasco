@@ -236,10 +236,10 @@ class EstimateRuntimeTests(unittest.TestCase):
     def test_route_length_comes_from_route_builder(self):
         length = est.route_length(ROOT / "scripts" / "route_builder.gd")
         self.assertIsNotNone(length)
-        self.assertTrue(300.0 < length < 420.0, msg=length)
+        self.assertTrue(300.0 < length < 560.0, msg=length)
         project = est.Project(ROOT, vo_dirs=[])
         self.assertAlmostEqual(project.route_length, length)
-        # a velocidad normal la ruta no pasa de MAX_DRIVE_SECONDS (20 s)
+        # a velocidad normal la ruta no pasa de MAX_DRIVE_SECONDS (26 s)
         self.assertLessEqual(project.route_length / project.normal_speed, project.max_drive_seconds)
 
     def test_taxi_is_driven_start_to_finish_without_cinematics(self):

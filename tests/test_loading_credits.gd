@@ -119,8 +119,12 @@ func _ready() -> void:
 		return _fail("cada ilustración debía llevar nombre y cargo")
 	if not await _until(func() -> bool: return _finished.has("CREDITS"), 8.0):
 		return _fail("los créditos no terminaron (y=%s h=%s clip=%s mode=%s scrolling=%s)" % [credits._content.position, credits._content.size, credits._clip.size, credits.mode, credits._scrolling])
-	if credits.end_card_kind != "title" or credits._end_title.text != "EQUILIBRIO ALCANZADO" or credits.visible:
-		return _fail("sin end_card.png debía cerrar con 'EQUILIBRIO ALCANZADO' (%s) y ocultarse" % credits.end_card_kind)
+	if credits.visible and credits._fader.color.a < 0.99:
+		return _fail("los créditos no debían dejar ver la escena de abajo al cerrar: su capa debía quedar negra hasta ocultarse")
+	if not await _until(func() -> bool: return not credits.visible, 3.0):
+		return _fail("los créditos debían ocultarse después del fundido")
+	if credits.end_card_kind != "title" or credits._end_title.text != "EQUILIBRIO ALCANZADO":
+		return _fail("sin end_card.png debía cerrar con 'EQUILIBRIO ALCANZADO' (%s)" % credits.end_card_kind)
 	if _transitions.back() != "res://scenes/MainMenu.tscn":
 		return _fail("al terminar los créditos debía volver al menú (%s)" % [_transitions])
 	await _idle()
@@ -147,8 +151,12 @@ func _ready() -> void:
 	Input.action_press("advance")
 	await _wait(1.3)
 	Input.action_release("advance")
-	if not _finished.has("CREDITS") or credits.visible:
+	if not _finished.has("CREDITS"):
 		return _fail("mantener ESPACIO 1 s debía saltar los créditos")
+	if credits.visible and credits._fader.color.a < 0.99:
+		return _fail("al saltar los créditos asomó la escena de abajo: la capa debía quedar negra hasta el fundido de la transición")
+	if not await _until(func() -> bool: return not credits.visible, 3.0):
+		return _fail("los créditos saltados debían ocultarse después del fundido")
 	await _idle()
 
 	print("PASS  carga y créditos: imagen por clave con alternancia, negro con título sin imágenes, créditos con reparto y texto que sube, cartela, saltables y vuelta al menú")

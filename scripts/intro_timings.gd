@@ -52,9 +52,9 @@ extends Resource
 @export_group("Audio (assets/audio/intro.ogg)")
 ## Cuánto tarda en apagarse el tema cuando la radio lo corta (o al saltar la intro).
 @export var intro_audio_fade_out := 0.8
-@export var intro_audio_volume_db := -11.0
+@export var intro_audio_volume_db := -6.0
 ## Cuánto baja el tema (dB) cuando entra la radio del locutor y la llamada: sigue sonando por debajo.
-@export var intro_audio_duck_db := -24.0
+@export var intro_audio_duck_db := -14.0
 ## Cuánto tarda en apagarse del todo desde que termina la intro: así se acaba justo cuando aparece el título en el terminal.
 @export var intro_audio_tail := 9.0
 ## Efecto de entrada del tema: arranca bajito y apagado (filtro paso-bajo cerrado) y se abre y sube durante este tiempo.

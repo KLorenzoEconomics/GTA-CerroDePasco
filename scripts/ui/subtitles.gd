@@ -47,6 +47,15 @@ var _line_color := Color.WHITE
 const PULSE_SCALE := 0.14
 var _pulse := 0.0
 var _thought_line := false
+## Una línea larga no se muestra entera: se parte por oraciones en "páginas" de hasta PAGE_CHARS letras (una oración más larga va sola)
+## que pasan solas mientras habla la voz, cada una el tiempo que le toca según su largo.
+const PAGE_CHARS := 95
+var _pages: PackedStringArray = []
+var _page_ends: PackedFloat32Array = []  # segundos (reales) en que termina cada página
+var _page := 0
+var _page_clock := 0.0
+var _sentence_end := RegEx.create_from_string("(?<=[.!?…])[\"»”)]?\\s+(?=[¡¿\"«(A-ZÁÉÍÓÚÑ])")
+var _pause_end := RegEx.create_from_string("(?<=[…;])\\s+")
 
 
 func _ready() -> void:
@@ -180,12 +189,12 @@ func _place_box(drive: bool) -> void:
 		_box.anchor_left = 0.0
 		_box.anchor_right = 0.0
 		_box.offset_left = DRIVE_LEFT + BAR_PADDING.x
-		_box.offset_right = DRIVE_LEFT + BAR_PADDING.x + 640.0
-	else:
+		_box.offset_right = DRIVE_LEFT + BAR_PADDING.x + 780.0
+	else:  # ancha y baja: dos renglones largos en vez de cuatro o cinco cortos
 		_box.anchor_left = 0.5
 		_box.anchor_right = 0.5
-		_box.offset_left = -330.0
-		_box.offset_right = 330.0
+		_box.offset_left = -505.0
+		_box.offset_right = 505.0
 
 
 func _set_ring(color: Color, width: int) -> void:
@@ -219,6 +228,11 @@ func _on_node_finished(_id: String) -> void:
 
 ## El retrato late con la voz: crece un poco con el volumen y vuelve a su tamaño al callar (los pensamientos no laten).
 func _process(delta: float) -> void:
+	if _box.visible and _page < _pages.size() - 1 and not get_tree().paused:  # con el juego en pausa la voz también se detiene
+		_page_clock += delta
+		while _page < _pages.size() - 1 and _page_clock >= _page_ends[_page]:
+			_page += 1
+		_line.text = _pages[_page]
 	if _bar != null:
 		_bar.visible = _box.visible
 		if _box.visible:
@@ -249,7 +263,7 @@ func _on_line_started(speaker: String, text: String, duration: float, thought: b
 	_role.visible = not thought and _role.text != ""
 	_think.visible = thought
 	_place_box(GameFlow.state == GameFlow.State.TAXI)
-	_line.text = text
+	_paginate(text, duration / DialogueManager.speed_scale)
 	apply_thought_style(thought)
 	_thought_line = thought
 
@@ -264,6 +278,37 @@ func _on_line_started(speaker: String, text: String, duration: float, thought: b
 	# es solo un respaldo, un poco más largo, por si la línea se corta sin aviso.
 	if _info_text == "":
 		_hide_timer.start(duration / DialogueManager.speed_scale + 0.5)
+
+
+## Parte `text` en páginas por oración (juntando oraciones mientras quepan en PAGE_CHARS) y reparte `seconds` entre ellas según su
+## largo, así cada página se lee mientras la voz la dice. Muestra la primera.
+func _paginate(text: String, seconds: float) -> void:
+	_pages = PackedStringArray()
+	var current := ""
+	var pieces := PackedStringArray()
+	for sentence in _sentence_end.sub(text.strip_edges(), "\n", true).split("\n", false):
+		# una oración muy larga se corta también en sus pausas ("…" o ";"), donde la voz respira
+		pieces.append_array(_pause_end.sub(sentence, "\n", true).split("\n", false) if sentence.length() > PAGE_CHARS + 25 else PackedStringArray([sentence]))
+	for sentence in pieces:
+		var joined := sentence if current == "" else current + " " + sentence
+		if current != "" and joined.length() > PAGE_CHARS:
+			_pages.append(current)
+			current = sentence
+		else:
+			current = joined
+	if current != "" or _pages.is_empty():
+		_pages.append(current)
+	_page_ends = PackedFloat32Array()
+	var total := 0.0
+	for page in _pages:
+		total += float(page.length())
+	var done := 0.0
+	for page in _pages:
+		done += float(page.length())
+		_page_ends.append(seconds * done / maxf(total, 1.0))
+	_page = 0
+	_page_clock = 0.0
+	_line.text = _pages[0]
 
 
 func _on_line_ended(_speaker_id: String) -> void:

@@ -4,8 +4,10 @@ extends Node
 ## las cinemáticas saltables (ESPACIO mantenido 1 s) y las transiciones con pantalla de carga.
 
 const AssetFolder := preload("res://scripts/asset_folder.gd")
+const RaceSave := preload("res://scripts/race/race_save.gd")
 
-enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, EPILOGUE, CREDITS }
+## RACE (minijuego VUELTA AL TAJO, scripts/race/) va al final para no mover los valores de los demás estados.
+enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, EPILOGUE, CREDITS, RACE }
 
 signal state_changed(new_state: int, old_state: int)
 signal objective_changed(text: String)
@@ -26,6 +28,7 @@ const STATE_SCENES := {
 	State.NEGOTIATION: "res://scenes/Paragsha.tscn",
 	State.ENDING: "res://scenes/Paragsha.tscn",
 	State.EPILOGUE: "res://scenes/Dawn.tscn",
+	State.RACE: "res://scenes/Race.tscn",
 }
 const OBJECTIVES := {
 	State.TERMINAL: "Toma un taxi a La Cruz",
@@ -131,6 +134,8 @@ func _ready() -> void:
 			elif path.ends_with("TitleCards.tscn"):
 				title_cards = ui
 	DialogueManager.node_finished.connect(_on_node_finished)
+	if RaceSave.FEATURE_RACE:
+		DialogueManager.node_started.connect(_on_node_started_for_race)
 	DialogueManager.choice_made.connect(_on_choice_made)
 	DialogueManager.choices_presented.connect(func(_c: Array, _t: float) -> void: choice_lock = true)
 	DialogueManager.choice_made.connect(func(_c: Dictionary, _n: String) -> void: choice_lock = false)
@@ -272,6 +277,26 @@ func start_new_game() -> void:
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
 
 
+## VUELTA AL TAJO (minijuego desbloqueable, scripts/race/): carrera contrarreloj sin misión, reloj ni diálogos.
+func start_race() -> void:
+	if not RaceSave.FEATURE_RACE:
+		return
+	while _transitioning:
+		await get_tree().process_frame
+	ConsequenceManager.reset()
+	MissionClock.reset()
+	Cheats.reset()
+	time_up = false
+	arrival_pending = false
+	_transition(STATE_SCENES[State.RACE], State.RACE)
+
+
+## El final verdadero se anota en su cartela final (no tiene epílogo); los demás, al llegar a su epílogo (_enter_state).
+func _on_node_started_for_race(node_id: String) -> void:
+	if node_id == "END_VERDADERO_FIN":
+		RaceSave.record_ending("END_VERDADERO")
+
+
 func go_main_menu() -> void:
 	_pending_state = -1
 	_transition(MAIN_MENU, State.INTRO)
@@ -324,6 +349,7 @@ func _enter_state(new_state: int) -> void:
 	state_changed.emit(new_state, old)
 	# El epílogo arranca el nodo de su final: "END_APAGADA" -> "PASCO_APAGADA".
 	if new_state == State.EPILOGUE:
+		RaceSave.record_ending(ConsequenceManager.ending)
 		DialogueManager.play_node("PASCO_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_"))
 
 

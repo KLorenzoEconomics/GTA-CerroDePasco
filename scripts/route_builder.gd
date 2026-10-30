@@ -12,7 +12,7 @@ extends RefCounted
 ##  1. URBANO (0-70 m): salida recta del terminal por la avenida, entre edificios de ladrillo y comercios.
 ##  2. EL TAJO (70-230 m): la curva abierta a la derecha (radio 62) RODEA el borde del tajo, que queda a la derecha como un
 ##     abismo; después las dos horquillas cerradas suben el cerro y se ve el tajo desde arriba.
-##  3. AVENIDA EL MINERO (230-380 m): la calle baja, se abre (bermas de tierra, árboles secos, postes, torres de alta
+##  3. AVENIDA EL MINERO (230-500 m): la calle baja, se abre (bermas de tierra, árboles secos, postes, torres de alta
 ##     tensión, semáforo y la torre minera) y termina en una recta larga hasta la explanada de la garita de Cráter.
 const SEGMENTS := [
 	["straight", 70.0],      # urbano
@@ -25,11 +25,16 @@ const SEGMENTS := [
 	["arc", 45.0, 55.0],     # curva abierta a la izquierda, ya bajando a la avenida
 	["straight", 4.0],
 	["arc", 100.0, -12.0],   # ligera inflexión a la derecha
+	["straight", 15.0],
+	["arc", 120.0, 20.0],    # dos inflexiones suaves que alargan la avenida El Minero
+	["straight", 10.0],
+	["arc", 110.0, -20.0],
+	["straight", 15.0],
 	["straight", 70.0],      # recta final de la avenida hacia la garita (la zona de frenado cae aquí, no en una curva)
 ]
 ## Altura (m) del centro de la calle en cada distancia (m) recorrida. Entre nodos se suaviza (la pendiente es cero en
 ## cada nodo): sube hasta lo alto del cerro y baja hasta la garita, que queda más abajo que la salida.
-const ELEVATION := [[0.0, 0.0], [70.0, 0.0], [140.0, 6.0], [210.0, 10.0], [310.0, -2.0], [379.0, -4.0]]
+const ELEVATION := [[0.0, 0.0], [70.0, 0.0], [140.0, 6.0], [210.0, 10.0], [340.0, -2.0], [500.0, -4.0]]
 ## Zonas de la ruta (distancia de la calle, m): urbano hasta URBAN_END, el tajo hasta AVENUE_START y la avenida El Minero después.
 const URBAN_END := 70.0
 const PIT_START := 56.0
@@ -48,7 +53,7 @@ const CASTLE_BASE_Y := 12.0
 const CASTLE_TRIGGER_S := 74.0
 ## Velocidad "normal" de referencia (m/s, 72 km/h): a esa velocidad la ruta no pasa de MAX_DRIVE_SECONDS.
 const NORMAL_SPEED := 20.0
-const MAX_DRIVE_SECONDS := 20.0
+const MAX_DRIVE_SECONDS := 26.0
 ## Separación (m) entre los puntos de la curva.
 const STEP := 2.0
 ## Semiancho de la calzada (m): a esa distancia del centro van los rieles.

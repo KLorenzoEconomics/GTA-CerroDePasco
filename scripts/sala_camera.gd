@@ -28,7 +28,7 @@ enum Shot { WIDE, WINDOW, GLASS }
 ## Desde el lado este y más alto, mirando hacia abajo en diagonal: arriba la matriz con sus números, en el medio la banderola y los
 ## mineros de la protesta (que Valdivia, apartado hacia el oeste, ya no tapa) y abajo la mesa.
 @export var glass_position := Vector3(3.4, 8.6, -29.8)
-@export var glass_target := Vector3(-1.0, 6.1, -37.8)
+@export var glass_target := Vector3(0.35, 6.45, -37.8)  # la matriz (centrada en el ventanal, matrix_board.gd) queda al centro del cuadro
 @export var glass_fov := 48.0
 @export var glass_move_seconds := 1.8
 ## Cuánto se acerca la cámara (m) en `glass_push_seconds` mientras dura el plano.

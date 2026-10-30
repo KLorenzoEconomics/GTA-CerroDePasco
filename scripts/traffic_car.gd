@@ -38,6 +38,9 @@ var _shove_velocity := 0.0
 var _shove_yaw := 0.0
 var _shove_yaw_velocity := 0.0
 var _body_rest := Vector3.ZERO
+## Inclinación de cabeceo (rad, + = trompa arriba) y elevación (m) con que el cuerpo se apoya en la calle bajo sus dos ejes.
+var _ride_pitch := 0.0
+var _ride_lift := 0.0
 ## Motor con posición (se oye al pasar a tu lado) y su tono base.
 var _engine: AudioStreamPlayer3D
 var _engine_base := 1.0
@@ -45,7 +48,7 @@ var _engine_base := 1.0
 
 func _ready() -> void:
 	loop = true
-	rotation_mode = PathFollow3D.ROTATION_ORIENTED
+	rotation_mode = PathFollow3D.ROTATION_Y  # el rumbo lo da la curva; la inclinación la calcula `_update_ride` con los ejes del auto
 	add_to_group("traffic_cars")
 	current_speed = speed
 	if front_offset <= 0.0:
@@ -56,6 +59,8 @@ func _ready() -> void:
 	var path := get_parent() as Path3D
 	if path != null and path.curve != null:
 		_path_length = path.curve.get_baked_length()
+	_update_ride(0.0)
+	_update_shove(0.0)
 	var is_bus := str(get_meta("kind", "car")) == "bus"
 	_engine_base = randf_range(0.72, 0.86) if is_bus else randf_range(0.95, 1.2)
 	_engine = Sfx.attach_loop_3d(self, "engine_diesel" if is_bus else "engine_idle", -8.0 if is_bus else -11.0,
@@ -63,9 +68,12 @@ func _ready() -> void:
 
 
 ## Nash a pie se paró delante y el vehículo lleva `BLOCKED_COMPLAIN_AFTER` s detenido por él: el chofer (o el cobrador del bus)
-## le reclama (terminal_level.gd elige la frase). Una vez por parada.
+## le reclama (terminal_level.gd elige la frase). Si Nash sigue plantado, a medio camino toca la bocina y cada `BLOCKED_COMPLAIN_EVERY` s
+## vuelve a reclamar (`complaints` cuenta los reclamos de esta parada), hasta que se aparte.
 signal blocked_by_player(car: Node3D)
 const BLOCKED_COMPLAIN_AFTER := 1.1
+const BLOCKED_COMPLAIN_EVERY := 5.5
+var complaints := 0
 var _blocked_time := 0.0
 var _blocked_by_player := false
 
@@ -75,13 +83,20 @@ func _physics_process(delta: float) -> void:
 	var target := minf(speed, _speed_cap())
 	if _blocked_by_player and visible:
 		_blocked_time += delta
-		if _blocked_time >= BLOCKED_COMPLAIN_AFTER and _blocked_time - delta < BLOCKED_COMPLAIN_AFTER:
+		var next_complaint := BLOCKED_COMPLAIN_AFTER + complaints * BLOCKED_COMPLAIN_EVERY
+		if _blocked_time >= next_complaint:
+			complaints += 1
 			blocked_by_player.emit(self)
+		elif complaints > 0 and _blocked_time >= next_complaint - BLOCKED_COMPLAIN_EVERY * 0.5 \
+				and _blocked_time - delta < next_complaint - BLOCKED_COMPLAIN_EVERY * 0.5:  # entre reclamo y reclamo, un bocinazo corto
+			Sfx.play_3d("horn", global_position, -5.0, randf_range(0.95, 1.08), 60.0)
 	elif target > 2.0:
 		_blocked_time = 0.0
+		complaints = 0
 	braking_for_obstacle = target < speed - 0.5
 	current_speed = move_toward(current_speed, target, (accel if target > current_speed else brake) * delta)
 	progress += current_speed * delta
+	_update_ride(delta)
 	_update_shove(delta)
 
 
@@ -146,6 +161,24 @@ func _speed_cap() -> float:
 	return cap
 
 
+## Apoya el cuerpo sobre la calle por debajo de sus dos ejes (a 0.7 del largo hacia cada lado): se inclina con la cuerda entre la calle
+## de adelante y la de atrás y sube lo justo para que ningún eje quede bajo el asfalto. Con solo la tangente del centro (ROTATION_ORIENTED)
+## la trompa se hundía casi un metro en el quiebre donde empieza una subida (la rampa del oeste de la avenida del terminal).
+func _update_ride(delta: float) -> void:
+	var path := get_parent() as Path3D
+	if _body == null or path == null or path.curve == null or _path_length <= 0.0:
+		return
+	var half := front_offset * 0.7
+	var front := path.to_global(path.curve.sample_baked(fposmod(progress + half, _path_length)))
+	var rear := path.to_global(path.curve.sample_baked(fposmod(progress - half, _path_length)))
+	var run := Vector2(front.x - rear.x, front.z - rear.z).length()
+	var pitch := atan2(front.y - rear.y, maxf(run, 0.01))
+	var lift := maxf((front.y + rear.y) * 0.5, global_position.y) - global_position.y
+	var blend := 1.0 if delta <= 0.0 else 1.0 - exp(-14.0 * delta)
+	_ride_pitch = lerp_angle(_ride_pitch, pitch, blend)
+	_ride_lift = lerpf(_ride_lift, lift, blend)
+
+
 func _update_shove(delta: float) -> void:
 	if _body == null:
 		return
@@ -154,8 +187,9 @@ func _update_shove(delta: float) -> void:
 	_shove_offset += _shove_velocity * delta
 	_shove_yaw_velocity += (-14.0 * _shove_yaw - 4.5 * _shove_yaw_velocity) * delta
 	_shove_yaw += _shove_yaw_velocity * delta
-	_body.position = _body_rest + Vector3(_shove_offset, 0.0, 0.0)
+	_body.position = _body_rest + Vector3(_shove_offset, _ride_lift, 0.0)
 	_body.rotation.y = _shove_yaw
+	_body.rotation.x = _ride_pitch
 
 
 func _update_visibility() -> void:

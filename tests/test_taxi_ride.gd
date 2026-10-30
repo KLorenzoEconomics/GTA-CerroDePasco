@@ -50,7 +50,6 @@ func _ready() -> void:
 		_last_s = _car.s
 		_log.append("drive_started")
 	_taxi.drive_ended.connect(func() -> void:
-		_t_brake = _sim_time
 		_log.append("drive_ended")
 		_bot.release())
 	_taxi.arrived.connect(func() -> void:
@@ -64,6 +63,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _car.controllable:
 		_bot.step(_car)
+	if _t_brake < 0.0 and _car.has_meta("park_s"):  # entró a la zona de la garita (aparece el aviso de frenar)
+		_t_brake = _sim_time
 	# la ruta se hace de corrido: sin saltos de posición ni cinemáticas
 	_worst_step = maxf(_worst_step, absf(_car.s - _last_s))
 	_last_s = _car.s
@@ -121,8 +122,8 @@ func _on_transition_started(_scene_path: String, target_state: int) -> void:
 		return
 	var drive_seconds := _t_brake - _t_start
 	var total_seconds := _t_arrived - _t_start
-	if drive_seconds > 19.0 or total_seconds > 23.0 or drive_seconds < 12.0:
-		_fail("el tramo duró %.1f s hasta la zona de frenado y %.1f s hasta detenerse (esperado ~17-19 y ≤ 23)" % [drive_seconds, total_seconds])
+	if drive_seconds > 24.0 or total_seconds > 29.0 or drive_seconds < 12.0:
+		_fail("el tramo duró %.1f s hasta la zona de frenado y %.1f s hasta detenerse (esperado ~21-23 y ≤ 29)" % [drive_seconds, total_seconds])
 		return
 	if _cinematic_frames > 0:
 		_fail("hubo %d fotogramas de cinemática mientras se manejaba" % _cinematic_frames)
@@ -133,8 +134,8 @@ func _on_transition_started(_scene_path: String, target_state: int) -> void:
 	if _bumps > 2:
 		_fail("el piloto automático chocó %d veces con los rieles: la ruta debía poder manejarse" % _bumps)
 		return
-	if absf(_car.s - _taxi.stop_s()) > 1.6:
-		_fail("el taxi debía detenerse en la línea de parada (s=%.1f, parada %.1f)" % [_car.s, _taxi.stop_s()])
+	if _car.s < _taxi.stop_s() - _taxi.PARK_BEFORE or _car.s > _taxi.stop_s() + _taxi.PARK_AFTER:
+		_fail("el taxi debía detenerse en la zona de parada (s=%.1f, parada %.1f)" % [_car.s, _taxi.stop_s()])
 		return
 	_done = true
 	print("PASS  taxi: de la salida a la garita sin cinemáticas, %.1f s hasta la zona de frenado y %.1f s hasta detenerse (%d golpes), llegada -> PARAGSHA" % [

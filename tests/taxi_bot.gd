@@ -30,6 +30,9 @@ func step(car: Node3D) -> void:
 	var rate_drop: float = car.max_steer_rate * 0.55 / car.top_speed()
 	var v_corner: float = cornering * rate0 / (kmax + cornering * rate_drop)
 	var v_target: float = minf(cruise_speed, v_corner)
+	if car.has_meta("park_s"):  # zona de la garita: frena como una persona para detenerse en la línea de parada
+		var remaining: float = float(car.get_meta("park_s")) - s
+		v_target = minf(v_target, sqrt(2.0 * 3.5 * maxf(remaining - 0.5, 0.0)))
 
 	# Giro: mantener el rumbo de la calle (psi = psi_objetivo) y centrar el auto en el carril elegido
 	var kappa_here: float = road.kappa_at(minf(s + 4.0 + v * 0.25, road.length))
@@ -40,7 +43,9 @@ func step(car: Node3D) -> void:
 
 	_set_axis("move_left", "move_right", steer)
 	var throttle := 0.0
-	if v < v_target - 0.5:
+	if v_target < 0.3:
+		throttle = -1.0 if v > 0.05 else 0.0  # a parar
+	elif v < v_target - 0.5:
 		throttle = 1.0
 	elif v > v_target + 1.0:
 		throttle = -clampf((v - v_target) / 8.0, 0.2, 1.0)

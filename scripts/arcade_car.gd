@@ -23,8 +23,8 @@ signal crashed(strength: float, local_point: Vector3)
 
 ## Medidas del taxi (mitad del ancho y del largo, m) para chocar con el tráfico como un cuerpo sólido.
 ## Medio ancho y medio largo de la carrocería para los choques (los cambia set_body_size: un código puede poner un bus).
-var half_width := 0.88
-var half_length := 2.1
+var half_width := 0.95
+var half_length := 2.25
 
 @export var max_speed := 26.0
 @export var acceleration := 15.0
@@ -77,7 +77,8 @@ var _boost_fraction := 0.0
 var _rail_scrape := false
 var _time := 0.0
 var _smoke: Array[GPUParticles3D] = []
-var _sparks: GPUParticles3D
+## Chispas al rozar el riel y en cada choque (car_sparks.gd).
+var _sparks: CarSparks
 var _crash_cooldown := 0.0
 ## Sonido: tono suavizado del motor y si el freno de mano estaba puesto el fotograma anterior.
 var _engine_pitch := 0.8
@@ -97,6 +98,7 @@ func _ready() -> void:
 	add_child(damage)
 	damage.setup(self, _visual)
 	crashed.connect(damage.hit)
+	crashed.connect(_sparks.burst)
 	deactivate()
 
 
@@ -336,8 +338,8 @@ func _resolve_traffic() -> void:
 		if my_c.distance_to(oc) > 9.0 or absf(xf.origin.y - me.y) > 2.5:
 			continue
 		var big := str(car.get_meta("kind", "car")) == "bus"
-		var hl := 5.1 if big else 2.1
-		var hw := 1.25 if big else 0.88
+		var hl := 5.25 if big else 2.3  # medidas del modelo (bus 10.4 m, auto 4.6 m): sin solape que se vea
+		var hw := 1.3 if big else 0.95
 		var of := Vector2(-xf.basis.z.x, -xf.basis.z.z).normalized()
 		var orr := Vector2(xf.basis.x.x, xf.basis.x.z).normalized()
 		var best := INF
@@ -481,32 +483,8 @@ func _build_fx() -> void:
 		add_child(puff)
 		_smoke.append(puff)
 
-	var spark_material := StandardMaterial3D.new()
-	spark_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spark_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	spark_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	spark_material.albedo_texture = soft
-	spark_material.albedo_color = Color(1.0, 0.7, 0.25, 1.0)
-	spark_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	var spark_quad := QuadMesh.new()
-	spark_quad.size = Vector2(0.14, 0.14)
-	spark_quad.material = spark_material
-	var spark_process := ParticleProcessMaterial.new()
-	spark_process.direction = Vector3(0, 1, 0.3)
-	spark_process.spread = 55.0
-	spark_process.initial_velocity_min = 3.0
-	spark_process.initial_velocity_max = 7.0
-	spark_process.gravity = Vector3(0, -12.0, 0)
-	_sparks = GPUParticles3D.new()
-	_sparks.name = "RailSparks"
-	_sparks.position = Vector3(0.95, 0.5, 0.2)
-	_sparks.amount = 28
-	_sparks.lifetime = 0.4
-	_sparks.local_coords = false
-	_sparks.emitting = false
-	_sparks.process_material = spark_process
-	_sparks.draw_pass_1 = spark_quad
-	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sparks = CarSparks.new()
+	_sparks.name = "Sparks"
 	add_child(_sparks)
 
 
@@ -515,11 +493,7 @@ func _update_fx(throttle: float) -> void:
 		or (throttle < -0.9 and speed > 14.0)
 	for puff in _smoke:
 		puff.emitting = smoking and visible
-	if _rail_scrape and absf(speed) > 3.0:
-		_sparks.position.x = signf(d) * 0.95  # del lado del riel que roza
-		_sparks.emitting = true
-	else:
-		_sparks.emitting = false
+	_sparks.scrape(_rail_scrape and absf(speed) > 3.0 and visible, signf(d), absf(speed), get_physics_process_delta_time())  # del lado del riel que roza
 
 
 ## Otro vehículo (códigos secretos): medidas de choque, límite lateral contra los rieles, zona de golpe y daño sobre el modelo nuevo.

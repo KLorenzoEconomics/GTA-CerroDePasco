@@ -7,6 +7,8 @@ uniform float moon_radius = 0.030;
 uniform vec3 zenith_color : source_color = vec3(0.003, 0.006, 0.014);
 uniform vec3 horizon_color : source_color = vec3(0.020, 0.040, 0.060);
 uniform vec3 city_glow : source_color = vec3(0.50, 0.30, 0.12);
+// 1 = la noche de lluvia; al escampar (truco CAFECONLUCIA, paragsha_level.gd) baja y las nubes se abren: salen estrellas y la luna.
+uniform float cloud_cover : hint_range(0.0, 1.0) = 1.0;
 
 float h31(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -68,7 +70,9 @@ void sky() {
 	float cloud = 0.0;
 	if (d.y > -0.02) {
 		vec2 uv = d.xz / (max(d.y, 0.0) + 0.28) * 1.1 + vec2(TIME * 0.004, TIME * 0.0015);
-		cloud = smoothstep(0.50, 0.86, fbm(uv * 1.6)) * smoothstep(-0.02, 0.18, d.y);
+		// al abrirse, el umbral sube: quedan solo los jirones más densos y cada vez más finos
+		float edge = mix(0.80, 0.50, cloud_cover);
+		cloud = smoothstep(edge, edge + 0.36, fbm(uv * 1.6)) * smoothstep(-0.02, 0.18, d.y) * mix(0.35, 1.0, cloud_cover);
 	}
 
 	float md = dot(d, normalize(moon_dir));

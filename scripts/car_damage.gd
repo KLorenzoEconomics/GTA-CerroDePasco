@@ -118,13 +118,15 @@ func _build_smoke() -> void:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.9, 0.9)
+	quad.size = Vector2(1.3, 1.3)
 	quad.material = material
 	var process := ParticleProcessMaterial.new()
 	process.direction = Vector3(0, 1, 0.15)
 	process.spread = 22.0
-	process.initial_velocity_min = 0.9
-	process.initial_velocity_max = 2.0
+	process.initial_velocity_min = 0.6
+	process.initial_velocity_max = 1.6
+	process.angle_min = -180.0
+	process.angle_max = 180.0
 	process.gravity = Vector3(0, 0.6, 0)
 	process.scale_min = 0.7
 	process.scale_max = 1.3
@@ -142,8 +144,8 @@ func _build_smoke() -> void:
 	_smoke = GPUParticles3D.new()
 	_smoke.name = "HoodSmoke"
 	_smoke.position = Vector3(0.0, 0.95, -1.5)  # sobre el capó (el taxi mira a -Z)
-	_smoke.amount = 30
-	_smoke.lifetime = 1.4
+	_smoke.amount = 40
+	_smoke.lifetime = 1.9
 	_smoke.local_coords = false
 	_smoke.emitting = false
 	_smoke.process_material = process
@@ -167,29 +169,35 @@ func _shader_code() -> String:
 	code += "void vertex() {\n\tvec3 v = VERTEX;\n\tfloat sc = 0.0;\n"
 	for i in MAX_HITS:
 		code += "\tif (hit%d.w > 0.0) {\n" % i
-		code += "\t\tfloat r = 0.38 + 0.55 * hit%d.w;\n" % i
+		code += "\t\tfloat r = 0.55 + 0.7 * hit%d.w;\n" % i
 		code += "\t\tfloat f = smoothstep(r, 0.0, distance(v, hit%d.xyz));\n" % i
-		code += "\t\tvec3 inward = normalize(center - hit%d.xyz);\n" % i
-		code += "\t\tfloat n = sin(v.x * 41.0 + v.y * 17.0) * sin(v.z * 37.0 + v.x * 13.0) * sin(v.y * 29.0 + v.z * 11.0);\n"
-		code += "\t\tv += inward * f * (0.05 + 0.12 * hit%d.w) * (0.7 + 0.6 * n);\n" % i
-		code += "\t\tsc = max(sc, f * (0.4 + 0.6 * hit%d.w));\n\t}\n" % i
+		# hacia adentro solo en horizontal (nunca hunde ni levanta la chapa), con una arruga suave (baja frecuencia: no rompe los triángulos)
+		code += "\t\tvec3 inward = center - hit%d.xyz; inward.y = 0.0;\n" % i
+		code += "\t\tinward = (length(inward) > 0.01) ? normalize(inward) : vec3(0.0, 0.0, 1.0);\n"
+		code += "\t\tfloat n = sin(v.x * 7.0 + v.y * 4.0) * sin(v.z * 6.0 + v.x * 3.0);\n"
+		code += "\t\tv += inward * f * f * (0.04 + 0.10 * hit%d.w) * (0.85 + 0.3 * n);\n" % i
+		code += "\t\tsc = max(sc, f * (0.35 + 0.65 * hit%d.w));\n\t}\n" % i
 	code += "\tVERTEX = v;\n\tscuff = sc;\n\tlpos = v;\n}\n"
 	code += "void fragment() {\n"
 	code += "\tvec3 col = texture(albedo_tex, UV).rgb;\n"
 	code += "\tfloat grime = wear * (0.4 + 0.6 * (0.5 + 0.5 * sin(lpos.x * 9.0 + sin(lpos.z * 7.0) * 2.0)));\n"
-	code += "\tcol *= 1.0 - 0.4 * grime;\n"
-	code += "\tfloat sc = smoothstep(0.04, 0.55, scuff);\n"
-	code += "\tfloat scratch = smoothstep(0.92, 1.0, sin(lpos.x * 57.0 + lpos.y * 33.0 + sin(lpos.z * 23.0) * 3.0));\n"
-	code += "\tvec3 burnt = col * 0.3 + vec3(0.06, 0.045, 0.035);\n"
-	code += "\tcol = mix(col, burnt, sc * 0.85);\n"
-	code += "\tcol = mix(col, vec3(0.34, 0.16, 0.07), sc * 0.3 * smoothstep(0.3, 0.8, wear + sc));\n"
-	code += "\tcol += vec3(0.5, 0.48, 0.44) * scratch * sc * 0.5;\n"
+	code += "\tcol *= 1.0 - 0.3 * grime;\n"
+	code += "\tfloat sc = smoothstep(0.06, 0.7, scuff);\n"
+	# pintura saltada: manchas irregulares de metal desnudo y óxido en lugar de un negro parejo
+	code += "\tfloat blot = sin(lpos.x * 23.0 + sin(lpos.z * 17.0) * 2.2) * sin(lpos.z * 19.0 + sin(lpos.y * 21.0) * 2.0);\n"
+	code += "\tfloat chip = smoothstep(0.35, 0.6, blot) * smoothstep(0.25, 0.8, sc);\n"
+	code += "\tfloat scratch = smoothstep(0.93, 1.0, sin(lpos.x * 57.0 + lpos.y * 33.0 + sin(lpos.z * 23.0) * 3.0));\n"
+	code += "\tvec3 dirty = col * 0.72 + vec3(0.015, 0.012, 0.01);\n"
+	code += "\tcol = mix(col, dirty, sc * 0.7);\n"
+	code += "\tcol = mix(col, vec3(0.42, 0.24, 0.13), chip * 0.55 * smoothstep(0.2, 0.7, wear + sc));\n"
+	code += "\tcol = mix(col, vec3(0.55, 0.55, 0.53), chip * 0.3);\n"
+	code += "\tcol += vec3(0.5, 0.48, 0.44) * scratch * sc * 0.4;\n"
 	code += "\tALBEDO = col;\n"
 	code += "\tvec3 orm = texture(orm_tex, UV).rgb;\n"
-	code += "\tMETALLIC = metallic_v * orm.b * (1.0 - sc * 0.5);\n"
-	code += "\tROUGHNESS = clamp(roughness_v * orm.g + sc * 0.2, 0.0, 1.0);\n"
-	code += "\tvec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));\n"
-	code += "\tif (dot(fn, VIEW) < 0.0) { fn = -fn; }\n"
-	code += "\tNORMAL = normalize(mix(NORMAL, fn, smoothstep(0.03, 0.35, scuff)));\n"
+	code += "\tMETALLIC = metallic_v * orm.b * (1.0 - sc * 0.4) + chip * 0.4;\n"
+	code += "\tROUGHNESS = clamp(roughness_v * orm.g + sc * 0.25 - chip * 0.2, 0.0, 1.0);\n"
+	# la abolladura se lee con una arruga en la normal (suave, interpolada): la normal plana por triángulo dejaba manchas facetadas
+	code += "\tvec3 crease = vec3(sin(lpos.x * 14.0 + lpos.z * 5.0), sin(lpos.y * 12.0 + lpos.x * 6.0), sin(lpos.z * 13.0 + lpos.y * 4.0));\n"
+	code += "\tNORMAL = normalize(NORMAL + crease * smoothstep(0.05, 0.6, scuff) * 0.35);\n"
 	code += "}\n"
 	return code

@@ -229,8 +229,12 @@ def main_with_args(argv) -> int:
         api_text = line_dir.get("input", text)
         for word, spoken in direction.get("pronounce", {}).items():  # cómo se envía a la API una palabra que la voz lee mal (el subtítulo no cambia)
             api_text = re.sub(r"%s" % re.escape(word), spoken, api_text)
-        if speaker in direction.get("plain_ending", []):  # un "…" al final hace que la voz deje un sonido raro de cola: se cierra con punto
-            api_text = re.sub(r"(…|\.\.\.)\s*$", ".", api_text)
+        # un "…" al final hace que la voz deje un sonido raro de cola (o invente sílabas: "…ya no tenemos tiempo. Nina Smith da"): se
+        # cierra con punto, para todos (antes solo para los de "plain_ending")
+        api_text = re.sub(r"(…|\.\.\.)\s*$", ".", api_text)
+        # el "¡" / "¿" de apertura hace que el modelo invente palabras al empezar ("Oye, epa, pana", "Bona dien es" por "¿Tienes"): se
+        # pide sin ellos; los signos de cierre se quedan y dan la entonación
+        api_text = api_text.replace("¡", "").replace("¿", "")
         print(f"{line_id} ({speaker}) ...", end=" ", flush=True)
         try:
             if line_dir.get("long_take"):  # pregones lentos: sin el filtro de frases cortas (que se queda con la toma más breve)

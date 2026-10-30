@@ -2,7 +2,7 @@ extends Node
 ## Genera las escenas base (.tscn) por código: Player, UI, MainMenu, Intro, Terminal, Taxi, Paragsha y Dawn.
 ## Ejecutar:  Godot --headless --path . res://dev/Builder.tscn                       (todas)
 ##            Godot --headless --path . res://dev/Builder.tscn -- --only=Taxi,Paragsha   (solo esas)
-## Nombres para --only: ui, Player, MainMenu, Intro, Terminal, Taxi, Paragsha, Dawn.
+## Nombres para --only: ui, Player, MainMenu, Intro, Terminal, Taxi, Paragsha, Dawn, Race (esta última solo si se pide).
 ## ADVERTENCIA: sobrescribe scenes/*.tscn. Si editaste una escena a mano en el editor (p. ej. el menú), no la regeneres:
 ## usa --only con las escenas que sí cambiaron. Cada corrida reasigna ids al azar, así que el diff de git de una escena
 ## regenerada trae ruido aunque no haya cambiado nada.
@@ -14,6 +14,7 @@ const TerminalTown := preload("res://dev/build_terminal_town.gd")
 const BuildTaxi := preload("res://dev/build_taxi.gd")
 const BuildParagsha := preload("res://dev/build_paragsha.gd")
 const BuildDawn := preload("res://dev/build_dawn.gd")
+const BuildRace := preload("res://dev/build_race.gd")
 const BuildUiExtra := preload("res://dev/build_ui_extra.gd")
 ## Modelos de personajes y vehículos (los arma dev/build_models.gd a partir de Meshy/Mixamo).
 ## Contador para repartir los modelos entre los autos del tráfico.
@@ -58,6 +59,8 @@ func _ready() -> void:
 		BuildParagsha.build(self)
 	if _wants("Dawn"):
 		_build_dawn()
+	if _only.has("Race"):  # el minijuego VUELTA AL TAJO solo se arma pidiéndolo (no entra en el "todas")
+		BuildRace.build(self)
 	print("build_scenes: listo" + ("" if _only.is_empty() else " (solo %s)" % ", ".join(_only)))
 	get_tree().quit()
 
@@ -1100,15 +1103,15 @@ func _build_player() -> void:
 
 	var yaw := Node3D.new()
 	yaw.name = "CameraYaw"
-	yaw.position.y = 1.55
+	yaw.position.y = 1.62
 	root.add_child(yaw)
 	var pitch := Node3D.new()
 	pitch.name = "CameraPitch"
-	pitch.rotation.x = -0.2
+	pitch.rotation.x = -0.1  # menos picada: la cámara ya no mira las piernas desde arriba
 	yaw.add_child(pitch)
 	var arm := SpringArm3D.new()
 	arm.name = "Arm"
-	arm.spring_length = 2.3  # cámara de GTA: cerca, un poco por encima del hombro derecho
+	arm.spring_length = 1.85  # cámara de GTA: cerca, un poco por encima del hombro derecho (antes 2.3: se veían las piernas enteras)
 	arm.margin = 0.2
 	arm.collision_mask = 1
 	pitch.add_child(arm)
@@ -1116,7 +1119,7 @@ func _build_player() -> void:
 	cam.name = "Camera3D"
 	cam.current = true
 	cam.fov = 62.0
-	cam.h_offset = 0.5
+	cam.h_offset = 0.45
 	arm.add_child(cam)
 
 	var vision := Node.new()

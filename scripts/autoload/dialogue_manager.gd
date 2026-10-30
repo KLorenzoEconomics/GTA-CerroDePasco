@@ -19,6 +19,7 @@ extends Node
 ##   onStart / onFinish    emiten node_event(nombre) al empezar / terminar el nodo
 ##   effects               {thermometer, flags, memory}: se aplican al empezar el nodo (ConsequenceManager)
 ##   focus                 false = la cámara no corta a quien habla en este nodo (DialogueCamera)
+## Por línea, además de id/speaker/text: thought, dry, shout, inner (voz interior con efecto), gain_db (dB de más para esa voz), anim, pause.
 ##
 ## ESPACIO (lo lee GameFlow): skip_line() pasa a la siguiente línea; fast_forward_cinematic() salta
 ## la cinemática completa acelerando los temporizadores hasta que aparece un nodo que no es cinemática.
@@ -61,8 +62,11 @@ const VO_DIRS := ["res://Audio/VO", "res://Tools/out/VO"]
 const VOICE_MANIFEST := "manifest.json"
 ## Bus de audio de la voz interior (pensamientos): pasa-altos + pasa-bajos suaves, sin reverberación.
 const THOUGHT_BUS := "Pensamiento"
+const INNER_BUS := "VozInterior"
 ## Lo máximo (s) que se alarga una línea con voz para no cortarle la cola al audio (latencia de salida del dispositivo).
 const MAX_OUTPUT_LATENCY := 0.12
+## Cola extra (s) tras la voz de la última línea de un nodo, antes de que el nodo siguiente corte el reproductor.
+const LAST_LINE_TAIL := 0.45
 ## Cuánto se aceleran los temporizadores al saltar una cinemática.
 const FAST_FORWARD_FACTOR := 40.0
 ## Si ninguna UI avisa que el panel de apuestas apareció, las opciones salen igual pasado este tiempo (s).
@@ -109,6 +113,8 @@ var _stakes_appear_timer := Timer.new()
 ## Pausa antes de mostrar las apuestas y las opciones (`lingerSeconds`): la cámara se toma su tiempo.
 var _linger_timer := Timer.new()
 var _voice := AudioStreamPlayer.new()
+## Voces pedidas por adelantado (carga en hilo): al cerrar se recogen, si no quedan "en uso" en el cargador.
+var _prefetched: PackedStringArray = []
 ## Volumen de la voz por tramos de ENV_STEP s (de la línea que suena) y caché por línea; ver `voice_level()`.
 const ENV_STEP := 0.02
 var _env := PackedFloat32Array()
@@ -446,11 +452,20 @@ func _play_line(line: Dictionary) -> void:
 	var hold := duration
 	if stream != null and not fast_forward:
 		_voice.bus = THOUGHT_BUS if thought and not bool(line.get("dry", false)) else "Master"  # "dry": pensamiento sin efecto en la voz
+		_voice.volume_db = float(line.get("gain_db", 0.0))  # "gain_db": más volumen para una línea (los pensamientos de Nash manejando)
+		if bool(line.get("inner", false)):  # "inner": la idea nace dentro de la cabeza (latido, soplo y voz con eco de cuarto chico)
+			_voice.bus = INNER_BUS
+			Sfx.play("inner_voice", -9.0)
 		_voice.stream = stream
 		_env = _envelope_of(str(line.get("id", "")), stream)
 		_voice.play()
 		# La cola del audio tarda en salir por el dispositivo: sin esta holgura la línea siguiente se la cortaría.
 		hold += minf(AudioServer.get_output_latency(), MAX_OUTPUT_LATENCY)
+		# La última línea de un nodo se corta con el `stop()` del nodo siguiente (la llamada, otra escena): se le da más cola
+		# para que la última palabra ("...baja al tajo") salga entera.
+		var node_lines: Array = nodes.get(current_node_id, {}).get("lines", [])
+		if _line_index >= node_lines.size() - 1:
+			hold += LAST_LINE_TAIL
 	else:
 		_voice.stop()
 		_env = PackedFloat32Array()
@@ -522,6 +537,7 @@ func _prefetch_next_voice() -> void:
 		if ResourceLoader.exists(path):
 			if voice_matches_text(dir, str(next_line.get("id", "")), str(next_line.get("text", ""))):
 				ResourceLoader.load_threaded_request(path)
+				_prefetched.append(path)
 			return
 
 
@@ -564,6 +580,7 @@ static func text_hash(text: String) -> String:
 ## Bus de la voz interior (pensamientos): voz seca y cercana (sin eco ni reverberación, que sonaban mal); solo se recortan un poco
 ## los graves y los agudos extremos para que se distinga de lo dicho en voz alta.
 func _setup_thought_bus() -> void:
+	_setup_inner_bus()
 	if AudioServer.get_bus_index(THOUGHT_BUS) != -1:
 		return
 	AudioServer.add_bus()
@@ -579,9 +596,46 @@ func _setup_thought_bus() -> void:
 	AudioServer.set_bus_volume_db(bus, -1.0)
 
 
+## Bus de la voz "dentro de la cabeza" (líneas con `"inner": true`): más cerrada que el pensamiento común (sin graves ni agudos) y con un
+## eco corto y oscuro, como un recuerdo que se oye hueco. Solo lo usan los pensamientos que tienen que sentirse especiales.
+func _setup_inner_bus() -> void:
+	if AudioServer.get_bus_index(INNER_BUS) != -1:
+		return
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, INNER_BUS)
+	AudioServer.set_bus_send(bus, "Master")
+	var high := AudioEffectHighPassFilter.new()
+	high.cutoff_hz = 200.0
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = 4200.0
+	var room := AudioEffectReverb.new()
+	room.room_size = 0.4
+	room.damping = 0.75
+	room.wet = 0.3
+	room.dry = 0.85
+	var echo := AudioEffectDelay.new()
+	echo.dry = 1.0
+	echo.tap1_active = true
+	echo.tap1_delay_ms = 190.0
+	echo.tap1_level_db = -14.0
+	echo.tap2_active = false
+	echo.feedback_active = true
+	echo.feedback_delay_ms = 260.0
+	echo.feedback_level_db = -20.0
+	for effect: AudioEffect in [high, low, echo, room]:
+		AudioServer.add_bus_effect(bus, effect)
+	AudioServer.set_bus_volume_db(bus, -1.0)
+
+
 ## Bus por el que suena ahora la voz (lo comprueban las pruebas).
 func voice_bus() -> String:
 	return str(_voice.bus)
+
+
+## ¿Está sonando la voz de una línea? (Sfx baja el resto del sonido mientras tanto).
+func voice_playing() -> bool:
+	return _voice.playing
 
 
 func _finish_lines(node: Dictionary) -> void:
@@ -679,3 +733,15 @@ func _on_choice_timeout() -> void:
 	if choices.is_empty():
 		return
 	choose(clampi(int(node.get("timeoutChoice", 0)), 0, choices.size() - 1))
+
+
+## Al cerrar se suelta la voz en curso (si no, su .wav queda "en uso" al salir).
+func _exit_tree() -> void:
+	_voice.stop()
+	_voice.stream = null
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(150)  # como en Sfx: el hilo de audio (dummy) suelta los playbacks parados en su siguiente mezcla
+	for path in _prefetched:
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)  # espera y suelta la carga pendiente
+	_prefetched.clear()

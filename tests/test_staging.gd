@@ -105,7 +105,8 @@ func _ready() -> void:
 	# La escalera es de verdad: la rampa de colisión sube de 0.1 (lobby) a 4.5 (sala) y se puede caminar por ella
 	var stairs_space: PhysicsDirectSpaceState3D = level.get_world_3d().direct_space_state
 	for z in [-16.0, -19.0, -22.0, -24.5]:
-		var hit: Dictionary = stairs_space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(5.0, 9.0, z), Vector3(5.0, -1.0, z)))
+		var from_y: float = level.stair_y(z) + 2.0  # bajo el dintel y el techo de la escalera (ahora sólidos: no se atraviesan al saltar)
+		var hit: Dictionary = stairs_space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(5.0, from_y, z), Vector3(5.0, -1.0, z)))
 		if hit.is_empty() or absf(float(hit["position"].y) - float(level.stair_y(z))) > 0.12:
 			return _fail("la rampa de la escalera debía seguir su línea en z=%.1f (y=%s, esperado %.2f)" % [z, hit["position"].y if not hit.is_empty() else "nada", level.stair_y(z)])
 	level._player.global_position = Vector3(5.0, 1.0, -13.0)
@@ -118,15 +119,13 @@ func _ready() -> void:
 	Input.action_release("move_forward")
 	if level._player.global_position.y < 3.9 or level._player.global_position.z > -21.0:
 		return _fail("Nash debía poder subir la escalera caminando (llegó a %s)" % level._player.global_position)
-	level._player.global_position = Vector3(0.0, 0.1, 0.0)
-	# "Subir a la reunión" (E en la escalera): sin hablar con Lourdes no sube; tras hablar, ella espera al pie y suben los dos
-	var trigger := level.get_node("Lobby/StairsTrigger")
-	if trigger.prompt_text != "Subir a la reunión":
-		return _fail("el aviso de la escalera debía decir 'Subir a la reunión' (dice '%s')" % trigger.prompt_text)
-	trigger.emit_signal("interacted", null)
 	await get_tree().create_timer(1.5).timeout
-	if level.in_sala:
-		return _fail("la escalera no debía subir antes de hablar con Lourdes")
+	if level.in_sala or level._ascending:
+		return _fail("la escalera no debía pasar a la reunión antes de hablar con Lourdes")
+	level._player.global_position = Vector3(0.0, 0.1, 0.0)
+	# Sin aviso ni E: tras hablar con Lourdes (que espera al pie), con solo empezar a subir la escalera se pasa a la reunión
+	if level.get_node("Lobby/StairsTrigger").monitoring:
+		return _fail("la escalera no debía mostrar el aviso 'Subir a la reunión' (se sube caminando)")
 	DialogueManager.play_node("PAR_LOURDES")
 	await _until(func() -> bool: return level.lourdes_met, 40.0)
 	DialogueManager.stop_dialogue()
@@ -138,7 +137,17 @@ func _ready() -> void:
 	await _until(func() -> bool: return lobby_lourdes.global_position.distance_to(level.LOURDES_AT_STAIRS) < 0.1, 12.0)
 	if lobby_lourdes.global_position.distance_to(level.LOURDES_AT_STAIRS) > 0.2:
 		return _fail("Lourdes debía esperar al pie de la escalera (%s)" % lobby_lourdes.global_position)
-	trigger.emit_signal("interacted", null)
+	level._player.global_position = Vector3(5.0, 0.2, -13.0)
+	Input.action_press("move_forward")
+	await _until(func() -> bool:
+		if DialogueManager.current_node_id == "PAR_MINEROS":  # el aviso de la entrada (los teletransportes de la prueba lo disparan tarde) haría esperar la subida
+			DialogueManager.stop_dialogue()
+		return level._ascending, 6.0)
+	Input.action_release("move_forward")
+	if not level._ascending:
+		return _fail("al empezar a subir la escalera debía pasar sola a la reunión (Nash en %s; met %s, sala %s, fase '%s', diálogo '%s' %s, proceso %s)" % [level._player.global_position, level.lourdes_met, level.in_sala, level.ending_phase, DialogueManager.current_node_id, DialogueManager.is_playing(), level.is_processing()])
+	if level._player.global_position.z < level.STAIRS_FOOT_Z - 3.0:
+		return _fail("debía pasar a la reunión en los primeros escalones, no arriba (z=%.1f)" % level._player.global_position.z)
 	await _until(func() -> bool: return DialogueManager.current_node_id == "SALA_01", 15.0)
 	DialogueManager.stop_dialogue()
 	if lobby_lourdes.visible or not lourdes.is_visible_in_tree():

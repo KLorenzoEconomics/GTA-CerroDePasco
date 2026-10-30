@@ -38,6 +38,7 @@ var _content: VBoxContainer
 var _end_art: TextureRect
 var _end_title: Label
 var _fader: ColorRect
+var _hide_ticket := 0
 var _scrolling := false
 var _edges: ColorRect
 
@@ -255,6 +256,7 @@ func _add_text(text: String, font: Font, font_size: int, color: Color, outline: 
 # ---------- Reproducción ----------
 
 func _on_credits_requested(credits: Dictionary, node_id: String) -> void:
+	_hide_ticket += 1  # cancela un ocultamiento pendiente de unos créditos anteriores
 	_token += 1
 	var mine := _token
 	_node_id = node_id
@@ -461,14 +463,26 @@ func _skip() -> void:
 func _finish() -> void:
 	var id := _node_id
 	_node_id = ""
-	_video.stop()
 	GameFlow.end_cinematic()
-	hide()
+	_hide_covered()
 	DialogueManager.external_done(id)
+
+
+## Esconde los créditos sin dejar ver lo que hay debajo: la capa se queda negra hasta que el fundido de la transición (`GameFlow`) ya
+## cubrió la pantalla. Si se ocultara de golpe (al saltar con ESPACIO), asomaba un frame de la escena final anterior.
+func _hide_covered() -> void:
+	_video.stop()
+	if not visible:
+		return
+	_fader.color.a = 1.0
+	_hide_ticket += 1
+	var mine := _hide_ticket
+	await get_tree().create_timer(GameFlow.fade_seconds + 0.15).timeout
+	if mine == _hide_ticket and _node_id == "":
+		hide()
 
 
 func _hide_now() -> void:
 	_token += 1
 	_node_id = ""
-	_video.stop()
-	hide()
+	_hide_covered()

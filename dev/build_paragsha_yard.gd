@@ -356,14 +356,43 @@ static func _sheds(b: Node, yard: Node3D) -> void:
 			_mat(container_colors[yard.get_child_count() % 3], 0.6, 0.0, 0.4))
 	var n := 0
 	for spec: Array in [[40.5, 6.0, 180.0, Color(0.75, 0.75, 0.78)], [-40.5, 33.0, 95.0, Color(0.45, 0.1, 0.1)], [40.8, 24.0, 5.0, Color(0.1, 0.1, 0.12)]]:
-		var car := Node3D.new()
-		car.name = "ParkedCar%d" % n
-		car.position = Vector3(float(spec[0]), 0.0, float(spec[1]))
-		car.rotation_degrees.y = float(spec[2])
-		yard.add_child(car)
-		var model: Node3D = b._model(car, ["auto_trafico", "taxi", "auto_trafico"][n], "Model")
-		b._tint_vehicle(model, spec[3])
-		b._lamp_pairs(car, 4.5, 0.7, 0.62)
+		_parked(b, yard, "ParkedCar%d" % n, ["auto_trafico", "taxi", "auto_trafico"][n], Vector3(float(spec[0]), 0.0, float(spec[1])), float(spec[2]), spec[3])
+		n += 1
+	_outside_parking(b, yard)
+
+
+## Vehículo estacionado (cuerpo estático sin forma: VehicleLights no le pone luces a lo estacionado).
+static func _parked(b: Node, parent: Node, node_name: String, model_id: String, pos: Vector3, yaw_deg: float, tint: Color) -> void:
+	var car := StaticBody3D.new()
+	car.name = node_name
+	car.position = Vector3(pos.x, terrain_height(pos.x, pos.z) if pos.y == 0.0 else pos.y, pos.z)
+	car.rotation_degrees.y = yaw_deg
+	parent.add_child(car)
+	var model: Node3D = b._model(car, model_id, "Model")
+	if tint != Color.WHITE:
+		b._tint_vehicle(model, tint)
+
+
+## Afuera del portón, frente a la huelga: los que vinieron a ver, los dirigentes y los de la empresa dejaron sus carros. Sobre todo
+## camionetas Hilux (la camioneta de la sierra), y de todo un poco: una combi, un taxi, el sedán viejo. Dos filas a cada lado del
+## camino del portón (|x| > 7), de trompa hacia el cerco, un poco desordenadas.
+static func _outside_parking(b: Node, yard: Node3D) -> void:
+	var white := Color.WHITE
+	var silver := Color(0.78, 0.79, 0.82)
+	var red := Color(0.62, 0.1, 0.08)
+	var black := Color(0.12, 0.12, 0.14)
+	var navy := Color(0.2, 0.26, 0.42)
+	var specs := [  # [modelo, x, z, giro, tinte]
+		["auto_trafico", -9.5, 49.5, 4.0, white], ["auto_trafico", -12.6, 49.8, -3.0, silver], ["combi", -15.9, 50.0, 2.0, white],
+		["auto_trafico", -19.3, 49.6, 6.0, red], ["taxi", -22.4, 49.9, -2.0, white], ["auto_trafico", -25.6, 49.7, 3.0, black],
+		["auto_trafico", 9.6, 49.6, -5.0, silver], ["auto_negro", 12.7, 49.9, 2.0, white], ["auto_trafico", 15.9, 49.5, -2.0, white],
+		["auto_trafico", 19.2, 49.8, 4.0, navy], ["combi", 22.6, 50.1, -3.0, Color(1.0, 0.92, 0.82)], ["auto_trafico", 26.0, 49.6, 1.0, red],
+		["auto_trafico", -11.0, 56.0, 178.0, black], ["auto_trafico", -17.5, 56.4, 184.0, white], ["auto_trafico", 13.5, 56.2, 176.0, silver],
+		["taxi", 20.0, 56.5, 182.0, white],
+	]
+	var n := 0
+	for spec: Array in specs:
+		_parked(b, yard, "OutsideCar%d" % n, spec[0], Vector3(float(spec[1]), 0.0, float(spec[2])), float(spec[3]), spec[4])
 		n += 1
 
 

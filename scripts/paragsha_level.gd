@@ -16,7 +16,12 @@ const SALA_CHAIN := {
 	"SALA_LUCIA": "SALA_VISION",
 	"SALA_LUCIA_TARDE": "SALA_VISION",
 	"SALA_VISION": "SALA_VISION_B",
+	"SALA_LOURDES_REPROCHE": "SALA_01",  # Nash subió después de que Lourdes se fue sola: la sala ya va con sus ramas _TARDE
 }
+## Al pie de la escalera Lourdes espera a Nash (ya no suben solos): le insiste tras estos segundos de silencio, en este orden, y si aun
+## así no sube, se va sola (llega tarde: PAR_LOURDES_SUBE_SOLA).
+const LOURDES_NUDGES := [["PAR_LOURDES_ESPERA_1", 14.0], ["PAR_LOURDES_ESPERA_2", 12.0]]
+const LOURDES_LEAVES_AFTER := 12.0
 ## Nash en la sala: de pie en el centro del lado oeste de la mesa, frente a Lourdes (que está sentada en el lado este);
 ## Valdivia queda al norte (junto al ventanal) y Lucía al sur. Mira hacia +X (Lourdes).
 const SALA_POSITION := Vector3(-1.75, 4.7, -31.8)
@@ -52,6 +57,8 @@ const STAIRS_TOP := Vector3(STAIRS_X, SALA_FLOOR_Y, STAIRS_TOP_Z)
 ## Dónde espera Lourdes a Nash, al pie de la escalera.
 const LOURDES_AT_STAIRS := Vector3(3.2, FLOOR_Y, -12.6)
 const STAIRS_RECT := Rect2(3.4, -26.4, 3.2, 11.0)  # la caja de la escalera (x, z): es interior, ahí no llueve
+## Con Lourdes esperando, basta pisar los primeros escalones (hasta esta z) para pasar a la reunión: sin E.
+const STAIRS_AUTO_CLIMB_Z := STAIRS_FOOT_Z - 0.9
 ## La puerta de la sala vista desde el descanso (en el final Nash sale por aquí).
 const DOOR_OUTSIDE := Vector3(STAIRS_X, SALA_FLOOR_Y, -25.4)
 
@@ -84,6 +91,20 @@ const VALDIVIA_ASIDE := Vector3(-1.7, 4.5, -35.9)
 ## El apretón de manos de la firma, junto a la cabecera norte de la mesa (lado este).
 const HANDSHAKE_VALDIVIA := Vector3(1.5, 4.5, -35.7)
 const HANDSHAKE_LUCIA := Vector3(2.4, 4.5, -35.7)
+## CAFECONLUCIA (`clear_rain`): cuánto tarda en escampar, el respiro con solo el goteo antes de que suene el teléfono y cuánto tarda
+## el cielo en abrirse (sigue durante la llamada).
+const CLEAR_SECONDS := 9.0
+const CLEAR_BEAT := 1.6
+const CLEAR_SKY_SECONDS := 18.0
+## La lluvia fina del final: gotas más cortas y más tenues que las del aguacero.
+const DRIZZLE_LENGTH := 0.22
+const DRIZZLE_ALPHA := 0.38
+## Subida automática por la escalera (`_walk_up_stairs`): paso de escalera (m/s en planta: ~2 escalones de 0.35 m por segundo, algo
+## vivo), cuánto avanza la caminata de Mixamo a velocidad 1 (m/s; en escalera el paso es más corto) y cuánto se le ve subir antes
+## del fundido.
+const CLIMB_SPEED := 1.15
+const CLIMB_STRIDE := 1.35
+const CLIMB_VISIBLE := 1.4
 
 @onready var _board: Node3D = $Sala/MatrixBoard
 @onready var _stairs_trigger: Area3D = $Lobby/StairsTrigger
@@ -103,12 +124,16 @@ const HANDSHAKE_LUCIA := Vector3(2.4, 4.5, -35.7)
 var in_sala := false
 ## Lourdes ya recibió a Nash en el lobby (sin eso el ascensor no sube).
 var lourdes_met := false
+## Lourdes se cansó de esperar y subió sin Nash.
+var lourdes_left := false
 ## Fase del final verdadero: "", "walk", "chat", "stairs", "lobby", "plaza".
 var ending_phase := ""
 ## Nash ya salió del edificio (la lluvia vuelve a caer sobre él).
 var ending_outside := false
 ## El final verdadero llegó a la portada (lo comprueban las pruebas).
 var ending_reached_cover := false
+## Ya escampó (o está escampando) con el truco CAFECONLUCIA.
+var rain_cleared := false
 var _ascending := false
 
 
@@ -142,6 +167,7 @@ func _ready() -> void:
 	DialogueManager.choices_presented.connect(_on_choices_heartbeat)
 	DialogueManager.line_started.connect(_on_line_started)
 	_stairs_trigger.interacted.connect(_on_stairs_interacted)
+	_stairs_trigger.monitoring = false  # sin aviso "Subir a la reunión" (E): se sube con solo empezar a subir (_check_stairs_climb)
 	GameFlow.state_changed.connect(_on_state_changed)
 	_lucia.visible = false  # entra por la puerta cuando empieza SALA_LUCIA
 	var valdivia_model := get_node_or_null("Sala/Valdivia/Model") as CharacterModel
@@ -161,6 +187,25 @@ func _ready() -> void:
 	_lucia.add_child(key)
 	_ghostify(_reflection)
 	_reflection.visible = false
+	_solid_door()
+
+
+## La hoja de la puerta de la sala era solo una malla: abierta, Nash la atravesaba. Un cuerpo animable del tamaño de la hoja, en su
+## mismo marco, gira con ella (cerrada tapa el vano; abierta queda como una pared más).
+func _solid_door() -> void:
+	var mesh := _door_pivot.get_node_or_null("Door/Mesh") as MeshInstance3D
+	if mesh == null or not (mesh.mesh is BoxMesh):
+		return
+	var body := AnimatableBody3D.new()
+	body.name = "DoorBody"
+	body.sync_to_physics = false  # la mueve el tween del pivote, no la física
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = (mesh.mesh as BoxMesh).size
+	shape.shape = box
+	body.add_child(shape)
+	body.transform = mesh.transform
+	mesh.get_parent().add_child(body)
 
 
 ## Si Nash intenta salir del patio (el cerco del oeste, del este o el portón del sur), un fundido corto lo deja de vuelta en la
@@ -217,12 +262,13 @@ func _process(delta: float) -> void:
 		for target: Node in get_tree().get_nodes_in_group("payoffs"):
 			var label := target.get_node_or_null("PayoffLabel") as Label3D
 			if label != null:
-				label.modulate.a = 0.0 if _glass_on else 1.0
+				label.modulate.a = 0.0 if _glass_on or _board.is_showing() else 1.0  # la matriz ya dice esos números
 				label.outline_modulate.a = label.modulate.a
 	# La lluvia que sigue al jugador no puede caer dentro del lobby, la escalera ni la sala (atraviesa los techos).
 	if _player_rain != null:
 		_player_rain.emitting = not _is_indoors()
 	_update_sound()
+	_check_stairs_climb()
 
 
 ## Sonido de la escena: la protesta de abajo (el archivo "protesta") suena fuerte en el patio y apagada a través de las paredes
@@ -296,10 +342,25 @@ func _exit_tree() -> void:
 	DialogueCamera.hard_cuts = false
 
 
-## Interactuar en la escalera ("Subir a la reunión", E): solo sube una vez que Lourdes recibió a Nash.
+## Interactuar en la escalera (el disparador quedó apagado; lo usan las pruebas): solo sube una vez que Lourdes recibió a Nash.
 func _on_stairs_interacted(who: Node3D) -> void:
 	if lourdes_met and not in_sala:
 		_on_elevator_used(who)
+
+
+## Nash empieza a subir la escalera después de hablar con Lourdes: pasa solo a la reunión. Si Lourdes lo estaba apurando se le corta
+## la frase; si otra charla está en curso (ella se va sola), sube al terminarla.
+func _check_stairs_climb() -> void:
+	if not lourdes_met or in_sala or _ascending or ending_phase != "":
+		return
+	var p := _player.global_position
+	if not STAIRS_RECT.has_point(Vector2(p.x, p.z)) or p.z > STAIRS_AUTO_CLIMB_Z:
+		return
+	if DialogueManager.is_playing():
+		if not DialogueManager.current_node_id.begins_with("PAR_LOURDES_ESPERA"):
+			return
+		DialogueManager.stop_dialogue()
+	_on_elevator_used(_player)
 
 
 ## Sube a la reunión: fundido rápido y los dos aparecen en la sala (ella ya está en su silla).
@@ -309,12 +370,25 @@ func _on_elevator_used(_who: Node3D) -> void:
 	_ascending = true
 	GameFlow.cinematic_lock = true
 	GameFlow.hide_prompt()
-	_climb_steps(7)  # se sube por una escalera: pasos, no ascensor
-	await _fade_to(1.0, 0.6)
+	var p := _player.global_position
+	if STAIRS_RECT.has_point(Vector2(p.x, p.z)):
+		# ya va subiendo: se le ve seguir escalón por escalón (sus pasos los dan los pies de la animación) y recién después se funde
+		_walk_up_stairs(CLIMB_VISIBLE + 0.9)
+		_climb_steps(5, CLIMB_VISIBLE + 0.9)  # y en negro, los últimos escalones
+		await get_tree().create_timer(CLIMB_VISIBLE).timeout
+		if not is_inside_tree():
+			return
+	else:
+		_climb_steps(10)  # se sube por una escalera: pasos, no ascensor
+	await _fade_to(1.0, 0.9)
+	_player.scripted_motion = false
 	_begin_sala()
-	await get_tree().create_timer(1.0).timeout
-	await _fade_to(0.0, 0.6)
-	DialogueManager.play_node(_sala_node("SALA_01"))
+	await get_tree().create_timer(1.4).timeout
+	await _fade_to(0.0, 0.9)
+	if lourdes_left:  # ella subió primero y lo recibe con el reproche
+		DialogueManager.play_node("SALA_LOURDES_REPROCHE")
+	else:
+		DialogueManager.play_node(_sala_node("SALA_01"))
 
 
 ## Si Nash llegó tarde (flag LlegoTarde, que escribe PAR_LOURDES_TARDE), la sala usa la variante <nodo>_TARDE (mismas cámaras y
@@ -325,11 +399,41 @@ func _sala_node(base: String) -> String:
 	return base
 
 
-## Los pasos de subir la escalera (uno cada 0.26 s), mientras la pantalla se funde.
-func _climb_steps(count: int) -> void:
+## Los pasos de subir la escalera (uno cada 0.26 s, tras `delay` s), mientras la pantalla se funde.
+func _climb_steps(count: int, delay := 0.0) -> void:
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
 	for _i in count:
 		Sfx.step(false)
 		await get_tree().create_timer(0.26).timeout
+
+
+## Nash sigue escalera arriba por su cuenta durante `seconds` (caminando, de cara al norte), pegado a la línea de los escalones.
+## Para que se vea natural: arranca con la velocidad que traía (sin frenazo) y la lleva poco a poco al paso de escalera, la animación
+## de caminar va a la cadencia de ese paso (los pies no patinan ni pedalean en el aire) y se arrima al centro y gira hacia arriba
+## de a poco, sin tirones. Los pasos suenan con los pies de la animación.
+func _walk_up_stairs(seconds: float) -> void:
+	var start_speed := clampf(Vector2(_player.velocity.x, _player.velocity.z).length(), CLIMB_SPEED, 3.0)
+	_player.scripted_motion = true
+	_player.velocity = Vector3.ZERO
+	var visual := _player.get_node("Visual") as Node3D
+	if _player.model != null:
+		_player.model.locomote(true, false)
+	var current := start_speed
+	var elapsed := 0.0
+	while elapsed < seconds:
+		await get_tree().process_frame
+		if not is_inside_tree() or in_sala:
+			return  # ya está en la sala: no moverlo de su lugar
+		var delta := get_process_delta_time()
+		elapsed += delta
+		current = lerpf(current, CLIMB_SPEED, 1.0 - exp(-2.5 * delta))
+		var p := _player.global_position
+		var z := maxf(p.z - current * delta, STAIRS_TOP_Z + 0.5)
+		_player.global_position = Vector3(lerpf(p.x, STAIRS_X, 1.0 - exp(-2.0 * delta)), stair_y(z), z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, 0.0, 1.0 - exp(-5.0 * delta))
+		if _player.model != null and _player.model.player != null:
+			_player.model.player.speed_scale = current / CLIMB_STRIDE  # la cadencia sigue a la velocidad
 
 
 ## Deja a Nash en su lugar frente a Lourdes (sentada junto a la mesa) y pasa a la cámara de la sala.
@@ -393,6 +497,8 @@ func _on_node_finished(node_id: String) -> void:
 		lourdes_met = true
 		GameFlow.set_objective("Sube a la reunión (escalera del fondo)")
 		_lourdes_walk_to_stairs()
+	if node_id == "PAR_LOURDES_SUBE_SOLA":
+		_lourdes_climbs_away()
 	if SALA_CHAIN.has(node_id):
 		if SALA_CHAIN[node_id] == "SALA_LUCIA":
 			await _lucia_enters()
@@ -419,8 +525,78 @@ func _lourdes_walk_to_stairs() -> void:
 		model.set_pose(&"")
 	_lourdes_lobby.rotation.y = PI  # espera de cara a Nash, que viene del frente del lobby (mira a +Z)
 	await get_tree().create_timer(0.8).timeout
-	if lourdes_met and not in_sala and not _ascending:  # y suben juntos, sin que el jugador tenga que pedirlo
-		_on_elevator_used(null)
+	_lourdes_waits_for_nash()
+
+
+## Lourdes espera al pie de la escalera: dos recordatorios y, si Nash sigue sin subir, se va sola (PAR_LOURDES_SUBE_SOLA).
+func _lourdes_waits_for_nash() -> void:
+	for nudge: Array in LOURDES_NUDGES:
+		if not await _wait_for_climb(float(nudge[1])):
+			return
+		DialogueManager.play_node(str(nudge[0]))
+	if not await _wait_for_climb(LOURDES_LEAVES_AFTER):
+		return
+	GameFlow.set_objective("Sube a la reunión (Lourdes ya se cansó de esperar)")
+	DialogueManager.play_node("PAR_LOURDES_SUBE_SOLA")
+
+
+## Espera `seconds` (sin hablar encima de otro diálogo). false si Nash ya subió o la escena se fue.
+func _wait_for_climb(seconds: float) -> bool:
+	var elapsed := 0.0
+	while elapsed < seconds or DialogueManager.is_playing():
+		if not is_inside_tree() or in_sala or _ascending:
+			return false
+		await get_tree().create_timer(0.25).timeout
+		if not DialogueManager.is_playing():
+			elapsed += 0.25
+	return not (in_sala or _ascending)
+
+
+## Lourdes sube sola: va al pie de la escalera, la sube entera a la vista (escalón por escalón) y entra por la puerta de la sala. Nash
+## puede seguirla cuando quiera (basta empezar a subir); arriba lo recibe con el reproche, ya con la reunión empezada.
+func _lourdes_climbs_away() -> void:
+	lourdes_left = true
+	if in_sala or _ascending:
+		return
+	var model := _lourdes_lobby.get_node_or_null("Model") as CharacterModel
+	if model != null:
+		model.set_pose(&"walk")
+	var foot := Vector3(STAIRS_X - 0.4, FLOOR_Y, STAIRS_FOOT_Z + 0.4)
+	for target: Vector3 in [foot, Vector3(STAIRS_X - 0.4, SALA_FLOOR_Y, DOOR_OUTSIDE.z)]:
+		if not await _lourdes_walk_to(target, model):
+			return
+	if model != null:
+		model.set_pose(&"")
+	_lourdes_lobby.visible = false  # cruzó la puerta de la sala
+
+
+## Lourdes camina hasta `target` a paso de tacones; en la escalera la altura sigue los escalones. false si Nash ya pasó a la sala.
+func _lourdes_walk_to(target: Vector3, model: CharacterModel) -> bool:
+	const SPEED := 1.25
+	var from := _lourdes_lobby.global_position
+	var flat := Vector2(target.x - from.x, target.z - from.z)
+	if flat.length() > 0.05:
+		_lourdes_lobby.look_at(Vector3(target.x, from.y, target.z), Vector3.UP)
+	var seconds := maxf(flat.length() / SPEED, 0.1)
+	var elapsed := 0.0
+	var step_clock := 0.0
+	while elapsed < seconds:
+		await get_tree().process_frame
+		if not is_inside_tree() or in_sala:
+			if model != null:
+				model.set_pose(&"")
+			return false
+		var delta := get_process_delta_time()
+		elapsed += delta
+		step_clock += delta
+		if step_clock >= 0.42:
+			step_clock = 0.0
+			Sfx.step(false)
+		var p := from.lerp(target, clampf(elapsed / seconds, 0.0, 1.0))
+		if STAIRS_RECT.has_point(Vector2(p.x, p.z)):
+			p.y = stair_y(p.z)
+		_lourdes_lobby.global_position = p
+	return true
 
 
 ## Lucía ya espera en su lugar frente a Valdivia (con el casco mojado sobre la mesa): no entra caminando.
@@ -730,7 +906,7 @@ func _ending_release() -> void:
 		if ending_phase == "lobby" and z > 8.2 and not ending_outside:  # cruzó la puerta de vidrio: afuera llueve y los mineros festejan
 			_ending_outside_begins()
 		if ending_outside:
-			if not DialogueManager.is_playing():  # la llamada de Lucía (código CAFECONLUCIA) no se corta por el reloj del paseo
+			if not DialogueManager.is_playing() and not Cheats.clearing:  # la llamada de Lucía (CAFECONLUCIA, y la lluvia que escampa antes) no se corta por el reloj del paseo
 				outside_time += get_process_delta_time()
 			if outside_time >= FREE_WALK_SECONDS:
 				break
@@ -759,6 +935,70 @@ func _ending_outside_begins() -> void:
 	_ensure_walk_light()
 	var tween := create_tween()
 	tween.tween_property(_env, "fog_density", 0.004, 2.0)
+
+
+## CAFECONLUCIA: Lucía llama a decir "Nash… dejó de llover", así que antes escampa de verdad (Cheats espera a que esto termine).
+## El aguacero afloja en rachas hasta una llovizna de gotas cortas y tenues y se va; su sonido baja y se aleja (Sfx.rain_strength),
+## entra el goteo de techos y toldos, la niebla se aclara y las nubes se abren: salen las estrellas y la luna alumbra más. Después,
+## un respiro con solo el goteo. Escampa una sola vez: la lluvia ya no vuelve en lo que queda del final.
+func clear_rain() -> void:
+	if rain_cleared:
+		return
+	rain_cleared = true
+	var rains: Array[GPUParticles3D] = []
+	for node: Node in get_tree().get_nodes_in_group("rain"):
+		if node is GPUParticles3D and is_ancestor_of(node):
+			rains.append(node)
+	var looks := {}
+	Sfx.loop("drips", "drips", -40.0, 1.0, 0.0, Sfx.BUS_AMBIENT)
+	_open_sky()
+	create_tween().tween_property(_env, "fog_density", 0.0022, CLEAR_SECONDS).set_trans(Tween.TRANS_SINE)
+	var elapsed := 0.0
+	while elapsed < CLEAR_SECONDS and is_inside_tree():
+		await get_tree().process_frame
+		elapsed += get_process_delta_time()
+		var t := clampf(elapsed / CLEAR_SECONDS, 0.0, 1.0)
+		# cae rápido al principio y se queda un rato en llovizna; las rachas (el seno) se apagan con ella
+		var strength := pow(1.0 - t, 1.7) * (1.0 + 0.18 * sin(elapsed * 1.9) * (1.0 - t))
+		_set_rain(rains, looks, clampf(strength, 0.0, 1.0))
+		Sfx.set_loop("drips", lerpf(-40.0, -15.0, smoothstep(0.2, 0.85, t)))
+	if not is_inside_tree():
+		return
+	_set_rain(rains, looks, 0.0)
+	await get_tree().create_timer(CLEAR_BEAT).timeout
+
+
+## Lluvia al `strength` (0-1): menos gotas (amount_ratio no reinicia las que ya caen), más cortas y más tenues, y el sonido igual.
+func _set_rain(rains: Array[GPUParticles3D], looks: Dictionary, strength: float) -> void:
+	Sfx.rain_strength = strength
+	for rain in rains:
+		if not is_instance_valid(rain):
+			continue
+		rain.amount_ratio = strength
+		var mesh := rain.draw_pass_1 as BoxMesh
+		if mesh == null:
+			continue
+		var mat := mesh.material as StandardMaterial3D
+		if not looks.has(rain):
+			looks[rain] = [mesh.size.y, mat.albedo_color.a if mat != null else 1.0]
+		var base: Array = looks[rain]
+		var drizzle := 1.0 - smoothstep(0.0, 0.6, strength)
+		mesh.size.y = lerpf(float(base[0]), DRIZZLE_LENGTH, drizzle)
+		if mat != null:
+			mat.albedo_color.a = lerpf(float(base[1]), DRIZZLE_ALPHA, drizzle)
+
+
+## Las nubes se abren (`cloud_cover` de night_sky.gdshader) y la luna, ya sin velo, alumbra más.
+func _open_sky() -> void:
+	var sky_mat: ShaderMaterial = null
+	if _env.sky != null:
+		sky_mat = _env.sky.sky_material as ShaderMaterial
+	if sky_mat != null:
+		var cover := func(value: float) -> void: sky_mat.set_shader_parameter("cloud_cover", value)
+		create_tween().tween_method(cover, 1.0, 0.0, CLEAR_SKY_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var moon := get_node_or_null("Moon") as DirectionalLight3D
+	if moon != null:
+		create_tween().tween_property(moon, "light_energy", moon.light_energy * 1.7, CLEAR_SKY_SECONDS).set_trans(Tween.TRANS_SINE)
 
 
 ## Cámara del lobby: delante de Nash (hacia donde camina), mirándolo de frente con el salón de fondo.

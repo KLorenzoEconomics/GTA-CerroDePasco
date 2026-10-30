@@ -29,6 +29,12 @@ func _ready() -> void:
 	# a un lado: en la orilla norte de la avenida, lejos de los carriles (z 56 y 61) y del taxi de Wilmer (x -33.5)
 	if car.global_position.z > 52.0 or absf(car.global_position.x - (-33.5)) < 8.0:
 		return _fail("el auto debía quedar en la orilla, no sobre los carriles ni encima del taxi (%s)" % car.global_position)
+	# el bus (10.6 m) no se mete en las carpas de la vereda (ni el alero ni las cuerdas)
+	var bus_box := _world_aabb(car.get_child(0) as Node3D)
+	for stall_name in ["StallW", "StallE"]:
+		var stall_box := _world_aabb(terminal.get_node(stall_name) as Node3D)
+		if bus_box.intersects(stall_box):
+			return _fail("el bus atraviesa la carpa %s (bus %s, carpa %s)" % [stall_name, bus_box, stall_box])
 	if (terminal.get_node("InteractTaxi") as Area3D).monitoring:
 		return _fail("con el truco ya no se habla con Wilmer")
 	var zone := car.get_node("InteractCheatCar") as Area3D
@@ -46,6 +52,19 @@ func _ready() -> void:
 	print("PASS  truco en el terminal: el vehículo aparece en la orilla de la avenida, E lleva directo a manejar y no hay charla con Wilmer")
 	Cheats.reset()
 	get_tree().quit(0)
+
+
+## La caja (en el mundo) que encierra todas las mallas visibles de `root`.
+func _world_aabb(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var world := mesh.global_transform * mesh.get_aabb()
+		box = world if first else box.merge(world)
+		first = false
+	return box
 
 
 func _type(text: String) -> void:

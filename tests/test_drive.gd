@@ -124,39 +124,42 @@ func _ready() -> void:
 	if traffic.progress > 20.0:
 		return _fail("el tráfico no dio la vuelta del bucle (progress=%.1f)" % traffic.progress)
 
-	# 9. Llegando a la garita el taxi frena solo y se detiene en la línea de parada
+	# 9. Llegando a la garita el jugador sigue manejando: aparece el aviso, ÉL frena y al detenerse en la zona de parada empieza la
+	# llegada (el taxi ya no se maneja solo)
 	for car_node in taxi.get_node("TrafficPath").get_children():
 		car_node.speed = 0.0  # que el tráfico no estorbe esta parte
 	car.get_node("Hitbox").collision_mask = 0
 	var start_s: float = taxi.brake_start_s() - 6.0
-	_place(car, start_s, 1.2, 26.0)
+	_place(car, start_s, 1.2, 20.0)
 	car.controllable = true
 	taxi.mode = taxi.Mode.DRIVE
-	Input.action_press("move_forward")  # el jugador no suelta el acelerador
-	var previous_speed := 26.0
-	var worst_decel := 0.0
+	Input.action_press("move_forward")
 	waited = 0.0
+	var still_driving := true
 	while not _arrived and waited < 25.0:
 		await get_tree().physics_frame
 		waited += get_physics_process_delta_time()
-		if previous_speed > 3.0:  # a menos de ~10 km/h el frenado final no se nota
-			worst_decel = maxf(worst_decel, (previous_speed - car.speed) * 60.0)
-		previous_speed = car.speed
+		if car.s > taxi.brake_start_s() + 2.0 and not car.controllable and not _arrived:
+			still_driving = false
+		if car.s >= taxi.stop_s() - 10.0:  # el jugador suelta el acelerador y frena frente a la garita
+			Input.action_release("move_forward")
+			Input.action_press("move_back")
 	Input.action_release("move_forward")
+	Input.action_release("move_back")
+	if not still_driving:
+		return _fail("en la zona de la garita el jugador debía seguir manejando hasta detenerse")
 	if not _arrived or taxi.mode != taxi.Mode.ARRIVED:
-		return _fail("el taxi no se detuvo solo en la garita (s=%.1f, velocidad %.1f)" % [car.s, car.speed])
+		return _fail("al frenar en la garita debía empezar la llegada (s=%.1f, velocidad %.1f)" % [car.s, car.speed])
 	if car.controllable:
 		return _fail("en la garita el jugador ya no debía manejar")
-	if car.s < taxi.stop_s() - 1.5 or car.s > taxi.stop_s() + 0.6 or absf(car.speed) > 0.01:
-		return _fail("debía quedar en la línea de parada (s=%.2f, parada %.2f, velocidad %.2f)" % [car.s, taxi.stop_s(), car.speed])
-	if worst_decel > 14.0:
-		return _fail("el frenado de la garita fue brusco (%.1f m/s²)" % worst_decel)
+	if car.s < taxi.stop_s() - taxi.PARK_BEFORE or car.s > taxi.stop_s() + taxi.PARK_AFTER or absf(car.speed) > 0.01:
+		return _fail("debía quedar en la zona de parada (s=%.2f, parada %.2f, velocidad %.2f)" % [car.s, taxi.stop_s(), car.speed])
 	if DialogueManager.current_node_id != "TAXI_LLEGADA":
 		return _fail("al detenerse debía empezar TAXI_LLEGADA (suena '%s')" % DialogueManager.current_node_id)
 	if absf(car.global_position.y - road.position_at(car.s).y) > 0.05:
 		return _fail("el taxi debía quedar sobre la calle")
 
-	print("PASS  manejar el taxi: espera la frase, acelera, gira, rieles (d máx %.1f), cuestas (%.1f vs %.1f m/s), choque, tráfico en bucle y frena en la garita (s=%.1f)" % [
+	print("PASS  manejar el taxi: espera la frase, acelera, gira, rieles (d máx %.1f), cuestas (%.1f vs %.1f m/s), choque, tráfico en bucle y el jugador frena en la garita (s=%.1f)" % [
 		worst_d, speed_up, speed_down, car.s])
 	_release_inputs()
 	_done = true

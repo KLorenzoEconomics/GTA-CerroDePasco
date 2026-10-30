@@ -5,12 +5,17 @@ extends Control
 ## Si el video falta, falla o va a menos de MIN_FPS en esta PC, se usa la imagen fija.
 ## Teclado (flechas + Enter), ratón y sonido de selección (tonos generados aquí, sin archivos).
 
+const RaceSave := preload("res://scripts/race/race_save.gd")
 const MENU_DIR := "res://assets/ui/menu/"
 const VIDEO_PATH := MENU_DIR + "menu1.ogv"
 const STILL_CANDIDATES := ["menu1_still.jpg", "menu_bg.png", "menu_bg.jpg", "nash.png"]
 const MIN_FPS := 25.0
 const FPS_PROBE_SECONDS := 4.0
 const ITEMS := [["JUGAR", "play"], ["OPCIONES", "options"], ["CRÉDITOS", "credits"], ["SALIR", "quit"]]
+## Opción extra del minijuego (scripts/race/): solo existe con RaceSave.FEATURE_RACE y los 4 finales vistos. Va justo debajo de JUGAR.
+const RACE_ITEM := ["VUELTA AL TAJO", "race"]
+## Código de desarrollo para desbloquear la carrera sin ver los finales (se escribe en el menú; dura la sesión).
+const RACE_DEV_CODE := "TAJOLIBRE"
 ## Diseño del bloque de opciones (lienzo 1280×720 del cuadro de fondo, medido en menu2.mp4): borde izquierdo de la barra, ancho,
 ## alto de la fila, centro vertical de la primera fila y separación entre filas.
 const COLUMN_X := 53.0
@@ -35,6 +40,9 @@ var _probe_time := 0.0
 var _probe_frames := 0
 var _busy := false
 var _options: Control = null
+var _items: Array = []
+var _finals: Control = null
+var _code_buffer := ""
 
 
 func _ready() -> void:
@@ -48,6 +56,7 @@ func _ready() -> void:
 	add_child(black)
 	_build_background()
 	_build_menu()
+	_build_finals()
 	_build_sounds()
 	resized.connect(_fit_stage)
 	_fit_stage()
@@ -130,15 +139,31 @@ func _fit_stage() -> void:
 
 # ---------- Opciones ----------
 
+## Las opciones que se ven: la carrera aparece (y solo entonces) con el minijuego encendido y desbloqueado.
+func _menu_items() -> Array:
+	var items: Array = ITEMS.duplicate()
+	if RaceSave.is_unlocked():
+		items.insert(1, RACE_ITEM)
+	return items
+
+
+func _action_index(action: String) -> int:
+	for i in _items.size():
+		if _items[i][1] == action:
+			return i
+	return 0
+
+
 func _build_menu() -> void:
+	_items = _menu_items()
 	var column := VBoxContainer.new()
 	column.name = "Options"
 	column.add_theme_constant_override("separation", int(ROW_STEP - ROW_HEIGHT))
 	column.position = Vector2(COLUMN_X, FIRST_ROW_CENTER - ROW_HEIGHT / 2.0)
-	column.size = Vector2(ROW_WIDTH, ROW_STEP * ITEMS.size())
+	column.size = Vector2(ROW_WIDTH, ROW_STEP * _items.size())
 	_ui.add_child(column)
 	var glow_texture := _glow_texture()
-	for i in ITEMS.size():
+	for i in _items.size():
 		var row := Control.new()
 		row.custom_minimum_size = Vector2(ROW_WIDTH, ROW_HEIGHT)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,7 +181,7 @@ func _build_menu() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(bar)
 		var button := Button.new()
-		button.text = ITEMS[i][0]
+		button.text = _items[i][0]
 		button.flat = true
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_ALL
@@ -170,7 +195,7 @@ func _build_menu() -> void:
 		button.focus_entered.connect(_on_focus.bind(i, true))
 		button.focus_exited.connect(_on_focus.bind(i, false))
 		button.mouse_entered.connect(button.grab_focus)
-		button.pressed.connect(_on_pressed.bind(ITEMS[i][1]))
+		button.pressed.connect(_on_pressed.bind(_items[i][1]))
 		row.add_child(button)
 		column.add_child(row)
 		_rows.append(row)
@@ -179,8 +204,8 @@ func _build_menu() -> void:
 		_glows.append(glow)
 		_paint(i, false)
 	# Neighbor wrap: arriba desde JUGAR va a SALIR y al revés.
-	_buttons[0].focus_neighbor_top = _buttons[ITEMS.size() - 1].get_path()
-	_buttons[ITEMS.size() - 1].focus_neighbor_bottom = _buttons[0].get_path()
+	_buttons[0].focus_neighbor_top = _buttons[_items.size() - 1].get_path()
+	_buttons[_items.size() - 1].focus_neighbor_bottom = _buttons[0].get_path()
 
 
 ## Degradado horizontal rojo oscuro → transparente (fondo de la fila elegida).
@@ -220,6 +245,8 @@ func _on_pressed(action: String) -> void:
 	match action:
 		"play":
 			GameFlow.start_new_game()  # fundido a negro y la intro arranca sobre negro
+		"race":
+			GameFlow.start_race()
 		"options":
 			_open_options()
 		"credits":
@@ -245,7 +272,7 @@ func _close_options() -> void:
 	_options.queue_free()
 	_options = null
 	_set_menu_focusable(true)
-	_buttons[1].grab_focus()
+	_buttons[_action_index("options")].grab_focus()
 
 
 func _set_menu_focusable(on: bool) -> void:
@@ -258,6 +285,108 @@ func _set_menu_focusable(on: bool) -> void:
 func _open_credits() -> void:
 	await get_tree().create_timer(0.15).timeout
 	DialogueManager.play_node("CREDITS")
+
+
+# ---------- Finales vistos y VUELTA AL TAJO (minijuego, scripts/race/) ----------
+
+## "FINALES X/4" con las cuatro portadas (a oscuras mientras no se hayan visto) abajo a la derecha. Con el minijuego apagado no hay nada.
+func _build_finals() -> void:
+	if _finals != null:
+		_finals.free()
+		_finals = null
+	if not RaceSave.FEATURE_RACE:
+		return
+	_finals = Control.new()
+	_finals.name = "Finals"
+	_finals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finals.position = Vector2(838.0, 478.0)
+	_ui.add_child(_finals)
+	var seen := RaceSave.seen_endings()
+	var title := Label.new()
+	title.text = "FINALES %d/%d" % [seen.size(), RaceSave.ENDINGS.size()]
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.style(title, UiStyle.cond_bold(2.0), 30, UiStyle.WHITE, 3)
+	_finals.add_child(title)
+	var cell := Vector2(88.0, 118.0)
+	for i in RaceSave.ENDINGS.size():
+		var ending: String = RaceSave.ENDINGS[i]
+		var unlocked := seen.has(ending)
+		var holder := Control.new()
+		holder.name = "Cover_" + ending
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.position = Vector2(i * (cell.x + 12.0), 44.0)
+		holder.size = cell
+		_finals.add_child(holder)
+		var frame := ColorRect.new()
+		frame.color = UiStyle.AMBER if unlocked else Color(1, 1, 1, 0.18)
+		frame.size = cell
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(frame)
+		var cover := TextureRect.new()
+		cover.position = Vector2(2, 2)
+		cover.size = cell - Vector2(4, 4)
+		cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ResourceLoader.exists(RaceSave.COVERS[ending]):
+			cover.texture = load(RaceSave.COVERS[ending]) as Texture2D
+		cover.modulate = Color.WHITE if unlocked else Color(0.07, 0.07, 0.1)
+		holder.add_child(cover)
+		if not unlocked:
+			var lock := Label.new()
+			lock.text = "?"
+			lock.set_anchors_preset(Control.PRESET_FULL_RECT)
+			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			UiStyle.style(lock, UiStyle.cond_bold(), 54, Color(1, 1, 1, 0.5), 0)
+			holder.add_child(lock)
+		var caption := Label.new()
+		caption.text = str(RaceSave.ENDING_NAMES[ending]).to_upper() if unlocked else "???"
+		caption.position = Vector2(0, cell.y + 4.0)
+		caption.size = Vector2(cell.x, 22.0)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiStyle.style(caption, UiStyle.cond_semi(1.0), 17, UiStyle.WHITE if unlocked else UiStyle.TEXT_DIM, 2)
+		holder.add_child(caption)
+	var note := Label.new()
+	note.text = "VUELTA AL TAJO DESBLOQUEADA" if RaceSave.is_unlocked() else "VE LOS 4 FINALES PARA DESBLOQUEAR UNA CARRERA"
+	note.position = Vector2(0, 44.0 + cell.y + 30.0)
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.style(note, UiStyle.cond_semi(1.0), 18, UiStyle.AMBER if RaceSave.is_unlocked() else UiStyle.TEXT_DIM, 2)
+	_finals.add_child(note)
+
+
+## Código de desarrollo TAJOLIBRE: se escribe en el menú y desbloquea VUELTA AL TAJO durante la sesión (no se guarda).
+func _input(event: InputEvent) -> void:
+	if not RaceSave.FEATURE_RACE or _options != null:
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.unicode == 0:
+		return
+	_code_buffer = (_code_buffer + char(key.unicode).to_upper()).right(RACE_DEV_CODE.length())
+	if _code_buffer == RACE_DEV_CODE and not RaceSave.is_unlocked():
+		_code_buffer = ""
+		RaceSave.dev_unlocked = true
+		_rebuild_menu()
+
+
+## Vuelve a armar las opciones y los finales (cuando cambia lo desbloqueado).
+func _rebuild_menu() -> void:
+	var focused := _action_index("play")
+	var old := get_node_or_null("Design/Options")
+	if old == null:
+		old = _ui.get_node_or_null("Options")
+	if old != null:
+		old.free()
+	_rows.clear()
+	_buttons.clear()
+	_bars.clear()
+	_glows.clear()
+	_build_menu()
+	_build_finals()
+	_buttons[focused].grab_focus()
+	Sfx.play("chime_pareto", -6.0)
 
 
 # ---------- Sonido ----------

@@ -111,6 +111,26 @@ func _ready() -> void:
 		return _fail("al salir debía llover sobre Nash")
 	if tajo.ignited:
 		return _fail("el tajo no debía estar encendido todavía")
+	# CAFECONLUCIA: Lucía llama a decir que dejó de llover, así que primero escampa de verdad y recién entonces suena el teléfono
+	var t_clear := _sim_time
+	GameFlow.state = GameFlow.State.ENDING  # en la partida se llega eligiendo el acuerdo (la prueba arrancó el final con play_node)
+	Cheats.cafe_unlocked = true
+	Cheats._ring_lucia()
+	if not Cheats.clearing or DialogueManager.current_node_id == Cheats.CALL_NODE:
+		return _fail("con CAFECONLUCIA primero debía escampar, sin llamada todavía")
+	await _wait(3.0)
+	if not (Sfx.rain_strength < 0.6 and Sfx.rain_strength > 0.0):
+		return _fail("a los 3 s la lluvia debía estar aflojando (fuerza %.2f)" % Sfx.rain_strength)
+	if tajo.ignited:
+		return _fail("mientras escampa el paseo no debía correr (el tajo se encendió)")
+	if not await _until(func() -> bool: return DialogueManager.current_node_id == Cheats.CALL_NODE, 15.0):
+		return _fail("al escampar debía sonar la llamada de Lucía")
+	if level.get("_player_rain").amount_ratio > 0.0 or Sfx.rain_strength > 0.0 or not level.rain_cleared:
+		return _fail("cuando Lucía dice que dejó de llover ya no debía caer ni sonar la lluvia")
+	DialogueManager.stop_dialogue()  # la llamada entera no hace falta: el resto del final sigue sin lluvia
+	t_clear = _sim_time - t_clear
+	Cheats.reset()
+	Cheats.cafe_unlocked = false
 	if not await _until(func() -> bool: return tajo.ignited, 20.0):
 		return _fail("las luces del tajo debían encenderse")
 	if not await _until(func() -> bool: return level.ending_reached_cover, 30.0):
@@ -126,6 +146,9 @@ func _ready() -> void:
 		return _fail("el final verdadero no debía pedir la escena del amanecer")
 	var t_credits := _sim_time
 	# Sin la despedida de Lucía (voz, que dura lo que dure su audio) todo el final debe correr a la mitad: antes ~75 s, ahora < 40 s
+	# (sin contar lo que tardó en escampar con el truco, que es opcional)
+	t_cover -= t_clear
+	t_credits -= t_clear
 	var farewell := t_stairs - t_chat
 	var walking := (t_chat - t_start) + (t_cover - t_stairs) + (t_credits - t_cover)
 	if t_chat - t_start > 15.0:
@@ -134,7 +157,7 @@ func _ready() -> void:
 		return _fail("dla escalera a la portada pasaron %.1f s (máximo 36; antes eran ~43)" % (t_cover - t_stairs))
 	if walking > 50.0:
 		return _fail("el final (sin la despedida) duró %.1f s (máximo 50; antes ~75)" % walking)
-	print("PASS  final verdadero: Lucía alcanza a Nash, última conversación (%.0f s), escalera, lobby, plaza bajo la lluvia, tajo encendido, portada, cartel y créditos (sin amanecer); el resto dura %.0f s" % [farewell, walking])
+	print("PASS  final verdadero: Lucía alcanza a Nash, última conversación (%.0f s), escalera, lobby, plaza bajo la lluvia (con CAFECONLUCIA escampa en %.0f s antes de la llamada), tajo encendido, portada, cartel y créditos (sin amanecer); el resto dura %.0f s" % [farewell, t_clear, walking])
 	get_tree().quit(0)
 
 

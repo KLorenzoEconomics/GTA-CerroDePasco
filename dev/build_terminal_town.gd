@@ -37,6 +37,10 @@ const BLUE_METAL := Color(0.08, 0.2, 0.62)
 # Materiales y piezas sueltas
 # ----------------------------------------------------------------------
 
+## Las fachadas se leían como pantallas encendidas: la emisión de su textura se baja a esta fracción (pueblo andino de noche, apagado).
+const FACADE_GLOW_SCALE := 0.3
+
+
 static func tex_mat(b: Node, tex_name: String, repeat := Vector3.ONE, offset := Vector3.ZERO, glow := 0.3,
 		rough := 0.85, triplanar := false) -> StandardMaterial3D:
 	var key := "tt|%s|%s|%s|%s|%s|%s" % [tex_name, repeat, offset, glow, rough, triplanar]
@@ -54,7 +58,7 @@ static func tex_mat(b: Node, tex_name: String, repeat := Vector3.ONE, offset := 
 	if glow > 0.0:
 		m.emission_enabled = true  # que las fachadas se lean de noche
 		m.emission_texture = tex
-		m.emission_energy_multiplier = glow
+		m.emission_energy_multiplier = glow * FACADE_GLOW_SCALE
 	b._mats[key] = m
 	return m
 
@@ -191,7 +195,7 @@ static func cable(b: Node, parent: Node, a: Vector3, c: Vector3, sag := 0.5) -> 
 
 ## Farola colgada de un cable (sin poste): cordón, pantalla oscura con el foco encendido, luz de sodio y halo. `pos` es donde queda
 ## el foco; `cable_y` la altura del cable del que cuelga. Sin sombras (presupuesto para GPU integrada).
-static func hung_lamp(b: Node, parent: Node, node_name: String, pos: Vector3, cable_y: float, energy := 3.2, rng := 26.0,
+static func hung_lamp(b: Node, parent: Node, node_name: String, pos: Vector3, cable_y: float, energy := 1.7, rng := 20.0,
 		halo := 3.2) -> void:
 	var cord_len := maxf(cable_y - pos.y, 0.2)
 	b._box(parent, node_name + "Cord", Vector3(0.03, cord_len, 0.03), Vector3(pos.x, pos.y + cord_len / 2.0, pos.z), Color(0.03, 0.03, 0.03), false)
@@ -1092,7 +1096,7 @@ static func _lights(b: Node, root: Node3D) -> void:
 	for i in corners.size():
 		var c: Array = corners[i]
 		var base := Vector3(c[0], 0.0, c[1])
-		street_pole(b, root, "StreetPole%d" % (i + 1), base, center - Vector2(base.x, base.z))
+		street_pole(b, root, "StreetPole%d" % (i + 1), base, center - Vector2(base.x, base.z), 38.0, 14.0, 50.0)  # patio: más luz
 		tops.append(Vector3(base.x, POLE_HEIGHT - 0.25, base.z))
 	var wires := root.get_node_or_null("Wires") as Node3D
 	if wires != null:  # los cables del patio ahora se atan a los postes (anillo en la cima)
@@ -1105,7 +1109,10 @@ const POLE_ARM := 2.5
 
 
 ## Poste de alumbrado: fuste, base de concreto, brazo hacia `toward` (plano XZ), luminaria de sodio con foco, luz y halo.
-static func street_pole(b: Node, parent: Node, node_name: String, base: Vector3, toward: Vector2) -> void:
+## `pool_energy`/`fill_energy`/`fill_range`: la avenida y el pasaje van tenues (pueblo andino de noche); el patio del terminal, donde camina
+## Nash, lleva más luz (con la tenue quedaba negro entre poste y poste).
+static func street_pole(b: Node, parent: Node, node_name: String, base: Vector3, toward: Vector2, pool_energy := 24.0,
+		fill_energy := 6.0, fill_range := 36.0) -> void:
 	var pivot := Node3D.new()
 	pivot.name = node_name
 	pivot.position = base
@@ -1127,8 +1134,8 @@ static func street_pole(b: Node, parent: Node, node_name: String, base: Vector3,
 	pool.position = lamp_pos
 	pool.basis = Basis.looking_at(Vector3(0.34, -0.94, 0.0), Vector3.BACK)  # hacia abajo y un poco hacia donde apunta el brazo (el patio)
 	pool.light_color = SODIUM
-	pool.light_energy = 55.0
-	pool.spot_range = 65.0
+	pool.light_energy = pool_energy  # antes 55 en todos: todo quedaba como de día
+	pool.spot_range = 48.0 + (pool_energy - 24.0) * 0.6
 	pool.spot_angle = 75.0
 	pool.spot_angle_attenuation = 1.5
 	pool.spot_attenuation = 1.1
@@ -1138,8 +1145,8 @@ static func street_pole(b: Node, parent: Node, node_name: String, base: Vector3,
 	fill.name = "Fill"
 	fill.position = lamp_pos
 	fill.light_color = SODIUM
-	fill.light_energy = 25.0
-	fill.omni_range = 55.0
+	fill.light_energy = fill_energy
+	fill.omni_range = fill_range
 	fill.omni_attenuation = 1.0
 	fill.shadow_enabled = false
 	pivot.add_child(fill)

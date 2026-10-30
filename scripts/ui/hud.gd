@@ -68,6 +68,7 @@ func _ready() -> void:
 	_build_hints()
 	_build_full_map()
 	MissionClock.clock_changed.connect(func(_m: float) -> void: _refresh_clock())
+	GameFlow.state_changed.connect(func(_new: int, _old: int) -> void: _refresh_clock())
 	GameFlow.state_changed.connect(func(_n: int, _o: int) -> void: _close_map())
 	_refresh_clock()
 	_refresh_widgets()
@@ -247,14 +248,23 @@ func _style_clock_label(label: Label, size: int) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## En la reunión el reloj sigue corriendo: si Nash llegó a tiempo y la negociación pasa de las 10:30, el HUD solo muestra la hora (nada de
+## ALERTA ni TARDE ni rojo). Solo si llegó tarde de verdad (flag LlegoTarde, que escribe PAR_LOURDES_TARDE) se queda la alerta.
+func _clock_alarm() -> bool:
+	var in_meeting: bool = GameFlow.state == GameFlow.State.NEGOTIATION or GameFlow.state == GameFlow.State.ENDING
+	if in_meeting and not ConsequenceManager.has_flag("LlegoTarde"):
+		return false
+	return MissionClock.is_warning()
+
+
 func _refresh_clock() -> void:
 	var text := MissionClock.clock_text()
-	var look := "%s|%s|%s" % [text, MissionClock.is_warning(), MissionClock.is_late()]
+	var warning := _clock_alarm()
+	var look := "%s|%s|%s" % [text, warning, MissionClock.is_late()]
 	if look == _clock_shown:
 		return  # solo cambia al pasar el minuto
 	_clock_shown = look
 	_clock_label.text = text
-	var warning := MissionClock.is_warning()
 	_clock_label.add_theme_color_override("font_color", CLOCK_WARNING if warning else CLOCK_NORMAL)
 	_clock_label.add_theme_color_override("font_shadow_color", UiStyle.SHADOW)
 	_clock_label.add_theme_constant_override("shadow_offset_y", 2)
@@ -279,7 +289,8 @@ func _gameplay_state() -> bool:
 			GameFlow.State.ENDING]
 
 
-## Columna derecha bajo la hora: "LÍMITE · 12:00 a.m." con el tiempo que queda, su barra y el panel MERCADO.
+## Columna derecha bajo la hora: "PLAZO · 10:30 p.m." (o la prórroga hasta las 12:00 a.m.) con el tiempo que queda, su barra y el
+## panel MERCADO.
 func _build_side_column() -> void:
 	var k := UiStyle.DESIGN_SCALE
 	_side = VBoxContainer.new()
@@ -328,23 +339,28 @@ func _build_side_column() -> void:
 	_side.add_child(_market)
 
 
-## Tiempo que queda hasta la medianoche (el tope de 30 minutos reales): texto, color y barra.
+## Tiempo que queda: hasta las 10:30 p.m. corre el plazo de la conciliación (lo que dicen la intro, Lucía y Lourdes); pasado ese límite
+## Lourdes consigue una prórroga y la cuenta pasa a la medianoche (cuando empieza la huelga sin remedio). Texto, color y barra.
 func _refresh_remaining() -> void:
-	var left := float(MissionClock.MIDNIGHT_MINUTES) - MissionClock.minutes
-	var level := 4 if left <= 0.0 else (3 if left <= 10.0 else (2 if left <= 30.0 else (1 if left <= 60.0 else 0)))
-	var labels := ["LÍMITE", "POCO TIEMPO", "CRÍTICO", "ÚLTIMOS MINUTOS", "AGOTADO"]
+	var extension := MissionClock.minutes >= float(MissionClock.DEADLINE_MINUTES)
+	var goal := MissionClock.MIDNIGHT_MINUTES if extension else MissionClock.DEADLINE_MINUTES
+	var left := float(goal) - MissionClock.minutes
+	var level := 4 if left <= 0.0 else (3 if left <= 10.0 else (2 if left <= 30.0 else (1 if left <= 60.0 or extension else 0)))
+	var labels := ["PLAZO", "POCO TIEMPO", "CRÍTICO", "ÚLTIMOS MINUTOS", "AGOTADO"]
+	if extension and level == 1:
+		labels[1] = "PRÓRROGA"
 	var color: Color = UiStyle.WHITE if level == 0 else UiStyle.NAME_RED
 	var whole := int(ceil(maxf(left, 0.0)))
 	var text := "00:00"
 	if left > 0.0:
 		text = "%d h %02d min" % [whole / 60, whole % 60] if whole >= 60 else "%d min" % whole
-	_remain_label.text = "%s · 12:00 a.m." % labels[level]
+	_remain_label.text = "%s · %s" % [labels[level], MissionClock.format_minutes(goal)]
 	_remain_value.text = text
 	for label: Label in [_remain_label, _remain_value]:
 		label.add_theme_color_override("font_color", color)
 	_remain_icon.visible = level >= 1
 	_remain_bar.color = color if level > 0 else Color("d5d7da")
-	var total := float(MissionClock.MIDNIGHT_MINUTES - MissionClock.START_MINUTES)
+	var total := float(goal - (MissionClock.DEADLINE_MINUTES if extension else MissionClock.START_MINUTES))
 	_remain_bar.anchor_right = clampf(left / total, 0.0, 1.0)
 	_remain_bar.offset_right = 0.0
 

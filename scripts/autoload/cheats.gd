@@ -31,6 +31,8 @@ var vehicle := ""
 const PROGRESS_PATH := "user://progress.cfg"
 var cafe_unlocked := false
 var cafe_armed := false
+## La lluvia está escampando antes de la llamada de Lucía (la escena la lleva: `clear_rain`); el paseo no corre mientras tanto.
+var clearing := false
 var _buffer := ""
 var _layer: CanvasLayer
 var _toast: PanelContainer
@@ -68,6 +70,7 @@ func unlock_cafe() -> void:
 func reset() -> void:
 	vehicle = ""
 	cafe_armed = false
+	clearing = false
 	_buffer = ""
 
 
@@ -97,7 +100,7 @@ func _input(event: InputEvent) -> void:
 ## Los códigos solo valen jugando: no en el menú ni en la intro, y en el terminal solo cuando Nash ya bajó del auto negro.
 func _codes_enabled() -> bool:
 	var state := GameFlow.state
-	if state == GameFlow.State.INTRO or state == GameFlow.State.EPILOGUE or state == GameFlow.State.CREDITS:
+	if state == GameFlow.State.INTRO or state == GameFlow.State.EPILOGUE or state == GameFlow.State.CREDITS or state == GameFlow.State.RACE:
 		return false
 	var scene := get_tree().current_scene
 	if state == GameFlow.State.TERMINAL and scene != null and "arrival_running" in scene and scene.arrival_running:
@@ -116,7 +119,7 @@ func _activate(code: String) -> void:
 			_ring_lucia()
 			activated.emit(code, "call_lucia")
 			return
-		if ConsequenceManager.has_flag("LlamadaLucia") or cafe_armed:
+		if ConsequenceManager.has_flag("LlamadaLucia") or cafe_armed or clearing:
 			return
 		cafe_armed = true  # la llamada llegará al salir de la reunión con el mejor acuerdo
 		Sfx.play("chime_pareto", -6.0)
@@ -131,16 +134,25 @@ func _activate(code: String) -> void:
 		DialogueManager.play_node("NASH_TRUCO_ON" if nash_drives() else "NASH_TRUCO_OFF")
 
 
+## Lucía llama para decir "Nash… dejó de llover": primero escampa de verdad (la escena baja la lluvia, abre el cielo y deja el goteo)
+## y recién entonces suena el teléfono. Sin una escena que sepa escampar (las pruebas) llama en el acto.
 func _ring_lucia() -> void:
 	Sfx.play("chime_pareto", -6.0)
 	_show_toast("UNA LLAMADA PENDIENTE")
 	cafe_armed = false
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("clear_rain"):
+		clearing = true
+		await scene.clear_rain()
+		clearing = false
+		if not is_instance_valid(scene) or not scene.is_inside_tree() or GameFlow.state != GameFlow.State.ENDING:
+			return  # se cambió de escena mientras escampaba
 	DialogueManager.play_node(CALL_NODE)
 
 
 ## Al empezar el paseo libre afuera tras el mejor acuerdo (paragsha_level.gd): si el código estaba preparado, Lucía llama.
 func on_ending_outside() -> void:
-	if cafe_armed and cafe_unlocked and not ConsequenceManager.has_flag("LlamadaLucia"):
+	if cafe_armed and cafe_unlocked and not clearing and not ConsequenceManager.has_flag("LlamadaLucia"):
 		_ring_lucia()
 
 
@@ -178,7 +190,7 @@ func _build_toast() -> void:
 func call_available() -> bool:
 	if GameFlow.state != GameFlow.State.ENDING or ConsequenceManager.ending != "END_VERDADERO":
 		return false
-	return not DialogueManager.is_playing() and not ConsequenceManager.has_flag("LlamadaLucia")
+	return not DialogueManager.is_playing() and not clearing and not ConsequenceManager.has_flag("LlamadaLucia")
 
 
 func _show_toast(text: String, title := "TRUCO ACTIVADO") -> void:

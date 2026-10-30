@@ -98,7 +98,8 @@ func _on_worth_it_requested(node_id: String) -> void:
 	var mine_id := ConsequenceManager.get_ending_or_default()
 	var mine := DialogueManager.get_ending(mine_id)
 	_yours.text = "Tu final: %s  ·  %s" % [mine.get("title", ""), mine.get("offer", "")]
-	_verdict.text = str(mine.get("verdict", ""))
+	# a medianoche sin negociar no hubo ninguna frase de más: el final sin acuerdo trae su propio veredicto
+	_verdict.text = str(mine.get("timeUpVerdict" if GameFlow.time_up and mine.has("timeUpVerdict") else "verdict", ""))
 	_fill_card(mine)
 
 	for child in _grid.get_children():

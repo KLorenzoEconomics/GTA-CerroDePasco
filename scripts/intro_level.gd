@@ -256,7 +256,7 @@ func _duck_audio(seconds: float) -> void:
 	var span := maxf(seconds, 0.05)
 	_audio_tween = create_tween().set_parallel(true)
 	_audio_tween.tween_property(_audio, "volume_db", timings.intro_audio_duck_db, span)
-	_audio_tween.tween_method(_set_cutoff, 20500.0, 2500.0, span)
+	_audio_tween.tween_method(_set_cutoff, 20500.0, 6500.0, span)  # apenas velado: sigue sonando de fondo, épico, bajo las voces
 	Sfx.play("radio_tune", -12.0)
 
 
@@ -269,12 +269,16 @@ func _hand_over_audio() -> void:
 		return  # las pruebas no deben dejar audio vivo al cerrar (lo apaga _exit_tree)
 	_audio_handed_over = true
 	_audio.reparent(get_tree().root)
-	var tail := _audio.create_tween().set_parallel(true)
-	tail.tween_property(_audio, "volume_db", -60.0, timings.intro_audio_tail).set_ease(Tween.EASE_IN)
-	tail.tween_method(func(hz: float) -> void:
+	var set_cutoff := func(hz: float) -> void:
 		var bus_index := AudioServer.get_bus_index("IntroMusic")
 		if bus_index >= 0:
-			(AudioServer.get_bus_effect(bus_index, 0) as AudioEffectLowPassFilter).cutoff_hz = hz, 2500.0, 700.0, timings.intro_audio_tail)
+			(AudioServer.get_bus_effect(bus_index, 0) as AudioEffectLowPassFilter).cutoff_hz = hz
+	# terminadas las voces el tema vuelve a pleno para la llegada y recién después se apaga
+	var tail := _audio.create_tween()
+	tail.tween_property(_audio, "volume_db", timings.intro_audio_volume_db, 1.5).set_ease(Tween.EASE_OUT)
+	tail.parallel().tween_method(set_cutoff, 6500.0, 20500.0, 1.5)
+	tail.tween_property(_audio, "volume_db", -60.0, timings.intro_audio_tail).set_ease(Tween.EASE_IN)
+	tail.parallel().tween_method(set_cutoff, 20500.0, 900.0, timings.intro_audio_tail).set_ease(Tween.EASE_IN)
 	var audio := _audio
 	tail.chain().tween_callback(func() -> void:
 		audio.stop()

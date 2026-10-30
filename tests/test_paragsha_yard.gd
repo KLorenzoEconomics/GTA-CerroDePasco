@@ -116,8 +116,8 @@ func _ready() -> void:
 			return _fail("tras salirse por el %s debía quedar en la entrada (%s)" % [spot[1], player.global_position])
 		var node_id := DialogueManager.current_node_id
 		var line: Dictionary = DialogueManager.nodes[node_id]["lines"][0]
-		if line["speaker"] != "NASH" or not ("arriba" in str(line["text"]) or "Lourdes" in str(line["text"])):
-			return _fail("Nash debía decir que la respuesta está arriba / Lourdes lo espera (%s)" % line["text"])
+		if line["speaker"] != "NASH" or not ("arriba" in str(line["text"]) or "adentro" in str(line["text"])):
+			return _fail("Nash debía decir que la respuesta está arriba / adentro (%s)" % line["text"])
 		player.set_physics_process(true)
 		DialogueManager.stop_dialogue()
 		await _wait(5.0)  # enfriamiento

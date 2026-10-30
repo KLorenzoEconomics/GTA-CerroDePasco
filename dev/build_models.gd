@@ -57,10 +57,14 @@ const NPC_CHARACTERS := {
 		 "max_tris": 10000, "head_texture": true, "fist_hands": true},
 	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3",
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
-	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",  # su reposo dobla la muñeca hacia afuera: más caída
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_droop": -34.0, "hand_sweep": 46.0, "variants": []},
+	# (sin "hand_droop" / "hand_sweep" propios: el -34 / 46 de antes, pensado para compensar su reposo, dejaba la mano de lado y
+	# horizontal como una aleta al colgar el brazo, y cruzada sobre la cara al gritar; siguiendo el antebrazo queda vertical en los dos.
+	# "hand_twist": la palma mira al muslo con el pulgar adelante, no hacia atrás)
+	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_twist": -70.0, "variants": []},
 	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros",
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]]},  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]],  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
+		"hand_twist": -70.0, "hand_size": 0.92, "hand_fat": 1.3, "hand_to_cuff": true, "hand_hires": true},  # la palma hacia el muslo, mano a su medida, gruesa, centrada en el puño y suave
 	# Minero animado (el mismo OBJ de Meshy de las mallas estaticas, con casco y chaleco): Breathing Idle, Cheering, Fist Pump y Shouting propios; camina con la caminata prestada.
 	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
 	# El vigilante del lobby: el mismo OBJ y el mismo arreglo, con gorra y chaleco azul marino (respira detrás del mostrador).
@@ -362,6 +366,25 @@ const COLLAR_MAX_Z := 0.03  # adelante (z mayor) van la camisa y la corbata: no 
 const SUIT_CLOTH := Color(0.105, 0.1, 0.115)
 
 
+## Los costados del cuello del saco (hasta casi la altura de la mandíbula): ahí la piel y el paño comparten el mismo anillo de triángulos, así que
+## no basta la posición; `_paint_nape` solo retoca ahí los píxeles claros rodeados de paño oscuro (`SIDE_DARK_SHARE`).
+const SIDE_COLLAR_Y := Vector2(1.50, 1.62)  # por encima ya son la nuca con su pelo, las orejas y la mejilla
+const SIDE_COLLAR_MAX_X := 0.26
+const SIDE_COLLAR_MAX_Z := 0.12
+const SIDE_COLLAR_MIN_RADIUS := 0.10  # el cuello de piel queda adentro (radio ~0.085 en la nuca)
+const SIDE_DARK_RADIUS := 6  # px: ventana de (2R+1)² alrededor del píxel claro
+const SIDE_DARK_SHARE := 0.4  # fracción mínima de paño oscuro en esa ventana
+## Las motitas blancas o rosadas sobre el borde del saco (en toda la zona, nuca y costados) se distinguen del cuello de la camisa porque
+## son finas: una ventana chica a su alrededor es casi toda paño oscuro, mientras que el borde del cuello blanco queda a medias.
+const SPECK_DARK_RADIUS := 3
+const SPECK_DARK_SHARE := 0.55
+
+
+func _is_side_collar(c: Vector3) -> bool:
+	var r := Vector2(c.x, c.z + 0.01).length()
+	return c.y >= SIDE_COLLAR_Y.x and c.y < SIDE_COLLAR_Y.y and c.z < SIDE_COLLAR_MAX_Z and absf(c.x) < SIDE_COLLAR_MAX_X 			and r >= SIDE_COLLAR_MIN_RADIUS
+
+
 func _is_back_collar(c: Vector3) -> bool:
 	var r := Vector2(c.x, c.z + 0.01).length()
 	return c.y >= COLLAR_Y.x and c.y < COLLAR_Y.y and c.z < COLLAR_MAX_Z and absf(c.x) < 0.14 and r >= COLLAR_MIN_RADIUS
@@ -385,7 +408,8 @@ func _paint_nape(mesh: ArrayMesh, src: String, dst: String) -> Texture2D:
 	var triangles := 0
 	for t in range(0, indices.size(), 3):
 		var c := (verts[indices[t]] + verts[indices[t + 1]] + verts[indices[t + 2]]) / 3.0
-		if not _is_back_collar(c):
+		var back := _is_back_collar(c)
+		if not back and not _is_side_collar(c):
 			continue
 		triangles += 1
 		var p: Array[Vector2] = []
@@ -399,38 +423,172 @@ func _paint_nape(mesh: ArrayMesh, src: String, dst: String) -> Texture2D:
 		for y in range(maxi(lo.y, 0), mini(hi.y + 1, h)):
 			for x in range(maxi(lo.x, 0), mini(hi.x + 1, w)):
 				if Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), p[0], p[1], p[2]):
-					mask[y * w + x] = 1
+					mask[y * w + x] = maxi(mask[y * w + x], 2 if back else 1)  # 2 = nuca (todo lo claro), 1 = costado (solo manchas en el paño)
 	# el color del abrigo: el promedio del paño oscuro de esas mismas islas (así el retoque no queda más negro que la tela de al lado)
 	var cloth := Color(0, 0, 0)
 	var cloth_n := 0
 	for y in h:
 		for x in w:
-			if mask[y * w + x] == 1:
+			if mask[y * w + x] == 2:
 				var dark := image.get_pixel(x, y)
 				if dark.v < 0.2:
 					cloth += dark
 					cloth_n += 1
 	cloth = cloth / float(cloth_n) if cloth_n > 0 else SUIT_CLOTH
 	var changed := 0
+	var source := image.duplicate() as Image  # las ventanas se miden sobre el original, no sobre lo ya retocado
 	for y in h:
 		for x in w:
 			if mask[y * w + x] == 0:
 				continue
-			var col := image.get_pixel(x, y)
+			var col := source.get_pixel(x, y)
 			if col.v < 0.2:
 				continue  # ya es paño del abrigo
 			if col.s < 0.12 and col.v > 0.5:
-				continue  # blanco: el cuello de la camisa se queda
+				if not _dark_share(source, x, y, SPECK_DARK_RADIUS, SPECK_DARK_SHARE):
+					continue  # blanco: el cuello de la camisa se queda (solo se limpian las motitas finas sobre el paño)
+			elif mask[y * w + x] == 1 and not _dark_share(source, x, y, SIDE_DARK_RADIUS, SIDE_DARK_SHARE):
+				continue  # piel del cuello de verdad (o tweed): no está rodeada de paño
 			# el beige del cuello del saco de tweed que asoma: al color del abrigo, con su misma luz relativa; el borde se funde
 			var amount := smoothstep(0.2, 0.3, col.v)
 			var shade := clampf(1.0 + (col.get_luminance() - 0.5) * 0.5, 0.8, 1.2)
 			image.set_pixel(x, y, col.lerp(Color(cloth.r * shade, cloth.g * shade, cloth.b * shade), amount))
 			changed += 1
+	var shirt := _paint_shirt_collar(image, source, verts, uvs, indices, cloth)
 	image.save_png(ProjectSettings.globalize_path(dst))
-	print("    cuello de las prendas: %d píxeles al color del abrigo %s (%d triángulos)" % [changed, cloth.to_html(false), triangles])
+	print("    cuello de las prendas: %d píxeles al color del abrigo %s (%d triángulos), %d de cuello de camisa" % [changed, cloth.to_html(false), triangles, shirt])
 	if ResourceLoader.exists(dst):
 		return load(dst)
 	return ImageTexture.create_from_image(image)  # primera corrida: aún no está importada
+
+
+## El cuello de la camisa por detrás: Meshy lo pintó solo adelante y en la nuca dejó una línea blanca rota con motitas entre el saco y
+## la piel. La malla es un cono (el cuello del saco, que sube angostándose hasta radio ~0.09) del que sale el cilindro del cuello (radio
+## ~0.075): la camisa es una franja vertical sobre el cilindro, del cono hasta `_shirt_top` (≈1.6 cm), pareja de la nuca hasta la camisa
+## de adelante (|ángulo| < SHIRT_MAX_ANGLE); en el cono lo claro pasa al paño y arriba de la franja la piel no se toca. La posición 3D de
+## cada píxel sale de sus coordenadas baricéntricas en el triángulo UV.
+const SHIRT_MAX_ANGLE := 125.0  # 0 = nuca, ±180 = garganta; más adelante ya es la camisa con su corbata
+const NECK_RADIUS := 0.089  # del eje (x, z + 0.01): adentro es el cilindro del cuello, afuera el cono del saco
+## Borde de arriba de la camisa (y) según el ángulo: el cono termina en la nuca a y≈1.61 y a los costados más abajo; adelante empalma
+## con el blanco que ya trae la textura (hasta y≈1.56).
+const SHIRT_TOP := [[0.0, 1.634], [45.0, 1.628], [75.0, 1.616], [100.0, 1.598], [125.0, 1.565]]
+## Sobre la camisa, esta franja de piel se limpia: lo que no es piel (motitas grises y oscuras del borde roto) pasa al tono del cuello.
+const SKIN_CLEAN := 0.016
+
+
+func _shirt_top(angle: float) -> float:
+	var a := absf(angle)
+	for i in range(1, SHIRT_TOP.size()):
+		if a <= SHIRT_TOP[i][0]:
+			return lerpf(SHIRT_TOP[i - 1][1], SHIRT_TOP[i][1], inverse_lerp(SHIRT_TOP[i - 1][0], SHIRT_TOP[i][0], a))
+	return SHIRT_TOP[-1][1]
+
+
+func _paint_shirt_collar(image: Image, source: Image, verts: PackedVector3Array, uvs: PackedVector2Array, indices: PackedInt32Array, cloth: Color) -> int:
+	var w := image.get_width()
+	var h := image.get_height()
+	# el blanco de la camisa de adelante (para que la franja de atrás sea la misma tela)
+	var white := Color(0, 0, 0)
+	var white_n := 0
+	var done := PackedByteArray()
+	done.resize(w * h)
+	var jobs: Array = []  # [x, y, ángulo, alto sobre el borde del saco]
+	for t in range(0, indices.size(), 3):
+		var a3 := verts[indices[t]]
+		var b3 := verts[indices[t + 1]]
+		var c3 := verts[indices[t + 2]]
+		var c := (a3 + b3 + c3) / 3.0
+		if c.y < 1.53 or c.y > 1.66 or Vector2(c.x, c.z + 0.01).length() > 0.16:
+			continue
+		var p := [Vector2(uvs[indices[t]].x * w, uvs[indices[t]].y * h), Vector2(uvs[indices[t + 1]].x * w, uvs[indices[t + 1]].y * h),
+			Vector2(uvs[indices[t + 2]].x * w, uvs[indices[t + 2]].y * h)]
+		var center: Vector2 = (p[0] + p[1] + p[2]) / 3.0
+		var grown := [p[0] + (p[0] - center).normalized() * 1.5, p[1] + (p[1] - center).normalized() * 1.5, p[2] + (p[2] - center).normalized() * 1.5]
+		var lo := Vector2i(floori(minf(grown[0].x, minf(grown[1].x, grown[2].x))), floori(minf(grown[0].y, minf(grown[1].y, grown[2].y))))
+		var hi := Vector2i(ceili(maxf(grown[0].x, maxf(grown[1].x, grown[2].x))), ceili(maxf(grown[0].y, maxf(grown[1].y, grown[2].y))))
+		for y in range(maxi(lo.y, 0), mini(hi.y + 1, h)):
+			for x in range(maxi(lo.x, 0), mini(hi.x + 1, w)):
+				var q := Vector2(x + 0.5, y + 0.5)
+				if done[y * w + x] == 1 or not Geometry2D.point_is_inside_triangle(q, grown[0], grown[1], grown[2]):
+					continue
+				done[y * w + x] = 1
+				var bary := _barycentric(q, p[0], p[1], p[2])
+				var pos := a3 * bary.x + b3 * bary.y + c3 * bary.z
+				var angle := rad_to_deg(atan2(pos.x, -(pos.z + 0.01)))
+				var col := source.get_pixel(x, y)
+				if absf(angle) > SHIRT_MAX_ANGLE + 15.0 and col.s < 0.15 and col.v > 0.55 and pos.y < 1.565:
+					white += col
+					white_n += 1
+				if absf(angle) <= SHIRT_MAX_ANGLE:
+					jobs.append([x, y, angle, pos.y, Vector2(pos.x, pos.z + 0.01).length()])
+	white = white / float(white_n) if white_n > 0 else Color(0.86, 0.87, 0.88)
+	# el tono de la piel del cuello, justo arriba de la franja limpia (para tapar las motitas sin dejar un parche de otro color)
+	var skin := Color(0, 0, 0)
+	var skin_n := 0
+	for job: Array in jobs:
+		var col := source.get_pixel(job[0], job[1])
+		var above: float = job[3] - _shirt_top(job[2])
+		if above > SKIN_CLEAN and above < SKIN_CLEAN + 0.02 and job[4] < NECK_RADIUS and _is_skin(col):
+			skin += col
+			skin_n += 1
+	skin = skin / float(skin_n) if skin_n > 0 else Color(0.85, 0.66, 0.56)
+	var painted := 0
+	for job: Array in jobs:
+		var x: int = job[0]
+		var y: int = job[1]
+		var angle: float = job[2]
+		var height: float = job[3]
+		var radius: float = job[4]
+		var top := _shirt_top(angle)
+		if height >= top:
+			var here := image.get_pixel(x, y)
+			if height < top + SKIN_CLEAN and radius < NECK_RADIUS + 0.01 and here.v > 0.2 and not _is_skin(here):  # el pelo (oscuro) se queda
+				image.set_pixel(x, y, skin)  # piel del cuello: sin las motitas del borde roto
+				painted += 1
+			continue  # piel del cuello (y nuca con su pelo)
+		var fade := smoothstep(SHIRT_MAX_ANGLE, SHIRT_MAX_ANGLE - 12.0, absf(angle))  # se funde con la camisa de adelante
+		var col := image.get_pixel(x, y)
+		var on_neck := 1.0 - smoothstep(NECK_RADIUS - 0.003, NECK_RADIUS + 0.003, radius)
+		# la camisa: algo en sombra abajo (el saco la tapa) y limpia arriba; su borde superior se funde 2 mm con la piel
+		var shade := lerpf(0.8, 1.0, smoothstep(top - 0.02, top - 0.008, height))
+		var shirt := Color(white.r * shade, white.g * shade, white.b * shade)
+		var top_blend := 1.0 - smoothstep(top - 0.002, top, height)
+		# en el cono lo claro pasa al paño (lo oscuro se queda); en el cuello, lo que no es camisa (el fundido de arriba) sigue siendo piel
+		var base := col.lerp(cloth if col.v > 0.2 else col, 1.0 - on_neck)
+		image.set_pixel(x, y, col.lerp(base.lerp(shirt, on_neck * top_blend), fade))
+		painted += 1
+	return painted
+
+
+func _is_skin(col: Color) -> bool:
+	return col.s >= 0.16 and col.v > 0.4 and (col.h < 0.12 or col.h > 0.95)
+
+
+## Coordenadas baricéntricas de `q` en el triángulo (a, b, c), también fuera de él (el borde de 1.5 px).
+func _barycentric(q: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+	var v0 := b - a
+	var v1 := c - a
+	var v2 := q - a
+	var den := v0.x * v1.y - v1.x * v0.y
+	if absf(den) < 1e-9:
+		return Vector3(1.0, 0.0, 0.0)
+	var v := (v2.x * v1.y - v1.x * v2.y) / den
+	var u := (v0.x * v2.y - v2.x * v0.y) / den
+	return Vector3(1.0 - v - u, v, u)
+
+
+## ¿Al menos `share` de la ventana de radio `radius` alrededor de (x, y) es paño oscuro?
+func _dark_share(image: Image, x: int, y: int, radius: int, share: float) -> bool:
+	var dark := 0
+	var total := 0
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var px := clampi(x + dx, 0, image.get_width() - 1)
+			var py := clampi(y + dy, 0, image.get_height() - 1)
+			total += 1
+			if image.get_pixel(px, py).v < 0.2:
+				dark += 1
+	return float(dark) / float(total) >= share
 
 
 ## Todas las animaciones de la carpeta anims/ con el nombre de su archivo, los alias y, si falta, un "idle" parado.
@@ -617,6 +775,11 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 	print("== NPC ", id)
 	_hand_droop = float(cfg.get("hand_droop", HAND_DROOP_DEG))
 	_hand_sweep = float(cfg.get("hand_sweep", 0.0))
+	_hand_twist = float(cfg.get("hand_twist", 0.0))
+	_hand_size = float(cfg.get("hand_size", HAND_SIZE))
+	_hand_fat = float(cfg.get("hand_fat", 1.0))
+	_hand_to_cuff = bool(cfg.get("hand_to_cuff", false))
+	_hand_hires = bool(cfg.get("hand_hires", false))
 	var dir_name: String = cfg["dir"]
 	var folder: String = NPC_ROOT + dir_name + "/"
 	# 1. escena base: el FBX de anims/ que trae la malla con skin o, si ninguno la trae, uno cualquiera (solo esqueleto)
@@ -966,6 +1129,15 @@ const HAND_SIZE := 0.88
 var _hand_droop := HAND_DROOP_DEG
 ## Inclinación de la mano hacia la espalda (grados; cfg "hand_sweep").
 var _hand_sweep := 0.0
+## Giro de la mano sobre su largo (grados; cfg "hand_twist"): con el brazo colgando la palma tiene que mirar al muslo, no hacia atrás.
+var _hand_twist := 0.0
+## Tamaño de la mano (cfg "hand_size"; si falta, HAND_SIZE).
+var _hand_size := HAND_SIZE
+## Grosor de palma y dedos (cfg "hand_fat"; 1 = como siempre), centrar la mano en el puño de la manga (cfg "hand_to_cuff": la malla del
+## personaje puede tener la manga ancha y lejos del hueso de la muñeca: sin esto la mano asoma por un costado) y malla más fina (cfg "hand_hires").
+var _hand_fat := 1.0
+var _hand_to_cuff := false
+var _hand_hires := false
 
 
 func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {}) -> ArrayMesh:
@@ -982,7 +1154,7 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 		if bone_name.ends_with("LeftHand") or bone_name.ends_with("RightHand"):
 			hand_bones.append(b)
 	# tamaño de la mano según la estatura (el hueso de la cabeza está a ~92 % de la altura); las medidas de abajo son de 1.78 m
-	var hand_scale := HAND_SIZE
+	var hand_scale := _hand_size
 	var head_bone := -1
 	var toe_bone := -1
 	for b in skeleton.get_bone_count():
@@ -992,7 +1164,7 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 			toe_bone = b
 	if head_bone >= 0 and toe_bone >= 0:  # de la punta del pie a la cabeza (algunos esqueletos tienen el origen en la cadera)
 		var height := (_bone_origin(skeleton, binds, head_bone).y - _bone_origin(skeleton, binds, toe_bone).y) / 0.89
-		hand_scale = clampf(height / 1.78, 0.8, 1.05) * HAND_SIZE
+		hand_scale = clampf(height / 1.78, 0.8, 1.05) * _hand_size
 		print("    manos: estatura %.2f m, escala %.2f" % [height, hand_scale])
 	var is_hand := PackedByteArray()
 	is_hand.resize(verts.size())
@@ -1056,6 +1228,10 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 			f = f.rotated(sweep_axis.normalized(), deg_to_rad(_hand_sweep))
 		var side := (Vector3.BACK - f * Vector3.BACK.dot(f)).normalized()  # hacia el pulgar (al frente en la T-pose, palmas abajo)
 		var palm := (Vector3.DOWN - f * Vector3.DOWN.dot(f) - side * Vector3.DOWN.dot(side)).normalized()  # hacia la palma
+		if _hand_twist != 0.0:  # (el mismo sentido en las dos manos: espejado según el lado)
+			var twist := deg_to_rad(_hand_twist) * signf(wrist.x)
+			side = side.rotated(f, twist)
+			palm = palm.rotated(f, twist)
 		# el puño de la manga puede terminar antes que el hueso de la muñeca (la malla de Meshy): la palma arranca ahí para no dejar hueco
 		var cuff := -0.05
 		for v in verts.size():
@@ -1066,12 +1242,31 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 			if along < -0.001 and along > cuff and (d - f * along).length() < 0.1:
 				cuff = along
 		print("    manga termina a %.3f m de la muñeca" % cuff)
+		var cuff_shift := Vector3.ZERO  # de la muñeca al centro del puño de la manga (perpendicular al antebrazo)
+		if _hand_to_cuff:
+			var ring := Vector3.ZERO
+			var ring_n := 0
+			for v in verts.size():
+				if is_hand[v] == 1 or signf(verts[v].x) != signf(wrist.x):
+					continue
+				var d := verts[v] - wrist
+				var along := d.dot(f)
+				var perp := d - f * along
+				if along < 0.0 and along > cuff - 0.05 and perp.length() < 0.14:
+					ring += perp
+					ring_n += 1
+			if ring_n > 0:
+				cuff_shift = (ring / float(ring_n)).limit_length(0.06)
+			print("    puño: centro a %.3f m del hueso (%d vértices)" % [cuff_shift.length(), ring_n])
 		var base := wrist + f * (minf(cuff, -0.02) - 0.03)  # y se mete un poco en la manga
 		var reach := (wrist + f * 0.085 - base).length()  # la palma llega hasta donde antes
 		# cada pieza: [centro, eje largo, eje lateral, medio largo, medio ancho, medio grueso]; las piezas son elipsoides
 		var parts: Array = [[base + f * reach * 0.5, f, side, reach * 0.5, 0.042, 0.019]]  # palma
 		# muñeca: un tapón que entra 7 cm en la manga; al doblar la muñeca no queda hueco entre la manga y la mano
-		parts.append([wrist + f * -0.035, f, side, 0.06, 0.03, 0.024])
+		if _hand_to_cuff:  # con la mano centrada en el puño el tapón largo asomaba por el costado de la manga: uno corto, más al fondo
+			parts.append([wrist + f * -0.02, f, side, 0.04, 0.026, 0.022])
+		else:
+			parts.append([wrist + f * -0.035, f, side, 0.06, 0.03, 0.024])
 		# dedos (índice a meñique): posición lateral, largo, apertura hacia afuera. Cada uno son dos falanges que se curvan hacia la palma
 		for finger: Array in [[0.032, 0.086, 0.03], [0.011, 0.096, 0.0], [-0.010, 0.088, -0.025], [-0.030, 0.070, -0.055]]:
 			var origin: Vector3 = wrist + f * 0.062 + side * float(finger[0])  # nacen dentro de la palma (antes asomaban sueltos en su punta)
@@ -1093,10 +1288,10 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 			parts.append([thumb_origin + dir * run * 0.5, dir, lateral, run * 0.5 + 0.005, 0.0125, 0.0115])
 			thumb_origin += dir * run
 		for part: Array in parts:  # todo a la escala del personaje, desde la muñeca
-			part[0] = wrist + ((part[0] as Vector3) - wrist) * hand_scale
+			part[0] = wrist + ((part[0] as Vector3) - wrist) * hand_scale + cuff_shift
 			part[3] = float(part[3]) * hand_scale
-			part[4] = float(part[4]) * hand_scale
-			part[5] = float(part[5]) * hand_scale
+			part[4] = float(part[4]) * hand_scale * _hand_fat
+			part[5] = float(part[5]) * hand_scale * _hand_fat
 			var center: Vector3 = part[0]
 			var ax: Vector3 = part[1]
 			var ay: Vector3 = part[2]
@@ -1106,8 +1301,8 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 			var half_wide: float = part[4]
 			var half_thick: float = part[5]
 			var base_index := out_verts.size()
-			var lat := 6
-			var lon := 8
+			var lat := 9 if _hand_hires else 6
+			var lon := 12 if _hand_hires else 8
 			for i in lat + 1:
 				var theta := PI * float(i) / lat
 				for j in lon:

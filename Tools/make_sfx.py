@@ -287,6 +287,27 @@ def stakes_in():
 
 
 @sfx
+def inner_voice():
+    """El pensamiento de Wilmer (`"inner": true` en Dialogues.json): la idea nace dentro de su cabeza. Sin golpes ni clics: un soplo de aire
+    oscuro que se abre despacio, un colchón tonal cálido (dos voces desafinadas apenas) que sube y se disuelve en eco, y un brillo agudo
+    muy suave al final. Entra con una rampa larga para que no se oiga ningún borde."""
+    r = rng("inner_voice")
+    seconds = 1.8
+    n = int(SR * seconds)
+    t = t_axis(seconds)
+    swell = np.sin(np.pi * np.clip(t / seconds, 0, 1)) ** 2.2  # sube y baja sin aristas
+    air = lp(bp(noise(seconds, r), 120, 1800), 1500) * swell * 0.55
+    pad = np.zeros(n)
+    for f0, amp in ((196.0, 0.5), (196.0 * 1.003, 0.4), (294.0, 0.28), (392.0 * 0.998, 0.16)):
+        pad += np.sin(TAU * f0 * t + 0.4 * np.sin(TAU * 0.35 * t)) * amp
+    pad *= swell * 0.5
+    glint = bell(1318, seconds, 0.9, amps=(0.3, 0.18, 0.1, 0.05)) * 0.12
+    glint = np.concatenate([np.zeros(int(SR * 0.35)), glint])[:n] * np.clip((t - 0.35) / 0.4, 0, 1)
+    out = reverb(air + pad + glint, r, 1.1, 0.4)[:n]
+    return fade_edges(lp(out, 5200), 0.18, 0.5)
+
+
+@sfx
 def whoosh_soft():
     r = rng("whoosh_soft")
     n = int(SR * 1.1)
@@ -610,6 +631,35 @@ def sizzle():
         size = r.integers(120, 700)
         pops[at:at + size] += (r.standard_normal(size) * np.exp(-np.arange(size) / (size / 5)) * r.uniform(0.3, 1.2))
     return hiss + hp(pops, 1500) * 0.6
+
+
+@sfx
+def drips():
+    """Lo que queda cuando escampa (truco CAFECONLUCIA): gotas sueltas de techos y toldos cayendo en charcos y en lata, y un hilo de
+    agua lejano por una canaleta. Bucle sin costura: cada gota se coloca de forma circular."""
+    r = rng("drips")
+    seconds = 12.0
+    n = int(SR * seconds)
+    out = np.zeros(n)
+
+    def drop(freq: float, dur: float) -> np.ndarray:
+        # la gota en el agua: un "plic" que sube de tono (la burbuja que se cierra) y se apaga rápido
+        t = t_axis(dur)
+        sweep = freq * (1.0 + 0.9 * (1.0 - np.exp(-t / 0.012)))
+        body = np.sin(TAU * np.cumsum(sweep) / SR) * np.exp(-t / (dur * 0.22))
+        click = hp(r.standard_normal(len(t)), 3000) * np.exp(-t / 0.0015) * 0.25
+        return fade_edges(body + click, 0.0005, 0.01)
+
+    for _ in range(46):
+        at = int(r.uniform(0, seconds) * SR)
+        if r.random() < 0.8:  # en charco
+            snip = drop(r.uniform(700, 1700), r.uniform(0.05, 0.11)) * r.uniform(0.2, 1.0)
+        else:  # en lata o en el toldo: más seco y más agudo
+            snip = bp(r.standard_normal(int(SR * 0.03)), 2500, 7000) * np.exp(-t_axis(0.03) / 0.004) * r.uniform(0.2, 0.6)
+        idx = (at + np.arange(len(snip))) % n
+        out[idx] += snip
+    trickle = am_loop(bp(noise(seconds, r), 900, 3200), seconds, 0.5, 0.5, r) * 0.035  # canaleta a lo lejos
+    return lp(out, 9000) + trickle
 
 
 @sfx

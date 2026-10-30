@@ -44,9 +44,15 @@ enum Mode { WAIT, DRIVE, STOPPING, ARRIVED }
 ## Cuánto (rad) se abre la cámara de persecución hacia el tajo mientras la calle lo bordea.
 @export var pit_look_yaw := -0.4  # negativo: el tajo queda a la derecha
 @export_group("Garita")
-## El taxi se detiene a esta distancia (m) antes del final de la calle y empieza a frenar solo `brake_distance` antes.
+## La línea de parada queda a esta distancia (m) antes del final de la calle (la tranquera de la garita); `brake_distance` antes
+## aparece el aviso de frenar. El jugador maneja hasta el final: el viaje termina cuando él detiene el taxi en la zona de parada
+## (de `PARK_BEFORE` m antes de la línea a `PARK_AFTER` m después, a menos de `PARK_SPEED` m/s). Si se pasa, choca con la tranquera.
 @export var stop_margin := 7.0
 @export var brake_distance := 55.0
+const PARK_BEFORE := 14.0
+const PARK_AFTER := 2.5
+const PARK_SPEED := 0.8
+var _parking := false
 @export_group("Llegada")
 ## Dónde reaparece el Castillo de Lourdes para el plano de llegada (lo fija dev/build_taxi.gd).
 @export var castle_arrival_position := Vector3.ZERO
@@ -355,7 +361,9 @@ func _process_drive(delta: float) -> void:
 		if _say("TAXI_TRAFICO_%d" % (1 + _traffic_index % 2), "traffic", traffic_cooldown):
 			_traffic_index += 1  # se alternan las dos quejas
 	if _car.s >= brake_start_s():
-		_begin_stop()
+		_begin_parking()
+	if _parking:
+		_check_parked()
 
 
 ## Reproduce un comentario de Wilmer si no hay otro en curso (`interrupt`: pisa los comentarios menores) y respeta su enfriamiento.
@@ -448,6 +456,7 @@ func _apply_vehicle(effect: String) -> void:
 		_cheat_model = (load("res://scenes/models/%s.scn" % model_id) as PackedScene).instantiate() as Node3D
 		_cheat_model.name = "CheatModel"
 		visual.add_child(_cheat_model)
+		VehicleLights.dress(_cheat_model, VehicleLights.Mode.ON)
 	if driver != null:
 		driver.visible = effect == ""
 	if passenger != null:
@@ -548,14 +557,34 @@ func _begin_drive() -> void:
 	drive_started.emit()
 
 
-## Llegando a la garita el taxi frena solo (el jugador ya no maneja).
-func _begin_stop() -> void:
-	if mode != Mode.DRIVE:
+## Llegando a la garita: aviso de frenar; el jugador sigue manejando (antes el taxi frenaba solo y parecía manejarse por su cuenta).
+func _begin_parking() -> void:
+	if mode != Mode.DRIVE or _parking:
 		return
-	mode = Mode.STOPPING
+	_parking = true
 	_qte.cancel()
-	_car.begin_stop(stop_s(), park_lateral)
+	_car.set_meta("park_s", stop_s())  # el piloto de las pruebas (tests/taxi_bot.gd) frena para parar aquí
+	GameFlow.show_prompt("FRENA FRENTE A LA GARITA")
+
+
+## ¿Ya se detuvo en la zona de parada? ¿O se pasó y chocó con la tranquera?
+func _check_parked() -> void:
+	var line := stop_s()
+	if _car.s > line + PARK_AFTER:  # se pasó: la tranquera lo para en seco
+		Sfx.play("crash_light", -4.0)
+		_finish_parking()
+	elif _car.s >= line - PARK_BEFORE and absf(_car.speed) < PARK_SPEED:
+		_finish_parking()
+
+
+func _finish_parking() -> void:
+	_parking = false
+	GameFlow.hide_prompt()
+	_car.controllable = false
+	_car.speed = 0.0
+	mode = Mode.STOPPING
 	drive_ended.emit()
+	_on_car_stopped()
 
 
 func _on_car_stopped() -> void:

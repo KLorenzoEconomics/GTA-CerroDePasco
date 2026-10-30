@@ -17,7 +17,6 @@ spread = 2.0
 initial_velocity_min = 16.0
 initial_velocity_max = 20.0
 gravity = Vector3(0, -6, 0)
-collision_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6eyey"]
 transparency = 1
@@ -28,39 +27,39 @@ albedo_color = Color(0.7, 0.8, 0.95, 0.45)
 material = SubResource("StandardMaterial3D_6eyey")
 size = Vector3(0.015, 0.5, 0.015)
 
-[node name="Player" type="CharacterBody3D" unique_id=497416069]
+[node name="Player" type="CharacterBody3D" unique_id=1291159612]
 collision_layer = 2
 script = ExtResource("1_mdl7e")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1345264160]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1038998535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_khinc")
 
-[node name="Visual" type="Node3D" parent="." unique_id=101039842]
+[node name="Visual" type="Node3D" parent="." unique_id=1256539322]
 
-[node name="Model" type="Node3D" parent="Visual" unique_id=1645808476 instance=ExtResource("2_qu4a1")]
+[node name="Model" type="Node3D" parent="Visual" unique_id=283515333 instance=ExtResource("2_qu4a1")]
 script = ExtResource("3_70d11")
 character_id = "nash"
 
-[node name="CameraYaw" type="Node3D" parent="." unique_id=463579571]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+[node name="CameraYaw" type="Node3D" parent="." unique_id=666970102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
 
-[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=846792117]
-transform = Transform3D(1, 0, 0, 0, 0.9800666, 0.19866933, 0, -0.19866933, 0.9800666, 0, 0, 0)
+[node name="CameraPitch" type="Node3D" parent="CameraYaw" unique_id=1861270087]
+transform = Transform3D(1, 0, 0, 0, 0.9950042, 0.09983342, 0, -0.09983342, 0.9950042, 0, 0, 0)
 
-[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=282711610]
-spring_length = 2.3
+[node name="Arm" type="SpringArm3D" parent="CameraYaw/CameraPitch" unique_id=1169983118]
+spring_length = 1.85
 margin = 0.2
 
-[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1914184304]
-h_offset = 0.5
+[node name="Camera3D" type="Camera3D" parent="CameraYaw/CameraPitch/Arm" unique_id=1607483417]
+h_offset = 0.45
 current = true
 fov = 62.0
 
-[node name="EquilibriumVision" type="Node" parent="." unique_id=1490156002]
+[node name="EquilibriumVision" type="Node" parent="." unique_id=394287650]
 script = ExtResource("4_cw2d6")
 
-[node name="Rain" type="GPUParticles3D" parent="." unique_id=559998588 groups=["rain"]]
+[node name="Rain" type="GPUParticles3D" parent="." unique_id=1475512561 groups=["rain"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 0)
 amount = 800
 preprocess = 1.0

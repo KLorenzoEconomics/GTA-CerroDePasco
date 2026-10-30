@@ -55,6 +55,7 @@ $tests = @(
   @{ Name = "Reacciones de Wilmer";      Scene = "res://tests/TestTaxiReactions.tscn";     Extra = $fixed },
   @{ Name = "Truco: auto en el terminal"; Scene = "res://tests/TestCheatCar.tscn";        Extra = $fixed },
   @{ Name = "Sala: ramas tarde";         Scene = "res://tests/TestSalaLate.tscn";          Extra = @() },
+  @{ Name = "Lourdes en la escalera";  Scene = "res://tests/TestLourdesWait.tscn";        Extra = @() },
   @{ Name = "QTE (3 pulsaciones)";       Scene = "res://tests/TestQte.tscn";               Extra = $fixed },
   @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },
   @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },
@@ -63,7 +64,8 @@ $tests = @(
   @{ Name = "Avenida: tráfico y regreso"; Scene = "res://tests/TestAvenue.tscn";            Extra = $fixed },
   @{ Name = "Patio de Paragsha";          Scene = "res://tests/TestParagshaYard.tscn";       Extra = $fixed },
   @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
-  @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed }
+  @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed },
+  @{ Name = "VUELTA AL TAJO (minijuego)";  Scene = "res://tests/TestRace.tscn";              Extra = $fixed }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'
 

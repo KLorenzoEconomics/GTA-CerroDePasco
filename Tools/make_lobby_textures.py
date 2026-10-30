@@ -78,14 +78,33 @@ def floor():
 
 
 def wall():
-    blotch = fbm(5, 3)
-    grain = RNG.random((N, N))
-    streak = fbm(3, 2)[:, :1] * np.ones((1, N))  # vetas verticales muy suaves
-    t = 0.5 + (blotch - 0.5) * 0.9
-    img = mix(np.array([0.84, 0.76, 0.64]), np.array([0.76, 0.68, 0.56]), t)
-    img *= (0.96 + 0.06 * grain)[..., None]
-    img *= (0.98 + 0.04 * streak)[..., None]
-    save("TEX_WALL", img)
+    """Revoque veneciano crema: nubes suaves de dos tonos, vetas de llana en diagonal y grano fino; más contraste y menos naranja que
+    antes. Además del color sale TEX_WALL_N (normal) con el grano y las pasadas de llana, para que la luz rasante le dé relieve.
+    Usa su propia semilla para no cambiar el resto de las texturas."""
+    global RNG
+    saved = RNG
+    RNG = np.random.default_rng(777)
+    try:
+        cloud = fbm(5, 3)
+        mid = fbm(4, 6)
+        grain = RNG.random((N, N))
+        yy, xx = np.mgrid[0:N, 0:N] / N
+        strokes = np.sin((xx * 5.0 + yy * 3.0 + fbm(3, 3) * 2.2) * 2 * np.pi)  # pasadas de llana (periódicas: sin costura)
+        stroke_h = fbm(4, 8) * (0.5 + 0.5 * strokes)
+        t = np.clip(0.5 + (cloud - 0.5) * 1.7 + (mid - 0.5) * 0.5, 0.0, 1.0)
+        img = mix(np.array([0.92, 0.88, 0.79]), np.array([0.76, 0.72, 0.63]), t)  # un poco más claro que antes (0.84/0.66); las manchas siguen
+        img *= (0.93 + 0.14 * stroke_h)[..., None]
+        img *= (0.95 + 0.07 * grain)[..., None]
+        save("TEX_WALL", img)
+        h = 0.55 * stroke_h + 0.35 * mid + 0.25 * grain
+        dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
+        dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
+        k = 5.0
+        nrm = np.stack([-dx * k, dy * k, np.ones_like(h)], axis=-1)
+        nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+        save("TEX_WALL_N", nrm * 0.5 + 0.5)
+    finally:
+        RNG = saved
 
 
 def wood():

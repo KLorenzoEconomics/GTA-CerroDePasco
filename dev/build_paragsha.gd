@@ -265,6 +265,11 @@ static func _textured(tex_name: String, per_meter: float, rough: float, fallback
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE * per_meter
+		var normal := load(LOBBY_ART_DIR + tex_name + "_N.png") as Texture2D  # relieve opcional (TEX_<nombre>_N.png)
+		if normal != null:
+			m.normal_enabled = true
+			m.normal_texture = normal
+			m.normal_scale = 0.45
 	return m
 
 
@@ -492,7 +497,7 @@ static func _lobby(b: Node, root: Node3D) -> void:
 	# muro del fondo con el hueco de la escalera a la sala (x de STAIRS_X - 1.4 a STAIRS_X + 1.4)
 	_piece(b, lobby, "WallBackL", Vector3(14.6, 6, 0.5), Vector3(-3.7, 3, -16), wall_mat, true)
 	_piece(b, lobby, "WallBackR", Vector3(4.6, 6, 0.5), Vector3(8.7, 3, -16), wall_mat, true)
-	_piece(b, lobby, "WallBackTop", Vector3(2.8, 2.7, 0.5), Vector3(STAIRS_X, 4.65, -16), wall_mat)
+	_piece(b, lobby, "WallBackTop", Vector3(2.8, 2.7, 0.5), Vector3(STAIRS_X, 4.65, -16), wall_mat, true)  # sólido: saltando en la escalera se atravesaba
 	for side in [-1.0, 1.0]:
 		_piece(b, lobby, "Wainscot%d" % int(side), Vector3(0.12, 1.2, 23.4), Vector3(side * 10.7, 0.7, -4), wood)
 		_piece(b, lobby, "Trim%d" % int(side), Vector3(0.14, 0.06, 23.4), Vector3(side * 10.7, 1.33, -4), gold)
@@ -751,8 +756,8 @@ static func _sala(b: Node, root: Node3D) -> void:
 	b._box(sala, "Base", Vector3(18.8, SALA_Y - 0.4, 12.8), Vector3(0, (SALA_Y - 0.4) / 2.0, -32.2), Color(0.16, 0.16, 0.19))
 	# Piso de parquet de roble oscuro, paredes de revoque cálido con zócalo de madera y moldura (texturas de assets/lobby/)
 	_piece(b, sala, "Floor", Vector3(18, 0.4, 12), Vector3(0, SALA_Y - 0.2, -32), _textured("TEX_PARQUET", 0.45, 0.5, Color(0.3, 0.22, 0.16), 0.0, Color(0.72, 0.66, 0.6)), true)
-	var plaster := _textured("TEX_WALL", 0.25, 0.85, Color(0.66, 0.58, 0.48), 0.0, Color(0.92, 0.86, 0.78))
-	var panel := _textured("TEX_WOOD", 0.8, 0.3, Color(0.3, 0.17, 0.09), 0.0, Color(0.82, 0.78, 0.74))
+	var plaster := _textured("TEX_WALL", 0.25, 0.85, Color(0.66, 0.58, 0.48), 0.0, Color(0.98, 0.94, 0.88))
+	var panel := _textured("TEX_WOOD", 0.8, 0.3, Color(0.3, 0.17, 0.09), 0.0, Color(1.0, 0.94, 0.88))
 	var brass := _pbr(Color(0.85, 0.68, 0.3), 0.28, 0.85)
 	_piece(b, sala, "WallL", Vector3(0.4, 5, 12), Vector3(-9, SALA_Y + 2.5, -32), plaster, true)
 	_piece(b, sala, "WallR", Vector3(0.4, 5, 12), Vector3(9, SALA_Y + 2.5, -32), plaster, true)
@@ -851,6 +856,8 @@ static func _sala(b: Node, root: Node3D) -> void:
 	_light(sala, "SalaLightSouth", Vector3(0, SALA_Y + 3.6, -28.5), 1.6, 9.0, Color(1.0, 0.9, 0.72))
 	_light(sala, "SalaLightWest", Vector3(-6.0, SALA_Y + 3.2, -32), 1.2, 8.0, Color(1.0, 0.82, 0.6))  # relleno cálido a los lados de la mesa
 	_light(sala, "SalaLightEast", Vector3(6.0, SALA_Y + 3.2, -32), 1.2, 8.0, Color(1.0, 0.82, 0.6))
+	_light(sala, "SalaWallWest", Vector3(-7.4, SALA_Y + 1.6, -32), 0.9, 6.5, Color(1.0, 0.9, 0.74))  # relleno bajo: las paredes y el zócalo no se pierden en la sombra
+	_light(sala, "SalaWallEast", Vector3(7.4, SALA_Y + 1.6, -32), 0.9, 6.5, Color(1.0, 0.9, 0.74))
 	_light(sala, "SalaLightWindow", Vector3(0, SALA_Y + 2.4, -37.0), 0.7, 7.0, Color(0.6, 0.72, 0.95))  # luz fría de la noche junto al ventanal
 	# Cámara de la sala: plano abierto y plano del ventanal (ver sala_camera.gd)
 	var sala_cam := Camera3D.new()

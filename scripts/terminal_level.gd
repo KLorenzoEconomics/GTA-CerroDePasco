@@ -240,6 +240,10 @@ func _on_node_finished(node_id: String) -> void:
 ## avenida (junto al taxi de Wilmer, mirando al oeste como el carril norte, sin tocar los carriles de los autos). Con E se pasa
 ## directo a manejarlo: no hay charla con Wilmer. WILMERVUELVE lo quita y vuelve el taxi de Wilmer.
 const CHEAT_CAR_POS := Vector3(-19.0, 0.0, 48.6)
+## Hasta dónde llegan las carpas de la vereda (StallW/StallE de dev/build_terminal_town.gd: alero y cuerdas); el vehículo queda
+## por delante con este margen (el bus de CAMIONAZO, de 10.6 m, se metía bajo el alero de la carpa amarilla del este).
+const STALLS_FRONT_Z := 48.2
+const STALLS_CLEARANCE := 0.3
 ## Medio largo y medio ancho de cada vehículo (los mismos de taxi_level.gd: VEHICLE_BODY).
 const CHEAT_CAR_HALF := {"bus": Vector2(5.3, 1.3), "toyota": Vector2(2.6, 0.97), "negro": Vector2(2.25, 0.88), "wilmer": Vector2(2.1, 0.88), "combi": Vector2(2.4, 0.95)}
 var _cheat_car: Node3D
@@ -265,7 +269,7 @@ func _refresh_cheat_car() -> void:
 	_cheat_car = Node3D.new()
 	_cheat_car.name = "CheatCar"
 	add_child(_cheat_car)
-	_cheat_car.global_position = CHEAT_CAR_POS
+	_cheat_car.global_position = Vector3(CHEAT_CAR_POS.x, CHEAT_CAR_POS.y, maxf(CHEAT_CAR_POS.z, STALLS_FRONT_Z + half.y + STALLS_CLEARANCE))
 	_cheat_car.rotation_degrees.y = 90.0  # la trompa al oeste, como el carril norte de la avenida
 	_cheat_car.add_child((load(model_path) as PackedScene).instantiate())
 	var body := StaticBody3D.new()  # sólido: Nash no lo atraviesa
@@ -304,11 +308,13 @@ func _ambient_sound() -> void:
 	Sfx.attach_loop_3d(get_node_or_null("AnticuchoStandGroup") as Node3D, "sizzle", -7.0, 1.0, 16.0, 3.0)
 	Sfx.attach_loop_3d(get_node_or_null("BusNW1") as Node3D, "engine_diesel", -17.0, 0.75, 30.0, 5.0)
 	_ticket_radio()
+	_market_cumbia()
 
 
 ## Frases de quien maneja cuando Nash se le para delante (TERM_CRUZA_*: CHOFER en los autos, COBRADOR_BUS en los buses); van
-## rotando por tipo para no repetir seguido y hay una pausa entre reclamos.
-const CRUZA_COOLDOWN := 6.0
+## rotando por tipo para no repetir seguido y hay una pausa entre reclamos. Si Nash se queda plantado el auto vuelve a reclamar
+## (TrafficCar.BLOCKED_COMPLAIN_EVERY), cada vez con un bocinazo más largo.
+const CRUZA_COOLDOWN := 5.0
 var _cruza_last := -100.0
 var _cruza_next := {"CHOFER": 0, "COBRADOR_BUS": 0}
 
@@ -330,7 +336,8 @@ func _on_blocked_by_player(car: Node3D) -> void:
 	_cruza_last = now
 	var pick: String = options[int(_cruza_next[speaker]) % options.size()]
 	_cruza_next[speaker] = int(_cruza_next[speaker]) + 1
-	Sfx.play_3d("horn", car.global_position, -3.0, randf_range(0.92, 1.05), 60.0)
+	var insisting := int(car.get("complaints")) > 1  # ya le reclamó y Nash sigue ahí: bocinazo largo
+	Sfx.play_3d("horn_long" if insisting else "horn", car.global_position, -2.0 if insisting else -3.0, randf_range(0.92, 1.05), 60.0)
 	DialogueManager.play_node(pick)
 
 
@@ -384,6 +391,81 @@ func _ticket_radio() -> void:
 	radio.bus = Sfx.BUS_AMBIENT
 	office.add_child(radio)
 	radio.play(randf() * 60.0)
+
+
+## La feria del pasaje del norte tiene su parlante: la misma cumbia que pone Wilmer en el taxi (radio PASCO CHICHA,
+## assets/audio/music/radio_cumbia.ogg) a todo volumen desde un puesto. Fuerte en la boca del pasaje, se apaga hacia el patio; suena
+## por el bus "Parlante" (un parlante barato: sin graves ni brillo, un poco saturado, con el eco entre los edificios).
+const MARKET_SPEAKER_POS := Vector3(2.6, 2.4, -24.0)  # sobre el toldo del primer puesto del lado este, mirando a la boca
+const MARKET_BUS := "Parlante"
+
+
+func _market_cumbia() -> void:
+	var path := AssetFolder.find_file("res://assets/audio/music", "radio_cumbia", AssetFolder.AUDIO_EXTS)
+	if path == "" or DisplayServer.get_name() == "headless":
+		return
+	_ensure_market_bus()
+	var speaker := Node3D.new()
+	speaker.name = "MarketSpeaker"
+	add_child(speaker)
+	speaker.position = MARKET_SPEAKER_POS
+	speaker.rotation.y = deg_to_rad(-20.0)
+	var cabinet := MeshInstance3D.new()  # la caja negra del parlante con su rejilla
+	var box := BoxMesh.new()
+	box.size = Vector3(0.42, 0.62, 0.34)
+	cabinet.mesh = box
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.05, 0.05, 0.055)
+	black.roughness = 0.7
+	cabinet.material_override = black
+	speaker.add_child(cabinet)
+	var grill := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.15
+	cone.bottom_radius = 0.15
+	cone.height = 0.02
+	grill.mesh = cone
+	grill.rotation.x = PI / 2.0
+	grill.position = Vector3(0.0, -0.06, 0.175)
+	var grey := StandardMaterial3D.new()
+	grey.albedo_color = Color(0.16, 0.16, 0.17)
+	grey.roughness = 0.95
+	grill.material_override = grey
+	speaker.add_child(grill)
+	var player := AudioStreamPlayer3D.new()
+	player.name = "Cumbia"
+	player.stream = AssetFolder.looped(AssetFolder.load_audio(path))
+	player.volume_db = 2.0
+	player.unit_size = 7.0
+	player.max_distance = 48.0
+	player.attenuation_filter_cutoff_hz = 2800.0  # desde el patio llega apagada, entre los puestos y los edificios
+	player.bus = MARKET_BUS
+	speaker.add_child(player)
+	player.play(randf() * 60.0)
+
+
+func _ensure_market_bus() -> void:
+	if AudioServer.get_bus_index(MARKET_BUS) != -1:
+		return
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, MARKET_BUS)
+	AudioServer.set_bus_send(bus, Sfx.BUS_AMBIENT)
+	var high := AudioEffectHighPassFilter.new()
+	high.cutoff_hz = 160.0
+	var low := AudioEffectLowPassFilter.new()
+	low.cutoff_hz = 7000.0
+	var drive := AudioEffectDistortion.new()
+	drive.mode = AudioEffectDistortion.MODE_OVERDRIVE
+	drive.drive = 0.18
+	drive.post_gain = -2.0
+	var room := AudioEffectReverb.new()
+	room.room_size = 0.45
+	room.damping = 0.6
+	room.wet = 0.14
+	room.dry = 0.95
+	for effect: AudioEffect in [high, low, drive, room]:
+		AudioServer.add_bus_effect(bus, effect)
 
 
 func _wait_free(seconds: float) -> void:

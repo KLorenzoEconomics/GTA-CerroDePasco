@@ -125,3 +125,12 @@ func _fade(index: int, target_db: float, seconds: float, stop_when_done: bool) -
 	tween.tween_property(player, "volume_db", target_db, maxf(seconds, 0.01))
 	if stop_when_done:
 		tween.tween_callback(player.stop)
+
+
+## Al cerrar se paran los temas y se sueltan sus streams (un .ogg sonando al salir quedaba "en uso" y Godot lo avisaba como error).
+func _exit_tree() -> void:
+	for player in _players:
+		player.stop()
+		player.stream = null
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(150)  # el hilo de audio (dummy) suelta los playbacks parados en su siguiente mezcla

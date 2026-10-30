@@ -405,7 +405,7 @@ Solo cambia la 02 por la regla del porcentaje. Las demás ya funcionan y cierran
 
 | LineId | Hablante | Tipo | Texto nuevo | Estado |
 |---|---|---|---|---|
-| CHEAT_LLAMADA_LUCIA_01 | LUCIA | normal | ¿Ya te vas, Nash? Pensé que los economistas se quedaban a ver los resultados. | IGUAL |
+| CHEAT_LLAMADA_LUCIA_01 | LUCIA | normal | ¿Ya te vas, Nash? (texto anterior; la llamada se reescribió en la iteración 39) | IGUAL |
 | CHEAT_LLAMADA_LUCIA_02 | NASH | normal | Los resultados ya los vi. Ocho por ciento de aumento y dos años de paz. | CAMBIA |
 | CHEAT_LLAMADA_LUCIA_03 a _11 | — | — | sin cambios | IGUAL |
 

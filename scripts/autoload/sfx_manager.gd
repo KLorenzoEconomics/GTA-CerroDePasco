@@ -10,7 +10,7 @@ extends Node
 ##   WALK / RUN         pasos de Nash; cada vez que EMPIEZA a caminar o a correr (o cambia de uno a otro) el sonido se reinicia
 ##                      desde el principio, y se corta al detenerse (`footsteps`, llamado por player.gd).
 ##   lluvia_recortada   la lluvia de fondo: suena en cada escena con lluvia, apagada (filtro paso-bajo) dentro del auto, del lobby
-##                      y de la sala, y se va con fundido al epílogo (`_update_ambience`).
+##                      y de la sala, y se va con fundido al epílogo (`_update_ambience`). `rain_strength` la baja cuando escampa.
 ##   protesta           los mineros: se oyen en el patio de la empresa y, más lejos y apagados, en el lobby, la sala y la llegada
 ##                      del taxi; suben cuando la protesta se agita (`set_protest`, lo maneja paragsha_level.gd).
 ##
@@ -49,6 +49,9 @@ const STEP_START := 0.19
 const STEP_DB := {"walk": -3.0, "run": -4.0}
 
 var enabled := true
+## Cuánto llueve (1 = la lluvia de siempre, 0 = escampó): la lluvia baja de volumen y se oye más lejana (paragsha_level.gd la
+## baja con el truco CAFECONLUCIA). Cada escena nueva vuelve a 1.
+var rain_strength := 1.0
 ## Efectos cargados (clave -> AudioStream o null si no existe) y su versión con bucle.
 var _streams: Dictionary = {}
 var _looped: Dictionary = {}
@@ -117,6 +120,32 @@ func _setup_buses() -> void:
 	_make_bus(BUS_RAIN, 0.0, 20500.0)
 	_make_bus(BUS_PROTEST, 0.0, 20500.0)
 	_make_bus(BUS_INTERIOR, 0.0, 1800.0)
+	# Limitador al final de todo: una voz con "gain_db" sobre el motor y la lluvia pasaba de 0 dBFS y se oía rota (saturada).
+	var master := AudioServer.get_bus_index("Master")
+	var has_limiter := false
+	for i in AudioServer.get_bus_effect_count(master):
+		has_limiter = has_limiter or AudioServer.get_bus_effect(master, i) is AudioEffectHardLimiter
+	if not has_limiter:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -0.5
+		limiter.release = 0.12
+		AudioServer.add_bus_effect(master, limiter)
+
+
+## Mientras suena una voz, todo lo demás (efectos, ambiente, lluvia, protesta, el interior del auto) baja DUCK_DB: los diálogos se
+## entienden sin tener que subirles el volumen. Entra rápido y vuelve despacio, sin bombeo entre frase y frase.
+const DUCK_DB := -6.0
+const DUCK_BUSES: Array[String] = [BUS_SFX, BUS_AMBIENT, BUS_RAIN, BUS_PROTEST, BUS_INTERIOR]
+var _duck := 0.0
+
+
+func _update_duck(delta: float) -> void:
+	var talking := DialogueManager.voice_playing()
+	_duck = move_toward(_duck, DUCK_DB if talking else 0.0, (36.0 if talking else 7.0) * delta)
+	for bus_name in DUCK_BUSES:
+		var index := AudioServer.get_bus_index(bus_name)
+		if index != -1:
+			AudioServer.set_bus_volume_db(index, _duck)
 
 
 ## Crea el bus (si no existe) enviado a Master; con `cutoff` > 0 le pone un filtro paso-bajo.
@@ -452,7 +481,7 @@ func _compute_mode() -> String:
 			return "car" if path.ends_with("Intro.tscn") else "off"
 		GameFlow.State.TERMINAL:
 			return "out" if _player_rain_on(scene) else "car"
-		GameFlow.State.TAXI:
+		GameFlow.State.TAXI, GameFlow.State.RACE:
 			return "taxi"
 		GameFlow.State.PARAGSHA, GameFlow.State.NEGOTIATION, GameFlow.State.ENDING:
 			if _player_rain_on(scene):
@@ -471,8 +500,13 @@ func _update_ambience(delta: float) -> void:
 	if mode != _rain_mode:
 		_rain_mode = mode
 	var info: Dictionary = RAIN_MODES[mode]
-	_rain_db = move_toward(_rain_db, float(info["db"]), AMBIENT_RATE * delta)
-	_rain_cut = lerpf(_rain_cut, float(info["cut"]), 1.0 - exp(-3.0 * delta))
+	var rain_target := float(info["db"])
+	var cut_target := float(info["cut"])
+	if rain_strength < 1.0:  # escampando: más baja y sin el siseo agudo (la lluvia fina suena lejos)
+		rain_target = maxf(rain_target + linear_to_db(maxf(rain_strength, 0.0005)), SILENT_DB)
+		cut_target = minf(cut_target, lerpf(2200.0, 20500.0, rain_strength * rain_strength))
+	_rain_db = move_toward(_rain_db, rain_target, AMBIENT_RATE * delta)
+	_rain_cut = lerpf(_rain_cut, cut_target, 1.0 - exp(-3.0 * delta))
 	_set_cutoff(BUS_RAIN, _rain_cut)
 	if _rain_db > SILENT_DB + 1.0:
 		if not loop_active("rain") and has("lluvia_recortada"):
@@ -565,9 +599,11 @@ func _process(delta: float) -> void:
 	if id != _scene_id:
 		_scene_id = id
 		_gait = 0  # el jugador de la escena nueva vuelve a avisar si camina
+		rain_strength = 1.0
 		stop_scene_loops(0.3)
 	_ambience_timer += delta
 	_update_ambience(delta)
+	_update_duck(delta)
 	var done: Array[String] = []
 	for channel: String in _loops:
 		var info: Dictionary = _loops[channel]

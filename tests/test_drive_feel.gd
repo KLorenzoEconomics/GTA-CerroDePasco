@@ -120,7 +120,7 @@ func _ready() -> void:
 	Input.action_press("move_right")
 	Input.action_press("move_forward")
 	var scraped := false
-	var sparks := _car.get_node("RailSparks") as GPUParticles3D
+	var sparks := _car.get_node("Sparks/RailSparks") as GPUParticles3D
 	for i in 100:
 		await get_tree().physics_frame
 		scraped = scraped or sparks.emitting
