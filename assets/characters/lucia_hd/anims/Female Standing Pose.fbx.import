@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dmbfvmw1ry7m1"
-path="res://.godot/imported/Breathing Idle.fbx-42ded94000b67e4f4ab442bcf77ecb2e.scn"
+uid="uid://bob5phm35fl8e"
+path="res://.godot/imported/Female Standing Pose.fbx-319cadea1b882200d7b90c256c025f0b.scn"
 
 [deps]
 
-source_file="res://assets/characters/lucia_hd/anims/Breathing Idle.fbx"
-dest_files=["res://.godot/imported/Breathing Idle.fbx-42ded94000b67e4f4ab442bcf77ecb2e.scn"]
+source_file="res://assets/characters/lucia_hd/anims/Female Standing Pose.fbx"
+dest_files=["res://.godot/imported/Female Standing Pose.fbx-319cadea1b882200d7b90c256c025f0b.scn"]
 
 [params]
 

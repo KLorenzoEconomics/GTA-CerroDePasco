@@ -8164,7 +8164,7 @@ shape = SubResource("CapsuleShape3D_31vur")
 [node name="SpeakerActor" type="Node" parent="Sala/Lucia" unique_id=181074524]
 script = ExtResource("25_0ewtp")
 speaker_id = "LUCIA"
-focus_height = 1.52
+focus_height = 1.6
 
 [node name="LourdesSala" type="StaticBody3D" parent="Sala" unique_id=1378532812]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.89, 4.725, -31.8)

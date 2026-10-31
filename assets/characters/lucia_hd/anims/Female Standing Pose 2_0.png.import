@@ -2,10 +2,11 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1yi2l4g340aa"
-path="res://.godot/imported/Breathing Idle_0.png-856d049b915409ddba3d56a781928794.ctex"
+uid="uid://dqr77te1rdrxq"
+path.s3tc="res://.godot/imported/Female Standing Pose 2_0.png-08ef2ae3cac97f1b6c7c7e9839e2629a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dedd6f78ef421489208c3a9dfacd35c5"
@@ -13,12 +14,12 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/characters/lucia_hd/anims/Breathing Idle_0.png"
-dest_files=["res://.godot/imported/Breathing Idle_0.png-856d049b915409ddba3d56a781928794.ctex"]
+source_file="res://assets/characters/lucia_hd/anims/Female Standing Pose 2_0.png"
+dest_files=["res://.godot/imported/Female Standing Pose 2_0.png-08ef2ae3cac97f1b6c7c7e9839e2629a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

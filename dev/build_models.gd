@@ -22,10 +22,15 @@ const CHAR_MAX_TRIS := 35000
 const CHARACTERS := {
 	"nash": {"title": "Nash", "idle_from": "talking"},
 	"wilmer": {"title": "Wilmer", "idle_from": "telling_a_secret"},
-	"lucia": {"title": "Lucia", "idle_from": "talking"},
-	# La Lucía de alta resolución (VUELTA AL TAJO): la malla de 40 000 triángulos ya viene con skin de Mixamo y no se reduce;
-	# textura de 2048 px con mapa de normales y de rugosidad. La historia sigue usando "lucia".
-	"lucia_hd": {"title": "LuciaHD", "idle_from": "talking", "max_tris": 40000, "normal": true, "roughness": true},
+	# La Lucía de la historia, de la carrera y de los finales es la de alta resolución (assets/characters/lucia_hd/): la malla de
+	# 40 000 triángulos ya viene con skin de Mixamo y no se reduce; textura de 2048 px con mapa de normales y de rugosidad.
+	# Sale como scenes/models/lucia.scn (`scene`) con character_id "lucia": nada del juego tuvo que cambiar de nombre.
+	# Su reposo sale de la pose "Female Standing Pose" de Mixamo (la mano en la cadera) con una respiración suave: el "Breathing Idle"
+	# de Mixamo la hacía ver masculina. "Female Standing Pose 2" es la variante con los brazos caídos (idle_from: female_standing_pose_2).
+	"lucia_hd": {"title": "Lucia", "scene": "lucia", "character_id": "lucia", "idle_from": "female_standing_pose", "max_tris": 40000,
+		"normal": true, "roughness": true},
+	# La Lucía anterior (assets/characters/lucia/) se conserva como scenes/models/lucia_vieja.scn; el juego ya no la usa.
+	"lucia": {"title": "LuciaVieja", "scene": "lucia_vieja", "character_id": "lucia_vieja", "idle_from": "talking"},
 	"valdivia": {"title": "Valdivia", "idle_from": "talking"},
 	"lourdes": {"title": "Lourdes", "idle_from": "talking"},
 }
@@ -343,7 +348,7 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = cfg["title"]
 	root.set_script(load(CHAR_SCRIPT))
-	root.set("character_id", id)
+	root.set("character_id", cfg.get("character_id", id))
 	var old_player := base.get_node_or_null("AnimationPlayer")
 	if old_player != null:
 		base.remove_child(old_player)
@@ -364,7 +369,7 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	_foot_fix = _make_foot_fix(skeleton) if id == "nash" else {}
 	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans))
 	_foot_fix = {}
-	_save_scene(root, OUT_DIR + id + ".scn")
+	_save_scene(root, OUT_DIR + str(cfg.get("scene", id)) + ".scn")
 
 
 ## Cuello de las prendas de Nash (espacio de Mixamo, mira a +Z): alrededor del cuello, por detrás y a los costados, a la altura del

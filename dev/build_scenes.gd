@@ -24,7 +24,7 @@ const MODEL_DIR := "res://scenes/models/"
 ## Dónde queda sentado Wilmer en el taxi (volante a la izquierda).
 const DRIVER_SEAT := Vector3(-0.42, 0.18, 0.05)
 const PASSENGER_SEAT := Vector3(0.4, 0.14, 0.75)
-const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.52, "valdivia": 1.78, "lourdes": 1.63,
+const FACE_HEIGHT := {"nash": 1.74, "wilmer": 1.6, "lucia": 1.6, "valdivia": 1.78, "lourdes": 1.63,
 	"npc_cobrador_1": 1.6, "npc_cobrador_2": 1.68, "npc_cobrador_3": 1.77, "npc_anticuchera": 1.5}
 
 var _mats: Dictionary = {}

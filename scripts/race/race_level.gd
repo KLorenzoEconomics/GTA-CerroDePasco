@@ -35,9 +35,9 @@ const VEHICLES := {
 		"max": 27.0, "accel": 16.0, "desc": "El sedán que dejó a Nash en el terminal. Rápido y discreto."},
 }
 const ORDER := ["taxi", "bus", "toyota", "combi", "negro"]
-## Quién maneja el vehículo del jugador: la Lucía de alta resolución (scenes/models/lucia_hd.scn, con la animación de manejar).
-## La historia usa la otra Lucía ("lucia"); con "" el taxi vuelve a llevar a Wilmer y los demás vehículos van sin conductor.
-const DRIVER_MODEL := "lucia_hd"
+## Quién maneja el vehículo del jugador: la Lucía de siempre (scenes/models/lucia.scn, con la animación de manejar).
+## Es la misma Lucía de la historia (scenes/models/lucia.scn); con "" el taxi vuelve a llevar a Wilmer y los demás vehículos van sin conductor.
+const DRIVER_MODEL := "lucia"
 
 ## Parrilla: el jugador a la izquierda y el rival, un poco adelante, a la derecha.
 const GRID_S := 3.0
