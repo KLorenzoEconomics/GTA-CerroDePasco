@@ -73,16 +73,23 @@ static func build(b: Node) -> void:
 	b._save(root, "res://scenes/Paragsha.tscn")
 
 
-## Los mineros cierran la entrada a las oficinas como un LABERINTO: tres filas de mineros de Meshy (con sus carteles hechos a mano y
-## los puños en alto) de lado a lado del patio, cada una con un hueco en un extremo distinto, para que el jugador tenga que zigzaguear
-## entre ellas (el hueco de cada fila está del lado contrario al de la anterior). Cada tramo es un `CrowdFill` con su pared invisible.
-## Detrás de la última fila, la banderola. Filas: [z, x del centro del hueco].
-const MAZE_ROWS := [[29.0, 10.0], [23.0, -10.0], [17.0, 8.0]]
+## Los mineros cierran la entrada a las oficinas con TRES CORDONES de lado a lado del patio (el laberinto): filas de mineros de Meshy, hombro con hombro,
+## con sus carteles hechos a mano y los puños en alto, cada una con UN hueco ancho y a la vista, del lado contrario al de la anterior, para que el jugador
+## zigzaguee de un hueco al siguiente. Cada fila se arma en grupos cortos (`MAZE_CHUNK` m: así el juego solo dibuja los que se ven) a una distancia pareja
+## y es sólida DONDE SE VE CADA MINERO (una cápsula por minero, ver `CrowdFill.solid`): ni paredes invisibles ni huecos escondidos; el hueco mide
+## `2 * MAZE_GAP_HALF` entre los hombros de los mineros de sus dos lados. Junto a cada hueco la fila es doble (más espesa) y cuelga un farol cálido que
+## marca el camino. Detrás de la última fila, la banderola. Filas: [z, x del centro del hueco].
+const MAZE_ROWS := [[29.0, 8.0], [23.0, -6.0], [17.0, 4.0]]
+## Separación (m) entre minero y minero de una fila, ancho de cada cápsula y a qué distancia (m) de cada hueco la fila es doble.
+const MAZE_SPACING := 0.66
+const MAZE_BODY_RADIUS := 0.3
+const MAZE_DOUBLE_NEAR := 7.0
+const MAZE_CHUNK := 9.0
 ## Toldo de plástico sobre un tramo de mineros (vigilia bajo la lluvia): lona azul o amarilla un poco caída hacia el sur, con palos
 ## de eucalipto a los costados y amarrada con soguillas; la lluvia de la explanada choca con él (GPUParticlesCollisionBox3D) y abajo
 ## no llueve.
 const TARP_COLORS := [Color(0.13, 0.32, 0.62), Color(0.86, 0.66, 0.12), Color(0.13, 0.36, 0.56)]
-const TARP_HEIGHT := 3.75  # sobre los carteles en alto
+const TARP_HEIGHT := 4.45  # sobre los carteles en alto (el más alto llega a ~4.0 m)
 const TARP_DEPTH := 3.2
 
 
@@ -137,7 +144,7 @@ const BANNER_X := -3.5
 const BANNER_SIZE := Vector2(6.4, 1.15)
 const BANNER_BOTTOM := 1.55
 const BANNER_ART := "res://assets/signs/BANNER_PARAMOS.png"
-const MAZE_GAP_HALF := 1.7
+const MAZE_GAP_HALF := 2.0
 const MAZE_X := 34.0
 
 static func _entrance_maze(b: Node, ext: Node3D) -> void:
@@ -145,43 +152,58 @@ static func _entrance_maze(b: Node, ext: Node3D) -> void:
 	for row_index in MAZE_ROWS.size():
 		var z: float = MAZE_ROWS[row_index][0]
 		var gap: float = MAZE_ROWS[row_index][1]
+		var chunk_index := 0
 		# dos tramos: del cerco oeste al hueco y del hueco al cerco este
 		var segments := [[-MAZE_X, gap - MAZE_GAP_HALF], [gap + MAZE_GAP_HALF, MAZE_X]]
 		for seg_index in 2:
 			var x0: float = segments[seg_index][0]
 			var x1: float = segments[seg_index][1]
-			var length := x1 - x0
-			seed_value += 17
-			var crowd := MultiMesh.new()
-			crowd.transform_format = MultiMesh.TRANSFORM_3D
-			crowd.mesh = _miner_mesh("relaxed")
-			crowd.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
-			var node := MultiMeshInstance3D.new()
-			node.name = "MazeRow%d_%d" % [row_index, seg_index]
-			node.set_script(load(SCRIPT_DIR + "crowd_fill.gd"))
-			node.multimesh = crowd
-			node.set("count", int(length / 1.15))
-			node.set("x_range", Vector2(x0 + 0.5, x1 - 0.5))
-			node.set("z_range", Vector2(z - 0.55, z + 0.55))
-			node.set("seed_value", seed_value)
-			node.set("clear_half_width", 0.0)
-			node.set("sign_share", 0.3)
-			node.set("raised_share", 0.3)
-			node.set("face_yaw", 0.0)  # de cara al sur: a quien llega a la explanada
-			node.set("sway", 0.05)
-			node.set("animated_count", 8 if row_index == 0 else 6)  # mineros con esqueleto: gritan, levantan el puño, respiran
-			ext.add_child(node)
-			var fist := MultiMesh.new()
-			fist.transform_format = MultiMesh.TRANSFORM_3D
-			fist.mesh = _miner_mesh("fist")
-			fist.custom_aabb = AABB(Vector3(-40, -1, 0), Vector3(80, 4, 60))
-			var fist_node := MultiMeshInstance3D.new()
-			fist_node.name = "Raised"
-			fist_node.multimesh = fist
-			node.add_child(fist_node)
-			# la pared (invisible) que los hace sólidos
-			b._wall(ext, "MazeWall%d_%d" % [row_index, seg_index], Vector3(length, 3.0, 1.2), Vector3((x0 + x1) * 0.5, 1.5, z))
+			var chunks := maxi(int(ceil((x1 - x0) / MAZE_CHUNK)), 1)
+			for k in chunks:
+				var a: float = x0 + (x1 - x0) * float(k) / float(chunks)
+				var c: float = x0 + (x1 - x0) * float(k + 1) / float(chunks)
+				# los centros van de un hombro a otro: el primero y el último rozan el borde del grupo (los vecinos quedan pegados, 2 radios)
+				var near_gap := absf((a + c) * 0.5 - gap) < MAZE_GAP_HALF + MAZE_DOUBLE_NEAR
+				seed_value += 17
+				var crowd := MultiMesh.new()
+				crowd.transform_format = MultiMesh.TRANSFORM_3D
+				crowd.mesh = _miner_mesh("relaxed")
+				var node := MultiMeshInstance3D.new()
+				node.name = "MazeRow%d_%d" % [row_index, chunk_index]
+				chunk_index += 1
+				node.set_script(load(SCRIPT_DIR + "crowd_fill.gd"))
+				node.multimesh = crowd
+				node.set("line_spacing", MAZE_SPACING)
+				node.set("scatter", 0.45)  # fuera de línea: unos adelantan, otros se quedan atrás, cada uno mira para donde le da la gana
+				node.set("yaw_range", 0.8)
+				node.set("rank_gaps", 0.2 if near_gap else 0.5)
+				node.set("sign_max_lift", 0.3)
+				node.set("sign_min_gap", 1.75)
+				node.set("emotes", true)
+				node.set("chant", true)  # la consigna recorre el cordón en oleadas: gritan, saltan y suben el puño
+				node.set("ranks", 2)  # fila de atrás: más espesa junto a los huecos y rala en el resto
+				node.set("rank_depth", 0.55)
+				node.set("solid", true)
+				node.set("body_radius", MAZE_BODY_RADIUS)
+				node.set("x_range", Vector2(a + MAZE_BODY_RADIUS, c - MAZE_BODY_RADIUS))
+				node.set("z_range", Vector2(z, z))
+				node.set("seed_value", seed_value)
+				node.set("sign_share", 0.32 if near_gap else 0.2)
+				node.set("raised_share", 0.3)
+				node.set("face_yaw", 0.0)  # de cara al sur: a quien llega a la explanada
+				node.set("sway", 0.04)
+				node.set("animated_count", 3 if near_gap else 2)  # mineros con esqueleto: respiran y gritan la consigna con la ola
+				ext.add_child(node)
+				var fist := MultiMesh.new()
+				fist.transform_format = MultiMesh.TRANSFORM_3D
+				fist.mesh = _miner_mesh("fist")
+				var fist_node := MultiMeshInstance3D.new()
+				fist_node.name = "Raised"
+				fist_node.multimesh = fist
+				node.add_child(fist_node)
 			_tarp(ext, "Tarp%d_%d" % [row_index, seg_index], x0, x1, z, row_index + seg_index)
+		# un farol cálido sobre cada hueco, a la altura del toldo: se ve de lejos y marca por dónde se pasa
+		b._lamp(ext, "MazeLamp%d" % row_index, Vector3(gap, 3.3, z + 1.2), 2.6, 11.0, Color(1.0, 0.78, 0.5), false)
 	# Lluvia sobre la explanada que se ve desde dentro por los ventanales del lobby (la que sigue al jugador se apaga bajo techo)
 	var facade_rain: GPUParticles3D = b._rain(ext, Vector3(0, 11, 24))
 	facade_rain.name = "FacadeRain"
@@ -192,7 +214,7 @@ static func _entrance_maze(b: Node, ext: Node3D) -> void:
 	# Banderola "8 % O PARAMOS" en manos de los mineros: tela entre dos palos que sostienen dos de ellos, justo detrás de la última fila
 	# (la que queda frente a la puerta), a la altura de sus cabezas y de cara a quien llega (sur). Si existe
 	# assets/signs/BANNER_PARAMOS.png se usa esa imagen en la tela; si no, tela roja con el texto.
-	var banner_center := Vector3(BANNER_X, 0.0, MAZE_ROWS[2][0] - 0.75)
+	var banner_center := Vector3(BANNER_X, 0.0, MAZE_ROWS[2][0] - 1.5)
 	var banner := Node3D.new()
 	banner.name = "Banner"
 	banner.position = banner_center
@@ -265,7 +287,7 @@ static func _textured(tex_name: String, per_meter: float, rough: float, fallback
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
 		m.uv1_scale = Vector3.ONE * per_meter
-		var normal := load(LOBBY_ART_DIR + tex_name + "_N.png") as Texture2D  # relieve opcional (TEX_<nombre>_N.png)
+		var normal: Texture2D = load(LOBBY_ART_DIR + tex_name + "_N.png") as Texture2D if ResourceLoader.exists(LOBBY_ART_DIR + tex_name + "_N.png") else null  # relieve opcional (TEX_<nombre>_N.png)
 		if normal != null:
 			m.normal_enabled = true
 			m.normal_texture = normal

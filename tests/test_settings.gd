@@ -55,6 +55,34 @@ func _ready() -> void:
 	GameSettings.reset_audio()
 	if GameSettings.audio_level("master") != 1.0 or absf(AudioServer.get_bus_volume_db(0)) > 0.01:
 		return _fail("restablecer debía devolver el volumen de fábrica")
+	# muestras de OPCIONES > AUDIO: al mover un deslizador suena una muestra, la voz sigue al deslizador y "general" las mezcla todas
+	var panel := (load("res://scripts/ui/options_panel.gd") as GDScript).new() as Control
+	panel.samples_enabled = true
+	add_child(panel)
+	await get_tree().process_frame
+	panel.show_tab(2)
+	GameSettings.set_audio_level(0.5, "voice")
+	panel.play_sample("voice")
+	var voice_players: Array = panel._samples.get("voice", [])
+	if voice_players.size() != 1 or not (voice_players[0] as AudioStreamPlayer).playing:
+		return _fail("mover VOCES debía hacer sonar una frase de muestra")
+	if absf((voice_players[0] as AudioStreamPlayer).volume_db - linear_to_db(0.5)) > 0.01:
+		return _fail("la muestra de voz debía sonar al nivel del deslizador (%.1f dB)" % (voice_players[0] as AudioStreamPlayer).volume_db)
+	GameSettings.set_audio_level(0.25, "voice")
+	panel.play_sample("voice")
+	if absf((voice_players[0] as AudioStreamPlayer).volume_db - linear_to_db(0.25)) > 0.01:
+		return _fail("la muestra de voz debía bajar mientras se arrastra")
+	panel.play_sample("master")
+	for layer: String in ["voice", "music", "effects"]:
+		var players: Array = panel._samples.get(layer, [])
+		if players.is_empty() or not (players[0] as AudioStreamPlayer).playing:
+			return _fail("el volumen general debía mezclar la muestra de %s" % layer)
+	panel.show_tab(0)
+	if not panel._samples.is_empty():
+		return _fail("al cambiar de pestaña las muestras debían soltarse")
+	panel.queue_free()
+	await get_tree().process_frame
+	GameSettings.reset_audio()
 	# restablecer
 	GameSettings.reset_bindings()
 	GameSettings.set_look_scale(1.0)

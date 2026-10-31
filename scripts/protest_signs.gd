@@ -28,7 +28,7 @@ static func designs() -> Array:
 
 ## Reparte los carteles entre `count` personas: quiénes los llevan (cada una con uno), cuál y si está mojado. Unos pocos
 ## (`share` de la gente, "uno que otro"); todos los diseños salen al menos una vez y hay secos y mojados.
-static func assign(count: int, share: float, wet_share: float, rng: RandomNumberGenerator) -> Array[Dictionary]:
+static func assign(count: int, share: float, wet_share: float, rng: RandomNumberGenerator, max_lift := MAX_LIFT) -> Array[Dictionary]:
 	var all := designs()
 	var out: Array[Dictionary] = []
 	if all.is_empty() or count <= 0:
@@ -43,7 +43,7 @@ static func assign(count: int, share: float, wet_share: float, rng: RandomNumber
 	for k in wanted:
 		var design: Dictionary = all[k % all.size()]  # todos los diseños, luego se repiten
 		out.append({"holder": int(order[k]), "id": design["id"], "text": design["text"], "wet": rng.randf() < wet_share,
-			"lift": rng.randf_range(0.0, MAX_LIFT)})
+			"lift": rng.randf_range(0.0, max_lift)})
 	if out.size() >= 2:  # que se vean de las dos clases
 		var wet_count := 0
 		for entry in out:

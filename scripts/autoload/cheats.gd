@@ -205,6 +205,9 @@ func _build_toast() -> void:
 func call_available() -> bool:
 	if GameFlow.state != GameFlow.State.ENDING or ConsequenceManager.ending != "END_VERDADERO":
 		return false
+	var scene := get_tree().current_scene
+	if scene != null and "ending_outside" in scene and not scene.ending_outside:
+		return false  # Lucía llama por teléfono: no antes de que Nash salga del edificio (adentro la tendría parada al lado)
 	return not DialogueManager.is_playing() and not clearing and not ConsequenceManager.has_flag("LlamadaLucia")
 
 

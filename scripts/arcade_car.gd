@@ -33,6 +33,10 @@ var half_length := 2.25
 @export var reverse_max := 7.0
 @export var max_steer_rate := 1.5
 @export var bump_cooldown := 0.6
+## Un choque suena y abolla UNA vez por contacto (VUELTA AL TAJO): mientras el auto siga pegado a otro vehículo o al riel no se repite cada 0.45 s ni cada 0.6 s.
+@export var crash_once_per_contact := false
+## Segundos sin tocar nada tras los cuales un nuevo roce cuenta como otro choque.
+const CONTACT_RELEASE := 0.9
 ## Desplazamiento lateral máximo: los rieles están a 4.2 m del centro y el auto mide ~1.9 m de ancho.
 @export var lateral_limit := 3.1
 ## Cuánto frena o empuja la pendiente (m/s² por unidad de pendiente: una cuesta del 10 % son 0.8 m/s²).
@@ -96,6 +100,7 @@ var damage: CarDamage
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # se mueve a 60 Hz: entre un paso y el otro se dibuja interpolado (sin temblor)
 	add_to_group("traffic_obstacle")  # el tráfico frena si se le cruza por delante
 	_build_fx()
 	damage = CarDamage.new()
@@ -119,8 +124,14 @@ func activate(road_model: RefCounted, start_s := 0.0, start_d := 0.0, start_spee
 	stopping = false
 	active = true
 	visible = true
-	_place()
+	teleport()
 	set_physics_process(true)
+
+
+## Lo pone ya en su sitio (según s, d y psi) sin que el dibujado lo arrastre desde donde estaba (reaparecer, empezar).
+func teleport() -> void:
+	_place()
+	reset_physics_interpolation()
 
 
 func deactivate() -> void:
@@ -172,6 +183,16 @@ func nose_yaw() -> float:
 
 func velocity_yaw() -> float:
 	return road.yaw_at(s) + vel_angle
+
+
+## Lo mismo que `nose_yaw` / `velocity_yaw`, pero como se DIBUJA el auto (interpolado entre un paso de física y el otro): la cámara los usa para
+## no moverse a saltos de 60 Hz.
+func nose_yaw_drawn() -> float:
+	return get_global_transform_interpolated().basis.get_euler(EULER_ORDER_YXZ).y
+
+
+func velocity_yaw_drawn() -> float:
+	return nose_yaw_drawn() + angle_difference(psi, vel_angle)
 
 
 ## Quita el control y frena solo hasta detenerse en la distancia `stop_at` de la calle, arrimándose al desplazamiento
@@ -248,6 +269,8 @@ func _physics_process(delta: float) -> void:
 			bumped.emit()
 			Sfx.play("crash_rail", clampf(-9.0 + impact * 0.5, -9.0, 0.0), randf_range(0.92, 1.08))
 			crashed.emit(impact, Vector3(outward * half_width, 0.6, -0.4))
+		if crash_once_per_contact:
+			_bump_timer = maxf(_bump_timer, CONTACT_RELEASE)  # pegado al riel: el roce sigue sonando (scrape) pero no vuelve a "chocar"
 	if s >= road.length - 0.3:  # se acabó la calle
 		s = road.length - 0.3
 		speed = minf(speed, 0.0)
@@ -398,7 +421,10 @@ func _resolve_traffic() -> void:
 		if closing <= 0.0:
 			continue
 		var head_on := absf(best_axis.dot(heading))
-		speed -= signf(speed) * minf(absf(speed), closing * head_on * 1.0)  # el golpe se come la velocidad de frente
+		if crash_once_per_contact and best_axis.dot(heading) > 0.0:
+			speed = minf(speed + closing * head_on * 0.9, top_speed())  # lo golpean por detrás: recibe el empuje en vez de quedarse quieto mientras lo arrastran
+		else:
+			speed -= signf(speed) * minf(absf(speed), closing * head_on * 1.0)  # el golpe se come la velocidad de frente
 		# Resbala hacia el lado con más sitio (no se queda clavado detrás del otro): hacia el centro de la calle o, si ya está
 		# ahí, hacia el lado opuesto al auto; así siempre se puede esquivar y seguir manejando.
 		var there: Vector2 = road.project(Vector3(oc.x, me.y, oc.y), s)
@@ -414,6 +440,7 @@ func _resolve_traffic() -> void:
 			var away_other := Vector3(-best_axis.x, 0.0, -best_axis.y)  # de quien choca hacia el otro auto
 			if car.has_method("shove"):
 				car.shove(away_other, closing)
+			CarDamage.hit_npc(car, closing, Vector3((my_c.x + oc.x) * 0.5, me.y + 0.6, (my_c.y + oc.y) * 0.5))  # el otro auto también se abolla
 			var to_other := Vector2(away_other.x, away_other.z)
 			var local := Vector3(clampf(to_other.dot(my_r) * 3.0, -half_width, half_width), 0.6,
 					clampf(-to_other.dot(my_f) * 5.0, -half_length, half_length))
@@ -428,6 +455,8 @@ func _resolve_traffic() -> void:
 			_overlap_time = 0.0
 	else:
 		_overlap_time = maxf(_overlap_time - delta * 2.0, 0.0)
+	if touching and crash_once_per_contact:
+		_crash_cooldown = maxf(_crash_cooldown, CONTACT_RELEASE)  # sigue pegado: no vuelve a sonar hasta soltarse
 
 
 # ---------- sonido ----------

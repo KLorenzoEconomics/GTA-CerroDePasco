@@ -10,8 +10,13 @@ extends Node3D
 
 const RouteBuilder := preload("res://scripts/route_builder.gd")
 const RoadModel := preload("res://scripts/road_model.gd")
+const RaceTrack := preload("res://scripts/race/race_track.gd")
 
 @export var path: Path3D
+## Modo independiente (VUELTA AL TAJO): el tajo está en el centro del circuito, sin la ruta del taxi; el borde sigue la altura del terreno de
+## `RaceTrack` y no lleva terraplén, rampa de la calle ni bloques de concreto. `stretch_amount` es cuánto se alarga el óvalo hacia el lado opuesto.
+@export var standalone := false
+@export var stretch_amount := 0.5
 ## Segmentos angulares del pozo.
 @export var ring_segments := 160
 ## Cuántos bancos tiene el pozo (la profundidad total sale de RouteBuilder.PIT_DEPTH).
@@ -74,21 +79,27 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	if path == null:
-		push_error("PitSite: falta el Path3D")
-		return
-	road = RoadModel.new(path.curve, 1.0)
-	var route: Dictionary = RouteBuilder.build()
-	_arc = (route["arcs"] as Array)[RouteBuilder.PIT_ARC_INDEX]
-	center = _arc["center"]
-	_m = -1.0 if float(_arc["degrees"]) < 0.0 else 1.0
+	if standalone:
+		_arc = {"degrees": 360.0, "s0": 0.0, "s1": 0.0}
+		center = Vector3.ZERO
+		_m = 1.0
+	else:
+		if path == null:
+			push_error("PitSite: falta el Path3D")
+			return
+		road = RoadModel.new(path.curve, 1.0)
+		var route: Dictionary = RouteBuilder.build()
+		_arc = (route["arcs"] as Array)[RouteBuilder.PIT_ARC_INDEX]
+		center = _arc["center"]
+		_m = -1.0 if float(_arc["degrees"]) < 0.0 else 1.0
 	_rng.seed = seed_value
 	_build_pit()
 	_build_haul_road()
 	_build_floodlights()
 	_build_bench_lights()
 	_build_trucks()
-	_build_barriers()
+	if not standalone:
+		_build_barriers()
 	# el zumbido de la mina: maquinaria y generadores, que se oye desde toda la curva del tajo
 	var hum := Node3D.new()
 	hum.name = "PitHum"
@@ -111,6 +122,8 @@ func _dir(phi: float) -> Vector3:
 
 ## Altura del borde del pozo en la dirección `phi`: sigue a la calle mientras esta lo bordea y vuelve suave al otro lado.
 func _rim_y(phi: float) -> float:
+	if standalone:
+		return RaceTrack.ground_y(phi) - 0.2
 	var arc_phi := deg_to_rad(absf(float(_arc["degrees"])))
 	var p := fposmod(phi, TAU)
 	var y0: float = road.position_at(float(_arc["s0"])).y - 0.35
@@ -131,7 +144,7 @@ func _wobble(phi: float, tier: int) -> float:
 ## El tajo de verdad es un óvalo largo: del lado de la calle conserva su radio (la calle lo bordea) y hacia el lado opuesto se alarga.
 func _stretch(phi: float) -> float:
 	var far := maxf(cos(phi - deg_to_rad(215.0)), 0.0)
-	return 1.0 + 0.5 * far * far
+	return 1.0 + stretch_amount * far * far
 
 
 func _build_pit() -> void:
@@ -162,13 +175,15 @@ func _build_pit() -> void:
 		# distancia angular fuera del tramo donde corre la calle: allí el terraplén se extiende y baja
 		var outside := maxf(maxf(-wrapf(phi, -PI, PI), wrapf(phi, -PI, PI) - arc_phi), 0.0)
 		var skirt_r: float = lerpf(57.6, 100.0, smoothstep(deg_to_rad(6.0), deg_to_rad(16.0), outside))
+		if standalone:
+			skirt_r = rim_radius * _stretch(phi) + 3.0  # el terreno de la pista llega hasta aquí
 		var row: Array[Vector3] = []
 		for p: Array in profile:
 			var radius: float = float(p[0])
 			var height: float = float(p[1])
 			if str(p[2]) == "skirt":
 				radius = skirt_r
-				height = -4.0 * clampf((skirt_r - 57.6) / 42.4, 0.0, 1.0)
+				height = 0.0 if standalone else -4.0 * clampf((skirt_r - 57.6) / 42.4, 0.0, 1.0)
 			elif str(p[2]) != "floor":
 				radius *= _wobble(phi, int(p[3]) if str(p[2]) != "rim" else 0)
 			row.append(Vector3(center.x, rim_y + height, center.z) + dir * radius)
@@ -322,6 +337,8 @@ func _build_floodlights() -> void:
 	]
 	var lights := 0
 	for spec: Array in specs:
+		if standalone and int(spec[1]) == ROAD_SIDE:
+			continue  # (no hay calle pegada al tajo: la pista le da la vuelta)
 		var phi := deg_to_rad(float(spec[0]))
 		var tier: int = int(spec[1])
 		var pole_h: float = float(spec[2])

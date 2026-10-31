@@ -1717,6 +1717,486 @@
       "worthIt": true,
       "duration": 14,
       "next": "CREDITS"
+    },
+    "RACE_LUCIA_START_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_START_1_01",
+          "speaker": "LUCIA",
+          "text": "Treinta toneladas llevo en la tolva y no me tiembla el pulso. Esto es un paseo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_START_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_START_2_01",
+          "speaker": "LUCIA",
+          "text": "Vamos, tajo. Hoy el que manda la vuelta soy yo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_LAP2_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_LAP2_1_01",
+          "speaker": "LUCIA",
+          "text": "Una vuelta y el tajo sigue ahí, mirando. Faltan dos."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_LAP2_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_LAP2_2_01",
+          "speaker": "LUCIA",
+          "text": "Mi viejo daba este mismo círculo treinta años. Yo lo doy mejor."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_FINAL_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_FINAL_1_01",
+          "speaker": "LUCIA",
+          "text": "Última vuelta. Aquí se decide todo, como en la mesa de negociación."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_FINAL_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_FINAL_2_01",
+          "speaker": "LUCIA",
+          "text": "A fondo. Ya no hay nada que guardar."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_CRASH_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_CRASH_1_01",
+          "speaker": "LUCIA",
+          "text": "¡Cuidado! Esto no es un volquete, pero igual duele."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_CRASH_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_CRASH_2_01",
+          "speaker": "LUCIA",
+          "text": "Eso me va a salir caro. Sigue, sigue, sigue."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_PASS_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_PASS_1_01",
+          "speaker": "LUCIA",
+          "text": "Con permiso, Don Wilmer. Yo también sé manejar."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_PASS_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_PASS_2_01",
+          "speaker": "LUCIA",
+          "text": "Ahí te dejo, taxista. Las huelgas también se ganan acelerando."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_BEHIND_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_BEHIND_1_01",
+          "speaker": "LUCIA",
+          "text": "¡No me pases así, taxista!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_BEHIND_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_BEHIND_2_01",
+          "speaker": "LUCIA",
+          "text": "Se me adelantó. Lo alcanzo en la próxima curva."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_WIN_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_WIN_1_01",
+          "speaker": "LUCIA",
+          "text": "Ganamos. Se lo cuento a los muchachos del turno."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_WIN_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_WIN_2_01",
+          "speaker": "LUCIA",
+          "text": "Primera. Y sin pedir permiso a nadie."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_LOSE_1": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_LOSE_1_01",
+          "speaker": "LUCIA",
+          "text": "Perdí por poco. La próxima no frena nadie."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_LUCIA_LOSE_2": {
+      "lines": [
+        {
+          "id": "RACE_LUCIA_LOSE_2_01",
+          "speaker": "LUCIA",
+          "text": "El taxista ganó. Que no se acostumbre."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_START_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_START_1_01",
+          "speaker": "NASH",
+          "text": "Cada vuelta es una decisión: frenar tarde cuesta, frenar temprano también."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_START_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_START_2_01",
+          "speaker": "NASH",
+          "text": "Información perfecta: el circuito no esconde nada. Solo hay que ejecutar."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_LAP2_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_LAP2_1_01",
+          "speaker": "NASH",
+          "text": "Primera vuelta. Ya conozco las curvas; ahora toca optimizar."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_LAP2_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_LAP2_2_01",
+          "speaker": "NASH",
+          "text": "La segunda vuelta es la más barata para equivocarse."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_FINAL_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_FINAL_1_01",
+          "speaker": "NASH",
+          "text": "Última vuelta. Aquí el equilibrio es no frenar."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_FINAL_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_FINAL_2_01",
+          "speaker": "NASH",
+          "text": "Sin reputación que cuidar. A fondo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_CRASH_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_CRASH_1_01",
+          "speaker": "NASH",
+          "text": "Un choque es un costo hundido. Sigo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_CRASH_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_CRASH_2_01",
+          "speaker": "NASH",
+          "text": "Mala jugada. No la repito."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_PASS_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_PASS_1_01",
+          "speaker": "NASH",
+          "text": "Don Wilmer, cooperar tiene sus límites."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_PASS_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_PASS_2_01",
+          "speaker": "NASH",
+          "text": "Lo pasé. Su mejor respuesta era ir más rápido."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_BEHIND_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_BEHIND_1_01",
+          "speaker": "NASH",
+          "text": "Me pasa. Interesante: ajusto la estrategia."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_BEHIND_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_BEHIND_2_01",
+          "speaker": "NASH",
+          "text": "El taxista toma ventaja. Todavía hay tiempo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_WIN_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_WIN_1_01",
+          "speaker": "NASH",
+          "text": "Ganamos. Un resultado eficiente."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_WIN_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_WIN_2_01",
+          "speaker": "NASH",
+          "text": "Primero. Todo según lo previsto."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_LOSE_1": {
+      "lines": [
+        {
+          "id": "RACE_NASH_LOSE_1_01",
+          "speaker": "NASH",
+          "text": "Segundo lugar. Subóptimo, pero ya conozco la ruta."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_NASH_LOSE_2": {
+      "lines": [
+        {
+          "id": "RACE_NASH_LOSE_2_01",
+          "speaker": "NASH",
+          "text": "Pierdo esta partida. La siguiente es otra."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_START_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_START_1_01",
+          "speaker": "WILMER",
+          "text": "¡Pista libre, chicha prendida y tanque lleno! ¡Vamos pues, que este taxi tiene corazón de bus!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_START_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_START_2_01",
+          "speaker": "WILMER",
+          "text": "¡Agárrese, tajo, que aquí viene Don Wilmer!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_LAP2_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_LAP2_1_01",
+          "speaker": "WILMER",
+          "text": "Una vuelta nomás, causa. Todavía no calentó el motor."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_LAP2_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_LAP2_2_01",
+          "speaker": "WILMER",
+          "text": "Mi taxi conoce el tajo mejor que mi suegra conoce mis defectos."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_FINAL_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_FINAL_1_01",
+          "speaker": "WILMER",
+          "text": "¡Última vuelta! Que no se me pierda ni una yapa de segundo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_FINAL_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_FINAL_2_01",
+          "speaker": "WILMER",
+          "text": "A pisar, que esto ya es la recta final."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_CRASH_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_CRASH_1_01",
+          "speaker": "WILMER",
+          "text": "¡Carajo, mi carro! Es lo único que tengo."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_CRASH_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_CRASH_2_01",
+          "speaker": "WILMER",
+          "text": "¡Mi taxi, mi taxi! ¡Eso lo descuento de mi paga!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_PASS_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_PASS_1_01",
+          "speaker": "WILMER",
+          "text": "¡Ahí te vi, rival! ¡Chau, chau!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_PASS_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_PASS_2_01",
+          "speaker": "WILMER",
+          "text": "Con permiso, maestro. Los taxistas no frenamos."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_BEHIND_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_BEHIND_1_01",
+          "speaker": "WILMER",
+          "text": "¡Oye, ese taxista corre más que yo!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_BEHIND_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_BEHIND_2_01",
+          "speaker": "WILMER",
+          "text": "Se me coló el otro. No se confíe, joven."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_WIN_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_WIN_1_01",
+          "speaker": "WILMER",
+          "text": "¡Gané! ¡Primer lugar y sin multa!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_WIN_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_WIN_2_01",
+          "speaker": "WILMER",
+          "text": "¡Eso es! ¡Esta noche invito yo los anticuchos!"
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_LOSE_1": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_LOSE_1_01",
+          "speaker": "WILMER",
+          "text": "Esta vez ganó el otro. Pero mi taxi no se rinde."
+        }
+      ],
+      "focus": false
+    },
+    "RACE_WILMER_LOSE_2": {
+      "lines": [
+        {
+          "id": "RACE_WILMER_LOSE_2_01",
+          "speaker": "WILMER",
+          "text": "Segundo nomás. La próxima vuelta es mía."
+        }
+      ],
+      "focus": false
     }
   }
 }

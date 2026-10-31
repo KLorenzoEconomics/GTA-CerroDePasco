@@ -267,11 +267,11 @@ func _pit_look_bias() -> float:
 
 ## Cámara de persecución estilo GTA V (ver la nota de arriba). `snap` la coloca de golpe (al empezar).
 func _place_chase_camera(delta: float, snap: bool) -> void:
-	var car_pos: Vector3 = _car.global_position
+	var car_pos: Vector3 = _car.get_global_transform_interpolated().origin  # donde se dibuja el auto (no donde la física lo dejó en el último paso)
 	var fraction := clampf(_car.speed / _car.top_speed(), 0.0, 1.0)
 	# 1. Rumbo: sigue la dirección de marcha (la nariz, parado o en reversa) con retraso, más el giro hacia el tajo
-	var nose: float = _car.nose_yaw()
-	var heading := nose if _car.speed < 3.0 else lerp_angle(nose, _car.velocity_yaw(), cam_follow_velocity)
+	var nose: float = _car.nose_yaw_drawn()
+	var heading := nose if _car.speed < 3.0 else lerp_angle(nose, _car.velocity_yaw_drawn(), cam_follow_velocity)
 	heading += _pit_look_bias()
 	if snap:
 		_cam_yaw = heading

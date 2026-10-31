@@ -10,6 +10,15 @@ extends Node3D
 @export var seed_value := 4338
 @export var car_count := 22
 @export var center := Vector2(0.0, -40.0)
+## Dónde caben los mineros del cálculo: el cubo (en el espacio de la escena) que contiene todo lo que se dibuja, para que el MultiMesh no se recorte mal.
+@export var bounds := AABB(Vector3(-340, -20, -320), Vector3(680, 160, 640))
+## Barrios, calles, castillo, y cuánta distancia al centro se deja libre y a qué altura mínima del suelo empiezan las casas (Paragsha por defecto;
+## VUELTA AL TAJO los reemplaza en su propio script: scripts/race/race_town.gd).
+var clusters: Array = CLUSTERS
+var roads: Array = ROADS
+var castle_xz: Vector2 = ParagshaTerrain.CASTLE_XZ
+var keep_clear := 140.0
+var min_ground := 2.0
 
 ## Barrios: [x, z, radio]. Se evitan el castillo y el tajo (la plaza del norte); rodean la explanada por el este, el oeste y el sur.
 const CLUSTERS := [
@@ -92,7 +101,7 @@ func _multimesh(node_name: String, mesh: Mesh, material: Material, transforms: A
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = mesh
-	mm.custom_aabb = AABB(Vector3(-340, -20, -320), Vector3(680, 160, 640))
+	mm.custom_aabb = bounds
 	mm.instance_count = transforms.size()
 	for i in transforms.size():
 		mm.set_instance_transform(i, transforms[i])
@@ -115,8 +124,8 @@ func _build_houses(rng: RandomNumberGenerator) -> void:
 	var win_t: Array[Transform3D] = []
 	var win_c: Array[Color] = []
 	var palette := [Color(0.22, 0.16, 0.13), Color(0.2, 0.2, 0.22), Color(0.26, 0.2, 0.14), Color(0.16, 0.2, 0.26), Color(0.24, 0.12, 0.1)]
-	var per_cluster := int(ceil(float(house_count) / CLUSTERS.size()))
-	for cluster: Array in CLUSTERS:
+	var per_cluster := int(ceil(float(house_count) / clusters.size()))
+	for cluster: Array in clusters:
 		var cc := Vector2(cluster[0], cluster[1])
 		var radius: float = cluster[2]
 		for _i in per_cluster:
@@ -124,7 +133,7 @@ func _build_houses(rng: RandomNumberGenerator) -> void:
 			var r := sqrt(rng.randf()) * radius
 			var pos := cc + Vector2(cos(a), sin(a)) * r
 			var ground := _ground(pos.x, pos.y)
-			if ground < 2.0 or pos.distance_to(ParagshaTerrain.CASTLE_XZ) < 44.0 or pos.distance_to(center) < 140.0:
+			if ground < min_ground or pos.distance_to(castle_xz) < 44.0 or pos.distance_to(center) < keep_clear:
 				continue  # solo sobre los cerros (no en el llano) y lejos del castillo
 			var width := rng.randf_range(4.0, 7.5)
 			var depth := rng.randf_range(4.0, 6.5)
@@ -180,7 +189,7 @@ func _build_lamps() -> void:
 	var dot_c: Array[Color] = []
 	var halo_t: Array[Transform3D] = []
 	var halo_c: Array[Color] = []
-	for road_points: Array in ROADS:
+	for road_points: Array in roads:
 		var road := PackedVector2Array()
 		for p: Array in road_points:
 			road.append(Vector2(p[0], p[1]))

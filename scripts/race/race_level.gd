@@ -23,21 +23,30 @@ const RoadModel := preload("res://scripts/road_model.gd")
 
 ## Los vehículos de los códigos secretos (sin modelos nuevos): modelo, medidas de choque, cámara, faros y manejo.
 const VEHICLES := {
-	"taxi": {"label": "TAXI DE WILMER", "model": "taxi", "half": Vector2(2.1, 0.88), "lateral": 3.1, "cam": 1.0, "lights": -2.3, "seat": Vector3(-0.42, 0.1, 0.05),
+	"taxi": {"label": "TAXI DE WILMER", "model": "taxi", "half": Vector2(2.1, 0.88), "lateral": 3.1, "cam": 1.0, "lights": -2.3, "seat": Vector3(-0.42, 0.27, 0.05), "driver_scale": 0.9,
 		"max": 26.0, "accel": 15.0, "desc": "Ágil y equilibrado. El que conoce cada curva de Pasco."},
-	"bus": {"label": "CAMIONAZO", "model": "bus", "half": Vector2(5.3, 1.3), "lateral": 2.7, "cam": 2.0, "lights": -5.3, "seat": Vector3(-0.78, 1.05, -4.1),
+	"bus": {"label": "CAMIONAZO", "model": "bus", "half": Vector2(5.3, 1.3), "lateral": 2.7, "cam": 2.0, "lights": -5.3, "seat": Vector3(-0.78, 1.05, -4.1), "driver_scale": 1.0,
 		"max": 22.5, "accel": 10.5, "desc": "Un bus interprovincial. Pesado y largo: cuesta mover cada tonelada."},
-	"toyota": {"label": "CAMIONETA TOYOTA", "model": "auto_trafico", "half": Vector2(2.6, 0.97), "lateral": 3.0, "cam": 1.15, "lights": -2.6, "seat": Vector3(-0.43, 0.13, -0.15),
+	"toyota": {"label": "CAMIONETA TOYOTA", "model": "auto_trafico", "half": Vector2(2.6, 0.97), "lateral": 3.0, "cam": 1.15, "lights": -2.6, "seat": Vector3(-0.43, 0.36, -0.15), "driver_scale": 0.88,
 		"max": 27.5, "accel": 16.5, "desc": "La Hilux de la mina: potencia de sobra."},
-	"combi": {"label": "COMBI ASESINA", "model": "combi", "half": Vector2(2.4, 0.95), "lateral": 3.0, "cam": 1.2, "lights": -2.5, "seat": Vector3(-0.45, 0.45, -1.35),
+	"combi": {"label": "COMBI ASESINA", "model": "combi", "half": Vector2(2.4, 0.95), "lateral": 3.0, "cam": 1.2, "lights": -2.5, "seat": Vector3(-0.45, 0.42, -1.35), "driver_scale": 1.0,
 		"max": 24.5, "accel": 12.5, "desc": "Ruidosa, alta y con fama. Cuidado en las curvas."},
-	"negro": {"label": "EL AUTO NEGRO", "model": "auto_negro", "half": Vector2(2.25, 0.88), "lateral": 3.1, "cam": 1.05, "lights": -2.3, "seat": Vector3(-0.42, 0.0, 0.0),
+	"negro": {"label": "EL AUTO NEGRO", "model": "auto_negro", "half": Vector2(2.25, 0.88), "lateral": 3.1, "cam": 1.05, "lights": -2.3, "seat": Vector3(-0.42, 0.24, 0.0), "driver_scale": 0.82,
 		"max": 27.0, "accel": 16.0, "desc": "El sedán que dejó a Nash en el terminal. Rápido y discreto."},
 }
 const ORDER := ["taxi", "bus", "toyota", "combi", "negro"]
 ## Quién maneja el vehículo del jugador: la Lucía de siempre (scenes/models/lucia.scn, con la animación de manejar).
 ## Es la misma Lucía de la historia (scenes/models/lucia.scn); con "" el taxi vuelve a llevar a Wilmer y los demás vehículos van sin conductor.
-const DRIVER_MODEL := "lucia"
+const DRIVER_MODEL := "lucia"  # piloto por defecto
+## Los pilotos que se pueden elegir al escoger vehículo: modelo, quién habla (los diálogos de la carrera son `RACE_<HABLANTE>_<EVENTO>_<n>`), ajuste de altura
+## del asiento (la animación de manejar de cada uno pone la cadera a otra altura) y de tamaño (que quepa en el habitáculo).
+const DRIVERS := {
+	"lucia": {"label": "LUCÍA QUISPE", "role": "Secretaria general del sindicato", "model": "lucia", "speaker": "LUCIA", "dy": 0.0, "scale": 1.0},
+	"nash": {"label": "JON NASH", "role": "Economista", "model": "nash", "speaker": "NASH", "dy": 0.0, "scale": 0.98},
+	"wilmer": {"label": "DON WILMER", "role": "Taxista", "model": "wilmer", "speaker": "WILMER", "dy": 0.02, "scale": 0.98},
+}
+const DRIVER_ORDER := ["lucia", "nash", "wilmer"]
+static var _last_driver := DRIVER_MODEL  # el último piloto elegido se recuerda mientras dura el juego
 
 ## Parrilla: el jugador a la izquierda y el rival, un poco adelante, a la derecha.
 const GRID_S := 3.0
@@ -78,6 +87,10 @@ var respawns := 0
 
 var _model: Node3D
 var _driver: Node3D
+## Piloto elegido (clave de DRIVERS).
+var driver := _last_driver
+## La radio (se prende al arrancar la carrera).
+var radio: TaxiRadio
 var _cam_size := 1.0
 var _cam_yaw := 0.0
 var _cam_roll := 0.0
@@ -107,12 +120,14 @@ var ui: CanvasLayer
 func _ready() -> void:
 	process_physics_priority = 100  # después del auto: lee su `s` ya actualizado en este paso
 	super._ready()
+	_ghost.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # se coloca en `_physics_process`: se dibuja interpolado
 	if not InputMap.has_action("race_respawn"):
 		InputMap.add_action("race_respawn")
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_R
 		InputMap.action_add_event("race_respawn", key)
 	track = RaceTrack.new()
+	car.crash_once_per_contact = true  # un choque suena y abolla una sola vez por contacto
 	road = RoadModel.new(_path.curve, 1.0)
 	for i in RaceTrack.CHECKPOINTS:
 		_gates.append(get_node("Gates/Gate%d" % i) as Node3D)
@@ -122,6 +137,10 @@ func _ready() -> void:
 	ui.name = "RaceUi"
 	add_child(ui)
 	ui.setup(self)
+	radio = TaxiRadio.new()  # la radio del taxi: la rueda del ratón cambia de estación
+	radio.name = "Radio"
+	add_child(radio)
+	car.crashed.connect(_on_car_crashed)
 	apply_vehicle(vehicle)
 	_reset_race()
 	_cam_yaw = car.nose_yaw()
@@ -147,7 +166,23 @@ func cycle_vehicle(step: int) -> void:
 	if phase != Phase.SELECT:
 		return
 	var index := ORDER.find(vehicle)
-	apply_vehicle(ORDER[posmod(index + step, ORDER.size())])
+	for tries in ORDER.size():  # los vehículos que los finales todavía no desbloquearon se saltan
+		index = posmod(index + step, ORDER.size())
+		if RaceSave.vehicle_unlocked(ORDER[index]):
+			break
+	apply_vehicle(ORDER[index])
+	_reset_race()
+	Sfx.play("ui_tick", -6.0)
+	ui.refresh_select()
+
+
+## Cambia de piloto (Lucía, Nash o Don Wilmer): el mismo vehículo, otro al volante.
+func cycle_driver(step: int) -> void:
+	if phase != Phase.SELECT:
+		return
+	driver = DRIVER_ORDER[posmod(DRIVER_ORDER.find(driver) + step, DRIVER_ORDER.size())]
+	_last_driver = driver
+	apply_vehicle(vehicle)
 	_reset_race()
 	Sfx.play("ui_tick", -6.0)
 	ui.refresh_select()
@@ -159,7 +194,7 @@ func apply_vehicle(id: String) -> void:
 	var spec: Dictionary = VEHICLES[vehicle]
 	var visual := car.get_node("Visual") as Node3D
 	var taxi_model := visual.get_node("TaxiModel") as Node3D
-	var driver := visual.get_node_or_null("Driver") as Node3D
+	var driver_node := visual.get_node_or_null("Driver") as Node3D
 	if _model != null:
 		_model.free()
 		_model = null
@@ -168,17 +203,19 @@ func apply_vehicle(id: String) -> void:
 		_driver = null
 	var is_taxi: bool = spec["model"] == "taxi"
 	taxi_model.visible = is_taxi
-	if driver != null:
-		driver.visible = is_taxi and DRIVER_MODEL == ""
+	if driver_node != null:
+		driver_node.visible = false  # el que maneja es el piloto elegido (abajo), no el Wilmer fijo de la escena
 	if not is_taxi:
 		_model = (load("res://scenes/models/%s.scn" % spec["model"]) as PackedScene).instantiate() as Node3D
 		_model.name = "RaceModel"
 		visual.add_child(_model)
 		VehicleLights.dress(_model, VehicleLights.Mode.ON)
-	if DRIVER_MODEL != "":
-		_driver = (load("res://scenes/models/%s.scn" % DRIVER_MODEL) as PackedScene).instantiate() as Node3D
+	var who: Dictionary = DRIVERS[driver]
+	if true:
+		_driver = (load("res://scenes/models/%s.scn" % who["model"]) as PackedScene).instantiate() as Node3D
 		_driver.name = "RaceDriver"
-		_driver.position = spec["seat"]
+		_driver.position = (spec["seat"] as Vector3) + Vector3(0.0, float(who["dy"]), 0.0)
+		_driver.scale = Vector3.ONE * float(spec["driver_scale"]) * float(who["scale"])  # cabe en el habitáculo: con los pies en el piso y sin sacar la cabeza por el techo
 		_driver.set("rest_anim", &"drive")
 		_driver.set("talk_anim", &"drive")
 		visual.add_child(_driver)
@@ -207,11 +244,22 @@ func _reset_race() -> void:
 	_rec_accum = 0.0
 	_finish_wait = 0.0
 	car.activate(road, GRID_S, GRID_D, 0.0)
+	if car.damage != null:
+		car.damage.reset()  # cada carrera con la carrocería como nueva
 	car.controllable = false
 	_prev_s = GRID_S
 	_rival.place(road, RIVAL_S, RIVAL_D)
 	_rival.speed = rival_speed
 	_rival.visible = rival_enabled
+	CarDamage.repair_npc(_rival)
+	_said.clear()
+	_rival_ahead = true
+	_say_cooldown = 0.0
+	for vehicle: Node3D in get_tree().get_nodes_in_group("race_traffic"):  # el tráfico del circuito: de vuelta a su sitio y quieto hasta el "¡YA!"
+		CarDamage.repair_npc(vehicle)
+		vehicle.speed = rival_speed
+		vehicle.place(track, float(vehicle.get_meta("lap_start", 0.0)), float(vehicle.get_meta("lane", 2.2)))
+		vehicle.visible = rival_enabled
 	_refresh_gates()
 	_show_ghost_at(0.0)
 
@@ -271,11 +319,15 @@ func _tick_countdown(delta: float) -> void:
 	_prev_s = car.s
 	car.controllable = true
 	_rival.running = rival_enabled
+	for vehicle: Node3D in get_tree().get_nodes_in_group("race_traffic"):
+		vehicle.running = rival_enabled
 	_rec = PackedFloat32Array()
 	_rec_accum = 1.0 / GHOST_RATE  # el primer fotograma del fantasma es el de la salida
 	Sfx.play("chime_pareto", -2.0, 1.3)
 	ui.set_countdown("¡YA!")
 	set_phase(Phase.RACING)
+	radio.turn_on_default()  # la cumbia (el jugador cambia de estación con la rueda del ratón)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void: _say("START"))
 
 
 func _tick_race(delta: float) -> void:
@@ -290,6 +342,7 @@ func _tick_race(delta: float) -> void:
 	_show_ghost_at(race_time)
 	_update_gates(delta)
 	_update_stuck(delta)
+	_update_chatter(delta)
 	if Input.is_action_just_pressed("race_respawn"):
 		respawn()
 
@@ -335,6 +388,10 @@ func _pass_gate(at: float, gate_s: float) -> void:
 	next_cp = 0
 	Sfx.play("ping_ok", -2.0, 0.8)
 	lap_finished.emit(lap, lap_time)
+	if lap == 1:
+		_say("LAP2")
+	elif lap == RaceTrack.LAPS - 1:
+		_say("FINAL")
 	_refresh_gates()
 	if lap >= RaceTrack.LAPS:
 		_finish_race(at)
@@ -369,6 +426,8 @@ func _finish_race(at: float) -> void:
 	}
 	set_phase(Phase.FINISHED)
 	race_finished.emit(result)
+	if rival_enabled:
+		get_tree().create_timer(0.8).timeout.connect(func() -> void: _say("WIN" if bool(result["beat_rival"]) else "LOSE", true, true))
 
 
 ## R: de vuelta al último punto de control (o a la parrilla), quieto y centrado en la calle. El cronómetro sigue corriendo.
@@ -382,6 +441,7 @@ func respawn() -> void:
 	car.vel_angle = 0.0
 	car.speed = 0.0
 	car.steer = 0.0
+	car.teleport()
 	_prev_s = target
 	_stuck = 0.0
 	respawns += 1
@@ -419,12 +479,73 @@ func _refresh_gates() -> void:
 		mat.emission_energy_multiplier = energy
 
 
+## Cómo se llama el rival: Don Wilmer, salvo que el piloto sea él (entonces es otro taxista).
+func rival_name() -> String:
+	return "TAXI RIVAL" if driver == "wilmer" else "DON WILMER"
+
+
+## Los comentarios del piloto durante la carrera (nodos RACE_<HABLANTE>_<EVENTO>_<n> de Dialogues.json; se eligen al azar y no se repiten en la misma carrera).
+var _said := {}
+var _say_cooldown := 0.0
+var _rival_ahead := true
+
+
+func _say(event: String, once := true, interrupt := false) -> void:
+	if not is_inside_tree() or (phase != Phase.RACING and not interrupt):
+		return
+	if once and _said.has(event):
+		return
+	var base := "RACE_%s_%s_" % [str((DRIVERS[driver] as Dictionary)["speaker"]), event]
+	var options: Array[String] = []
+	var i := 1
+	while DialogueManager.has_node_id(base + str(i)):
+		options.append(base + str(i))
+		i += 1
+	if options.is_empty():
+		return
+	if DialogueManager.is_playing():
+		if not interrupt:
+			return
+		DialogueManager.stop_dialogue()
+	_said[event] = true
+	DialogueManager.play_node(options[randi() % options.size()])
+
+
+func _on_car_crashed(strength: float, _point: Vector3) -> void:
+	if phase == Phase.RACING and strength > 6.0 and _say_cooldown <= 0.0:
+		_say_cooldown = 16.0
+		_say("CRASH", false)
+
+
+## Adelantamientos al rival (con histéresis: unos metros de ventaja para que cuente) y el enfriamiento de los comentarios.
+func _update_chatter(delta: float) -> void:
+	_say_cooldown = maxf(_say_cooldown - delta, 0.0)
+	if not rival_enabled:
+		return
+	var gap: float = _rival.s - car.s  # + = el rival va adelante
+	if _rival_ahead and gap < -6.0:
+		_rival_ahead = false
+		_say("PASS")
+	elif not _rival_ahead and gap > 8.0:
+		_rival_ahead = true
+		_say("BEHIND")
+
+
+## La rueda del ratón cambia de estación de radio.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		var button := (event as InputEventMouseButton).button_index
+		if button == MOUSE_BUTTON_WHEEL_UP or button == MOUSE_BUTTON_WHEEL_DOWN:
+			radio.step(1 if button == MOUSE_BUTTON_WHEEL_UP else -1)
+			get_viewport().set_input_as_handled()
+
+
 ## Texto de la distancia al rival para el HUD ("DON WILMER  +14 m" = va 14 m por delante).
 func rival_gap_text() -> String:
 	if not rival_enabled or phase == Phase.SELECT:
 		return ""
 	var gap: float = _rival.s - car.s
-	return "DON WILMER  %s%d m" % ["+" if gap >= 0.0 else "−", int(absf(gap))]
+	return "%s  %s%d m" % [rival_name(), "+" if gap >= 0.0 else "−", int(absf(gap))]
 
 
 # ---------------------------------------------------------------- fantasma
@@ -490,6 +611,8 @@ func _show_ghost_at(seconds: float) -> void:
 	var yaw := lerp_angle(_ghost_frames[a + 3], _ghost_frames[b + 3], t)
 	var pitch := lerpf(_ghost_frames[a + 4], _ghost_frames[b + 4], t)
 	_ghost.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0), EULER_ORDER_YXZ), position_now)
+	if not _ghost.visible:
+		_ghost.reset_physics_interpolation()  # reaparece: sin arrastrarse desde donde quedó
 	_ghost.visible = true
 
 
@@ -503,12 +626,40 @@ func _show_ghost_at(seconds: float) -> void:
 func _process(delta: float) -> void:
 	_place_camera(delta, false)
 	_rain.global_position = _cam.global_position + Vector3(0, 12, 0)
+	_update_moon(delta)
+
+
+## La luna del cielo (la de night_sky.gdshader, la misma del viaje en taxi) se ve en toda la vuelta: queda un poco a la derecha de hacia donde se mira y a
+## ~21° de altura, y sigue el rumbo de la cámara con retraso (la vuelta es un anillo: una luna fija en el mundo solo se vería en un cuarto de la vuelta; así cruza
+## el cielo despacio al tomar las curvas, en vez de quedarse pegada a la pantalla). La luz "Moon" no se mueve: las sombras no bailan.
+const MOON_ELEVATION := 0.37
+const MOON_RIGHT := 0.4
+const MOON_LAG := 4.5
+var _moon_yaw := 0.0
+var _moon_ready := false
+var _sky_material: ShaderMaterial
+
+
+func _update_moon(delta: float) -> void:
+	if _sky_material == null:
+		var environment := (get_node("WorldEnvironment") as WorldEnvironment).environment
+		if environment == null or environment.sky == null:
+			return
+		_sky_material = environment.sky.sky_material as ShaderMaterial
+		if _sky_material == null:
+			return
+	var forward := -_cam.global_transform.basis.z
+	var heading := atan2(-forward.x, -forward.z) - MOON_RIGHT  # el rumbo crece hacia la izquierda: restar es mirar a la derecha
+	_moon_yaw = heading if not _moon_ready else lerp_angle(_moon_yaw, heading, 1.0 - exp(-delta / MOON_LAG))
+	_moon_ready = true
+	var ahead := Vector3(-sin(_moon_yaw), 0.0, -cos(_moon_yaw))
+	_sky_material.set_shader_parameter("moon_dir", (ahead * cos(MOON_ELEVATION) + Vector3.UP * sin(MOON_ELEVATION)).normalized())
 
 
 ## Persecución estilo GTA V (ver taxi_level.gd): detrás y arriba, mira por delante del auto, sigue la dirección de marcha con retraso
 ## y abre el campo de visión con la velocidad. En la selección gira alrededor del auto quieto.
 func _place_camera(delta: float, snap: bool) -> void:
-	var car_pos: Vector3 = car.global_position
+	var car_pos: Vector3 = car.get_global_transform_interpolated().origin  # donde se dibuja el auto (no donde la física lo dejó en el último paso)
 	if phase == Phase.SELECT:
 		_orbit += delta * 0.45
 		var orbit_pos := car_pos + Vector3(sin(_orbit), 0.0, cos(_orbit)) * (7.5 * _cam_size) + Vector3(0, 2.2 * _cam_size, 0)
@@ -516,8 +667,8 @@ func _place_camera(delta: float, snap: bool) -> void:
 		_cam.fov = 44.0
 		return
 	var fraction := clampf(car.speed / car.top_speed(), 0.0, 1.0)
-	var nose: float = car.nose_yaw()
-	var heading := nose if car.speed < 3.0 else lerp_angle(nose, car.velocity_yaw(), cam_follow_velocity)
+	var nose: float = car.nose_yaw_drawn()
+	var heading := nose if car.speed < 3.0 else lerp_angle(nose, car.velocity_yaw_drawn(), cam_follow_velocity)
 	_cam_yaw = heading if snap else lerp_angle(_cam_yaw, heading, 1.0 - exp(-cam_yaw_follow * delta))
 	var back := Vector3(sin(_cam_yaw), 0.0, cos(_cam_yaw))
 	var distance := (cam_distance + cam_stretch * fraction) * _cam_size

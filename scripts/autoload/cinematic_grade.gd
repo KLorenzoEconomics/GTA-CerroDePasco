@@ -16,7 +16,7 @@ const GLOW_INTENSITY := 0.55
 const GLOW_THRESHOLD := 0.9
 
 const SKIP_AMBIENT_SCENES := ["Dawn.tscn"]  # el epílogo anima sus propios colores
-const SKY_SCENES := ["Terminal.tscn", "Taxi.tscn", "Paragsha.tscn"]  # noches al aire libre con cielo propio
+const SKY_SCENES := ["Terminal.tscn", "Taxi.tscn", "Paragsha.tscn", "Race.tscn"]  # noches al aire libre con cielo propio
 ## Dirección hacia la luna: sureste (+X, +Z), a ~30° sobre el horizonte.
 const MOON_DIR := Vector3(0.44, 0.48, 0.76)
 const SKY_SHADER := preload("res://scripts/night_sky.gdshader")

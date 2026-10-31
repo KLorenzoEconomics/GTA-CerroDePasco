@@ -1,6 +1,7 @@
 extends "res://scripts/level.gd"
 
 const LuciaLook := preload("res://scripts/lucia_look.gd")
+const CrowdFill := preload("res://scripts/crowd_fill.gd")
 ## Paragsha: exterior con mineros, lobby corporativo (Lourdes recibe a Nash y sube con él en el ascensor) y sala de negociación.
 ## En la sala el encuadre lo lleva la cámara de la sala (plano abierto en los diálogos, plano del ventanal en las
 ## decisiones) y la protesta de abajo se agita durante las decisiones. También encadena la escena de la sala y
@@ -71,9 +72,9 @@ const DOOR_OUTSIDE := Vector3(STAIRS_X, SALA_FLOOR_Y, -25.4)
 const CHAT_NASH := Vector3(3.15, 4.5, -27.2)  # al costado de la puerta, fuera del giro de la hoja (bisagra en x = 4.4)
 const CHAT_LUCIA := Vector3(1.7, 4.5, -27.55)
 const LOBBY_DOOR := Vector3(0.0, 0.1, 7.5)
-const PLAZA_STOP := Vector3(10.0, 0.1, 34.0)  # Nash se aleja hacia el sur zigzagueando entre las filas de mineros
+const PLAZA_STOP := Vector3(8.0, 0.1, 34.0)  # Nash se aleja hacia el sur zigzagueando entre las filas de mineros
 ## Los huecos del laberinto de mineros por los que sale (el último punto es PLAZA_STOP).
-const MAZE_EXIT := [Vector3(8.0, 0.1, 17.0), Vector3(-10.0, 0.1, 23.0), Vector3(10.0, 0.1, 29.0)]
+const MAZE_EXIT := [Vector3(4.0, 0.1, 17.0), Vector3(-6.0, 0.1, 23.0), Vector3(8.0, 0.1, 29.0)]
 ## Al cruzar esta z del lobby (cerca de la puerta de vidrio) el jugador suelta el control y sale solo a la plaza.
 const LOBBY_EXIT_Z := 5.5
 ## Cuánto camina el jugador libremente afuera (entre los mineros que festejan) antes de que se enciendan las luces del tajo y salga la portada.
@@ -160,6 +161,18 @@ var _fade_rect: ColorRect
 var _walk_light: OmniLight3D
 
 
+## Los mineros de la entrada gritan la consigna en oleadas (crowd_fill.gd: `chant`) y hay más con esqueleto: así la escena guardada no
+## depende de haberse regenerado.
+func _chant_the_maze() -> void:
+	var exterior := get_node_or_null("Exterior")
+	if exterior == null:
+		return
+	for node in exterior.get_children():
+		if str(node.name).begins_with("MazeRow") and node.has_method("ensure_animated"):
+			node.set("chant", true)
+			node.call("ensure_animated", 2)
+
+
 ## Lucía de la primera partida: la escena trae a la nueva y, mientras el jugador no haya llegado a un final, se cambia por la del inicio
 ## (mismo esqueleto de Mixamo y mismas animaciones: se conservan sus ajustes y la altura a la que la cámara apunta a su cara).
 func _apply_lucia_look() -> void:
@@ -181,10 +194,12 @@ func _apply_lucia_look() -> void:
 	var actor := _lucia.get_node_or_null("SpeakerActor")
 	if actor != null:
 		actor.set("focus_height", LuciaLook.face_height())
+		actor.call("rebind_model")  # su SpeakerActor ya había arrancado con el modelo que se acaba de cambiar: sin esto Lucía no hace ningún gesto al hablar
 
 
 func _ready() -> void:
 	_apply_lucia_look()
+	_chant_the_maze()
 	super._ready()
 	DialogueManager.node_started.connect(_on_node_started)
 	DialogueManager.node_finished.connect(_on_node_finished)
@@ -202,7 +217,9 @@ func _ready() -> void:
 	_lucia.visible = false  # entra por la puerta cuando empieza SALA_LUCIA
 	var valdivia_model := get_node_or_null("Sala/Valdivia/Model") as CharacterModel
 	if valdivia_model != null:
-		valdivia_model.attach_phone()  # el ingeniero atiende el celular (SALA_01_01)
+		# el ingeniero atiende el celular (SALA_01_01): en la palma del puño que lleva junto a la oreja (la palma mira a la cabeza: +Z del hueso, los dedos van hacia -Y), con la
+		# pantalla hacia la oreja
+		valdivia_model.attach_phone("mixamorig_LeftHand", Transform3D(Basis(), Vector3(0.0, -0.07, 0.09)))
 		valdivia_model.walk_drop = 0.063  # su caminata es la de Nash (mismo esqueleto): sin esto flota 6 cm
 	var lourdes_model := _lourdes_lobby.get_node_or_null("Model") as CharacterModel
 	if lourdes_model != null:
@@ -321,6 +338,8 @@ func _update_sound() -> void:
 		cut = 1000.0
 	elif ending_outside:
 		db = -9.0
+	elif _player != null:
+		db += 5.0 * CrowdFill.wave(_player.global_position.x, _player.global_position.z - 8.0, CrowdFill.chant_clock())  # cada ola de consigna se oye más fuerte
 	Sfx.set_protest(db, cut)
 
 
@@ -926,9 +945,14 @@ func _ending_release() -> void:
 	GameFlow.cinematic_lock = false
 	GameFlow.set_objective("Baja por la escalera y sal del edificio")
 	var outside_time := 0.0
+	var door_shut := false
 	while is_inside_tree():
 		await get_tree().process_frame
 		var z := _player.global_position.z
+		if not door_shut and z > DOOR_OUTSIDE.z + 1.8:  # ya bajó de la puerta: se cierra detrás de él y Lucía queda adentro (no se vuelve)
+			door_shut = true
+			create_tween().tween_property(_door_pivot, "rotation_degrees:y", 0.0, 0.6)
+			_lucia.visible = false
 		if ending_phase == "stairs" and z > -14.5:
 			ending_phase = "lobby"
 			_lucia.visible = false

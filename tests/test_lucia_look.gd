@@ -28,6 +28,8 @@ func _ready() -> void:
 		return _fail("Paragsha no trae a Lucía")
 	if first["scene"] != LuciaLook.OLD_SCENE or first["character_id"] != "lucia" or not is_equal_approx(first["focus"], LuciaLook.FACE_HEIGHT_OLD):
 		return _fail("en la primera partida Lucía debía ser la del inicio con su altura de cámara (%s)" % [first])
+	if not first["actor_model"]:
+		return _fail("el SpeakerActor de la Lucía del inicio debía apuntar a su modelo actual (si no, no hace gestos al hablar)")
 	for anim: String in ["idle", "talk", "walk", "argue", "phone"]:
 		if not first["anims"].has(anim):
 			return _fail("a la Lucía del inicio le falta la animación %s" % anim)
@@ -46,6 +48,8 @@ func _ready() -> void:
 	var second := await _paragsha_lucia(stage)
 	if second["scene"] != LuciaLook.NEW_SCENE or second["character_id"] != "lucia" or not is_equal_approx(second["focus"], LuciaLook.FACE_HEIGHT_NEW):
 		return _fail("en la segunda partida Lucía debía ser la nueva con su altura de cámara (%s)" % [second])
+	if not second["actor_model"]:
+		return _fail("el SpeakerActor de la Lucía nueva debía apuntar a su modelo")
 	for anim: String in ["idle", "talk", "walk", "argue", "phone", "drive"]:
 		if not second["anims"].has(anim):
 			return _fail("a la Lucía nueva le falta la animación %s" % anim)
@@ -74,7 +78,7 @@ func _paragsha_lucia(stage: Node) -> Dictionary:
 	var result := {}
 	if model != null and actor != null:
 		result = {"scene": model.scene_file_path, "character_id": model.character_id, "focus": float(actor.get("focus_height")),
-			"anims": Array(model.player.get_animation_list())}
+			"anims": Array(model.player.get_animation_list()), "actor_model": actor.call("model") == model}
 	level.queue_free()
 	await get_tree().process_frame
 	return result

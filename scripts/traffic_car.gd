@@ -47,6 +47,7 @@ var _engine_base := 1.0
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON  # (ver arcade_car.gd)
 	loop = true
 	rotation_mode = PathFollow3D.ROTATION_Y  # el rumbo lo da la curva; la inclinación la calcula `_update_ride` con los ejes del auto
 	add_to_group("traffic_cars")
@@ -65,6 +66,13 @@ func _ready() -> void:
 	_engine_base = randf_range(0.72, 0.86) if is_bus else randf_range(0.95, 1.2)
 	_engine = Sfx.attach_loop_3d(self, "engine_diesel" if is_bus else "engine_idle", -8.0 if is_bus else -11.0,
 			_engine_base, 40.0, 6.0)
+
+
+## El nivel no pudo atender el reclamo ahora (otra charla en curso, enfriamiento, Nash pensando un facto): no se pierde, se vuelve a intentar enseguida
+## en vez de esperar `BLOCKED_COMPLAIN_EVERY` s.
+func retry_complaint(delay := 0.7) -> void:
+	complaints = maxi(complaints - 1, 0)
+	_blocked_time = BLOCKED_COMPLAIN_AFTER + complaints * BLOCKED_COMPLAIN_EVERY - delay
 
 
 ## Nash a pie se paró delante y el vehículo lleva `BLOCKED_COMPLAIN_AFTER` s detenido por él: el chofer (o el cobrador del bus)

@@ -62,14 +62,18 @@ $tests = @(
   @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed },
   @{ Name = "Puesta en escena";           Scene = "res://tests/TestStaging.tscn";           Extra = $fixed },
   @{ Name = "Lucía: primera partida y nueva"; Scene = "res://tests/TestLuciaLook.tscn";       Extra = $fixed },
+  @{ Name = "Daño de los vehículos";       Scene = "res://tests/TestCarDamage.tscn";         Extra = $fixed },
   @{ Name = "Avenida: tráfico y regreso"; Scene = "res://tests/TestAvenue.tscn";            Extra = $fixed },
   @{ Name = "Patio de Paragsha";          Scene = "res://tests/TestParagshaYard.tscn";       Extra = $fixed },
   @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
   @{ Name = "Recorrido encadenado";       Scene = "res://tests/TestFullRun.tscn";           Extra = $fixed },
   @{ Name = "VUELTA AL TAJO (minijuego)";  Scene = "res://tests/TestRace.tscn";              Extra = $fixed },
+  @{ Name = "VUELTA AL TAJO (escenario)";   Scene = "res://tests/TestRaceScenery.tscn";       Extra = $fixed },
   @{ Name = "Menú de pausa (Esc)";           Scene = "res://tests/TestPause.tscn";             Extra = @() },
   @{ Name = "Choque de frente (sin trabarse)"; Scene = "res://tests/TestHeadOn.tscn";          Extra = $fixed },
   @{ Name = "Oficina: corta a los mineros";  Scene = "res://tests/TestOfficeEntry.tscn";       Extra = @() },
+  @{ Name = "Laberinto de mineros";           Scene = "res://tests/TestMinerMaze.tscn";         Extra = $fixed },
+  @{ Name = "Voz: no se corta la línea";      Scene = "res://tests/TestVoiceHitch.tscn";        Extra = @(); Voice = $true },
   @{ Name = "Epílogo: sonido por final";     Scene = "res://tests/TestDawnSound.tscn";         Extra = $fixed; Sfx = $true }
 )
 $noise = 'leaked|_free_rids|BUG: Unreferenced|at: cleanup|ObjectDB|^\s*at: |Godot Engine v|^\s*$'

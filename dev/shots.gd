@@ -33,6 +33,9 @@ func _ready() -> void:
 		"zoom": await _shot_zoom(shot)
 		"paragsha": await _shot_paragsha(shot)
 		"mineros": await _shot_mineros(shot)
+		"paint": await _shot_paint(shot)
+		"jitter": await _shot_jitter(shot)
+		"racepano": await _shot_racepano(shot)
 		"intro": await _shot_intro(shot)
 		"arrival": await _shot_arrival(shot)
 		"drive": await _shot_drive(shot)
@@ -431,6 +434,7 @@ func _shot_mineros(_shot: String) -> void:
 	var level := await _load_level("res://scenes/Paragsha.tscn")
 	_place_player(level, Vector3(0, 0.1, 44))
 	DialogueManager.stop_dialogue()
+	await _wait(3.0)  # (que termine el fundido de entrada)
 	for view: Array in [["mineros_fila", Vector3(1.5, 1.7, 33.5), Vector3(-2.0, 1.3, 29.0), 55.0],
 			["mineros_cerca", Vector3(-4.0, 1.65, 31.2), Vector3(-6.5, 1.45, 29.0), 45.0],
 			["mineros_hueco", Vector3(10.0, 1.7, 26.0), Vector3(-8.0, 1.2, 17.0), 60.0],
@@ -473,6 +477,158 @@ func _shot_mineros(_shot: String) -> void:
 	_free_cam(level, Vector3(-6.0, 1.6, -9.6), Vector3(-6.0, 1.35, -12.55), 45.0)
 	await _wait(0.8)
 	await _snap("mineros_vigilante")
+
+
+## La pintura de los vehículos con las luces y la niebla del viaje en taxi: un taxi rojo y otro amarillo, la camioneta, la combi, el sedán negro y un bus,
+## alineados sobre la calle y vistos de tres cuartos de frente (`--shot=paint`; sirve para comparar antes y después de tocar los materiales).
+func _shot_paint(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Taxi.tscn")
+	var path := level.get_node("TaxiPath") as Path3D
+	var curve := path.curve
+	var lineup := [["taxi", Color(0.95, 0.3, 0.28)], ["taxi", Color(1.0, 0.82, 0.2)], ["auto_trafico", Color.WHITE], ["auto_trafico", Color(0.35, 0.5, 0.9)],
+			["combi", Color.WHITE], ["auto_negro", Color.WHITE], ["bus", Color(1.0, 0.72, 0.72)], ["bus", Color.WHITE]]
+	var offset := 14.0
+	var headlights := level.find_child("Headlights", true, false) as SpotLight3D
+	for arg in OS.get_cmdline_user_args():  # --near: los autos quedan a ~6 m de los faros del jugador; --hl_energy / --hl_attn / --hl_spec: prueba de faros
+		if arg == "--near":
+			offset = 7.0
+		elif arg.begins_with("--hl_energy=") and headlights != null:
+			headlights.light_energy = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--hl_attn=") and headlights != null:
+			headlights.spot_attenuation = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--hl_spec=") and headlights != null:
+			headlights.light_specular = float(arg.get_slice("=", 1))
+	var under_lamp := OS.get_cmdline_user_args().has("--lamp")
+	if under_lamp:  # todos los autos justo bajo el poste de la calle más cercano a los 40 m: la peor luz que reciben
+		var best := 1.0e9
+		for lamp in level.find_children("*", "OmniLight3D", true, false):
+			var light := lamp as OmniLight3D
+			if light.get_parent() is VehicleLights or light.omni_range < 12.0 or light.light_energy < 1.0:
+				continue
+			var d := curve.get_closest_point(path.to_local(light.global_position)).distance_to(curve.sample_baked(40.0))
+			if d < best:
+				best = d
+				offset = curve.get_closest_offset(path.to_local(light.global_position))
+		print("farola a ", offset, " m (", best, ")")
+	for i in lineup.size():
+		var entry: Array = lineup[i]
+		var model := (load("res://scenes/models/%s.scn" % entry[0]) as PackedScene).instantiate() as Node3D
+		level.add_child(model)
+		var at := path.to_global(curve.sample_baked(offset))
+		var ahead := (path.to_global(curve.sample_baked(offset + 1.0)) - at).normalized()
+		model.global_transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), at)
+		if entry[1] != Color.WHITE:
+			for mi in model.find_children("*", "MeshInstance3D", true, false):
+				if mi.name == "Glass":
+					continue
+				var original := (mi as MeshInstance3D).material_override as StandardMaterial3D
+				if original != null:
+					var tinted := original.duplicate() as StandardMaterial3D
+					tinted.albedo_color = entry[1]
+					(mi as MeshInstance3D).material_override = tinted
+		VehicleLights.dress(model)
+		if str(entry[0]) == "taxi":
+			VehicleLights.tint_glass(model)
+		for arg in OS.get_cmdline_user_args():  # --metal=0.3 --rough=0.7: prueba de materiales (la pintura ya aplicada por VehicleLights se pisa)
+			for mi in model.find_children("*", "MeshInstance3D", true, false):
+				var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
+				if mat == null or mi.name == "Glass":
+					continue
+				if arg.begins_with("--metal="):
+					mat.metallic = float(arg.get_slice("=", 1))
+				elif arg.begins_with("--rough="):
+					mat.roughness = float(arg.get_slice("=", 1))
+		var right := ahead.cross(Vector3.UP).normalized()
+		var from := at + ahead * 5.5 + right * 3.4 + Vector3.UP * 1.5
+		if OS.get_cmdline_user_args().has("--rear"):  # desde atrás, como lo ve quien lo sigue con los faros encendidos
+			from = at - ahead * 6.0 + right * 0.8 + Vector3.UP * 2.0
+		_free_cam(level, from, at + Vector3.UP * 0.9, 50.0)
+		await _wait(0.5)
+		await _snap("paint_%d_%s" % [i, entry[0]])
+		model.visible = false
+		offset += 3.0 if offset > 12.0 and not under_lamp else 0.0
+
+
+## Cuánto tiembla el auto al manejar: el piloto automático maneja el tramo urbano y la primera curva y, en cada cuadro dibujado, se mide dónde se ve el
+## auto en pantalla y a qué velocidad se mueve en el mundo. `--shot=jitter_on` (con interpolación de física) y `--shot=jitter_off` (como antes) para compararlos;
+## imprime el temblor en píxeles por segundo (velocidad en pantalla menos su promedio de los cuadros vecinos) y la variación de la velocidad real.
+func _shot_jitter(shot: String) -> void:
+	var taxi := await _load_scene("res://scenes/Taxi.tscn")
+	await _until(func() -> bool: return taxi.mode == taxi.Mode.DRIVE, 10.0)
+	_bot = TaxiBot.new()
+	_bot_car = taxi.get_node("DriveTaxi")
+	_bot_car.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF if shot.ends_with("off") else Node.PHYSICS_INTERPOLATION_MODE_ON
+	var cam: Camera3D = taxi._cam
+	_jitter = {"cam": cam, "car": _bot_car, "last": Vector2.ZERO, "last_world": Vector3.ZERO, "last_time": 0, "screen": [], "world": []}
+	RenderingServer.frame_pre_draw.connect(_jitter_sample)
+	await _wait(1.0)  # (que arranque y tome velocidad)
+	_jitter["screen"].clear()
+	_jitter["world"].clear()
+	await _until(func() -> bool: return _bot_car.s >= 175.0 or taxi.mode != taxi.Mode.DRIVE, 25.0)
+	RenderingServer.frame_pre_draw.disconnect(_jitter_sample)
+	_bot.release()
+	_bot = null
+	var screen: Array = _jitter["screen"]
+	var world: Array = _jitter["world"]
+	var high := PackedFloat32Array()
+	for i in range(3, screen.size() - 3):
+		var avg := Vector2.ZERO
+		for k in range(-3, 4):
+			if k != 0:
+				avg += screen[i + k]
+		avg /= 6.0
+		high.append((screen[i] - avg).length())
+	high.sort()
+	var mean_speed := 0.0
+	for v: float in world:
+		mean_speed += v
+	mean_speed /= maxf(world.size(), 1)
+	var spread := 0.0
+	for v: float in world:
+		spread += (v - mean_speed) * (v - mean_speed)
+	spread = sqrt(spread / maxf(world.size(), 1))
+	var rms := 0.0
+	for v in high:
+		rms += v * v
+	rms = sqrt(rms / maxf(high.size(), 1))
+	print("%s: %d cuadros, temblor en pantalla %.1f px/s (p95 %.1f), velocidad real %.1f m/s ± %.2f (%.1f %%)" % [shot, screen.size(), rms,
+			high[int(high.size() * 0.95)] if high.size() > 0 else 0.0, mean_speed, spread, 100.0 * spread / maxf(mean_speed, 0.01)])
+
+
+var _jitter := {}
+
+
+func _jitter_sample() -> void:
+	var cam: Camera3D = _jitter["cam"]
+	var car: Node3D = _jitter["car"]
+	var now := Time.get_ticks_usec()
+	var shown := car.get_global_transform_interpolated().origin + Vector3(0.0, 0.8, 0.0)
+	var point := cam.unproject_position(shown)
+	if int(_jitter["last_time"]) > 0:
+		var dt := (now - int(_jitter["last_time"])) / 1000000.0
+		if dt > 0.0005:
+			_jitter["screen"].append((point - _jitter["last"]) / dt)  # velocidad en pantalla (px/s)
+			_jitter["world"].append(shown.distance_to(_jitter["last_world"]) / dt)
+	_jitter["last"] = point
+	_jitter["last_world"] = shown
+	_jitter["last_time"] = now
+
+
+## VUELTA AL TAJO desde fuera de la pista: hacia el castillo, el pueblo, el tajo y una vista aérea del circuito (`--shot=racepano`).
+func _shot_racepano(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Race.tscn")
+	level.apply_vehicle("taxi")
+	level._reset_race()
+	await _wait(2.0)
+	var views := [["castillo", Vector3(106.0, 5.0, 16.0), Vector3(-190.0, 45.0, -250.0), 55.0],
+			["pueblo_este", Vector3(60.0, 8.0, 100.0), Vector3(260.0, 40.0, 40.0), 70.0],
+			["tajo", Vector3(100.0, 9.0, 40.0), Vector3(-30.0, -18.0, -10.0), 70.0],
+			["aereo", Vector3(0.0, 320.0, 260.0), Vector3(0.0, 0.0, 0.0), 60.0],
+			["pista", Vector3(60.0, 4.0, -85.0), Vector3(-20.0, 3.0, -110.0), 70.0]]
+	for view: Array in views:
+		_free_cam(level, view[1], view[2], float(view[3]))
+		await _wait(0.6)
+		await _snap("racepano_" + str(view[0]))
 
 
 ## Cuadros por segundo promedio durante `seconds` (cuenta cuadros reales, no el promedio de Godot de 1 s).

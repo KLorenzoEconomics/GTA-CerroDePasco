@@ -62,7 +62,7 @@ func _test_feature_off(stage: Node) -> bool:
 	var menu: Control = (load("res://scenes/MainMenu.tscn") as PackedScene).instantiate()
 	stage.add_child(menu)
 	await get_tree().process_frame
-	if menu.get_node("Stage/Design").get_node_or_null("Finals") != null:
+	if menu.find_child("Finals", true, false) != null:
 		return _fail("el menú no debía mostrar 'Finales' con el minijuego apagado")
 	if menu.get_node("Stage/Design/Options").get_child_count() != 4:
 		return _fail("el menú debía tener solo sus 4 opciones de siempre")
@@ -79,14 +79,19 @@ func _test_save() -> bool:
 	RaceSave.record_ending("END_VERDADERO")  # repetido: no suma
 	RaceSave.record_ending("END_NO_EXISTE")
 	RaceSave.record_ending("END_PAZFRIA")
-	if RaceSave.seen_count() != 2 or RaceSave.is_unlocked():
-		return _fail("con 2 finales debía haber 2/4 y seguir bloqueada (hay %d)" % RaceSave.seen_count())
+	if RaceSave.seen_count() != 2 or not RaceSave.is_unlocked():
+		return _fail("con 2 finales debía haber 2/4 y la carrera ya desbloqueada (hay %d)" % RaceSave.seen_count())
+	# los vehículos llegan de a uno por final: taxi siempre; con 2 finales, el auto negro y la Toyota
+	if not RaceSave.vehicle_unlocked("taxi") or not RaceSave.vehicle_unlocked("negro") or not RaceSave.vehicle_unlocked("toyota") 			or RaceSave.vehicle_unlocked("combi") or RaceSave.vehicle_unlocked("bus") or RaceSave.unlocked_vehicle_count() != 3:
+		return _fail("con 2 finales debían estar el taxi, el auto negro y la Toyota (hay %d)" % RaceSave.unlocked_vehicle_count())
+	if RaceSave.next_vehicle_to_unlock() != "combi":
+		return _fail("el siguiente vehículo por desbloquear debía ser la combi")
 	RaceSave.record_ending("END_APAGADA")
-	if RaceSave.is_unlocked():
-		return _fail("con 3 finales seguía bloqueada")
+	if not RaceSave.vehicle_unlocked("combi") or RaceSave.vehicle_unlocked("bus"):
+		return _fail("con 3 finales debía estar la combi pero no el bus")
 	RaceSave.record_ending("END_ORGULLO")
-	if RaceSave.seen_count() != 4 or not RaceSave.is_unlocked():
-		return _fail("con los 4 finales la carrera debía desbloquearse")
+	if RaceSave.seen_count() != 4 or not RaceSave.is_unlocked() or RaceSave.unlocked_vehicle_count() != RaceSave.vehicle_total() 			or RaceSave.next_vehicle_to_unlock() != "":
+		return _fail("con los 4 finales debían estar los 5 vehículos")
 	# el guardado persiste (se vuelve a leer del archivo)
 	if not FileAccess.file_exists(TEST_SAVE):
 		return _fail("el progreso debía quedar en el archivo de guardado")
@@ -130,8 +135,8 @@ func _test_save() -> bool:
 
 func _test_track() -> bool:
 	var track: RefCounted = RaceTrack.new()
-	if track.loop_length < 450.0 or track.loop_length > 800.0:
-		return _fail("el circuito debía medir unos 600 m (mide %.0f)" % track.loop_length)
+	if track.loop_length < 400.0 or track.loop_length > 800.0:
+		return _fail("el circuito (un anillo que bordea el tajo) debía medir entre 400 y 800 m (mide %.0f)" % track.loop_length)
 	var radius: float = 1.0 / track.tightest_curvature()
 	if radius < 35.0:
 		return _fail("la curva más cerrada (radio %.0f m) es demasiado para el auto" % radius)
@@ -153,7 +158,7 @@ func _test_track() -> bool:
 		return _fail("tras la meta final debe quedar calle para frenar")
 	# la escena trae su Path3D, 8 puertas, meta, rieles
 	var scene: Node = (load("res://scenes/Race.tscn") as PackedScene).instantiate()
-	for needed in ["RacePath", "FinishLine", "Asphalt", "GuardrailL", "GuardrailR", "Pit", "RaceCar", "Rival", "Ghost", "ChaseCamera"]:
+	for needed in ["RacePath", "FinishLine", "Asphalt", "Dressing", "Pit", "RaceCar", "Rival", "Ghost", "ChaseCamera"]:
 		if scene.get_node_or_null(needed) == null:
 			scene.free()
 			return _fail("a Race.tscn le falta '%s'" % needed)
@@ -181,8 +186,8 @@ func _test_menu(stage: Node) -> bool:
 	# 1. La primera vez (ningún final visto): menú de siempre, sin cuadro de finales ni botón de carrera, y JUGAR arranca sin tarjetas
 	var menu: Control = await _new_menu(stage)
 	var design: Node = menu.get_node("Stage/Design")
-	if design.get_node_or_null("Finals") != null:
-		return _fail("sin finales vistos el menú no debía mostrar el cuadro de finales")
+	if menu.find_child("Finals", true, false) != null:
+		return _fail("el menú ya no debe llevar el cuadro de finales en una esquina (van en la ventana de JUGAR)")
 	if design.get_node("Options").get_child_count() != 4:
 		return _fail("bloqueado, el menú no debía traer el botón de la carrera")
 	if menu._wants_progress_card() or menu.get_node_or_null("FinalsCard") != null:
@@ -226,10 +231,10 @@ func _test_menu(stage: Node) -> bool:
 	if menu.get_node_or_null("FinalsCard") != null:
 		return _fail("CONTINUAR debía cerrar la tarjeta")
 	design = menu.get_node("Stage/Design")
-	if design.get_node_or_null("Finals") == null or not str((design.get_node("Finals").get_child(0) as Label).text).begins_with("FINALES 1/4"):
-		return _fail("con un final visto el menú debía mostrar FINALES 1/4")
-	if design.get_node("Options").get_child_count() != 4:
-		return _fail("con 1/4 la carrera sigue bloqueada")
+	if menu.find_child("Finals", true, false) != null:
+		return _fail("con un final visto el menú tampoco debía llevar el cuadro de finales en la esquina")
+	if design.get_node("Options").get_child_count() != 5:
+		return _fail("con 1/4 la carrera ya debía estar en el menú (con el taxi)")
 	# JUGAR otra vez: antes de empezar sale el progreso con los trucos revelados y los que faltan
 	if not menu._wants_progress_card():
 		return _fail("con 1/4 JUGAR debía mostrar primero el progreso")
@@ -239,10 +244,34 @@ func _test_menu(stage: Node) -> bool:
 	if card == null or card.mode != card.Mode.GATE:
 		return _fail("JUGAR con 1/4 debía abrir la tarjeta de finales completados")
 	on_card = _texts(card)
-	if not on_card.has("FINALES COMPLETADOS 1/4") or not on_card.has("CARRONEGRO") or on_card.count("?  ?  ?") != 3:
+	if not on_card.has("FINALES COMPLETADOS 1/4") or not on_card.has("CARRONEGRO") or on_card.count("?  ?  ?") != 4:  # tres trucos de finales + el extra de Lucía
 		return _fail("el progreso debía decir 1/4, mostrar CARRONEGRO y tres trucos por revelar (dice %s)" % [on_card])
 	if card.find_child("Cover_END_PAZFRIA", true, false) == null:
 		return _fail("faltan las portadas en el progreso")
+	# pistas opcionales: un clic en una portada por ver muestra su pista; en la vista, cómo se llegó
+	var hint: Label = card.find_child("Hint", true, false)
+	if hint == null or not hint.text.begins_with("Haz clic"):
+		return _fail("la ventana debía invitar a hacer clic en una portada para ver su pista")
+	card._select_hint("END_APAGADA")
+	if not hint.text.begins_with("PISTA:") or hint.text.contains("farol"):
+		return _fail("un final por ver debía mostrar una pista vaga, sin la solución (dice %s)" % hint.text)
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	card._on_cover_input(click, "END_PAZFRIA")
+	if not hint.text.begins_with("CÓMO LO CONSEGUISTE:"):
+		return _fail("el clic en una portada vista debía mostrar cómo se llegó (dice %s)" % hint.text)
+	card._on_cover_input(click, "END_PAZFRIA")  # otra vez: se oculta
+	if not hint.text.begins_with("Haz clic"):
+		return _fail("un segundo clic debía ocultar la pista")
+	if on_card.count("EXTRA") != 1 or card.find_child("RewardCafe", true, false) == null:
+		return _fail("faltaba el truco extra de Lucía en la lista de trucos")
+	var progress: Label = card.find_child("RaceProgress", true, false)
+	if progress == null or not progress.text.contains("VEHÍCULOS 2/5"):
+		return _fail("la ventana debía decir cuántos vehículos de VUELTA AL TAJO hay desbloqueados (2/5 con un final)")
+	var race_note: Label = card.find_child("RaceNote", true, false)
+	if race_note == null or not race_note.text.contains("faltan 3 finales"):
+		return _fail("la ventana debía decir cuántos finales faltan (dice %s)" % [race_note.text if race_note else null])
 	menu._on_card_finished(false, card.Mode.GATE)  # VOLVER: sin jugar
 	await get_tree().process_frame
 	if menu.get_node_or_null("FinalsCard") != null or GameFlow.is_transitioning():
@@ -268,8 +297,8 @@ func _test_menu(stage: Node) -> bool:
 	card = menu.get_node_or_null("FinalsCard")
 	if card == null or card.mode != card.Mode.UNLOCKED:
 		return _fail("los finales nuevos debían anunciarse")
-	if not _texts(card).any(func(t: String) -> bool: return t.contains("DESBLOQUEADA")):
-		return _fail("con 4/4 la tarjeta debía anunciar VUELTA AL TAJO desbloqueada")
+	if not _texts(card).any(func(t: String) -> bool: return t.contains("DESBLOQUEADOS")):
+		return _fail("con 4/4 la tarjeta debía anunciar todos los vehículos de VUELTA AL TAJO desbloqueados")
 	var guard := 0
 	while menu.get_node_or_null("FinalsCard") != null and guard < 6:  # (tres finales pendientes: salen uno tras otro)
 		menu._on_card_finished(true, card.Mode.UNLOCKED)
@@ -277,8 +306,8 @@ func _test_menu(stage: Node) -> bool:
 		await get_tree().process_frame
 		guard += 1
 	design = menu.get_node("Stage/Design")
-	if design.get_node("Options").get_child_count() != 5 or not str((design.get_node("Finals").get_child(0) as Label).text).begins_with("FINALES 4/4"):
-		return _fail("con los 4 finales debía verse 4/4 y el botón")
+	if design.get_node("Options").get_child_count() != 5 or menu.find_child("Finals", true, false) != null:
+		return _fail("con los 4 finales debía estar el botón de la carrera y ningún cuadro en la esquina")
 	if menu._wants_progress_card():
 		return _fail("con la carrera desbloqueada JUGAR no pasa por la tarjeta")
 	menu.free()
@@ -361,13 +390,28 @@ func _test_race() -> bool:
 		return _fail("la carrera debía abrir en la selección de vehículo y en el estado RACE")
 	if level.car.controllable:
 		return _fail("en la selección el auto no se maneja")
-	# selección: se puede cambiar de vehículo y vuelve
+	# sin finales vistos solo está el taxi de Wilmer: las flechas no cambian de vehículo (los demás los desbloquean los finales)
+	level.cycle_vehicle(1)
+	if level.vehicle != "taxi":
+		return _fail("sin finales vistos solo debía poder elegirse el taxi (%s)" % level.vehicle)
+	# con todo desbloqueado: se puede cambiar de vehículo y vuelve
+	RaceSave.dev_unlocked = true
 	level.cycle_vehicle(1)
 	if level.vehicle != "bus":
 		return _fail("la flecha derecha debía pasar al camión (%s)" % level.vehicle)
 	level.cycle_vehicle(-2)
 	if level.vehicle != "negro":
 		return _fail("la selección debía dar la vuelta (%s)" % level.vehicle)
+	# y el piloto: Lucía, Nash o Don Wilmer, cada uno con su modelo al volante
+	for who: String in ["nash", "wilmer", "lucia"]:
+		level.cycle_driver(1)
+		if level.driver != who:
+			return _fail("el piloto siguiente debía ser %s (%s)" % [who, level.driver])
+		var model := level.car.get_node_or_null("Visual/RaceDriver") as Node3D
+		if model == null or not model.has_method("play") or str(model.get("character_id")) != who:
+			return _fail("el piloto %s debía estar al volante" % who)
+	if level.radio == null:
+		return _fail("la carrera debía tener su radio")
 	for id in level.ORDER:
 		level.apply_vehicle(id)
 		if absf(level.car.max_speed - float(level.VEHICLES[id]["max"])) > 0.01:
@@ -528,7 +572,7 @@ func _clean() -> void:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	for id in ["taxi", "bus", "toyota", "combi", "negro"]:
-		var ghost := "user://tajo_ghost_%s_test.bin" % id
+		var ghost := "user://tajo2_ghost_%s_test.bin" % id
 		if FileAccess.file_exists(ghost):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(ghost))
 

@@ -1,10 +1,13 @@
 extends RefCounted
-## Geometría del circuito de "VUELTA AL TAJO": un anillo cerrado alrededor del tajo (que queda dentro, a la izquierda del sentido de marcha).
+## Geometría del circuito de "VUELTA AL TAJO": un anillo cerrado que BORDEA el tajo a pocos metros de su borde, en sentido horario: el pozo queda
+## siempre a la derecha, detrás del cerco de malla, como en el viaje en taxi (se ve que se le dan vueltas al tajo).
 ## El auto arcade (arcade_car.gd) se mueve en coordenadas de calle sobre un RoadModel, que es una calle abierta; por eso la ruta
 ## que se le da repite el circuito `LAPS` veces seguidas, con un tramo de antes de la meta (la parrilla) y otro de después (la frenada).
 ## Distancia de la calle `s`: 0 = parrilla, START_OFFSET = meta (la vuelta 1 empieza ahí), START_OFFSET + k·largo = fin de la vuelta k.
 ##
 ## Lo usan dev/build_race.gd (Path3D, pista, barandas, puertas) y scripts/race/race_level.gd (puntos de control y vueltas).
+
+const RouteBuilder := preload("res://scripts/route_builder.gd")
 
 const LAPS := 3
 const CHECKPOINTS := 8
@@ -37,13 +40,77 @@ func _init() -> void:
 	loop_length = dist
 
 
-## Punto del circuito para u en [0, 1): un óvalo irregular de ~92 m de radio con curvas abiertas y alguna más cerrada (radio
-## mínimo ~44 m) y un desnivel suave de unos ±4 m.
+## Cuánto se alarga el óvalo del tajo hacia el lado opuesto a la meta (igual en PitSite, en el terreno y aquí).
+const STRETCH := 0.2
+## Distancia (m) del borde del tajo al eje de la calle (el cerco de malla queda a ~5 m del eje, entre la calle y el borde).
+const ROAD_OFFSET := 10.0
+
+
+## Radio del borde del tajo en el ángulo `a` (0 = este, crece hacia el norte, -Z): el óvalo de pit_site.gd.
+static func rim_radius(a: float) -> float:
+	var far := maxf(cos(a - deg_to_rad(215.0)), 0.0)
+	return RouteBuilder.PIT_RIM_RADIUS * (1.0 + STRETCH * far * far)
+
+
+## Radio del eje de la calle en el ángulo `a`: siempre ROAD_OFFSET m más allá del borde del tajo, y algo más hacia afuera en las curvas abiertas.
+static func road_radius(a: float) -> float:
+	return rim_radius(a) + ROAD_OFFSET + 4.0 * (0.5 + 0.5 * sin(2.0 * a + 0.6)) + 2.5 * maxf(sin(3.0 * a + 1.9), 0.0)
+
+
+## Altura de la calle en el ángulo `a`: un desnivel suave de unos ±4 m.
+static func road_height(a: float) -> float:
+	return 3.2 * sin(a + 0.5) + 1.2 * sin(2.0 * a + 1.0)
+
+
+## Punto del circuito para u en [0, 1): el ángulo baja de 0 a -TAU (sentido horario visto desde arriba con el norte en -Z; el tajo queda a la derecha).
 static func base_point(u: float) -> Vector3:
-	var t := u * TAU
-	var radius := 92.0 + 13.0 * sin(2.0 * t + 0.6) + 6.0 * sin(3.0 * t + 1.9) + 3.0 * sin(5.0 * t + 0.4)
-	var height := 3.2 * sin(t + 0.5) + 1.2 * sin(2.0 * t + 1.0)
-	return Vector3(radius * cos(t), height, -radius * sin(t))
+	var a := -u * TAU
+	var radius := road_radius(a)
+	return Vector3(radius * cos(a), road_height(a), -radius * sin(a))
+
+
+# ---------------------------------------------------------------- el escenario
+## (lo usan dev/build_race.gd, scripts/pit_site.gd y scripts/race/race_town.gd: todos miden el mismo terreno)
+
+## Altura del terreno pegado a la calle en el ángulo `t` (la calle menos 45 cm: el borde de la baranda).
+static func ground_y(a: float) -> float:
+	return road_height(a) - 0.45
+
+
+## El Castillo de Lourdes sobre su loma, al fondo (visible desde la salida, que mira al norte).
+const CASTLE_XZ := Vector2(-190.0, -250.0)
+const CASTLE_HILL_RADIUS := 64.0
+const CASTLE_HILL_HEIGHT := 40.0
+
+
+## Perfil de la ladera del lado del cerro (como BANK de route_scenery.gd): [distancia al eje de la calle, altura sobre la calle].
+const BANK := [[4.45, -0.25], [5.4, -0.12], [9.0, 0.9], [16.0, 3.6], [30.0, 9.0]]
+
+
+## Altura de la ladera (sobre la calle) a `o` m del eje hacia afuera; más allá de los 30 m sigue subiendo suave hacia los cerros del fondo.
+static func bank_height(o: float) -> float:
+	if o <= 3.5:
+		return -0.45  # entre el borde del tajo y la calle: llano, 45 cm bajo la calzada
+	if o <= float(BANK[0][0]):
+		return lerpf(-0.45, float(BANK[0][1]), (o - 3.5) / (float(BANK[0][0]) - 3.5))
+	for i in BANK.size() - 1:
+		var a: Array = BANK[i]
+		var b: Array = BANK[i + 1]
+		if o <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), (o - float(a[0])) / (float(b[0]) - float(a[0])))
+	return 9.0 + 5.0 * smoothstep(30.0, 90.0, o)
+
+
+## Altura del terreno en (x, z): llano a la altura de la calle entre el borde del tajo y la calle; del lado del cerro, la ladera de la Av. El Minero (BANK) pegada
+## a la calle y, más allá, el cuenco de cerros (como la cuenca de Pasco) que sube hacia afuera, con una loma donde está el castillo.
+static func terrain_height(x: float, z: float) -> float:
+	var a := atan2(-z, x)
+	var r := Vector2(x, z).length()
+	var near := road_height(a) + bank_height(r - road_radius(a))
+	var n := clampf(0.5 + 0.3 * sin(x * 0.011 + 1.3) * cos(z * 0.009 - 0.4) + 0.2 * sin((x + z) * 0.017 + 0.5), 0.0, 1.0)
+	var hills := smoothstep(150.0, 210.0, r) * (6.0 + 22.0 * n) + smoothstep(250.0, 520.0, r) * (50.0 + 30.0 * n)
+	var d := Vector2(x - CASTLE_XZ.x, z - CASTLE_XZ.y)
+	return near + hills + CASTLE_HILL_HEIGHT * exp(-d.length_squared() / (2.0 * CASTLE_HILL_RADIUS * CASTLE_HILL_RADIUS))
 
 
 ## Posición a `dist` metros de recorrido por el circuito (se repite cada `loop_length`).

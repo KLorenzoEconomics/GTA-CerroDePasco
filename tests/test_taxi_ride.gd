@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 		press.pressed = true
 		Input.parse_input_event(press)
 	if _sim_time > MAX_SECONDS and not _done:
-		_fail("timeout; visto: %s (s=%.0f)" % [_log, _car.s])
+		_fail("timeout; visto: %s (s=%.0f, diálogo %s, estado %d, transición %s)" % [_log, _car.s, DialogueManager.current_node_id, GameFlow.state, GameFlow.is_transitioning()])
 
 
 # El cambio de escena libera esta prueba, así que se evalúa justo cuando arranca la transición.

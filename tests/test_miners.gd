@@ -77,7 +77,7 @@ func _ready() -> void:
 	var animated := 0
 	for row in rows:
 		animated += int(row.animated_total())
-	if rows.size() != 6 or animated < 30:
+	if rows.size() < 24 or animated < 30:
 		return _fail("el laberinto debía tener mineros animados entre los quietos (%d tramos, %d animados)" % [rows.size(), animated])
 	for row in rows:
 		row.celebrate()

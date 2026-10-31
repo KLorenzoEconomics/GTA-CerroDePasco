@@ -37,6 +37,9 @@ const TAIL_COLOR := Color(1.0, 0.07, 0.03)
 const HEAD_EMISSION := 7.0
 const TAIL_EMISSION := 2.6
 const TAIL_BRAKE_EMISSION := 9.0
+## Energía de la luz roja que cae sobre el pavimento mojado (en reposo y frenando).
+const TAIL_GLOW := 0.4
+const TAIL_GLOW_BRAKE := 1.05
 ## Metros a los que las luces de verdad (haz y luz trasera) se apagan; la emisión y el halo se ven siempre.
 const BEAM_FADE_BEGIN := 38.0
 const BEAM_FADE_LENGTH := 14.0
@@ -101,6 +104,7 @@ static func dress(model: Node3D, mode := Mode.AUTO) -> VehicleLights:
 	var id := model.scene_file_path.get_file().get_basename()
 	if not SPECS.has(id) or model.get_node_or_null("VehicleLights") != null:
 		return null
+	_soften_paint(model)  # (también los estacionados)
 	var spec: Dictionary = SPECS[id]
 	var lit := mode == Mode.ON
 	if mode == Mode.AUTO:
@@ -110,9 +114,31 @@ static func dress(model: Node3D, mode := Mode.AUTO) -> VehicleLights:
 	var lights := VehicleLights.new()
 	lights.name = "VehicleLights"
 	model.add_child(lights)
-	var has_beam := model.get_parent() != null and model.get_parent().get_node_or_null("Headlights") != null
-	lights._build(spec, not has_beam)
+	var own_beam := model.get_parent().get_node_or_null("Headlights") as SpotLight3D if model.get_parent() != null else null
+	if own_beam != null:
+		_soften_headlights(own_beam)
+	lights._build(spec, own_beam == null)
 	return lights
+
+
+## La pintura de los modelos de Meshy es muy brillosa (rugosidad ~0.3 y reflejo del 4 %): con los faros y la luz trasera de otro auto a pocos metros
+## quedaba plana y blanquecina (reflejos blancos en el techo y el parachoques). Con menos reflejo conserva su color y se ve el volumen de la carrocería.
+const PAINT_SPECULAR := 0.3
+
+
+static func _soften_paint(model: Node3D) -> void:
+	for mi in model.find_children("Body", "MeshInstance3D", true, false):
+		var mat := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		if mat != null and mat.metallic_specular > PAINT_SPECULAR:
+			mat.metallic_specular = PAINT_SPECULAR
+
+
+## Los faros del auto del jugador: de cerca (siguiendo a otro auto) pasaban de 2 de energía sobre una pintura clara y la dejaban lavada; con una caída
+## más pronta y menos reflejo siguen alumbrando la calle de adelante y los autos conservan su color.
+static func _soften_headlights(beam: SpotLight3D) -> void:
+	beam.light_energy = minf(beam.light_energy, 2.4)
+	beam.spot_attenuation = maxf(beam.spot_attenuation, 1.5)
+	beam.light_specular = minf(beam.light_specular, 0.5)
 
 
 static func _shared() -> void:
@@ -230,10 +256,11 @@ func _build(spec: Dictionary, with_beam: bool) -> void:
 		add_child(beam)
 	var glow := OmniLight3D.new()  # la luz roja trasera que tiñe el pavimento mojado
 	glow.name = "TailGlow"
-	glow.position = Vector3(0.0, tail.y, half_len + 0.7)
+	glow.position = Vector3(0.0, tail.y, half_len + 1.0)  # un poco más atrás: tiñe el pavimento sin bañar la cola del propio auto
 	glow.light_color = TAIL_COLOR
-	glow.light_energy = 0.45
-	glow.omni_range = 3.8
+	glow.light_energy = TAIL_GLOW
+	glow.omni_range = 3.4
+	glow.light_specular = 0.3
 	glow.shadow_enabled = false
 	glow.distance_fade_enabled = true
 	glow.distance_fade_begin = TAIL_FADE_BEGIN
@@ -372,4 +399,4 @@ func _process(delta: float) -> void:
 		_painted.set_shader_parameter("energy", lerpf(TAIL_EMISSION, TAIL_BRAKE_EMISSION, _brake))
 	_tail_halo_material.albedo_color.a = lerpf(0.5, 0.9, _brake)
 	for glow in _tail_lights:
-		glow.light_energy = lerpf(0.45, 1.5, _brake)
+		glow.light_energy = lerpf(TAIL_GLOW, TAIL_GLOW_BRAKE, _brake)

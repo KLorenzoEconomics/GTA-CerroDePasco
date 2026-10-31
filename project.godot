@@ -40,6 +40,10 @@ window/stretch/aspect="expand"
 
 theme/custom="res://Content/Data/ui_theme.tres"
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
 lights_and_shadows/directional_shadow/size=1024

@@ -44,6 +44,11 @@ const LOCKED_BONES := {
 	"cobrador_2": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
 	"cobrador_3": ["mixamorig_Neck", "mixamorig_Head", "mixamorig_HeadTop_End", "mixamorig_LeftEye", "mixamorig_RightEye"],
 }
+## Huesos cuya rotación se amortigua por personaje y animación: { personaje: { animación: [fracción de la rotación que se conserva, huesos...] } }. La llamada de
+## Valdivia ("Talking On Phone") echa la cabeza hacia atrás y la deforma sobre el cuello ancho: se le deja la mitad del movimiento.
+const DAMPED_BONES := {
+	"valdivia": {"talking_on_phone": [0.45, "mixamorig_Neck", "mixamorig_Head"]},
+}
 ## Animaciones de otro personaje que se suman a las suyas (mismo esqueleto de Mixamo): { personaje: { nombre: ruta } }.
 ## Lourdes no tiene "sentada": se toma la de Nash (la sala la sienta junto a la mesa). Valdivia no tiene caminata: la de Nash
 ## (se aparta del ventanal cuando Nash escribe la matriz y sale a darle la mano a Lucía en la firma).
@@ -54,6 +59,7 @@ const BREATHING_LOAN := {
 const BORROWED_ANIMS := {
 	"lourdes": {"sitting_idle": "res://assets/characters/nash/anims/Sitting Idle.fbx"},
 	"valdivia": {"walking": "res://assets/characters/nash/anims/Walking.fbx"},
+	"nash": {"driving": "res://assets/characters/lucia_hd/anims/Driving.fbx"},  # Nash maneja en VUELTA AL TAJO: la de Lucía (mismo esqueleto de Mixamo)
 	"lucia_hd": {"walking": "res://assets/characters/lucia/anims/Walking.fbx"},  # de Mixamo bajó "Female Start Walking", que no es un ciclo
 }
 
@@ -64,14 +70,14 @@ const NPC_CHAR_MAX_TRIS := 12000
 const NPC_ROOT := "res://assets/characters/npc/"
 const NPC_CHARACTERS := {
 	"cobrador_1": {"title": "Cobrador1", "dir": "cobrador_1", "talk": "yell", "borrow": "", "idle_from": "waving",  # el reposo prestado de cobrador_3 le dejaba los brazos a la espalda y las manos delante
-		 "max_tris": 10000, "head_texture": true, "fist_hands": true},
+		 "max_tris": 10000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95},  # manos más llenas: de lejos y de canto no quedan como una astilla
 	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3",
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": []},
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "variants": []},
 	# (sin "hand_droop" / "hand_sweep" propios: el -34 / 46 de antes, pensado para compensar su reposo, dejaba la mano de lado y
 	# horizontal como una aleta al colgar el brazo, y cruzada sobre la cara al gritar; siguiendo el antebrazo queda vertical en los dos.
 	# "hand_twist": la palma mira al muslo con el pulgar adelante, no hacia atrás)
-	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "",
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_twist": -70.0, "variants": []},
+	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "", "arm_calm": {"yelling_out": 0.6},  # el grito echaba los brazos hacia atrás: la mano quedaba detrás de la cadera
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_twist": -70.0, "hand_fat": 1.22, "hand_size": 0.95, "variants": []},
 	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros",
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]],  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
 		"hand_twist": -70.0, "hand_size": 0.92, "hand_fat": 1.3, "hand_to_cuff": true, "hand_hires": true},  # la palma hacia el muslo, mano a su medida, gruesa, centrada en el puño y suave
@@ -639,6 +645,9 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 		if "jump" in key:
 			_raise_hips(anim, JUMP_HIPS_Y)  # el FBX del salto trae la cadera en el suelo (y = 0.008): el cuerpo se hundía
 		_straighten_feet(anim)
+		var damp: Array = (DAMPED_BONES.get(id, {}) as Dictionary).get(key, [])
+		if not damp.is_empty():
+			_damp_bones(anim, damp.slice(1), float(damp[0]), _rig_info(scene)["rests"])
 		var removed := _lock_bones(anim, LOCKED_BONES.get(id, []))
 		library.add_animation(key, anim)
 		print("    animación %s (%.1f s, %d pistas%s)" % [key, anim.length, anim.get_track_count(),
@@ -652,6 +661,33 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 		library.add_animation("idle", _make_idle(library.get_animation(idle_from)))
 		print("    idle generado desde ", idle_from)
 	return library
+
+
+## Acerca los brazos de una animación a la pose de reposo de otra (`idle_key`, su primer fotograma): `amount` 0 = como vino, 1 = brazos como en el reposo.
+## El "Yelling Out" de Mixamo echa los brazos hacia atrás y deja las manos detrás de la cadera; así el cobrador grita con los brazos más cerca del cuerpo.
+func _calm_arms(library: AnimationLibrary, key: String, idle_key: String, amount: float) -> void:
+	if not library.has_animation(key) or not library.has_animation(idle_key):
+		print("    (arm_calm: falta %s o %s)" % [key, idle_key])
+		return
+	var anim := library.get_animation(key)
+	var idle := library.get_animation(idle_key)
+	var calmed := 0
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path := anim.track_get_path(t)
+		var bone := str(path).get_slice(":", 1)
+		if not (bone.ends_with("Arm") or bone.ends_with("ForeArm") or bone.ends_with("Hand") or bone.ends_with("Shoulder")):
+			continue
+		var it := idle.find_track(path, Animation.TYPE_ROTATION_3D)
+		if it < 0:
+			continue
+		var target: Quaternion = idle.track_get_key_value(it, 0)
+		for k in anim.track_get_key_count(t):
+			var value: Quaternion = anim.track_get_key_value(t, k)
+			anim.track_set_key_value(t, k, value.slerp(target, amount).normalized())
+		calmed += 1
+	print("    %s: %d pistas de brazo acercadas al reposo (%.0f %%)" % [key, calmed, amount * 100.0])
 
 
 ## Altura de la cadera de pie (m), la de las caminatas de Mixamo de este esqueleto.
@@ -698,6 +734,18 @@ func _make_foot_fix(skeleton: Skeleton3D) -> Dictionary:
 
 
 ## Quita de `anim` todas las pistas de los huesos `bones`: ahí el modelo conserva la pose del esqueleto. Devuelve cuántas quitó.
+func _damp_bones(anim: Animation, bones: Array, keep: float, rests: Dictionary) -> void:
+	for t in anim.get_track_count():
+		if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := str(anim.track_get_path(t)).get_slice(":", 1)
+		if not bones.has(bone) or not rests.has(bone):
+			continue
+		var rest: Quaternion = rests[bone]
+		for k in anim.track_get_key_count(t):
+			anim.track_set_key_value(t, k, rest.slerp(anim.track_get_key_value(t, k) as Quaternion, keep).normalized())
+
+
 func _lock_bones(anim: Animation, bones: Array) -> int:
 	var removed := 0
 	for t in range(anim.get_track_count() - 1, -1, -1):
@@ -970,7 +1018,11 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 	if lender != "":
 		for key: String in NPC_LOANS[lender]:
 			loans[key] = NPC_ROOT + lender + "/anims/" + NPC_LOANS[lender][key]
-	player.add_animation_library("", _animation_library(folder, cfg.get("idle_from", "yelling"), id, rig, loans))
+	var library := _animation_library(folder, cfg.get("idle_from", "yelling"), id, rig, loans)
+	if cfg.has("arm_calm"):
+		for key: String in cfg["arm_calm"]:
+			_calm_arms(library, key, "breathing_idle", float(cfg["arm_calm"][key]))
+	player.add_animation_library("", library)
 	_save_scene(root, OUT_DIR + "npc_" + id + ".scn")
 
 

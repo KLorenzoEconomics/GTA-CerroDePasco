@@ -322,6 +322,121 @@ func _build_audio() -> void:
 	(_content.get_node("audio_master") as Control).get_node("Slider").grab_focus()
 
 
+## Muestras de AUDIO. Cada una suena por el mismo camino que en el juego (la voz con su desfase, la música por su bus, los efectos por los
+## suyos), así lo que se oye al arrastrar es lo que se va a oír jugando. "Volumen general" las mezcla todas con el nivel de cada una.
+const SAMPLE_HOLD := 1.4  ## segundos sin tocar el deslizador antes de que la muestra se apague
+const SAMPLE_FADE := 0.25
+const SAMPLE_VOICE_NODE := "TERM_TAXI"
+const SAMPLE_VOICE_LINE := "TERM_TAXI_03"
+const SAMPLE_MUSIC := "radio_cumbia"
+const SAMPLE_MUSIC_FROM := 12.0
+const SAMPLE_EFFECTS_DB := -10.0  ## los efectos bajo la voz cuando suenan juntos (volumen general)
+
+
+## Hace sonar la muestra del deslizador `id` ("master", "music", "voice" o "effects") y apaga las demás.
+func play_sample(id: String) -> void:
+	if not samples_enabled:
+		return
+	var layers: Array = ["voice", "music", "effects"] if id == "master" else [id]
+	for layer: String in _samples:
+		if not layers.has(layer):
+			_fade_layer(layer)
+	for layer: String in layers:
+		for player: AudioStreamPlayer in _layer_players(layer):
+			_kill_sample_tween(player)
+			player.volume_db = float(player.get_meta("base_db")) + (GameSettings.audio_db("voice") if layer == "voice" else 0.0)
+			if not player.playing:
+				player.play(float(player.get_meta("from")))
+	if _sample_timer == null:
+		_sample_timer = Timer.new()
+		_sample_timer.one_shot = true
+		_sample_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+		_sample_timer.ignore_time_scale = true
+		_sample_timer.timeout.connect(func() -> void:
+			for layer: String in _samples:
+				_fade_layer(layer))
+		add_child(_sample_timer)
+	_sample_timer.start(SAMPLE_HOLD)
+
+
+func _layer_players(layer: String) -> Array:
+	if _samples.has(layer):
+		return _samples[layer]
+	var list: Array = []
+	match layer:
+		"voice":
+			_add_sample(list, _voice_sample(), "Master", 0.0, 0.0)
+		"music":
+			var path: String = MusicManager.resolve(SAMPLE_MUSIC)
+			_add_sample(list, AssetFolder.looped(AssetFolder.load_audio(path)), GameSettings.MUSIC_BUS, MusicManager.volume_db, SAMPLE_MUSIC_FROM)
+		"effects":
+			_add_sample(list, Sfx.get_looped("engine_taxi"), Sfx.BUS_SFX, SAMPLE_EFFECTS_DB, 0.0)
+			_add_sample(list, Sfx.get_looped("city_night"), Sfx.BUS_AMBIENT, SAMPLE_EFFECTS_DB, 0.0)
+	_samples[layer] = list
+	return list
+
+
+func _add_sample(list: Array, stream: AudioStream, bus: String, base_db: float, from: float) -> void:
+	if stream == null:
+		return
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = bus
+	player.process_mode = Node.PROCESS_MODE_ALWAYS  # también con el juego en pausa (menú de pausa)
+	player.set_meta("base_db", base_db)
+	player.set_meta("from", fmod(from, stream.get_length()) if stream.get_length() > 0.0 else 0.0)
+	add_child(player)
+	list.append(player)
+
+
+## Una frase de Wilmer con su voz real; null si no hay (o es de otro texto).
+func _voice_sample() -> AudioStream:
+	var text := ""
+	for line: Dictionary in DialogueManager.nodes.get(SAMPLE_VOICE_NODE, {}).get("lines", []):
+		if str(line.get("id", "")) == SAMPLE_VOICE_LINE:
+			text = str(line.get("text", ""))
+	for dir: String in DialogueManager.voice_dirs:
+		var path := dir.path_join(SAMPLE_VOICE_LINE + ".wav")
+		if (ResourceLoader.exists(path) or FileAccess.file_exists(path)) and DialogueManager.voice_matches_text(dir, SAMPLE_VOICE_LINE, text):
+			return AssetFolder.load_audio(path)
+	return null
+
+
+func _fade_layer(layer: String) -> void:
+	for player: AudioStreamPlayer in _samples.get(layer, []):
+		if not player.playing:
+			continue
+		_kill_sample_tween(player)
+		var tween := create_tween().set_ignore_time_scale(true)
+		_sample_tweens[player.get_instance_id()] = tween
+		tween.tween_property(player, "volume_db", -80.0, SAMPLE_FADE)
+		tween.tween_callback(player.stop)
+
+
+func _kill_sample_tween(player: AudioStreamPlayer) -> void:
+	var tween: Tween = _sample_tweens.get(player.get_instance_id())
+	if tween != null:
+		tween.kill()
+	_sample_tweens.erase(player.get_instance_id())
+
+
+## Corta y suelta todas las muestras (al cambiar de pestaña o cerrar): un stream vivo al salir lo avisa Godot como "en uso".
+func _release_samples() -> void:
+	if _sample_timer != null:
+		_sample_timer.stop()
+	for layer: String in _samples:
+		for player: AudioStreamPlayer in _samples[layer]:
+			player.stop()
+			player.stream = null
+			player.queue_free()
+	_samples.clear()
+	_sample_tweens.clear()
+
+
+func _exit_tree() -> void:
+	_release_samples()
+
+
 func _slider_row(id: String, text: String, value: float, setter: Callable, min_value := GameSettings.LOOK_MIN, max_value := GameSettings.LOOK_MAX,
 		step := 0.05, percent := false) -> Control:
 	var row := HBoxContainer.new()

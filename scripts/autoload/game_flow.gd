@@ -126,6 +126,10 @@ var _loading_generic := false
 func _ready() -> void:
 	if OS.has_feature("template") and DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--windowed") and not OS.get_cmdline_args().has("-w"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)  # el juego exportado arranca a pantalla completa (F11 la quita)
+	# Interpolación de física (project.godot): solo lo que se mueve en `_physics_process` y lo pide (el auto del taxi y de la carrera, el tráfico,
+	# el rival y el fantasma: `physics_interpolation_mode = ON`) se dibuja suave entre un paso de física y el otro. Todo lo demás (cámaras,
+	# personajes, cinemáticas, que se mueven por fotograma) queda como siempre.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_setup_input()
 	_setup_loading_layer()
 	for path in UI_SCENES:

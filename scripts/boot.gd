@@ -29,6 +29,9 @@ var progress := 0.0  # 0..1, lo comprueban las pruebas
 var _paths: Array[String] = []
 var _elapsed := 0.0
 var _done := false
+## En headless (las pruebas) las escenas se cargan de a una; en el juego, todas a la vez.
+var _one_at_a_time := DisplayServer.get_name() == "headless"
+var _requested := 0
 var _spinner: Control
 var _label: Label
 var _image_rect: TextureRect
@@ -45,7 +48,11 @@ func _ready() -> void:
 	for path in SCENES:
 		if ResourceLoader.exists(path):
 			_paths.append(path)
-			ResourceLoader.load_threaded_request(path)
+			if not _one_at_a_time:
+				ResourceLoader.load_threaded_request(path)
+	if _one_at_a_time and not _paths.is_empty():  # (el render "dummy" de las pruebas falla de vez en cuando si dos hilos arman mallas a la vez)
+		ResourceLoader.load_threaded_request(_paths[0])
+		_requested = 1
 
 
 func _build() -> void:
@@ -136,7 +143,15 @@ func _process(delta: float) -> void:
 		return
 	var total := 0.0
 	var finished := 0
-	for path in _paths:
+	if _one_at_a_time and _requested > 0 and _requested < _paths.size():
+		var last := ResourceLoader.load_threaded_get_status(_paths[_requested - 1])
+		if last != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			ResourceLoader.load_threaded_request(_paths[_requested])
+			_requested += 1
+	for i in _paths.size():
+		var path := _paths[i]
+		if _one_at_a_time and i >= _requested:
+			continue  # todavía no se pidió
 		var info: Array = []
 		var status := ResourceLoader.load_threaded_get_status(path, info)
 		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and info.size() > 0:

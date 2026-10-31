@@ -27,14 +27,18 @@ const ACHIEVEMENTS := {
 	"END_APAGADA": ["CIUDAD APAGADA", "Humillar a Lucía convirtió un farol en una huelga de verdad."],
 	"END_ORGULLO": ["ORGULLO", "El 8 % estuvo sobre la mesa toda la noche y nadie estiró la mano: venció el plazo."],
 }
-## Cada final que el jugador alcanza por primera vez le revela un truco, en este orden (el primero siempre es el auto negro): ver cheats.gd.
-## Con el cuarto final se activa además VUELTA AL TAJO. [código, nombre, qué hace].
+## Cada final que el jugador alcanza por primera vez le revela un truco y le desbloquea un vehículo de VUELTA AL TAJO, en este orden (el primero siempre es el
+## auto negro): ver cheats.gd. La carrera aparece en el menú con el primer final (con el taxi de Wilmer, que es de todos); el resto de los vehículos llegan
+## de a uno por final. [código, nombre, qué hace].
 const REWARDS := [
-	["CARRONEGRO", "EL AUTO NEGRO", "En el viaje a La Cruz manejas tú el auto negro de la intro."],
-	["TOYOTITA", "CAMIONETA TOYOTA", "En el viaje a La Cruz manejas la camioneta Toyota."],
-	["COMBIASESINA", "COMBI ASESINA", "En el viaje a La Cruz manejas la combi."],
-	["CAMIONAZO", "BUS INTERPROVINCIAL", "Manejas el bus. Y se activa VUELTA AL TAJO."],
+	["CARRONEGRO", "EL AUTO NEGRO", "En el viaje a La Cruz manejas tú el auto negro de la intro. Y lo desbloqueas en VUELTA AL TAJO."],
+	["TOYOTITA", "CAMIONETA TOYOTA", "En el viaje a La Cruz manejas la camioneta Toyota. Y la desbloqueas en VUELTA AL TAJO."],
+	["COMBIASESINA", "COMBI ASESINA", "En el viaje a La Cruz manejas la combi. Y la desbloqueas en VUELTA AL TAJO."],
+	["CAMIONAZO", "BUS INTERPROVINCIAL", "Manejas el bus. Y lo desbloqueas en VUELTA AL TAJO."],
 ]
+## Vehículos de VUELTA AL TAJO (ids de race_level.gd) en el orden en que los desbloquean los finales (REWARDS); el taxi de Wilmer es de todos desde el primer día.
+const UNLOCK_ORDER := ["negro", "toyota", "combi", "bus"]
+const VEHICLE_NAMES := {"taxi": "TAXI DE WILMER", "negro": "EL AUTO NEGRO", "toyota": "CAMIONETA TOYOTA", "combi": "COMBI ASESINA", "bus": "CAMIONAZO"}
 ## Código que desbloquea VUELTA AL TAJO de una (menú o durante la partida) sin ver los 4 finales; queda guardado.
 const CHEAT_CODES := ["VUELTAALTAJO", "TAJOLIBRE"]
 const DEFAULT_PATH := "user://progress.cfg"
@@ -142,35 +146,70 @@ static func cheat_unlocked() -> bool:
 	return bool(_load().get_value("race", "cheat", false))
 
 
+## La carrera aparece en el menú con el primer final visto (o con el código VUELTAALTAJO).
 static func is_unlocked() -> bool:
-	return FEATURE_RACE and (dev_unlocked or OS.get_cmdline_user_args().has("--race-unlock") or cheat_unlocked() or seen_count() >= ENDINGS.size())
+	return FEATURE_RACE and (everything_unlocked() or seen_count() >= 1)
+
+
+## Código de la carrera / desarrollo / --race-unlock: todos los vehículos disponibles.
+static func everything_unlocked() -> bool:
+	return FEATURE_RACE and (dev_unlocked or OS.get_cmdline_user_args().has("--race-unlock") or cheat_unlocked())
+
+
+## ¿Está desbloqueado este vehículo? El taxi siempre; los demás, de a uno por final visto (en el orden de UNLOCK_ORDER), o todos con el código.
+static func vehicle_unlocked(id: String) -> bool:
+	if id == "taxi" or everything_unlocked():
+		return true
+	var index := UNLOCK_ORDER.find(id)
+	return index >= 0 and index < seen_count()
+
+
+## Cuántos vehículos hay desbloqueados (de 1 + UNLOCK_ORDER.size()).
+static func unlocked_vehicle_count() -> int:
+	var count := 1
+	for id: String in UNLOCK_ORDER:
+		if vehicle_unlocked(id):
+			count += 1
+	return count
+
+
+static func vehicle_total() -> int:
+	return 1 + UNLOCK_ORDER.size()
+
+
+## El próximo vehículo por desbloquear (id), o "" si ya están todos.
+static func next_vehicle_to_unlock() -> String:
+	for id: String in UNLOCK_ORDER:
+		if not vehicle_unlocked(id):
+			return id
+	return ""
 
 
 # ---------- tiempos ----------
 
 ## Mejor tiempo total (s) de un vehículo; 0 = sin récord.
 static func best_total(vehicle: String) -> float:
-	return float(_load().get_value("race_best", vehicle + "_total", 0.0))
+	return float(_load().get_value("race_best_v2", vehicle + "_total", 0.0))
 
 
 static func best_lap(vehicle: String) -> float:
-	return float(_load().get_value("race_best", vehicle + "_lap", 0.0))
+	return float(_load().get_value("race_best_v2", vehicle + "_lap", 0.0))
 
 
 ## Guarda el resultado de una carrera. Devuelve {"record": bool (mejor total), "lap_record": bool (mejor vuelta)}.
 static func submit(vehicle: String, total: float, laps: Array) -> Dictionary:
 	var config := _load()
-	var old_total := float(config.get_value("race_best", vehicle + "_total", 0.0))
-	var old_lap := float(config.get_value("race_best", vehicle + "_lap", 0.0))
+	var old_total := float(config.get_value("race_best_v2", vehicle + "_total", 0.0))
+	var old_lap := float(config.get_value("race_best_v2", vehicle + "_lap", 0.0))
 	var fastest := 0.0
 	for lap_time: Variant in laps:
 		fastest = float(lap_time) if fastest <= 0.0 else minf(fastest, float(lap_time))
 	var record := old_total <= 0.0 or total < old_total
 	var lap_record := fastest > 0.0 and (old_lap <= 0.0 or fastest < old_lap)
 	if record:
-		config.set_value("race_best", vehicle + "_total", total)
+		config.set_value("race_best_v2", vehicle + "_total", total)
 	if lap_record:
-		config.set_value("race_best", vehicle + "_lap", fastest)
+		config.set_value("race_best_v2", vehicle + "_lap", fastest)
 	if record or lap_record:
 		_save(config)
 	return {"record": record, "lap_record": lap_record, "previous": old_total}
@@ -180,7 +219,7 @@ static func submit(vehicle: String, total: float, laps: Array) -> Dictionary:
 
 static func _ghost_file(vehicle: String) -> String:
 	var base := path.get_base_dir() if path != DEFAULT_PATH else "user://"
-	return base.path_join("tajo_ghost_%s%s.bin" % [vehicle, "" if path == DEFAULT_PATH else "_test"])
+	return base.path_join("tajo2_ghost_%s%s.bin" % [vehicle, "" if path == DEFAULT_PATH else "_test"])
 
 
 static func save_ghost(vehicle: String, frames: PackedFloat32Array) -> void:
@@ -204,15 +243,14 @@ static func load_ghost(vehicle: String) -> PackedFloat32Array:
 # ---------- medallas ----------
 
 ## Umbrales de la carrera completa (3 vueltas, s) por vehículo: [oro, plata, bronce]. Calibrados con el piloto automático de
-## tests/taxi_bot.gd (`TestRace -- --calibrate`: una conducción limpia pegada al carril izquierdo, sin rival): taxi 69.8 s, bus 80.5,
-## Toyota 66.6, combi 73.9, auto negro 67.7. Oro = ×1.03 del piloto (hay que cortar curvas por el interior y no rozar las barandas),
-## plata = ×1.15 y bronce = ×1.35 (terminar sin grandes errores).
+## tests/taxi_bot.gd (`TestRace -- --calibrate`) en el circuito que bordea el tajo (447 m): taxi 54.6 s, bus 63.2, Toyota 51.6, combi 58.0,
+## auto negro 52.6. Oro = ×1.03 del piloto (hay que cortar curvas por el interior y no rozar el cerco), plata = ×1.15 y bronce = ×1.35.
 const MEDALS := {
-	"taxi": [72.0, 80.5, 94.0],
-	"bus": [83.0, 92.5, 109.0],
-	"toyota": [68.5, 76.5, 90.0],
-	"combi": [76.0, 85.0, 100.0],
-	"negro": [70.0, 78.0, 91.5],
+	"taxi": [56.2, 62.8, 73.7],
+	"bus": [65.1, 72.7, 85.3],
+	"toyota": [53.2, 59.4, 69.7],
+	"combi": [59.8, 66.7, 78.3],
+	"negro": [54.2, 60.5, 71.0],
 }
 
 

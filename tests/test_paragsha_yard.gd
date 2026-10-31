@@ -24,7 +24,7 @@ func _ready() -> void:
 	var player: CharacterBody3D = level.get_node("Player")
 
 	# 1. Los mineros forman un laberinto: tres filas sólidas de lado a lado con un hueco cada una (del lado contrario a la anterior)
-	for needed in ["Exterior/Banner", "Exterior/TriggerMineros", "Exterior/MazeRow0_0", "Exterior/MazeWall2_1"]:
+	for needed in ["Exterior/Banner", "Exterior/TriggerMineros", "Exterior/MazeRow0_0", "Exterior/MazeRow2_0/MazeBody"]:
 		if level.get_node_or_null(needed) == null:
 			return _fail("la entrada debía llevar %s" % needed)
 	var signs := 0
@@ -35,24 +35,12 @@ func _ready() -> void:
 			miners += node.count
 	if signs < 8 or miners < 70:
 		return _fail("el laberinto debía tener muchos mineros con carteles (%d mineros, %d carteles)" % [miners, signs])
-	var maze_space: PhysicsDirectSpaceState3D = level.get_world_3d().direct_space_state
-	var rows: Array = level.get_script().get_script_constant_map().get("MAZE_ROWS", []) if false else [[29.0, 10.0], [23.0, -10.0], [17.0, 8.0]]
+	var rows: Array = [[29.0, 8.0], [23.0, -6.0], [17.0, 4.0]]  # (la solidez exacta de cada fila la mide TestMinerMaze)
 	var last_gap := 0.0
 	for row: Array in rows:
-		var z: float = row[0]
-		var gap: float = row[1]
-		if gap * last_gap > 0.0:
-			return _fail("los huecos del laberinto debían alternarse de lado (fila z=%.0f)" % z)
-		last_gap = gap
-		for x in [-30.0, -8.0, 0.0, 20.0, 30.0]:
-			if absf(x - gap) < 3.0:
-				continue
-			var hit := maze_space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 1.0, z + 3.0), Vector3(x, 1.0, z - 3.0)))
-			if hit.is_empty():
-				return _fail("la fila z=%.0f debía ser sólida en x=%.0f" % [z, x])
-		var through := maze_space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(gap, 1.0, z + 3.0), Vector3(gap, 1.0, z - 3.0)))
-		if not through.is_empty():
-			return _fail("el hueco de la fila z=%.0f (x=%.0f) debía estar libre" % [z, gap])
+		if float(row[1]) * last_gap > 0.0:
+			return _fail("los huecos del laberinto debían alternarse de lado (fila z=%.0f)" % float(row[0]))
+		last_gap = float(row[1])
 	if level.get_node_or_null("Protest/ProtestCrowd") == null:
 		return _fail("la protesta bajo el ventanal debía seguir en su sitio")
 
@@ -96,7 +84,7 @@ func _ready() -> void:
 	var space := player.get_world_3d().direct_space_state
 	for ray: Array in [[Vector3(0, 1, 30), Vector3(-80, 1, 30), "oeste"], [Vector3(0, 1, 30), Vector3(80, 1, 30), "este"], [Vector3(0, 1, 30), Vector3(0, 1, 70), "sur"],
 			[Vector3(-20, 1, 20), Vector3(-20, 1, 70), "sur (a un lado del portón)"]]:
-		var hit := maze_space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1]))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[0], ray[1]))
 		if hit.is_empty():
 			return _fail("el cerco del %s debía cerrar el patio" % ray[2])
 

@@ -2,8 +2,9 @@ extends Control
 ## Tarjetas de los finales (menú principal; scripts/race/ y FEATURE_RACE):
 ##   * UNLOCKED: "FINAL 1/4 DESBLOQUEADO". Sale al volver al menú tras terminar una partida con un final nuevo: el logro, las cuatro portadas con
 ##     la nueva destacada y el TRUCO que ese final revela (el primero siempre es CARRONEGRO; con el cuarto se activa VUELTA AL TAJO).
-##   * GATE: "FINALES COMPLETADOS 1/4". Sale al pulsar JUGAR mientras falten finales por ver: las portadas, los trucos ya revelados y los que
-##     faltan (???), y el aviso de que con los 4 finales se activa VUELTA AL TAJO. JUGAR sigue con la partida; VOLVER regresa al menú.
+##   * GATE: "FINALES COMPLETADOS 1/4". Sale al pulsar JUGAR mientras falten finales por ver: las portadas (un clic en cada una muestra, si se
+##     quiere, una pista de cómo llegar a ese final), los trucos ya revelados y los que faltan (???) y cuánto falta para tener todos los
+##     vehículos de VUELTA AL TAJO. JUGAR sigue con la partida; VOLVER regresa al menú.
 ## La primera vez que se pulsa JUGAR (ningún final visto) no sale nada: la partida empieza con normalidad.
 
 signal finished(play: bool)
@@ -12,8 +13,27 @@ enum Mode { UNLOCKED, GATE }
 
 const RaceSave := preload("res://scripts/race/race_save.gd")
 ## Tamaño de las portadas: en la tarjeta de logro (con más texto) son un poco más chicas para que todo quepa en 720 de alto.
-const COVER_SIZE := Vector2(150.0, 200.0)
+const COVER_SIZE := Vector2(124.0, 165.0)
 const COVER_SIZE_SMALL := Vector2(124.0, 165.0)
+## Pistas opcionales de cada final (se ven al hacer clic en su portada): [pista (sin verlo), cómo se llega (ya visto)].
+const HINTS := {
+	"END_VERDADERO": [
+		"Hay un trato donde la empresa y el sindicato ganan más que con el 4 %. Búscalo en la sala y fírmalo a tiempo.",
+		"Propón el 8 % con cláusula de productividad y paz laboral («un acuerdo donde los dos ganan más») y, al final, firma.",
+	],
+	"END_PAZFRIA": [
+		"Si no aprietas a nadie, la empresa ofrece lo de siempre y el sindicato lo acepta.",
+		"En la primera decisión pídele al ingeniero que ofrezca el 4 %. Es el equilibrio de Nash: estable, pero se pierde valor.",
+	],
+	"END_APAGADA": [
+		"A veces humillar al rival vuelve creíble una amenaza que no lo era.",
+		"En la primera decisión dile a Lucía que su huelga es un farol: se ofende y la huelga estalla.",
+	],
+	"END_ORGULLO": [
+		"Tener la solución sobre la mesa no sirve si nadie estira la mano a tiempo.",
+		"Propón el trato del 8 % pero, en la última decisión, elige esperar (o deja que se acabe el tiempo): vence el plazo.",
+	],
+}
 
 var mode := Mode.GATE
 var ending := ""  # UNLOCKED: el final nuevo
@@ -22,6 +42,9 @@ var _primary: Button
 var _panel: PanelContainer
 var _cells: Array[Control] = []
 var _pulse: Tween
+var _hint: Label
+var _hint_for := ""
+var _frames := {}  # id de final -> marco de su portada
 
 
 func _ready() -> void:
@@ -67,16 +90,19 @@ func _ready() -> void:
 	_build_covers(column, seen)
 	if unlocked:
 		_build_reward_box(column)
+		var note_text := "¡TODOS LOS VEHÍCULOS DE VUELTA AL TAJO DESBLOQUEADOS!  La encuentras en el menú principal." if seen.size() >= total \
+				else "Cada final nuevo desbloquea un vehículo en VUELTA AL TAJO  ·  te faltan %d" % (total - seen.size())
+		var note := _label(column, note_text, UiStyle.cond_semi(1.5), 24, UiStyle.GREEN if seen.size() >= total else UiStyle.AMBER)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
+		_hint = _label(column, "", UiStyle.body(), 19, UiStyle.TEXT_DIM, 0)
+		_hint.name = "Hint"
+		_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_hint.custom_minimum_size = Vector2(820, 52)
+		_select_hint("")
 		_build_reward_chips(column, seen)
-
-	var note_text := ""
-	if seen.size() >= total:
-		note_text = "¡VUELTA AL TAJO DESBLOQUEADA!  La encuentras en el menú principal."
-	else:
-		note_text = "Termina los %d finales y se activará VUELTA AL TAJO  ·  te faltan %d" % [total, total - seen.size()]
-	var note := _label(column, note_text, UiStyle.cond_semi(1.5), 24, UiStyle.GREEN if seen.size() >= total else UiStyle.AMBER)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_build_race_progress(column)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -138,8 +164,13 @@ func _build_covers(parent: Control, seen: Array[String]) -> void:
 		holder.custom_minimum_size = cover_size + Vector2(8, 8)
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cell.add_child(holder)
+		if mode == Mode.GATE:  # un clic en la portada muestra su pista
+			holder.mouse_filter = Control.MOUSE_FILTER_STOP
+			holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			holder.gui_input.connect(_on_cover_input.bind(id))
 		var frame := ColorRect.new()
 		frame.name = "Frame"
+		_frames[id] = frame
 		frame.color = UiStyle.AMBER if is_seen else Color(1, 1, 1, 0.16)
 		frame.size = holder.custom_minimum_size
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -167,6 +198,31 @@ func _build_covers(parent: Control, seen: Array[String]) -> void:
 		var caption := _label(cell, str(RaceSave.ENDING_NAMES[id]).to_upper() if is_seen else "???", UiStyle.cond_semi(1.5), 20,
 				UiStyle.WHITE if is_seen else UiStyle.TEXT_DIM, 2)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _on_cover_input(event: InputEvent, id: String) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		_select_hint("" if _hint_for == id else id)
+		Sfx.play("ui_select", -8.0)
+
+
+## Muestra la pista (final por ver) o cómo se llegó (final visto) del final elegido; "" = el texto que invita a hacer clic.
+func _select_hint(id: String) -> void:
+	_hint_for = id
+	for key: String in _frames:
+		var frame: ColorRect = _frames[key]
+		frame.color = UiStyle.WHITE if key == id else (UiStyle.AMBER if RaceSave.has_seen(key) else Color(1, 1, 1, 0.16))
+	if _hint == null:
+		return
+	if id == "" or not HINTS.has(id):
+		_hint.text = "Haz clic en una portada para ver una pista de cómo llegar a ese final."
+		_hint.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+		return
+	var seen := RaceSave.has_seen(id)
+	var entry: Array = HINTS[id]
+	_hint.text = "%s  %s" % ["CÓMO LO CONSEGUISTE:" if seen else "PISTA:", entry[1] if seen else entry[0]]
+	_hint.add_theme_color_override("font_color", UiStyle.AMBER if seen else UiStyle.WHITE)
 
 
 func _pulse_frame(frame: ColorRect) -> void:
@@ -201,7 +257,7 @@ func _build_reward_box(parent: Control) -> void:
 
 ## Los cuatro trucos de los finales: el que ya se reveló con su código, y ??? para los que faltan (para volver a jugar).
 func _build_reward_chips(parent: Control, seen: Array[String]) -> void:
-	var title := _label(parent, "TRUCOS DE LOS FINALES", UiStyle.cond_semi(4.0), 20, UiStyle.CAPTION, 0)
+	var title := _label(parent, "TRUCOS  ·  se escriben con el teclado durante la partida", UiStyle.cond_semi(4.0), 18, UiStyle.CAPTION, 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -213,7 +269,7 @@ func _build_reward_chips(parent: Control, seen: Array[String]) -> void:
 		var revealed := i < seen.size()
 		var chip := PanelContainer.new()
 		chip.name = "Reward%d" % i
-		chip.custom_minimum_size = Vector2(190, 0)
+		chip.custom_minimum_size = Vector2(172, 0)
 		chip.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), UiStyle.AMBER if revealed else Color(1, 1, 1, 0.18), 4, Vector4(12, 6, 10, 8)))
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(chip)
@@ -225,10 +281,70 @@ func _build_reward_chips(parent: Control, seen: Array[String]) -> void:
 		var code_text := str(reward[0]) if revealed else "?  ?  ?"
 		var code := _label(inner, code_text, UiStyle.cond_bold(2.0), 26 if revealed else 30, UiStyle.AMBER if revealed else UiStyle.TEXT_DIM, 0)
 		code.name = "Code"
-		var sub := _label(inner, str(reward[1]) if revealed else ("+ VUELTA AL TAJO" if i == RaceSave.REWARDS.size() - 1 else "se revela al terminar"),
+		var sub := _label(inner, str(reward[1]) if revealed else "se revela al terminar",
 				UiStyle.cond_semi(1.0), 15, UiStyle.WHITE if revealed else UiStyle.TEXT_DIM, 0)
 		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.custom_minimum_size = Vector2(166, 0)
+		sub.custom_minimum_size = Vector2(148, 0)
+	# Extra: el truco de Lucía, que se revela con el mejor acuerdo
+	var bonus_seen := seen.has("END_VERDADERO")
+	var bonus := PanelContainer.new()
+	bonus.name = "RewardCafe"
+	bonus.custom_minimum_size = Vector2(172, 0)
+	bonus.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), UiStyle.AMBER if bonus_seen else Color(1, 1, 1, 0.18), 4, Vector4(12, 6, 10, 8)))
+	bonus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(bonus)
+	var bonus_inner := VBoxContainer.new()
+	bonus_inner.add_theme_constant_override("separation", 0)
+	bonus_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bonus.add_child(bonus_inner)
+	_label(bonus_inner, "EXTRA", UiStyle.cond_semi(3.0), 16, UiStyle.CAPTION, 0)
+	var bonus_code := _label(bonus_inner, "CAFECONLUCIA" if bonus_seen else "?  ?  ?", UiStyle.cond_bold(2.0), 22 if bonus_seen else 30,
+			UiStyle.AMBER if bonus_seen else UiStyle.TEXT_DIM, 0)
+	bonus_code.name = "Code"
+	var bonus_sub := _label(bonus_inner, "Lucía te llama (mejor final)" if bonus_seen else "se revela con el mejor final", UiStyle.cond_semi(1.0), 15,
+			UiStyle.WHITE if bonus_seen else UiStyle.TEXT_DIM, 0)
+	bonus_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bonus_sub.custom_minimum_size = Vector2(148, 0)
+
+
+## Cuánto falta para tener todos los vehículos de VUELTA AL TAJO: una barra de cinco tramos (el taxi de Wilmer y uno por final).
+func _build_race_progress(parent: Control) -> void:
+	var count := RaceSave.unlocked_vehicle_count()
+	var total := RaceSave.vehicle_total()
+	var next_id := RaceSave.next_vehicle_to_unlock()
+	var missing := total - count
+	var tail := "¡Todos los vehículos desbloqueados!"
+	if next_id != "":
+		tail = "Te %s %d %s: el próximo vehículo es %s." % ["falta" if missing == 1 else "faltan", missing, "final" if missing == 1 else "finales",
+				str(RaceSave.VEHICLE_NAMES[next_id])]
+	var title := _label(parent, "VUELTA AL TAJO  ·  VEHÍCULOS %d/%d" % [count, total], UiStyle.cond_semi(3.0), 20,
+			UiStyle.GREEN if next_id == "" else UiStyle.AMBER, 2)
+	title.name = "RaceProgress"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var bar := HBoxContainer.new()
+	bar.name = "RaceBar"
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 8)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(bar)
+	var ids: Array[String] = ["taxi"]
+	ids.append_array(RaceSave.UNLOCK_ORDER)
+	for id in ids:
+		var got := RaceSave.vehicle_unlocked(id)
+		var slot := VBoxContainer.new()
+		slot.add_theme_constant_override("separation", 2)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_child(slot)
+		var segment := ColorRect.new()
+		segment.custom_minimum_size = Vector2(160, 8)
+		segment.color = UiStyle.AMBER if got else Color(1, 1, 1, 0.16)
+		segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(segment)
+		var name_label := _label(slot, str(RaceSave.VEHICLE_NAMES[id]), UiStyle.cond_semi(1.0), 14, UiStyle.WHITE if got else UiStyle.TEXT_DIM, 0)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var note := _label(parent, tail, UiStyle.body(), 18, UiStyle.TEXT_DIM, 0)
+	note.name = "RaceNote"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 ## Entra con un fundido corto; las portadas aparecen una tras otra.

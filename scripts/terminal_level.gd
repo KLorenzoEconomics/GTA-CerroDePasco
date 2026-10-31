@@ -314,7 +314,7 @@ func _ambient_sound() -> void:
 ## Frases de quien maneja cuando Nash se le para delante (TERM_CRUZA_*: CHOFER en los autos, COBRADOR_BUS en los buses); van
 ## rotando por tipo para no repetir seguido y hay una pausa entre reclamos. Si Nash se queda plantado el auto vuelve a reclamar
 ## (TrafficCar.BLOCKED_COMPLAIN_EVERY), cada vez con un bocinazo más largo.
-const CRUZA_COOLDOWN := 5.0
+const CRUZA_COOLDOWN := 4.0
 var _cruza_last := -100.0
 var _cruza_next := {"CHOFER": 0, "COBRADOR_BUS": 0}
 
@@ -322,6 +322,8 @@ var _cruza_next := {"CHOFER": 0, "COBRADOR_BUS": 0}
 func _on_blocked_by_player(car: Node3D) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _cruza_last < CRUZA_COOLDOWN or DialogueManager.is_playing() or GameFlow.is_player_locked() or not arrival_done:
+		if arrival_done and car.has_method("retry_complaint"):
+			car.retry_complaint(maxf(CRUZA_COOLDOWN - (now - _cruza_last), 0.0) + 0.3)  # el reclamo no se pierde: reintenta apenas se pueda
 		return
 	var speaker := "COBRADOR_BUS" if str(car.get_meta("kind", "car")) == "bus" else "CHOFER"
 	var options: Array[String] = []

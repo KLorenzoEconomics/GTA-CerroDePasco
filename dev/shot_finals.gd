@@ -1,5 +1,5 @@
 extends Node
-## Capturas de las tarjetas de los finales del menú (NO headless): "FINAL X/4 DESBLOQUEADO", el progreso al pulsar JUGAR y el menú con el cuadro de finales.
+## Capturas de las tarjetas de los finales del menú (NO headless): "FINAL X/4 DESBLOQUEADO", la ventana de progreso al pulsar JUGAR (con pistas) y el menú.
 ## Ejecutar:  Godot --path . --resolution 1280x720 res://dev/ShotFinals.tscn -- --out=<carpeta>
 
 const RaceSave := preload("res://scripts/race/race_save.gd")
@@ -26,6 +26,9 @@ func _ready() -> void:
 	menu._on_pressed("play")
 	await get_tree().create_timer(1.6).timeout
 	_shot("3_progreso_1de4")
+	menu.get_node("FinalsCard")._select_hint("END_APAGADA")
+	await get_tree().process_frame
+	_shot("3b_pista")
 	menu.free()
 	# 2/4 (el progreso con más trucos) y 4/4 (carrera desbloqueada)
 	RaceSave.record_ending("END_APAGADA")
@@ -33,6 +36,8 @@ func _ready() -> void:
 	menu = await _menu()
 	menu._on_pressed("play")
 	await get_tree().create_timer(1.6).timeout
+	menu.get_node("FinalsCard")._select_hint("END_PAZFRIA")
+	await get_tree().process_frame
 	_shot("4_progreso_2de4")
 	menu.free()
 	RaceSave.record_ending("END_ORGULLO")

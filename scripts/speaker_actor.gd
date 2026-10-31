@@ -97,6 +97,11 @@ func model() -> CharacterModel:
 	return _model
 
 
+## Vuelve a buscar el modelo (si el nivel cambió el modelo del personaje después de que este actor arrancara: Lucía de la primera partida).
+func rebind_model() -> void:
+	_model = _find_model()
+
+
 func _on_line_started(speaker: String, _text: String, _duration: float, thought: bool) -> void:
 	if speaker != speaker_id or thought:
 		_stop_talking()

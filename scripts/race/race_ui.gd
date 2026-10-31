@@ -24,6 +24,9 @@ var _result: Control
 # selección
 var _vehicle_title: Label
 var _vehicle_desc: Label
+var _unlock_label: Label
+var _driver_title: Label
+var _driver_role: Label
 var _speed_bar: ProgressBar
 var _accel_bar: ProgressBar
 var _best_label_select: Label
@@ -151,7 +154,7 @@ func _build_select() -> void:
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 48
 	panel.offset_right = 520
-	panel.offset_top = -330
+	panel.offset_top = -440
 	panel.offset_bottom = -40
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
@@ -166,6 +169,18 @@ func _build_select() -> void:
 	_vehicle_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_vehicle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(row, "►", 30, func() -> void: level.cycle_vehicle(1), false)
+	var driver_caption := _label(column, "PILOTO  (W / S)", UiStyle.cond_semi(3.0), UiStyle.px(18), UiStyle.CAPTION, 0)
+	driver_caption.name = "DriverCaption"
+	var driver_row := HBoxContainer.new()
+	driver_row.add_theme_constant_override("separation", 10)
+	column.add_child(driver_row)
+	_button(driver_row, "▲", 24, func() -> void: level.cycle_driver(-1), false)
+	_driver_title = _label(driver_row, "LUCÍA QUISPE", UiStyle.cond_bold(1.0), UiStyle.px(34), UiStyle.AMBER, 2)
+	_driver_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_driver_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button(driver_row, "▼", 24, func() -> void: level.cycle_driver(1), false)
+	_driver_role = _label(column, "", UiStyle.body(), UiStyle.px(18), UiStyle.TEXT_DIM, 0)
+	_driver_role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_vehicle_desc = _label(column, "", UiStyle.body(), UiStyle.px(22), UiStyle.TEXT_DIM, 0)
 	_vehicle_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_vehicle_desc.custom_minimum_size = Vector2(420, 0)
@@ -176,12 +191,15 @@ func _build_select() -> void:
 	column.add_child(best_row)
 	_medal_select = _medal_node(best_row, 38.0)
 	_best_label_select = _label(best_row, "", UiStyle.cond_semi(1.0), UiStyle.px(26), UiStyle.WHITE, 0)
+	_unlock_label = _label(column, "", UiStyle.cond_semi(1.0), UiStyle.px(20), UiStyle.AMBER, 0)
+	_unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_unlock_label.custom_minimum_size = Vector2(420, 0)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	column.add_child(buttons)
 	_start_button = _button(buttons, "EMPEZAR", 30, func() -> void: level.begin_countdown())
 	_button(buttons, "MENÚ", 30, func() -> void: level.quit_to_menu())
-	var tips := _label(_select, "A / D o ◄ ►  cambiar vehículo      ENTER  empezar      ESC  pausa", UiStyle.cond_semi(1.0), UiStyle.px(22), UiStyle.CAPTION, 2)
+	var tips := _label(_select, "A / D  vehículo   ·   W / S  piloto      ENTER  empezar      ESC  pausa", UiStyle.cond_semi(1.0), UiStyle.px(22), UiStyle.CAPTION, 2)
 	_place(tips, Control.PRESET_BOTTOM_LEFT, 52, -34, 1000, -8)
 
 
@@ -214,12 +232,19 @@ func show_select() -> void:
 func refresh_select() -> void:
 	var spec: Dictionary = level.VEHICLES[level.vehicle]
 	_vehicle_title.text = str(spec["label"])
+	var who: Dictionary = level.DRIVERS[level.driver]
+	_driver_title.text = str(who["label"])
+	_driver_role.text = str(who["role"])
 	_vehicle_desc.text = str(spec["desc"])
 	_speed_bar.value = clampf((float(spec["max"]) - 20.0) / 10.0, 0.05, 1.0)
 	_accel_bar.value = clampf((float(spec["accel"]) - 8.0) / 10.0, 0.05, 1.0)
 	var best := RaceSave.best_total(level.vehicle)
 	_best_label_select.text = "MEJOR: " + RaceSave.format_time(best) if best > 0.0 else "SIN RÉCORD TODAVÍA"
 	_set_medal(_medal_select, RaceSave.medal_for(level.vehicle, best))
+	var next_id := RaceSave.next_vehicle_to_unlock()  # los finales desbloquean los vehículos de a uno
+	_unlock_label.text = "VEHÍCULOS %d/%d" % [RaceSave.unlocked_vehicle_count(), RaceSave.vehicle_total()]
+	if next_id != "":
+		_unlock_label.text += "  ·  termina un final nuevo para desbloquear: %s" % RaceSave.VEHICLE_NAMES[next_id]
 
 
 # ---------------------------------------------------------------- HUD
@@ -415,7 +440,7 @@ func show_result(result: Dictionary) -> void:
 	var rival_total := float(result.get("rival_total", 0.0))
 	if rival_total > 0.0:
 		var beat := bool(result.get("beat_rival", false))
-		_result_rival.text = ("¡LE GANASTE A DON WILMER!" if beat else "DON WILMER LLEGÓ PRIMERO (%s)" % RaceSave.format_time(rival_total))
+		_result_rival.text = ("¡LE GANASTE A %s!" % level.rival_name() if beat else "%s LLEGÓ PRIMERO (%s)" % [level.rival_name(), RaceSave.format_time(rival_total)])
 		_result_rival.add_theme_color_override("font_color", UiStyle.GREEN if beat else UiStyle.NAME_RED)
 	else:
 		_result_rival.text = ""
@@ -441,4 +466,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
 		level.cycle_vehicle(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_forward") or event.is_action_pressed("ui_up"):
+		level.cycle_driver(-1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_back") or event.is_action_pressed("ui_down"):
+		level.cycle_driver(1)
 		get_viewport().set_input_as_handled()

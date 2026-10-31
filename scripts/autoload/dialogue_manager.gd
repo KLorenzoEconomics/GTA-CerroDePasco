@@ -130,7 +130,7 @@ func _ready() -> void:
 		t.one_shot = true
 		t.ignore_time_scale = true  # la cámara lenta del facto de Nash (Q) no estira las líneas: la voz suena a velocidad normal
 		add_child(t)
-	_line_timer.timeout.connect(_advance_line)
+	_line_timer.timeout.connect(_on_line_timer)
 	_hold_timer.timeout.connect(_finish_current_node)
 	_choice_timer.timeout.connect(_on_choice_timeout)
 	_ring_timer.timeout.connect(_begin_lines)
@@ -439,6 +439,22 @@ func _begin_lines() -> void:
 	var node: Dictionary = nodes.get(current_node_id, {})
 	if node.has("call"):
 		call_connected.emit(current_node_id)
+	_advance_line()
+
+
+## Fin del tiempo de una línea. Un tirón del juego (cargar una escena grande justo al empezar, como el epílogo) gasta el temporizador de golpe
+## mientras la voz apenas va por la mitad: si la voz sigue sonando se espera a que termine (nunca se le corta la frase al locutor).
+## Solo a velocidad normal y con ventana: las pruebas (headless) simulan el tiempo más rápido que el audio y aceleran los diálogos a propósito; la que
+## comprueba esto (TestVoiceHitch) enciende `wait_for_voice`.
+var wait_for_voice := DisplayServer.get_name() != "headless"
+
+
+func _on_line_timer() -> void:
+	if wait_for_voice and speed_scale <= 1.0 and not fast_forward and _voice.playing and _voice.stream != null:
+		var remaining := _voice.stream.get_length() - _voice.get_playback_position()
+		if remaining > 0.08:
+			_line_timer.start(remaining + 0.06)
+			return
 	_advance_line()
 
 

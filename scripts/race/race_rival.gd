@@ -14,6 +14,7 @@ var running := false
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	add_to_group("traffic_cars")
 	set_meta("kind", "car")
 
@@ -25,6 +26,7 @@ func place(road_model: RefCounted, start_s: float, lateral: float) -> void:
 	running = false
 	current_speed = 0.0
 	_place()
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

@@ -12,10 +12,9 @@ const RaceTrack := preload("res://scripts/race/race_track.gd")
 const RouteBuilder := preload("res://scripts/route_builder.gd")
 const PitSite := preload("res://scripts/pit_site.gd")
 
-const PIT_RIM_RADIUS := 62.0
-const PIT_TIERS := 14
-const PIT_DEPTH := 56.0
-const RAIL_HEIGHT := 0.95
+const BuildTaxi := preload("res://dev/build_taxi.gd")
+
+const RAIL_HEIGHT := 0.8
 const TOWER_COUNT := 8
 const LIT_TOWERS := 4  # torres con luz de verdad (el resto solo paneles emisivos)
 
@@ -29,10 +28,17 @@ static func build(b: Node) -> void:
 	root.set("show_hud", false)
 	b._world(root)
 	var env := (root.get_node("WorldEnvironment") as WorldEnvironment).environment as Environment
-	env.fog_density = 0.008
-	env.ambient_light_color = Color(0.2, 0.27, 0.36)  # la pista es todo lo que se juega: más clara que los niveles de historia
-	env.ambient_light_energy = 1.5
-	(root.get_node("Moon") as DirectionalLight3D).light_energy = 0.55
+	env.fog_density = 0.0055  # más ligera que en los niveles de historia: se ven los cerros, el pueblo y el castillo del fondo
+	env.fog_light_color = Color(0.12, 0.18, 0.25)  # la bruma del fondo, más clara que el cielo: los cerros se recortan contra él
+	env.ambient_light_color = Color(0.24, 0.27, 0.32)  # la pista es todo lo que se juega: más clara que los niveles de historia, pero sin teñir de azul los autos blancos
+	env.ambient_light_energy = 1.35
+	# El cielo es el nocturno de las otras escenas (night_sky.gdshader: estrellas, nubes y luna; CinematicGrade lo pone por estar en SKY_SCENES).
+	# La luna queda alta hacia el noroeste: se ve al mirar hacia el castillo y el pueblo, y de ella sale la luz "Moon".
+	var moon_dir := Vector3(-0.55, 0.52, -0.65).normalized()
+	root.set_meta("moon_dir", moon_dir)
+	var moon := root.get_node("Moon") as DirectionalLight3D
+	moon.light_energy = 1.2
+	moon.basis = Basis.looking_at(-moon_dir, Vector3.UP)
 
 	# Circuito: tres vueltas seguidas para el modelo de calle del auto arcade
 	var path := Path3D.new()
@@ -42,16 +48,17 @@ static func build(b: Node) -> void:
 
 	# Una vuelta de muestras para dibujar (la calle de las tres vueltas se superpondría y parpadearía)
 	var samples := _loop_samples(track, 2.0)
-	_terrain(root, track)
+	_terrain(root)
 	_ribbon_node(root, "Asphalt", samples, -RaceTrack.ROAD_HALF_WIDTH - 0.3, RaceTrack.ROAD_HALF_WIDTH + 0.3, 0.0, _asphalt_material(), Color.WHITE)
-	_ribbon_node(root, "EdgeLineL", samples, -RaceTrack.ROAD_HALF_WIDTH + 0.35, -RaceTrack.ROAD_HALF_WIDTH + 0.6, 0.03, b._mat(Color(0.9, 0.9, 0.85), 0.25, 0.8), Color.WHITE)
-	_ribbon_node(root, "EdgeLineR", samples, RaceTrack.ROAD_HALF_WIDTH - 0.6, RaceTrack.ROAD_HALF_WIDTH - 0.35, 0.03, b._mat(Color(0.9, 0.9, 0.85), 0.25, 0.8), Color.WHITE)
 	_center_dashes(root, b, samples)
-	_guardrails(root, samples)
-	_pit(root, track)
+	_dressing(root)
+	_pit(root)
 	_towers(root, b, track)
 	_gates(root, b, track)
 	_finish_line(root, b, track)
+	_scenery(root)
+	_backdrop(root, b)
+	_traffic(root, b)
 
 	# Auto del jugador (se arma igual que el del taxi; race_level.gd le cambia el modelo según el vehículo elegido)
 	var car := Node3D.new()
@@ -173,10 +180,10 @@ static func _mesh_node(parent: Node, node_name: String, vertices: PackedVector3A
 static func _asphalt_material() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()  # el mismo concreto agrietado y mojado de la calzada del taxi, más oscuro
 	mat.albedo_texture = load("res://assets/terminal/concrete_wet.png") as Texture2D
-	mat.albedo_color = Color(0.95, 0.97, 1.05)
+	mat.albedo_color = Color.WHITE
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
-	mat.uv1_scale = Vector3(1.0 / 10.0, 1.0 / 10.0, 1.0 / 10.0)
+	mat.uv1_scale = Vector3(1.0 / 14.0, 1.0 / 14.0, 1.0 / 14.0)  # igual que la calzada del viaje en taxi (route_scenery.gd)
 	mat.roughness = 0.45
 	return mat
 
@@ -206,167 +213,142 @@ static func _center_dashes(parent: Node, b: Node, samples: Dictionary) -> void:
 	_mesh_node(parent, "CenterDashes", vertices, normals, uvs, colors, indices, b._mat(Color(0.85, 0.82, 0.55), 0.15, 0.8))
 
 
-## Barandas rojiblancas a los dos lados (cara interior, tapa y postes) en un solo mesh por lado.
-static func _guardrails(parent: Node, samples: Dictionary) -> void:
-	var pos: Array[Vector3] = samples["pos"]
-	var yaw: PackedFloat32Array = samples["yaw"]
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # barandas reflectantes: se ven de noche sin depender de la luz
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for side: float in [-1.0, 1.0]:
-		var vertices := PackedVector3Array()
-		var normals := PackedVector3Array()
-		var uvs := PackedVector2Array()
-		var colors := PackedColorArray()
-		var indices := PackedInt32Array()
-		var x: float = side * (RaceTrack.ROAD_HALF_WIDTH + 0.15)
-		for i in pos.size():
-			var r := _right(yaw[i])
-			var inward := -side * r
-			var stripe := Color(0.5, 0.07, 0.08) if (i / 3) % 2 == 0 else Color(0.5, 0.5, 0.49)
-			var foot := pos[i] + r * x
-			# pared interior y tapa (0.3 m de ancho hacia afuera): cuatro vértices por muestra
-			vertices.append(foot)
-			vertices.append(foot + Vector3(0, RAIL_HEIGHT, 0))
-			normals.append(inward)
-			normals.append(inward)
-			vertices.append(foot + Vector3(0, RAIL_HEIGHT, 0))
-			vertices.append(foot + Vector3(0, RAIL_HEIGHT, 0) - inward * 0.3)
-			normals.append(Vector3.UP)
-			normals.append(Vector3.UP)
-			for k in 4:
-				uvs.append(Vector2.ZERO)
-				colors.append(stripe)
-			if i > 0:
-				var k := (i - 1) * 4
-				indices.append_array([k, k + 4, k + 1, k + 1, k + 4, k + 5])
-				indices.append_array([k + 2, k + 6, k + 3, k + 3, k + 6, k + 7])
-		# postes grises cada 8 m, tras la baranda
-		var j := 0
-		while j < pos.size() - 1:
-			var r := _right(yaw[j])
-			var foot := pos[j] + r * (x + side * 0.2)
-			var base := vertices.size()
-			var hx := 0.07
-			for corner: Vector3 in [Vector3(-hx, 0, -hx), Vector3(hx, 0, -hx), Vector3(hx, 0, hx), Vector3(-hx, 0, hx)]:
-				vertices.append(foot + corner)
-				vertices.append(foot + corner + Vector3(0, RAIL_HEIGHT + 0.25, 0))
-				normals.append(Vector3.UP)
-				normals.append(Vector3.UP)
-				uvs.append(Vector2.ZERO)
-				uvs.append(Vector2.ZERO)
-				colors.append(Color(0.3, 0.31, 0.34))
-				colors.append(Color(0.3, 0.31, 0.34))
-			for c in 4:
-				var a0 := base + c * 2
-				var a1 := base + ((c + 1) % 4) * 2
-				indices.append_array([a0, a1, a0 + 1, a0 + 1, a1, a1 + 1])
-			j += 4
-		_mesh_node(parent, "Guardrail" + ("L" if side < 0.0 else "R"), vertices, normals, uvs, colors, indices, material)
-
-
-## Altura del anillo del terreno a un ángulo (sigue a la calle para que no flote ni se hunda).
-static func _ground_height(t: float) -> float:
-	return RaceTrack.base_point(fposmod(t, TAU) / TAU).y - 0.45
-
-
-## Terreno: un anillo de tierra desde el borde del tajo hasta lejos (baja al alejarse).
-static func _terrain(root: Node3D, _track: RefCounted) -> void:
-	var radii := [PIT_RIM_RADIUS - 6.0, 70.0, 96.0, 112.0, 130.0, 170.0, 260.0, 420.0]
-	var segments := 144
+## Terreno: entre el borde del tajo y la calle, llano; del lado del cerro, la ladera pegada a la calle (la misma de la Av. El Minero) y, más allá, un cuenco de
+## cerros alrededor del circuito (RaceTrack.terrain_height). Las estaciones del anillo se miden desde la calle (`c` = radio del eje en ese ángulo): finas
+## junto a ella, donde la ladera sube de golpe, y absolutas al fondo. El color es el de la tierra seca del cerro del viaje en taxi (vertex color).
+static func _terrain(root: Node3D) -> void:
+	var far_radii := [160.0, 176.0, 196.0, 220.0, 248.0, 280.0, 316.0, 356.0, 400.0, 450.0, 504.0, 560.0]
+	var near_offsets := [-3.7, 3.3, 4.7, 5.6, 7.0, 9.0, 11.5, 14.5, 18.0, 22.0, 27.0, 33.0, 41.0, 52.0, 66.0]
+	var segments := 288
+	var stations := 1 + near_offsets.size() + far_radii.size()
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var e := 1.5
+	var dry := Color(0.15, 0.115, 0.085)  # COLOR_HILL de route_scenery.gd
+	var dirt := Color(0.26, 0.18, 0.12)  # COLOR_DIRT
+	var noise := FastNoiseLite.new()
+	noise.seed = 4338
+	noise.frequency = 0.045
 	for j in segments + 1:
 		var t := TAU * float(j) / segments
-		var h := _ground_height(t)
-		for k in radii.size():
-			var radius: float = radii[k]
-			var drop := 0.0
-			if radius > 135.0:
-				drop = (radius - 135.0) * 0.035
-			vertices.append(Vector3(radius * cos(t), h - drop, -radius * sin(t)))
-			normals.append(Vector3.UP)
-			uvs.append(Vector2(radius * cos(t), -radius * sin(t)) / 12.0)
-			var mud := 0.55 + 0.1 * sin(t * 7.0 + radius * 0.05)
-			colors.append(Color(0.17, 0.12, 0.09) * mud * 1.6)
+		var road_r := RaceTrack.road_radius(t)
+		var last := 0.0
+		for k in stations:
+			var radius: float
+			if k == 0:
+				radius = RaceTrack.rim_radius(t)  # el borde del tajo (el pozo lleva su propio faldón debajo)
+			elif k <= near_offsets.size():
+				radius = road_r + float(near_offsets[k - 1])
+			else:
+				radius = maxf(float(far_radii[k - 1 - near_offsets.size()]), last + 8.0)
+			last = radius
+			var x := radius * cos(t)
+			var z := -radius * sin(t)
+			var h := RaceTrack.terrain_height(x, z)
+			vertices.append(Vector3(x, h, z))
+			var dhdx := (RaceTrack.terrain_height(x + e, z) - RaceTrack.terrain_height(x - e, z)) / (2.0 * e)
+			var dhdz := (RaceTrack.terrain_height(x, z + e) - RaceTrack.terrain_height(x, z - e)) / (2.0 * e)
+			normals.append(Vector3(-dhdx, 1.0, -dhdz).normalized())
+			uvs.append(Vector2(x, z) / 12.0)
+			var patch := 0.5 + 0.5 * noise.get_noise_2d(x, z)
+			var soil := dry.lerp(dirt, smoothstep(0.35, 0.9, patch) * 0.8)
+			soil = soil.lerp(Color(0.24, 0.2, 0.17), smoothstep(25.0, 80.0, h))  # los cerros altos, más pedregosos
+			colors.append(soil * lerpf(1.0, 0.75, smoothstep(300.0, 560.0, radius)))
 			if j > 0 and k > 0:
-				var a := (j - 1) * radii.size() + (k - 1)
-				var b2 := j * radii.size() + (k - 1)
-				var c := (j - 1) * radii.size() + k
-				var d := j * radii.size() + k
-				indices.append_array([a, c, b2, b2, c, d])
+				var a := (j - 1) * stations + (k - 1)
+				var b2 := j * stations + (k - 1)
+				var c := (j - 1) * stations + k
+				var d := j * stations + k
+				indices.append_array([a, b2, c, b2, d, c])  # sentido horario visto desde arriba: si no, Godot descarta el suelo y queda un vacío negro
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.95
+	material.roughness = 0.95  # como el suelo del viaje en taxi
 	_mesh_node(root, "Terrain", vertices, normals, uvs, colors, indices, material)
 
 
-## El tajo: terrazas concéntricas (pared + banco) con la roca del taxi (PitSite.ROCK_SHADER). Radio con irregularidades.
-static func _pit(root: Node3D, _track: RefCounted) -> void:
-	var shader := Shader.new()
-	shader.code = PitSite.ROCK_SHADER
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter("glow", 0.8)
-	var drop := PIT_DEPTH / PIT_TIERS
-	var wall_run := 0.9
-	var bench_run := 1.7
-	var segments := 128
-	# perfil de afuera hacia adentro: [recorrido radial acumulado, caída, es_pared]
-	var profile: Array = [[0.0, 0.0, false]]
-	var run := 0.0
-	var fall := 0.0
-	for tier in PIT_TIERS:
-		run += wall_run
-		fall += drop
-		profile.append([run, fall, true])
-		run += bench_run
-		profile.append([run, fall, false])
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	for j in segments + 1:
-		var t := TAU * float(j) / segments
-		var wobble := 1.0 + 0.05 * (sin(2.0 * t + 0.7) + 0.8 * sin(5.0 * t - 0.4) + 0.5 * sin(9.0 * t + 1.1))
-		var rim := PIT_RIM_RADIUS * wobble
-		var top := _ground_height(t) - 0.2
-		for k in profile.size():
-			var entry: Array = profile[k]
-			var radius := maxf(rim - float(entry[0]) * wobble, 4.0)
-			vertices.append(Vector3(radius * cos(t), top - float(entry[1]), -radius * sin(t)))
-			normals.append(Vector3.UP)
-			uvs.append(Vector2.ZERO)
-			var shade := 0.34 + 0.05 * sin(t * 11.0 + k) + 0.02 * float(k % 5)
-			if bool(entry[2]):
-				colors.append(Color(0.26, 0.22, 0.2) * (0.85 + 0.12 * sin(t * 3.0 + k * 0.4)))
-			else:
-				colors.append(Color(shade, shade * 0.93, shade * 0.85))
-			if j > 0 and k > 0:
-				var a := (j - 1) * profile.size() + (k - 1)
-				var b2 := j * profile.size() + (k - 1)
-				var c := (j - 1) * profile.size() + k
-				var d := j * profile.size() + k
-				indices.append_array([a, c, b2, b2, c, d])
-	_mesh_node(root, "Pit", vertices, normals, uvs, colors, indices, material)
-	# piso del fondo
-	var disk := CylinderMesh.new()
-	disk.top_radius = 12.0
-	disk.bottom_radius = 12.0
-	disk.height = 0.2
-	disk.radial_segments = 24
-	var disk_node := MeshInstance3D.new()
-	disk_node.name = "PitFloor"
-	disk_node.mesh = disk
-	disk_node.position = Vector3(0, _ground_height(0.0) - 0.2 - PIT_DEPTH - 0.1, 0)
-	disk_node.material_override = material
-	disk_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(disk_node)
+const STRETCH := RaceTrack.STRETCH  # cuánto se alarga el óvalo del tajo (el mismo en PitSite, el terreno y la calle)
+
+
+## El tajo: el mismo del viaje en taxi (scripts/pit_site.gd: 22 bancos, roca con óxido, rampa de acarreo, torres de focos, luces en los bancos y camiones
+## parados), en modo independiente en el centro del circuito. Se genera al arrancar.
+static func _pit(root: Node3D) -> void:
+	var pit := Node3D.new()
+	pit.name = "Pit"
+	pit.set_script(load(SCRIPT_DIR + "pit_site.gd"))
+	pit.set("standalone", true)
+	pit.set("stretch_amount", STRETCH)
+	root.add_child(pit)
+
+
+## Veredas, cerco de malla del lado del tajo, muros del lado del cerro, postes con cables, árboles secos, casas de la ladera y torres de alta tensión: todo lo que
+## rodea la calle en el viaje en taxi (scripts/race/race_dressing.gd; MultiMesh que se llenan en `_ready`).
+static func _dressing(root: Node3D) -> void:
+	var dressing := Node3D.new()
+	dressing.name = "Dressing"
+	dressing.set_script(load(SCRIPT_DIR + "race/race_dressing.gd"))
+	root.add_child(dressing)
+
+
+## Postes de alumbrado por fuera de la baranda (scripts/race/race_scenery.gd).
+static func _scenery(root: Node3D) -> void:
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	scenery.set_script(load(SCRIPT_DIR + "race/race_scenery.gd"))
+	root.add_child(scenery)
+
+
+## Lo que se ve de fondo: el pueblo en los cerros con sus luces y sus calles (scripts/race/race_town.gd) y el Castillo de Lourdes sobre su loma.
+static func _backdrop(root: Node3D, b: Node) -> void:
+	var backdrop := Node3D.new()
+	backdrop.name = "Backdrop"
+	root.add_child(backdrop)
+	var town := Node3D.new()
+	town.name = "DistantTown"
+	town.set_script(load(SCRIPT_DIR + "race/race_town.gd"))
+	town.set("house_count", 2000)
+	town.set("car_count", 34)
+	town.set("center", Vector2.ZERO)
+	backdrop.add_child(town)
+	var spot := RaceTrack.CASTLE_XZ
+	var castle: Node3D = BuildTaxi._build_castle(b, backdrop, Vector3(spot.x, 0.0, spot.y), RaceTrack.terrain_height(spot.x, spot.y), 0.0, Vector3.ZERO, false, Vector2.ZERO)
+	castle.scale = Vector3.ONE * 1.5  # está lejos: más grande que en el viaje en taxi
+
+
+## El tráfico del circuito: buses, combis, taxis y camionetas que dan vueltas por la derecha a la velocidad del rival (scripts/race/race_traffic.gd),
+## repartidos por el anillo lejos unos de otros. [modelo, tinte, metros de vuelta donde arrancan, carril (+ = derecha)].
+const TRAFFIC := [
+	["bus", Color(1.0, 1.0, 1.0), 66.0, 2.6], ["combi", Color(1.0, 1.0, 1.0), 104.0, 2.1], ["taxi", Color(1.0, 0.82, 0.2), 140.0, 2.3],
+	["bus", Color(0.9, 0.55, 0.55), 214.0, 2.6], ["auto_negro", Color(1.0, 1.0, 1.0), 250.0, 2.2],
+	["taxi", Color(1.0, 0.82, 0.2), 284.0, 2.0], ["combi", Color(0.75, 0.85, 1.0), 318.0, 2.4], ["auto_trafico", Color(0.7, 0.75, 0.85), 352.0, 2.2],
+	["bus", Color(0.65, 0.85, 0.7), 392.0, 2.6], ["taxi", Color(1.0, 0.82, 0.2), 430.0, 2.1], ["auto_negro", Color(1.0, 1.0, 1.0), 462.0, 2.4],
+	["auto_trafico", Color(1.0, 1.0, 1.0), 532.0, 2.3],
+]
+
+
+static func _traffic(root: Node3D, b: Node) -> void:
+	var group := Node3D.new()
+	group.name = "Traffic"
+	root.add_child(group)
+	for i in TRAFFIC.size():
+		var spec: Array = TRAFFIC[i]
+		var node := Node3D.new()
+		node.name = "Traffic%d" % i
+		node.set_script(load(SCRIPT_DIR + "race/race_traffic.gd"))
+		node.set_meta("kind", "bus" if str(spec[0]) == "bus" else "car")
+		var loop_length: float = RaceTrack.new().loop_length
+		node.set_meta("lap_start", 45.0 + float(i) * (loop_length - 105.0) / float(TRAFFIC.size() - 1))  # repartidos parejo (~31 m) y lejos de la parrilla y la meta
+		node.set_meta("lane", float(spec[3]))
+		node.visible = false
+		group.add_child(node)
+		var body := Node3D.new()
+		body.name = "Body"
+		node.add_child(body)
+		var model: Node3D = b._model(body, str(spec[0]), "Shell")
+		if spec[1] != Color.WHITE:
+			b._tint_vehicle(model, spec[1])
 
 
 ## Torres de focos fuera del anillo: mástil + panel emisivo; las primeras llevan una luz de verdad (sin sombras).
@@ -378,10 +360,10 @@ static func _towers(root: Node3D, b: Node, track: RefCounted) -> void:
 		var d: float = track.loop_length * (float(i) + 0.25) / TOWER_COUNT
 		var p: Vector3 = track.position_at_loop(d)
 		var yaw: float = track.yaw_at_loop(d)
-		var base := p + _right(yaw) * (RaceTrack.ROAD_HALF_WIDTH + 9.0)  # a la derecha del avance = afuera del anillo (el tajo queda a la izquierda)
+		var base := p - _right(yaw) * (RaceTrack.ROAD_HALF_WIDTH + 12.0)  # a la izquierda del avance = afuera del anillo (el tajo queda a la derecha), sobre la ladera
 		var tower := Node3D.new()
 		tower.name = "Tower%d" % i
-		tower.position = Vector3(base.x, base.y - 0.4, base.z)
+		tower.position = Vector3(base.x, RaceTrack.terrain_height(base.x, base.z) - 0.3, base.z)
 		tower.rotation.y = yaw
 		towers.add_child(tower)
 		b._box(tower, "Mast", Vector3(0.45, 15.0, 0.45), Vector3(0, 7.5, 0), Color(0.14, 0.14, 0.16), false)
