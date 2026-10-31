@@ -15,6 +15,12 @@ func _ready() -> void:
 	RaceSave.path = "user://shot_finals_progress.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(RaceSave.path))
 	GameFlow.loading_seconds = 0.1
+	# 0/4: la ventana de progreso de la primera vez
+	var first: Control = await _menu()
+	first._on_pressed("play")
+	await get_tree().create_timer(1.6).timeout
+	_shot("0_progreso_0de4")
+	first.free()
 	# 1/4: tarjeta de logro, menú con el cuadro y progreso al pulsar JUGAR
 	RaceSave.record_ending("END_PAZFRIA")
 	var menu: Control = await _menu()

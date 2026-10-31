@@ -5,6 +5,7 @@ extends Node
 ## Ejecutar:  Godot --headless --path . --fixed-fps 60 res://tests/TestRace.tscn [-- --calibrate]
 ## Código de salida: 0 = PASS, 1 = FAIL.
 
+const FinalsCard := preload("res://scripts/race/finals_card.gd")
 const RaceSave := preload("res://scripts/race/race_save.gd")
 const RaceTrack := preload("res://scripts/race/race_track.gd")
 const TaxiBot := preload("res://tests/taxi_bot.gd")
@@ -183,15 +184,29 @@ func _test_track() -> bool:
 # ---------------------------------------------------------------- menú
 
 func _test_menu(stage: Node) -> bool:
-	# 1. La primera vez (ningún final visto): menú de siempre, sin cuadro de finales ni botón de carrera, y JUGAR arranca sin tarjetas
+	# 1. La primera vez (ningún final visto): menú de siempre, sin cuadro de finales ni botón de carrera; JUGAR abre la ventana de progreso 0/4
 	var menu: Control = await _new_menu(stage)
 	var design: Node = menu.get_node("Stage/Design")
 	if menu.find_child("Finals", true, false) != null:
 		return _fail("el menú ya no debe llevar el cuadro de finales en una esquina (van en la ventana de JUGAR)")
 	if design.get_node("Options").get_child_count() != 4:
 		return _fail("bloqueado, el menú no debía traer el botón de la carrera")
-	if menu._wants_progress_card() or menu.get_node_or_null("FinalsCard") != null:
-		return _fail("la primera vez JUGAR debía arrancar con normalidad, sin tarjetas")
+	if not menu._wants_progress_card() or menu.get_node_or_null("FinalsCard") != null:
+		return _fail("JUGAR debía abrir la ventana de progreso (y no estar abierta antes de pulsarlo)")
+	menu._on_pressed("play")
+	await get_tree().create_timer(0.5).timeout
+	var first_card := menu.get_node_or_null("FinalsCard")
+	if first_card == null or first_card.mode != first_card.Mode.GATE:
+		return _fail("JUGAR sin finales vistos también debía abrir la ventana de progreso")
+	var first_texts := _texts(first_card)
+	if not first_texts.has("FINALES COMPLETADOS 0/4") or first_texts.count("?  ?  ?") != 5:
+		return _fail("con 0/4 la ventana debía decir 0/4 y traer los cinco trucos por revelar (dice %s)" % [first_texts])
+	if not first_texts.any(func(t: String) -> bool: return t.contains("VEHÍCULOS 1/5")) or not first_texts.any(func(t: String) -> bool: return t.contains("primer final")):
+		return _fail("con 0/4 la ventana debía decir que VUELTA AL TAJO se desbloquea con el primer final (dice %s)" % [first_texts])
+	menu._on_card_finished(false, first_card.Mode.GATE)  # VOLVER
+	await get_tree().process_frame
+	if menu.get_node_or_null("FinalsCard") != null or GameFlow.is_transitioning():
+		return _fail("VOLVER debía regresar al menú sin empezar la partida")
 	for ending in RaceSave.ENDINGS:
 		if not ResourceLoader.exists(RaceSave.COVERS[ending]):
 			return _fail("no existe la portada %s" % RaceSave.COVERS[ending])
@@ -300,16 +315,24 @@ func _test_menu(stage: Node) -> bool:
 	if not _texts(card).any(func(t: String) -> bool: return t.contains("DESBLOQUEADOS")):
 		return _fail("con 4/4 la tarjeta debía anunciar todos los vehículos de VUELTA AL TAJO desbloqueados")
 	var guard := 0
-	while menu.get_node_or_null("FinalsCard") != null and guard < 6:  # (tres finales pendientes: salen uno tras otro)
-		menu._on_card_finished(true, card.Mode.UNLOCKED)
+	while menu._card != null and guard < 6:  # (tres finales pendientes: salen uno tras otro)
+		menu._on_card_finished(true, FinalsCard.Mode.UNLOCKED)  # (la tarjeta de la vuelta anterior ya se liberó)
 		await get_tree().process_frame
 		await get_tree().process_frame
 		guard += 1
 	design = menu.get_node("Stage/Design")
 	if design.get_node("Options").get_child_count() != 5 or menu.find_child("Finals", true, false) != null:
 		return _fail("con los 4 finales debía estar el botón de la carrera y ningún cuadro en la esquina")
-	if menu._wants_progress_card():
-		return _fail("con la carrera desbloqueada JUGAR no pasa por la tarjeta")
+	menu._on_pressed("play")
+	await get_tree().create_timer(0.5).timeout
+	card = menu.get_node_or_null("FinalsCard")
+	if card == null or card.mode != card.Mode.GATE:
+		return _fail("con los 4 finales JUGAR también debía abrir la ventana de progreso ")
+	on_card = _texts(card)
+	if not on_card.has("FINALES COMPLETADOS 4/4") or on_card.has("?  ?  ?") or not on_card.any(func(t: String) -> bool: return t.contains("VEHÍCULOS 5/5")):
+		return _fail("con 4/4 la ventana debía mostrar todo revelado y los 5 vehículos (dice %s)" % [on_card])
+	menu._on_card_finished(false, FinalsCard.Mode.GATE)
+	await get_tree().process_frame
 	menu.free()
 	_clean()
 

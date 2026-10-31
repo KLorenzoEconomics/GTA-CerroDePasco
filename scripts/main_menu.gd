@@ -326,10 +326,10 @@ func _input(event: InputEvent) -> void:
 
 # ---------- Tarjetas de los finales ----------
 
-## JUGAR: la primera vez (ningún final visto) arranca sin más; mientras falten finales por ver, antes sale la ventana de progreso (finales con pistas,
-## trucos y cuánto falta para todos los vehículos de VUELTA AL TAJO).
+## JUGAR: antes de empezar sale siempre la ventana de progreso (finales con pistas, trucos y cuánto falta para todos los vehículos de VUELTA AL TAJO);
+## JUGAR en la ventana empieza la partida y VOLVER regresa al menú. Con el minijuego apagado JUGAR arranca sin más.
 func _wants_progress_card() -> bool:
-	return RaceSave.FEATURE_RACE and RaceSave.seen_count() > 0 and RaceSave.seen_count() < RaceSave.ENDINGS.size()
+	return RaceSave.FEATURE_RACE
 
 
 ## Al volver al menú tras terminar una partida con un final nuevo: "FINAL X/4 DESBLOQUEADO" con el logro y el truco que revela.

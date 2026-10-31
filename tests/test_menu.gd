@@ -112,6 +112,11 @@ func _ready() -> void:
 	# --- JUGAR: fundido a negro y la intro
 	menu._busy = false
 	menu._buttons[0].emit_signal("pressed")
+	await _until(func() -> bool: return menu.get_node_or_null("FinalsCard") != null, 3.0)
+	var card: Node = menu.get_node_or_null("FinalsCard")
+	if card == null:
+		return _fail("JUGAR debía abrir la ventana de progreso de los finales")
+	(card._primary as Button).pressed.emit()  # JUGAR dentro de la ventana
 	await _until(func() -> bool: return _transitions.has("res://scenes/Intro.tscn"), 3.0)
 	if not _transitions.has("res://scenes/Intro.tscn"):
 		return _fail("JUGAR debía llevar a la intro (%s)" % [_transitions])

@@ -5,7 +5,7 @@ extends Control
 ##   * GATE: "FINALES COMPLETADOS 1/4". Sale al pulsar JUGAR mientras falten finales por ver: las portadas (un clic en cada una muestra, si se
 ##     quiere, una pista de cómo llegar a ese final), los trucos ya revelados y los que faltan (???) y cuánto falta para tener todos los
 ##     vehículos de VUELTA AL TAJO. JUGAR sigue con la partida; VOLVER regresa al menú.
-## La primera vez que se pulsa JUGAR (ningún final visto) no sale nada: la partida empieza con normalidad.
+## Sale siempre al pulsar JUGAR (con 0, 1-3 o los 4 finales vistos); con el minijuego apagado no existe.
 
 signal finished(play: bool)
 
@@ -314,7 +314,9 @@ func _build_race_progress(parent: Control) -> void:
 	var next_id := RaceSave.next_vehicle_to_unlock()
 	var missing := total - count
 	var tail := "¡Todos los vehículos desbloqueados!"
-	if next_id != "":
+	if not RaceSave.is_unlocked():
+		tail = "VUELTA AL TAJO se desbloquea al terminar tu primer final; después, un vehículo nuevo por cada final."
+	elif next_id != "":
 		tail = "Te %s %d %s: el próximo vehículo es %s." % ["falta" if missing == 1 else "faltan", missing, "final" if missing == 1 else "finales",
 				str(RaceSave.VEHICLE_NAMES[next_id])]
 	var title := _label(parent, "VUELTA AL TAJO  ·  VEHÍCULOS %d/%d" % [count, total], UiStyle.cond_semi(3.0), 20,

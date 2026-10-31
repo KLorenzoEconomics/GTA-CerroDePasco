@@ -70,14 +70,14 @@ const NPC_CHAR_MAX_TRIS := 12000
 const NPC_ROOT := "res://assets/characters/npc/"
 const NPC_CHARACTERS := {
 	"cobrador_1": {"title": "Cobrador1", "dir": "cobrador_1", "talk": "yell", "borrow": "", "idle_from": "waving",  # el reposo prestado de cobrador_3 le dejaba los brazos a la espalda y las manos delante
-		 "max_tris": 10000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95},  # manos más llenas: de lejos y de canto no quedan como una astilla
+		 "max_tris": 10000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true},  # manos más llenas: de lejos y de canto no quedan como una astilla
 	"cobrador_2": {"title": "Cobrador2", "dir": "cobrador_2", "talk": "yell", "borrow": "cobrador_3",
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "variants": []},
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "variants": []},
 	# (sin "hand_droop" / "hand_sweep" propios: el -34 / 46 de antes, pensado para compensar su reposo, dejaba la mano de lado y
 	# horizontal como una aleta al colgar el brazo, y cruzada sobre la cara al gritar; siguiendo el antebrazo queda vertical en los dos.
 	# "hand_twist": la palma mira al muslo con el pulgar adelante, no hacia atrás)
 	"cobrador_3": {"title": "Cobrador3", "dir": "cobrador_3", "talk": "yell", "borrow": "", "arm_calm": {"yelling_out": 0.6},  # el grito echaba los brazos hacia atrás: la mano quedaba detrás de la cadera
-		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_twist": -70.0, "hand_fat": 1.22, "hand_size": 0.95, "variants": []},
+		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "hand_twist": -70.0, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "variants": []},
 	"joven": {"title": "Joven", "dir": "joven", "talk": "talk", "borrow": "mineros",
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]],  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
 		"hand_twist": -70.0, "hand_size": 0.92, "hand_fat": 1.3, "hand_to_cuff": true, "hand_hires": true},  # la palma hacia el muslo, mano a su medida, gruesa, centrada en el puño y suave
@@ -374,7 +374,8 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 		loans["breathing_idle"] = BREATHING_LOAN[id]
 		dst_rig = _rig_info(base)
 	_foot_fix = _make_foot_fix(skeleton) if id == "nash" else {}
-	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans))
+	var own_bones: Dictionary = (_rig_info(base)["rests"] as Dictionary) if BORROWED_ANIMS.has(id) else {}  # para quitar de lo prestado los huesos que no tiene (dedos)
+	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans, own_bones))
 	_foot_fix = {}
 	_save_scene(root, OUT_DIR + str(cfg.get("scene", id)) + ".scn")
 
@@ -614,7 +615,7 @@ func _dark_share(image: Image, x: int, y: int, radius: int, share: float) -> boo
 
 
 ## Todas las animaciones de la carpeta anims/ con el nombre de su archivo, los alias y, si falta, un "idle" parado.
-func _animation_library(folder: String, idle_from: String, id := "", dst_rig := {}, loans := {}) -> AnimationLibrary:
+func _animation_library(folder: String, idle_from: String, id := "", dst_rig := {}, loans := {}, own_bones := {}) -> AnimationLibrary:
 	var library := AnimationLibrary.new()
 	var sources := {}  # nombre -> ruta del .fbx
 	for file in DirAccess.get_files_at(folder + "anims"):
@@ -642,6 +643,10 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 			_retarget_hips(anim, src_rig, dst_rig)
 			if not dst_rig.get("skip_rot", false):
 				print("    %s: %d pistas de rotación pasadas al reposo de este esqueleto" % [key, _retarget_rotations(anim, src_rig, dst_rig)])
+		if not own_bones.is_empty() and BORROWED_ANIMS.get(id, {}).has(key):  # prestada de otro esqueleto de Mixamo (el de Lucía trae dedos; el de Nash no)
+			for t in range(anim.get_track_count() - 1, -1, -1):
+				if not own_bones.has(str(anim.track_get_path(t)).get_slice(":", 1)):
+					anim.remove_track(t)
 		if "jump" in key:
 			_raise_hips(anim, JUMP_HIPS_Y)  # el FBX del salto trae la cadera en el suelo (y = 0.008): el cuerpo se hundía
 		_straighten_feet(anim)
