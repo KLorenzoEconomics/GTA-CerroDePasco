@@ -2,6 +2,7 @@ extends Node
 ## Capturas y medidas de VUELTA AL TAJO con ventana real (NO headless): selección de vehículo, cuenta regresiva, carrera, resultado, menú y
 ## una medición de fotogramas / llamadas de dibujo / triángulos en plena carrera.
 ## Ejecutar:  Godot --path . --resolution 1280x720 res://dev/ShotRace.tscn -- --out=<carpeta> [--vehicle=bus] [--early]
+## --seats: cada piloto en cada vehículo, de costado y bien iluminado (para ver que quepa: pies dentro, cabeza bajo el techo).
 ## --early: solo los primeros segundos tras la largada (una captura cada 0.7 s, con el desgaste y los emisores de humo en la consola).
 
 const TaxiBot := preload("res://tests/taxi_bot.gd")
@@ -13,6 +14,7 @@ var _out := "res://_shots"
 func _ready() -> void:
 	var vehicle := "taxi"
 	var early := false
+	var seats := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.get_slice("=", 1)
@@ -20,6 +22,8 @@ func _ready() -> void:
 			vehicle = arg.get_slice("=", 1)
 		elif arg == "--early":
 			early = true
+		elif arg == "--seats":
+			seats = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	RaceSave.path = "user://shot_race_progress.cfg"
 	RaceSave.dev_unlocked = true
@@ -33,6 +37,10 @@ func _ready() -> void:
 	level._reset_race()
 	await _frames(40)
 	_shot("1_select")
+	if seats:
+		await _seat_shots(level)
+		get_tree().quit()
+		return
 	level.begin_countdown()
 	await _frames(70)
 	_shot("2_countdown")
@@ -69,6 +77,34 @@ func _ready() -> void:
 	_shot("4_result")
 	print("RACE resultado: ", level.result)
 	get_tree().quit()
+
+
+func _seat_shots(level: Node) -> void:
+	level.ui.visible = false
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-30, -90, 0)
+	light.light_energy = 2.5
+	get_tree().root.add_child(light)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-60, 40, 0)
+	get_tree().root.add_child(fill)
+	var cam := Camera3D.new()
+	get_tree().root.add_child(cam)
+	cam.fov = 30.0
+	cam.make_current()
+	for vehicle_id: String in level.ORDER:
+		for who: String in level.DRIVER_ORDER:
+			level.driver = who
+			level.apply_vehicle(vehicle_id)
+			level._reset_race()
+			await _frames(12)
+			var seat: Vector3 = level.car.to_global(level.VEHICLES[vehicle_id]["seat"])
+			level.get_node("Rival").visible = false
+			var side: Vector3 = level.car.global_transform.basis.x  # del lado de la pista (a la izquierda está el muro)
+			cam.global_position = seat + side * (6.0 + 2.0 * float(level.VEHICLES[vehicle_id]["cam"])) + Vector3(0, 0.15, 0)
+			cam.look_at(seat + Vector3(0, 0.15, 0), Vector3.UP)
+			await _frames(4)
+			_shot("seat_%s_%s" % [vehicle_id, who])
 
 
 ## Los primeros segundos de la carrera con el acelerador a fondo: capturas y estado del humo (para ver si algo echa humo al arrancar).

@@ -71,6 +71,7 @@ func _apply_style() -> void:
 
 
 func _ready() -> void:
+	add_to_group("stakes_ui")
 	_apply_style()
 	_panel.hide()
 	_min_timer.one_shot = true
@@ -84,6 +85,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	seconds_shown += delta
+
+
+## ¿El panel está en pantalla? (el HUD esconde el mercado: ocupan la misma columna)
+func is_showing() -> bool:
+	return _panel.visible
 
 
 ## Q oculta o muestra el panel mientras está vigente (se atiende antes que la Visión, que también escucha esa tecla).

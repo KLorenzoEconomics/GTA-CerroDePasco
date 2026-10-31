@@ -229,10 +229,15 @@ func _test_menu(stage: Node) -> bool:
 	if RaceSave.pending_announcements() != ["END_PAZFRIA"]:
 		return _fail("el final nuevo debía quedar pendiente de anunciar")
 	menu = await _new_menu(stage)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().process_frame
+	menu._on_pressed("play")  # pulsa JUGAR antes de que salga el logro: el logro no se pierde, sale primero
+	await get_tree().process_frame
 	var card := menu.get_node_or_null("FinalsCard")
 	if card == null or card.mode != card.Mode.UNLOCKED:
-		return _fail("al volver con un final nuevo debía salir la tarjeta de logro")
+		return _fail("al volver con un final nuevo debía salir la tarjeta de logro (aunque se pulse JUGAR enseguida)")
+	await get_tree().create_timer(1.2).timeout
+	if menu.get_child_count() == 0 or menu._card != card:
+		return _fail("el logro no debía duplicarse al cumplirse su espera")
 	if not RaceSave.pending_announcements().is_empty():
 		return _fail("la tarjeta de logro debía anunciarse una sola vez")
 	var on_card := _texts(card)

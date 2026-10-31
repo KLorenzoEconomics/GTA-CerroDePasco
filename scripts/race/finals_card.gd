@@ -19,7 +19,7 @@ const COVER_SIZE_SMALL := Vector2(124.0, 165.0)
 const HINTS := {
 	"END_VERDADERO": [
 		"Hay un trato donde la empresa y el sindicato ganan más que con el 4 %. Búscalo en la sala y fírmalo a tiempo.",
-		"Propón el 8 % con cláusula de productividad y paz laboral («un acuerdo donde los dos ganan más») y, al final, firma.",
+		"Propón el 8 % con cláusula de productividad y paz laboral («un trato donde los dos ganan más») y, al final, firma.",
 	],
 	"END_PAZFRIA": [
 		"Si no aprietas a nadie, la empresa ofrece lo de siempre y el sindicato lo acepta.",

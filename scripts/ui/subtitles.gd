@@ -282,7 +282,7 @@ func _on_line_started(speaker: String, text: String, duration: float, thought: b
 	_role.visible = not thought and _role.text != ""
 	_think.visible = thought
 	_kill_fade()  # un fundido a medias no deja el subtítulo nuevo transparente
-	_place_box(GameFlow.state == GameFlow.State.TAXI)
+	_place_box(GameFlow.state == GameFlow.State.TAXI or GameFlow.state == GameFlow.State.RACE)  # manejando: a un lado, sin tapar el velocímetro
 	_paginate(text, duration / DialogueManager.speed_scale)
 	apply_thought_style(thought)
 	_thought_line = thought

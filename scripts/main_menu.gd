@@ -245,6 +245,10 @@ func _on_pressed(action: String) -> void:
 		_sfx_accept.play()
 	match action:
 		"play":
+			if not _announce_queue.is_empty():  # pulsó JUGAR antes de que saliera el logro de un final nuevo: primero el logro (se anuncia una sola vez)
+				_busy = false
+				_show_next_announcement()
+				return
 			if _wants_progress_card():
 				_busy = false
 				_show_card(FinalsCard.Mode.GATE)
@@ -342,7 +346,7 @@ func _announce_new_finals() -> void:
 	_announce_queue = pending
 	RaceSave.clear_pending()
 	await get_tree().create_timer(0.8).timeout
-	if is_inside_tree():
+	if is_inside_tree() and _card == null:
 		_show_next_announcement()
 
 

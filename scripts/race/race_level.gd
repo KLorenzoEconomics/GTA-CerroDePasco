@@ -35,14 +35,12 @@ const VEHICLES := {
 		"max": 27.0, "accel": 16.0, "desc": "El sedán que dejó a Nash en el terminal. Rápido y discreto."},
 }
 const ORDER := ["taxi", "bus", "toyota", "combi", "negro"]
-## Quién maneja el vehículo del jugador: la Lucía de siempre (scenes/models/lucia.scn, con la animación de manejar).
-## Es la misma Lucía de la historia (scenes/models/lucia.scn); con "" el taxi vuelve a llevar a Wilmer y los demás vehículos van sin conductor.
 const DRIVER_MODEL := "lucia"  # piloto por defecto
 ## Los pilotos que se pueden elegir al escoger vehículo: modelo, quién habla (los diálogos de la carrera son `RACE_<HABLANTE>_<EVENTO>_<n>`), ajuste de altura
 ## del asiento (la animación de manejar de cada uno pone la cadera a otra altura) y de tamaño (que quepa en el habitáculo).
 const DRIVERS := {
 	"lucia": {"label": "LUCÍA QUISPE", "role": "Secretaria general del sindicato", "model": "lucia", "speaker": "LUCIA", "dy": 0.0, "scale": 1.0},
-	"nash": {"label": "JON NASH", "role": "Economista", "model": "nash", "speaker": "NASH", "dy": 0.0, "scale": 0.98},
+	"nash": {"label": "JON NASH", "role": "Inversionista", "model": "nash", "speaker": "NASH", "dy": 0.0, "scale": 0.98},
 	"wilmer": {"label": "DON WILMER", "role": "Taxista", "model": "wilmer", "speaker": "WILMER", "dy": 0.02, "scale": 0.98},
 }
 const DRIVER_ORDER := ["lucia", "nash", "wilmer"]
@@ -211,14 +209,13 @@ func apply_vehicle(id: String) -> void:
 		visual.add_child(_model)
 		VehicleLights.dress(_model, VehicleLights.Mode.ON)
 	var who: Dictionary = DRIVERS[driver]
-	if true:
-		_driver = (load("res://scenes/models/%s.scn" % who["model"]) as PackedScene).instantiate() as Node3D
-		_driver.name = "RaceDriver"
-		_driver.position = (spec["seat"] as Vector3) + Vector3(0.0, float(who["dy"]), 0.0)
-		_driver.scale = Vector3.ONE * float(spec["driver_scale"]) * float(who["scale"])  # cabe en el habitáculo: con los pies en el piso y sin sacar la cabeza por el techo
-		_driver.set("rest_anim", &"drive")
-		_driver.set("talk_anim", &"drive")
-		visual.add_child(_driver)
+	_driver = (load("res://scenes/models/%s.scn" % who["model"]) as PackedScene).instantiate() as Node3D
+	_driver.name = "RaceDriver"
+	_driver.position = (spec["seat"] as Vector3) + Vector3(0.0, float(who["dy"]), 0.0)
+	_driver.scale = Vector3.ONE * float(spec["driver_scale"]) * float(who["scale"])  # cabe en el habitáculo: con los pies en el piso y sin sacar la cabeza por el techo
+	_driver.set("rest_anim", &"drive")
+	_driver.set("talk_anim", &"drive")
+	visual.add_child(_driver)
 	var lights := visual.get_node_or_null("Headlights") as Node3D
 	if lights != null:
 		lights.position.z = float(spec["lights"])

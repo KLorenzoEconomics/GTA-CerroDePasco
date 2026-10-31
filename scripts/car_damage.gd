@@ -43,8 +43,12 @@ func setup(taxi: Node3D, visual: Node3D, mesh_root: Node = null) -> void:
 		var original := _mesh.material_override as StandardMaterial3D
 		if original != null:
 			_mesh.set_meta("damage_original", original)  # (si se rehace el daño sobre esta malla, el material ya será el del shader: se parte del original)
-		else:
-			original = _mesh.get_meta("damage_original", null) as StandardMaterial3D
+		elif _mesh.has_meta("damage_original"):
+			original = _mesh.get_meta("damage_original") as StandardMaterial3D
+		else:  # el modelo lleva su material en la malla, no en `material_override`
+			original = _mesh.get_active_material(0) as StandardMaterial3D
+			if original != null:
+				_mesh.set_meta("damage_original", original)
 		var shader := Shader.new()
 		shader.code = _shader_code()
 		_material = ShaderMaterial.new()

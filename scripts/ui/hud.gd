@@ -504,14 +504,19 @@ func _process(_delta: float) -> void:
 func _refresh_widgets() -> void:
 	var playing := _gameplay_state() and not GameFlow.is_cinematic()
 	_minimap.visible = playing
-	_market.visible = playing
+	var stakes := get_tree().get_first_node_in_group("stakes_ui")
+	_market.visible = playing and not (stakes != null and stakes.is_showing())  # el panel de apuestas va en la misma columna
 	_remain_row.visible = playing
 	_remain_back.visible = playing
 	_hints.visible = _gameplay_state() or GameFlow.is_cinematic()
 	_map_hint.visible = playing
 	var on_foot := GameFlow.state == GameFlow.State.TERMINAL or GameFlow.state == GameFlow.State.PARAGSHA
 	_think_hint.visible = playing and on_foot and not DialogueManager.is_playing()
-	var lift := -96.0 if GameFlow.state == GameFlow.State.TAXI else -24.0  # al manejar, sobre el velocímetro
+	var lift := -24.0
+	if GameFlow.state == GameFlow.State.TAXI:
+		lift = -96.0  # al manejar, sobre el velocímetro
+	elif GameFlow.is_cinematic() and DialogueManager.is_playing():
+		lift = -124.0  # en una cinemática con voz, sobre la caja de subtítulos (que llega hasta aquí)
 	_hints.offset_top = lift
 	_hints.offset_bottom = lift
 	_skip_hint.visible = GameFlow.is_cinematic()

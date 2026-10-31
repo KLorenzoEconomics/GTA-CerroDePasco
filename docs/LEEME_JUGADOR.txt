@@ -4,7 +4,7 @@ Un juego de Kevin Adolfo Lorenzo Condor · Lateralus Project · Grupo 4
 Versión __VERSION__
 
 Una noche de lluvia en Cerro de Pasco. A las 6:00 a.m. empieza una huelga minera si la empresa y el sindicato no llegan a un acuerdo.
-Tú eres Jon Nash, el economista que puede evitarlo. Cada decisión tiene un precio.
+Tú eres Jon Nash, el inversionista que puede evitarlo. Cada decisión tiene un precio.
 
 
 REQUISITOS
@@ -32,12 +32,14 @@ CONTROLES (se pueden cambiar en OPCIONES > BOTONES)
   F                   golpear (Nash se niega)
   1, 2, 3 o clic      elegir una opción
   Ratón               mirar · manejando: orbita la cámara · rueda: cambia la estación de radio del taxi
+  R                   en VUELTA AL TAJO: volver al último punto de control
   Esc                 pausa
 
 
 JUEGO
 - Una partida dura unos 10 a 15 minutos y se rejuega. Hay cuatro finales y cada uno cambia el epílogo, la portada del periódico y el análisis
-  "¿VALIÓ LA PENA?". Con otros finales se te revelarán secretos... y quizá una carrera.
+  "¿VALIÓ LA PENA?". Al pulsar JUGAR ves tu avance: finales, pistas (clic en una portada) y trucos. Cada final nuevo revela un truco y un vehículo
+  para VUELTA AL TAJO, una carrera de 3 vueltas alrededor del tajo que se desbloquea con tu primer final.
 - Tienes hasta las 10:30 p.m. para llegar y negociar; si te demoras, la historia lo recuerda.
 - En las decisiones, el panel LO QUE ESTÁ EN JUEGO muestra qué gana o pierde cada lado. Q lo oculta o lo muestra.
 

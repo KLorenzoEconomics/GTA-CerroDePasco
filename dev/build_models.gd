@@ -82,9 +82,9 @@ const NPC_CHARACTERS := {
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]],  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
 		"hand_twist": -70.0, "hand_size": 0.92, "hand_fat": 1.3, "hand_to_cuff": true, "hand_hires": true},  # la palma hacia el muslo, mano a su medida, gruesa, centrada en el puño y suave
 	# Minero animado (el mismo OBJ de Meshy de las mallas estaticas, con casco y chaleco): Breathing Idle, Cheering, Fist Pump y Shouting propios; camina con la caminata prestada.
-	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
+	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "a_pose": true, "variants": []},
 	# El vigilante del lobby: el mismo OBJ y el mismo arreglo, con gorra y chaleco azul marino (respira detrás del mostrador).
-	"guardia": {"title": "Guardia", "dir": "mineros", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "guard", "head_texture": true, "fist_hands": true, "a_pose": true, "variants": []},
+	"guardia": {"title": "Guardia", "dir": "mineros", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "guard", "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "a_pose": true, "variants": []},
 	"anticuchera": {"title": "Anticuchera", "dir": "anticuchera", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 9000, "head_texture": true, "head_y": 0.77, "variants": []},
 	"senorita": {"title": "Senorita", "dir": "señorita", "talk": "talk", "borrow": "mineros", "auto_skin": true, "keep_rotations": true,
 		"bake": true, "max_tris": 9000, "head_texture": true, "variants": [[0.6, 0.5], [0.97, 0.55]]},

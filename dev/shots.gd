@@ -1210,7 +1210,7 @@ func _shot_decision(_shot: String) -> void:
 func _shot_options(_shot: String) -> void:
 	var menu := await _load_scene("res://scenes/MainMenu.tscn")
 	await _wait(1.0)
-	menu._buttons[1].emit_signal("pressed")
+	menu._buttons[menu._action_index("options")].emit_signal("pressed")
 	await _wait(0.6)
 	await _snap("options_a_controles")
 	menu._options.show_tab(1)
