@@ -18,6 +18,7 @@ const SIGN_IDS := ["PARAMOS", "SIN_MINEROS", "PULMONES", "RESPETO", "JUSTICIA"]
 ## Los mineros más cercanos a la cámara son modelos animados (Mixamo: Cheering, Fist Pump, Shouting, Breathing Idle, caminata); el resto, mallas
 ## de MultiMesh. Cada tipo de multitud usa unas animaciones y una velocidad.
 const CrowdMiners := preload("res://scripts/crowd_miners.gd")
+const LuciaLook := preload("res://scripts/lucia_look.gd")
 const ANIMATED_COUNT := 48
 ## Paz fría: todos caminan; los más cercanos a la cámara son modelos animados (más que en los otros finales) y los de atrás, que son mallas
 ## fijas, se balancean con el compás del paso (rebote y vaivén) para que no parezcan deslizarse de pie.
@@ -293,7 +294,7 @@ func _spawn_animated(mode: String, rng: RandomNumberGenerator) -> void:
 ## Lucía Quispe (secretaria general del sindicato) al frente de los mineros en paro, arengándolos: de cara al semicírculo y de perfil a la
 ## cámara, con su chaqueta reflectiva a la luz para que sea lo primero que se ve.
 func _spawn_lucia() -> void:
-	var scene := load("res://scenes/models/lucia.scn") as PackedScene
+	var scene := load(LuciaLook.scene_path()) as PackedScene
 	if scene == null:
 		return
 	var lucia := scene.instantiate() as Node3D

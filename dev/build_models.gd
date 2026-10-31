@@ -22,15 +22,16 @@ const CHAR_MAX_TRIS := 35000
 const CHARACTERS := {
 	"nash": {"title": "Nash", "idle_from": "talking"},
 	"wilmer": {"title": "Wilmer", "idle_from": "telling_a_secret"},
-	# La Lucía de la historia, de la carrera y de los finales es la de alta resolución (assets/characters/lucia_hd/): la malla de
+	# La Lucía nueva (de la segunda partida en adelante y de la carrera) es la de alta resolución (assets/characters/lucia_hd/): la malla de
 	# 40 000 triángulos ya viene con skin de Mixamo y no se reduce; textura de 2048 px con mapa de normales y de rugosidad.
 	# Sale como scenes/models/lucia.scn (`scene`) con character_id "lucia": nada del juego tuvo que cambiar de nombre.
 	# Su reposo sale de la pose "Female Standing Pose" de Mixamo (la mano en la cadera) con una respiración suave: el "Breathing Idle"
 	# de Mixamo la hacía ver masculina. "Female Standing Pose 2" es la variante con los brazos caídos (idle_from: female_standing_pose_2).
 	"lucia_hd": {"title": "Lucia", "scene": "lucia", "character_id": "lucia", "idle_from": "female_standing_pose", "max_tris": 40000,
 		"normal": true, "roughness": true},
-	# La Lucía anterior (assets/characters/lucia/) se conserva como scenes/models/lucia_vieja.scn; el juego ya no la usa.
-	"lucia": {"title": "LuciaVieja", "scene": "lucia_vieja", "character_id": "lucia_vieja", "idle_from": "talking"},
+	# La Lucía del inicio (assets/characters/lucia/, chaleco naranja) sale como scenes/models/lucia_vieja.scn: es la de la primera partida
+	# (scripts/lucia_look.gd); desde la segunda el juego usa la nueva. También lleva character_id "lucia": el juego las trata igual.
+	"lucia": {"title": "LuciaVieja", "scene": "lucia_vieja", "character_id": "lucia", "idle_from": "talking"},
 	"valdivia": {"title": "Valdivia", "idle_from": "talking"},
 	"lourdes": {"title": "Lourdes", "idle_from": "talking"},
 }

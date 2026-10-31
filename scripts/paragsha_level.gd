@@ -1,4 +1,6 @@
 extends "res://scripts/level.gd"
+
+const LuciaLook := preload("res://scripts/lucia_look.gd")
 ## Paragsha: exterior con mineros, lobby corporativo (Lourdes recibe a Nash y sube con él en el ascensor) y sala de negociación.
 ## En la sala el encuadre lo lleva la cámara de la sala (plano abierto en los diálogos, plano del ventanal en las
 ## decisiones) y la protesta de abajo se agita durante las decisiones. También encadena la escena de la sala y
@@ -158,7 +160,31 @@ var _fade_rect: ColorRect
 var _walk_light: OmniLight3D
 
 
+## Lucía de la primera partida: la escena trae a la nueva y, mientras el jugador no haya llegado a un final, se cambia por la del inicio
+## (mismo esqueleto de Mixamo y mismas animaciones: se conservan sus ajustes y la altura a la que la cámara apunta a su cara).
+func _apply_lucia_look() -> void:
+	var current := _lucia.get_node_or_null("Model") as Node3D
+	if current == null or LuciaLook.use_new():
+		return
+	var scene := load(LuciaLook.scene_path()) as PackedScene
+	if scene == null:
+		return
+	var replacement := scene.instantiate() as Node3D
+	for property: String in ["character_id", "rest_anim", "talk_anim", "talk_turn_bias", "walk_drop"]:
+		replacement.set(property, current.get(property))
+	replacement.transform = current.transform
+	_lucia.add_child(replacement)
+	_lucia.move_child(replacement, current.get_index())
+	_lucia.remove_child(current)
+	current.free()
+	replacement.name = "Model"
+	var actor := _lucia.get_node_or_null("SpeakerActor")
+	if actor != null:
+		actor.set("focus_height", LuciaLook.face_height())
+
+
 func _ready() -> void:
+	_apply_lucia_look()
 	super._ready()
 	DialogueManager.node_started.connect(_on_node_started)
 	DialogueManager.node_finished.connect(_on_node_finished)

@@ -5,6 +5,7 @@ extends Node
 
 const AssetFolder := preload("res://scripts/asset_folder.gd")
 const RaceSave := preload("res://scripts/race/race_save.gd")
+const LuciaLook := preload("res://scripts/lucia_look.gd")
 
 ## RACE (minijuego VUELTA AL TAJO, scripts/race/) va al final para no mover los valores de los demás estados.
 enum State { INTRO, TERMINAL, TAXI, PARAGSHA, NEGOTIATION, ENDING, EPILOGUE, CREDITS, RACE }
@@ -138,8 +139,7 @@ func _ready() -> void:
 	_pause_menu = (load("res://scripts/ui/pause_menu.gd") as GDScript).new() as CanvasLayer
 	add_child(_pause_menu)
 	DialogueManager.node_finished.connect(_on_node_finished)
-	if RaceSave.FEATURE_RACE:
-		DialogueManager.node_started.connect(_on_node_started_for_race)
+	DialogueManager.node_started.connect(_on_node_started_for_race)
 	DialogueManager.choice_made.connect(_on_choice_made)
 	DialogueManager.choices_presented.connect(func(_c: Array, _t: float) -> void: choice_lock = true)
 	DialogueManager.choice_made.connect(func(_c: Dictionary, _n: String) -> void: choice_lock = false)
@@ -320,6 +320,7 @@ func start_new_game() -> void:
 	ConsequenceManager.reset()
 	MissionClock.reset()
 	Cheats.reset()  # los códigos duran una partida
+	LuciaLook.begin_run()  # la Lucía de esta partida: la del inicio hasta que el jugador llega a un final
 	time_up = false
 	arrival_pending = false
 	_transition(STATE_SCENES[State.INTRO], State.INTRO)
@@ -343,6 +344,7 @@ func start_race() -> void:
 ## El final verdadero se anota en su cartela final (no tiene epílogo); los demás, al llegar a su epílogo (_enter_state).
 func _on_node_started_for_race(node_id: String) -> void:
 	if node_id == "END_VERDADERO_FIN":
+		LuciaLook.mark_completed()  # el final verdadero no tiene epílogo: se cuenta aquí, con o sin el minijuego
 		RaceSave.record_ending("END_VERDADERO")
 
 
@@ -399,6 +401,7 @@ func _enter_state(new_state: int) -> void:
 	state_changed.emit(new_state, old)
 	# El epílogo arranca el nodo de su final: "END_APAGADA" -> "PASCO_APAGADA".
 	if new_state == State.EPILOGUE:
+		LuciaLook.mark_completed()
 		RaceSave.record_ending(ConsequenceManager.ending)
 		DialogueManager.play_node("PASCO_" + ConsequenceManager.get_ending_or_default().trim_prefix("END_"))
 

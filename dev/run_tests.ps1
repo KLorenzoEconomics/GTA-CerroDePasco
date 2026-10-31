@@ -61,6 +61,7 @@ $tests = @(
   @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },
   @{ Name = "Voz y subtítulos";          Scene = "res://tests/TestVoiceSync.tscn";         Extra = $fixed },
   @{ Name = "Puesta en escena";           Scene = "res://tests/TestStaging.tscn";           Extra = $fixed },
+  @{ Name = "Lucía: primera partida y nueva"; Scene = "res://tests/TestLuciaLook.tscn";       Extra = $fixed },
   @{ Name = "Avenida: tráfico y regreso"; Scene = "res://tests/TestAvenue.tscn";            Extra = $fixed },
   @{ Name = "Patio de Paragsha";          Scene = "res://tests/TestParagshaYard.tscn";       Extra = $fixed },
   @{ Name = "Manejo estilo GTA V";        Scene = "res://tests/TestDriveFeel.tscn";         Extra = $fixed },
