@@ -22,6 +22,9 @@ const ROW_WIDTH := 335.0
 const ROW_HEIGHT := 51.0
 const FIRST_ROW_CENTER := 360.0
 const ROW_STEP := 58.0
+## Con VUELTA AL TAJO hay una fila más: el bloque sube esto (lienzo 1280×720) para que SALIR no se pegue al crédito de abajo
+## y JUGAR siga despejado del logo.
+const RACE_LIFT := 34.0
 
 var using_video := false
 
@@ -160,7 +163,8 @@ func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.name = "Options"
 	column.add_theme_constant_override("separation", int(ROW_STEP - ROW_HEIGHT))
-	column.position = Vector2(COLUMN_X, FIRST_ROW_CENTER - ROW_HEIGHT / 2.0)
+	var lift := RACE_LIFT if _items.size() > ITEMS.size() else 0.0
+	column.position = Vector2(COLUMN_X, FIRST_ROW_CENTER - lift - ROW_HEIGHT / 2.0)
 	column.size = Vector2(ROW_WIDTH, ROW_STEP * _items.size())
 	_ui.add_child(column)
 	var glow_texture := _glow_texture()

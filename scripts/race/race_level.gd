@@ -21,6 +21,15 @@ const RaceSave := preload("res://scripts/race/race_save.gd")
 const RacePanel := preload("res://scripts/race/race_ui.gd")
 const RoadModel := preload("res://scripts/road_model.gd")
 
+## Plano fijo de la selección (× el tamaño de cámara del vehículo): distancia, altura, ángulo respecto a la trompa y cuánto se corre el auto
+## a la derecha del cuadro (fracción de la distancia).
+const SELECT_DISTANCE_BASE := 3.6
+const SELECT_DISTANCE_PER_M := 1.0
+const SELECT_HEIGHT := 1.9
+const SELECT_AZIMUTH := 0.62
+const SELECT_SHIFT := 0.23
+const SELECT_MAX_SIDE := 5.0  # lo más que la cámara se aparta de costado del vehículo (m)
+
 ## Los vehículos de los códigos secretos (sin modelos nuevos): modelo, medidas de choque, cámara, faros y manejo.
 const VEHICLES := {
 	"taxi": {"label": "TAXI DE WILMER", "model": "taxi", "half": Vector2(2.1, 0.88), "lateral": 3.1, "cam": 1.0, "lights": -2.3, "seat": Vector3(-0.42, 0.27, 0.05), "driver_scale": 0.9,
@@ -92,7 +101,6 @@ var radio: TaxiRadio
 var _cam_size := 1.0
 var _cam_yaw := 0.0
 var _cam_roll := 0.0
-var _orbit := 0.0
 var _count_left := 0.0
 var _last_count := -1
 var _go_left := 0.0
@@ -150,6 +158,9 @@ func _ready() -> void:
 
 func set_phase(new_phase: int) -> void:
 	phase = new_phase as Phase
+	if _driver != null:
+		_driver.visible = phase != Phase.SELECT
+	_show_opponents()
 	match phase:
 		Phase.SELECT:
 			ui.show_select()
@@ -158,6 +169,14 @@ func set_phase(new_phase: int) -> void:
 		Phase.FINISHED:
 			ui.show_result(result)
 	phase_changed.emit(phase)
+
+
+## En la selección el auto se ve solo (el rival y el tráfico de la parrilla no se cruzan en el plano); al largar vuelven.
+func _show_opponents() -> void:
+	var visible_now := rival_enabled and phase != Phase.SELECT
+	_rival.visible = visible_now
+	for vehicle: Node3D in get_tree().get_nodes_in_group("race_traffic"):
+		vehicle.visible = visible_now
 
 
 func cycle_vehicle(step: int) -> void:
@@ -215,6 +234,7 @@ func apply_vehicle(id: String) -> void:
 	_driver.scale = Vector3.ONE * float(spec["driver_scale"]) * float(who["scale"])  # cabe en el habitáculo: con los pies en el piso y sin sacar la cabeza por el techo
 	_driver.set("rest_anim", &"drive")
 	_driver.set("talk_anim", &"drive")
+	_driver.visible = phase != Phase.SELECT  # en la selección el auto se ve solo; el piloto aparece al largar
 	visual.add_child(_driver)
 	var lights := visual.get_node_or_null("Headlights") as Node3D
 	if lights != null:
@@ -247,7 +267,6 @@ func _reset_race() -> void:
 	_prev_s = GRID_S
 	_rival.place(road, RIVAL_S, RIVAL_D)
 	_rival.speed = rival_speed
-	_rival.visible = rival_enabled
 	CarDamage.repair_npc(_rival)
 	_said.clear()
 	_rival_ahead = true
@@ -256,7 +275,7 @@ func _reset_race() -> void:
 		CarDamage.repair_npc(vehicle)
 		vehicle.speed = rival_speed
 		vehicle.place(track, float(vehicle.get_meta("lap_start", 0.0)), float(vehicle.get_meta("lane", 2.2)))
-		vehicle.visible = rival_enabled
+	_show_opponents()
 	_refresh_gates()
 	_show_ghost_at(0.0)
 
@@ -269,6 +288,7 @@ func begin_countdown() -> void:
 	_last_count = -1
 	_go_left = 0.0
 	set_phase(Phase.COUNTDOWN)
+	_show_ghost_at(0.0)  # _reset_race corrió aún en la selección, donde se esconde
 
 
 ## Corre otra vez con el mismo vehículo.
@@ -488,7 +508,7 @@ var _rival_ahead := true
 
 
 func _say(event: String, once := true, interrupt := false) -> void:
-	if not is_inside_tree() or (phase != Phase.RACING and not interrupt):
+	if not is_inside_tree() or (phase != Phase.RACING and not interrupt) or not GameSettings.chatter_enabled():
 		return
 	if once and _said.has(event):
 		return
@@ -574,10 +594,15 @@ func _load_ghost() -> void:
 	var model_id: String = VEHICLES[vehicle]["model"]
 	var model := (load("res://scenes/models/%s.scn" % model_id) as PackedScene).instantiate() as Node3D
 	_ghost.add_child(model)
+	# con el prepaso de profundidad solo se ve la superficie más cercana de cada malla: sin él, las caras traslúcidas de la carrocería se
+	# ordenan mal y salen manchones negros; con luz se lee el volumen del auto en vez de un bloque plano
 	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(0.35, 0.85, 1.0, 0.32)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	material.albedo_color = Color(0.45, 0.85, 1.0, 0.38)
+	material.emission_enabled = true
+	material.emission = Color(0.2, 0.65, 0.9)
+	material.emission_energy_multiplier = 0.6
+	material.roughness = 0.6
 	for mesh in model.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).material_override = material
 		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -592,7 +617,7 @@ func has_ghost() -> bool:
 ## Pone el fantasma donde estaba el mejor auto `seconds` después del "¡YA!" (oculto si la carrera guardada ya terminó).
 func _show_ghost_at(seconds: float) -> void:
 	var count := _ghost_frames.size() / 5
-	if count < 2 or phase == Phase.FINISHED:
+	if count < 2 or phase == Phase.FINISHED or phase == Phase.SELECT:  # en la selección el auto se ve solo
 		_ghost.visible = false
 		return
 	var f := seconds * GHOST_RATE
@@ -621,6 +646,8 @@ func _show_ghost_at(seconds: float) -> void:
 # ---------------------------------------------------------------- cámara
 
 func _process(delta: float) -> void:
+	if phase == Phase.SELECT:
+		ui.sync_toggles()  # pudieron cambiarse en OPCIONES (pausa)
 	_place_camera(delta, false)
 	_rain.global_position = _cam.global_position + Vector3(0, 12, 0)
 	_update_moon(delta)
@@ -658,9 +685,19 @@ func _update_moon(delta: float) -> void:
 func _place_camera(delta: float, snap: bool) -> void:
 	var car_pos: Vector3 = car.get_global_transform_interpolated().origin  # donde se dibuja el auto (no donde la física lo dejó en el último paso)
 	if phase == Phase.SELECT:
-		_orbit += delta * 0.45
-		var orbit_pos := car_pos + Vector3(sin(_orbit), 0.0, cos(_orbit)) * (7.5 * _cam_size) + Vector3(0, 2.2 * _cam_size, 0)
-		_cam.global_transform = Transform3D(Basis.looking_at((car_pos + Vector3(0, 0.8 * _cam_size, 0) - orbit_pos).normalized(), Vector3.UP), orbit_pos)
+		# plano fijo de tres cuartos (de frente y un poco de costado, a la altura de la ventanilla); el auto se corre a la derecha del cuadro
+		# para que el panel de la izquierda no lo tape
+		var ahead_sel: Vector3 = -car.global_transform.basis.z
+		ahead_sel.y = 0.0
+		ahead_sel = ahead_sel.normalized()
+		var right_sel := ahead_sel.cross(Vector3.UP)
+		var distance_sel := SELECT_DISTANCE_BASE + SELECT_DISTANCE_PER_M * (VEHICLES[vehicle]["half"] as Vector2).x * 2.0  # crece con el largo, pero menos que él: el camión no queda lejísimos
+		var azimuth := minf(SELECT_AZIMUTH, asin(SELECT_MAX_SIDE / distance_sel))  # los vehículos largos se ven más de frente: de costado la cámara caería fuera de la pista, detrás de postes y cercos
+		var cam_pos := car_pos + (ahead_sel * cos(azimuth) + right_sel * sin(azimuth)) * distance_sel + Vector3(0.0, SELECT_HEIGHT * _cam_size, 0.0)
+		var center := car_pos + Vector3(0.0, 0.8 * _cam_size, 0.0)
+		var view := (center - cam_pos).normalized()
+		var aim := center - view.cross(Vector3.UP).normalized() * (SELECT_SHIFT * distance_sel)
+		_cam.global_transform = Transform3D(Basis.looking_at((aim - cam_pos).normalized(), Vector3.UP), cam_pos)
 		_cam.fov = 44.0
 		return
 	var fraction := clampf(car.speed / car.top_speed(), 0.0, 1.0)

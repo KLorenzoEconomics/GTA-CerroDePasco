@@ -368,6 +368,11 @@ func _process_drive(delta: float) -> void:
 
 ## Reproduce un comentario de Wilmer si no hay otro en curso (`interrupt`: pisa los comentarios menores) y respeta su enfriamiento.
 func _say(node_id: String, key: String, cooldown: float, interrupt := false) -> bool:
+	if not GameSettings.chatter_enabled():  # OPCIONES > AUDIO: sin comentarios al manejar (la radio sí se prende)
+		if node_id == "TAXI_CHICHA" and not chicha_on:
+			chicha_on = true
+			radio.turn_on_default()
+		return false
 	if drive_time - float(_last_said.get(key, -999.0)) < cooldown:
 		return false
 	node_id = _cheat_line(node_id)
@@ -420,7 +425,7 @@ func _cheat_line(node_id: String) -> String:
 
 func _nash_start_line() -> void:
 	var line := "NASH_MANEJA_" + Cheats.vehicle.to_upper()
-	if DialogueManager.has_node_id(line):
+	if GameSettings.chatter_enabled() and DialogueManager.has_node_id(line):
 		DialogueManager.play_node(line)
 
 

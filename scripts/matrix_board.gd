@@ -6,7 +6,7 @@ extends Node3D
 ## corrida (y cortada en el plano de las decisiones).
 ## play_write_sequence(): "escribe" la matriz: primero las líneas, después los rótulos y las celdas una por una.
 ## play_backward_induction(): poda las ramas que no son equilibrio y resalta (4 %, Negocia) en amarillo.
-## show_pareto_deal(): muestra la mejora de Pareto 122 / 73 en verde.
+## show_pareto_deal(): la celda (8 %, Negocia) pasa a 122 / 73 en verde (la mejora de Pareto) y el equilibrio de antes queda tenue.
 
 const COLOR_NORMAL := Color(1, 1, 1)
 const COLOR_EQUILIBRIUM := Color(1.0, 0.85, 0.1)
@@ -23,6 +23,8 @@ const PAYOFFS := {
 	"4-negocia": "120 / 70",
 	"4-huelga": "60 / 55",
 }
+## Pagos de la celda (8 %, Negocia) cuando el trato lleva cláusula de productividad y dos años de paz (CLAUDE.md §1).
+const DEAL_PAYOFF := "122 / 73"
 ## Medidas de la tabla (m): centro de cada columna y fila de celdas, y cuánto mide cada celda.
 const COL_X := {"negocia": -1.25, "huelga": 1.25}
 const ROW_Y := {"8": 0.62, "4": -0.62}
@@ -86,6 +88,8 @@ func is_showing() -> bool:
 
 
 func reset() -> void:
+	for key: String in cells:
+		(cells[key] as Label3D).text = PAYOFFS[key]  # por si la celda del 8 % quedó con los pagos del trato
 	for label: Label3D in cells.values() + _headers + [_pareto]:
 		label.modulate = Color(1, 1, 1, 0)
 	_lines_alpha = 0.0
@@ -113,16 +117,23 @@ func play_backward_induction() -> void:
 	await tween.finished
 
 
+## La propuesta de Nash (SALA_PROPUESTA): el 8 % con cláusula de productividad y paz laboral. Es la fila del 8 % con "Negocia", pero con otros pagos
+## (122 / 73 en vez de 100 / 95), así que esa celda se apaga, cambia de números y se enciende en verde (el óptimo de Pareto: la torta más grande).
+## El equilibrio de antes (4 %, Negocia) queda tenue en amarillo: es lo que pasa si nadie se mueve.
 func show_pareto_deal() -> void:
 	for key: String in cells:
 		cells[key].modulate = DIM
-	cells["4-negocia"].modulate = COLOR_EQUILIBRIUM
+	cells["4-negocia"].modulate = Color(COLOR_EQUILIBRIUM.r, COLOR_EQUILIBRIUM.g, COLOR_EQUILIBRIUM.b, 0.5)
 	_lines_alpha = maxf(_lines_alpha, 1.0)
 	for label in _headers:
 		if label.modulate.a < 0.5:
 			label.modulate = label.get_meta("tint", COLOR_NORMAL)
 	Sfx.play("chime_pareto", -7.0)
+	var deal: Label3D = cells["8-negocia"]
 	var tween := create_tween()
+	tween.tween_property(deal, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(func() -> void: deal.text = DEAL_PAYOFF)
+	tween.tween_property(deal, "modulate", COLOR_PARETO, 0.6)
 	tween.tween_property(_pareto, "modulate", COLOR_PARETO, 0.8)
 	await tween.finished
 

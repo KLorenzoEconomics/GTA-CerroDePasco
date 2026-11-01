@@ -124,8 +124,11 @@ var _loading_generic := false
 
 
 func _ready() -> void:
-	if OS.has_feature("template") and DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("--windowed") and not OS.get_cmdline_args().has("-w"):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)  # el juego exportado arranca a pantalla completa (F11 la quita)
+	if DisplayServer.get_name() != "headless":
+		if OS.has_feature("template") and not OS.get_cmdline_user_args().has("--windowed"):  # `-- --windowed`: sin el `--` el motor se queda con el argumento
+			GameSettings.apply_display()  # el juego exportado arranca como lo dejó el jugador (de fábrica, a pantalla completa; F11 la quita)
+		else:
+			GameSettings.adopt_window()
 	# Interpolación de física (project.godot): solo lo que se mueve en `_physics_process` y lo pide (el auto del taxi y de la carrera, el tráfico,
 	# el rival y el fantasma: `physics_interpolation_mode = ON`) se dibuja suave entre un paso de física y el otro. Todo lo demás (cámaras,
 	# personajes, cinemáticas, que se mueven por fotograma) queda como siempre.
@@ -158,8 +161,7 @@ func is_player_locked() -> bool:
 
 ## ESPACIO: pasa a la siguiente línea del diálogo (si el diálogo no lo usa, el jugador salta; ver player.gd).
 func _input(event: InputEvent) -> void:
-	# F11 o Alt+Enter: pantalla completa / ventana
-	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F11 or (event.keycode == KEY_ENTER and event.alt_pressed)):
+	if is_fullscreen_shortcut(event):
 		toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
@@ -195,9 +197,13 @@ func is_pause_menu_open() -> bool:
 	return _pause_menu != null and _pause_menu.is_open
 
 
+## F11 o Alt+Enter: pantalla completa / ventana (con la pausa abierta lo atiende el menú de pausa: este nodo se detiene con el árbol).
+func is_fullscreen_shortcut(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F11 or (event.keycode == KEY_ENTER and event.alt_pressed))
+
+
 func toggle_fullscreen() -> void:
-	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	GameSettings.toggle_fullscreen()
 
 
 ## ESPACIO mantenido 1 s durante una cinemática la salta completa (con un anillo que se va llenando).

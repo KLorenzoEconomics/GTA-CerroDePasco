@@ -35,6 +35,8 @@ func _ready() -> void:
 	Engine.time_scale = 8.0
 	level = await _new_level()
 	level.lourdes_met = true
+	MissionClock.reset()  # tras hablar con Lourdes ya es NEGOTIATION: el reloj está quieto
+	var clock_start := MissionClock.minutes
 	level._lourdes_waits_for_nash()
 	if not await _until(func() -> bool: return level.lourdes_left, 700.0):
 		Engine.time_scale = 1.0
@@ -51,10 +53,12 @@ func _ready() -> void:
 	if not await _until(func() -> bool:
 			if lobby_lourdes.visible:
 				seen_mid["y"] = maxf(seen_mid["y"], lobby_lourdes.global_position.y)
-			return not lobby_lourdes.visible, 20.0):
+			return not lobby_lourdes.visible, 40.0):  # sube, abre la puerta, entra y la cierra: ~18 s
 		return _fail("Lourdes debía subir hasta la sala y desaparecer por la puerta")
 	if seen_mid["y"] < 3.5:
 		return _fail("Lourdes debía subir la escalera a la vista (llegó a y=%.2f antes de desaparecer)" % seen_mid["y"])
+	if MissionClock.minutes - clock_start < float(level.LOURDES_LEFT_MINUTES) - 0.5:
+		return _fail("mientras Lourdes sube sola el reloj debía ganar %d min aunque esté detenido (ganó %.1f)" % [int(level.LOURDES_LEFT_MINUTES), MissionClock.minutes - clock_start])
 
 	# 3. Nash sube después: la encuentra arriba y lo recibe con el reproche
 	DialogueManager.stop_dialogue()
@@ -63,6 +67,8 @@ func _ready() -> void:
 		return _fail("subiendo tarde debía arrancar SALA_LOURDES_REPROCHE (nodo: %s)" % DialogueManager.current_node_id)
 	if level._sala_node("SALA_01") != "SALA_01_TARDE":
 		return _fail("tras llegar tarde la sala debía seguir con SALA_01_TARDE")
+	if GameFlow.objective != GameFlow.OBJECTIVES[GameFlow.State.NEGOTIATION]:
+		return _fail("ya en la sala el objetivo no debía seguir pidiendo subir (dice '%s')" % GameFlow.objective)
 	DialogueManager.stop_dialogue()
 	await _free_level(level)
 	ConsequenceManager.reset()

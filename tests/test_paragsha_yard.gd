@@ -24,7 +24,7 @@ func _ready() -> void:
 	var player: CharacterBody3D = level.get_node("Player")
 
 	# 1. Los mineros forman un laberinto: tres filas sólidas de lado a lado con un hueco cada una (del lado contrario a la anterior)
-	for needed in ["Exterior/Banner", "Exterior/TriggerMineros", "Exterior/MazeRow0_0", "Exterior/MazeRow2_0/MazeBody"]:
+	for needed in ["Exterior/TriggerMineros", "Exterior/MazeRow0_0", "Exterior/MazeRow2_0/MazeBody"]:
 		if level.get_node_or_null(needed) == null:
 			return _fail("la entrada debía llevar %s" % needed)
 	var signs := 0

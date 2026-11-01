@@ -3,9 +3,7 @@
 
 * FRONT_END_VERDADERO.png: el titular decía "ACUERDO EN PARAGSHA"; se borra y se escribe el de Dialogues.json (La Cruz).
 * FRONT_KIOSCO.png: se quita la etiqueta "PLACEHOLDER" pintada sobre la foto.
-* FRONT_END_APAGADA.png y FRONT_END_ORGULLO.png (eran bocetos de cajas): se arman con la portada ilustrada del final verdadero
-  como plantilla (cabecera, papel, foto de Lucía con los mineros), con su titular y su bajada, y la foto teñida según el final
-  (apagada: noche fría y sin color; orgullo: cobre encapotado).
+* FRONT_END_APAGADA.png y FRONT_END_ORGULLO.png: arte propio del juego (ya no se generan desde la plantilla; no se tocan).
 
 Los originales buenos quedan en assets/newspapers/_orig/ la primera vez. Después: Godot --headless --path . --import
 
@@ -116,17 +114,7 @@ def main() -> None:
     true_front.save(os.path.join(NEWS, "FRONT_END_VERDADERO.png"), optimize=True)
     print("  FRONT_END_VERDADERO.png:", endings["END_VERDADERO"]["headline"])
 
-    # 2. Apagada y orgullo, sobre la misma plantilla
-    for ending, mode in (("END_APAGADA", "apagada"), ("END_ORGULLO", "orgullo")):
-        backup("FRONT_%s.png" % ending)
-        front = template.copy()
-        erase_text(front, HEADLINE_BOX)
-        erase_text(front, SUBLINE_BOX)
-        draw_lines(front, HEADLINE_BOX, split_headline(endings[ending]["headline"]), FONT_BOLD, 96)
-        draw_lines(front, SUBLINE_BOX, [endings[ending]["offer"]], FONT_REG, 40)
-        tint_photo(front, mode)
-        front.save(os.path.join(NEWS, "FRONT_%s.png" % ending), optimize=True)
-        print("  FRONT_%s.png:" % ending, endings[ending]["headline"])
+    # 2. Apagada y Orgullo: ya son arte propio (assets/newspapers/FRONT_END_APAGADA.png y FRONT_END_ORGULLO.png); no se regeneran
 
     # 2b. Paz fría: se conserva su ilustración (Lucía con el puño en alto) y solo se reescribe el titular
     pazfria = Image.open(backup("FRONT_END_PAZFRIA.png")).convert("RGB")  # siempre desde el original guardado

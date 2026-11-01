@@ -89,6 +89,8 @@ const MAZE_CHUNK := 9.0
 ## de eucalipto a los costados y amarrada con soguillas; la lluvia de la explanada choca con él (GPUParticlesCollisionBox3D) y abajo
 ## no llueve.
 const TARP_COLORS := [Color(0.13, 0.32, 0.62), Color(0.86, 0.66, 0.12), Color(0.13, 0.36, 0.56)]
+const TARP_TEXTURES := ["blue", "yellow", "teal"]  # assets/paragsha/tarp_<n>.png (Tools/make_tarp_textures.py), en el orden de TARP_COLORS
+const TARP_SHEET_WIDTH := 3.0  # lo que mide, a lo largo, cada lona de la textura (m)
 const TARP_HEIGHT := 4.45  # sobre los carteles en alto (el más alto llega a ~4.0 m)
 const TARP_DEPTH := 3.2
 
@@ -106,12 +108,20 @@ static func _tarp(ext: Node3D, node_name: String, x0: float, x1: float, z: float
 	cloth.mesh = plane
 	cloth.rotation.x = deg_to_rad(-7.0)  # cae hacia el sur (+Z): el agua escurre hacia la explanada
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = TARP_COLORS[variant % TARP_COLORS.size()]
-	mat.roughness = 0.35
-	mat.specular = 0.7
+	var tint: Color = TARP_COLORS[variant % TARP_COLORS.size()]
+	var tex := load("res://assets/paragsha/tarp_%s.png" % TARP_TEXTURES[variant % TARP_TEXTURES.size()]) as Texture2D
+	mat.albedo_texture = tex  # una lona de 3 m (tejido, costuras con ojales, pliegues, goteras) que se repite a lo largo del toldo
+	mat.uv1_scale = Vector3(length / TARP_SHEET_WIDTH, 1.0, 1.0)
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://assets/paragsha/tarp_normal.png") as Texture2D
+	mat.normal_scale = 0.4
+	mat.roughness = 0.45
+	mat.specular = 0.6
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.emission_enabled = true  # la lona deja pasar algo de luz: de noche se lee su color
-	mat.emission = mat.albedo_color * 0.35
-	mat.emission_energy_multiplier = 0.9
+	mat.emission_texture = tex
+	mat.emission = tint
+	mat.emission_energy_multiplier = 0.22
 	cloth.material_override = mat
 	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tarp.add_child(cloth)
@@ -139,11 +149,6 @@ static func _tarp(ext: Node3D, node_name: String, x0: float, x1: float, z: float
 	tarp.add_child(collider)
 
 
-## Banderola de los mineros: centro en x (lejos del hueco de la última fila), tamaño de la tela y altura de su borde de abajo (m).
-const BANNER_X := -3.5
-const BANNER_SIZE := Vector2(6.4, 1.15)
-const BANNER_BOTTOM := 1.55
-const BANNER_ART := "res://assets/signs/BANNER_PARAMOS.png"
 const MAZE_GAP_HALF := 2.0
 const MAZE_X := 34.0
 
@@ -211,49 +216,6 @@ static func _entrance_maze(b: Node, ext: Node3D) -> void:
 	(facade_rain.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(26, 0.5, 17)
 	(facade_rain.process_material as ParticleProcessMaterial).collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT  # no llueve bajo los toldos
 	facade_rain.visibility_aabb = AABB(Vector3(-30, -30, -30), Vector3(60, 36, 60))
-	# Banderola "8 % O PARAMOS" en manos de los mineros: tela entre dos palos que sostienen dos de ellos, justo detrás de la última fila
-	# (la que queda frente a la puerta), a la altura de sus cabezas y de cara a quien llega (sur). Si existe
-	# assets/signs/BANNER_PARAMOS.png se usa esa imagen en la tela; si no, tela roja con el texto.
-	var banner_center := Vector3(BANNER_X, 0.0, MAZE_ROWS[2][0] - 1.5)
-	var banner := Node3D.new()
-	banner.name = "Banner"
-	banner.position = banner_center
-	ext.add_child(banner)
-	var cloth := MeshInstance3D.new()
-	cloth.name = "Cloth"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(BANNER_SIZE.x, BANNER_SIZE.y)
-	cloth.mesh = quad
-	cloth.position = Vector3(0.0, BANNER_BOTTOM + BANNER_SIZE.y * 0.5, 0.0)
-	var cloth_mat := StandardMaterial3D.new()
-	cloth_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cloth_mat.roughness = 0.75
-	cloth_mat.emission_enabled = true  # se lee de noche, bajo la lluvia
-	cloth_mat.emission_energy_multiplier = 0.35
-	var art := BANNER_ART if ResourceLoader.exists(BANNER_ART) else ""
-	if art != "":
-		cloth_mat.albedo_texture = load(art)
-		cloth_mat.emission_texture = cloth_mat.albedo_texture
-	else:
-		cloth_mat.albedo_color = Color(0.72, 0.1, 0.08)
-		cloth_mat.emission = Color(0.72, 0.1, 0.08)
-		b._label3d(banner, "BannerLabel", "8 % O PARAMOS", Vector3(0.0, BANNER_BOTTOM + BANNER_SIZE.y * 0.5, 0.03), 72, Color.WHITE)
-	cloth.material_override = cloth_mat
-	banner.add_child(cloth)
-	var pole_mat := StandardMaterial3D.new()
-	pole_mat.albedo_color = Color(0.36, 0.25, 0.15)
-	pole_mat.roughness = 0.85
-	for side in [-1.0, 1.0]:  # palos de eucalipto, de la mano del minero al borde de la tela
-		var pole := MeshInstance3D.new()
-		pole.name = "Pole%s" % ("L" if side < 0.0 else "R")
-		var stick := CylinderMesh.new()
-		stick.top_radius = 0.025
-		stick.bottom_radius = 0.03
-		stick.height = BANNER_BOTTOM + BANNER_SIZE.y + 0.25 - 1.0
-		pole.mesh = stick
-		pole.material_override = pole_mat
-		pole.position = Vector3(side * (BANNER_SIZE.x * 0.5 + 0.03), 1.0 + stick.height * 0.5, -0.02)
-		banner.add_child(pole)
 	# Apenas se entra a la explanada los mineros avisan que no se mueven (PAR_MINEROS)
 	b._interactable(ext, "TriggerMineros", "PAR_MINEROS", Vector3(0, 1.5, 33.5), Vector3(40, 3, 3), "", true, true)
 

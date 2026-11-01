@@ -205,8 +205,13 @@ func _ready() -> void:
 	var crowd: Node3D = level.get_node("Protest/ProtestCrowd")
 	for part in ["Bodies", "BodiesFist", "BodiesCheer"]:
 		var mesh := (crowd.get_node(part) as MultiMeshInstance3D).multimesh.mesh
-		if mesh is CapsuleMesh or mesh.get_surface_count() != 2 or mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3 > 3000:
-			return _fail("%s debía ser el minero de Meshy (cuerpo + casco y chaleco, ≤ 3 000 triángulos)" % part)
+		if mesh is CapsuleMesh or mesh.get_surface_count() != 3:
+			return _fail("%s debía ser el minero de Meshy (cuerpo, casco y cabeza con textura)" % part)
+		var triangles := 0
+		for surface in mesh.get_surface_count():
+			triangles += mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX].size() / 3
+		if triangles > 3000:
+			return _fail("%s debía tener ≤ 3 000 triángulos en total (tiene %d)" % [part, triangles])
 	var heights := {}
 	for entry: Dictionary in crowd.signs:
 		heights[snappedf((entry["node"].get_node("Front") as Node3D).position.y, 0.05)] = true

@@ -19,6 +19,7 @@ const CARD_SECONDS := 2.6
 var station := -1
 ## El jugador ya cambió de estación (Wilmer no le vuelve a poner la cumbia).
 var touched := false
+var _default_pending := false  # Wilmer la prendió con la radio apagada en OPCIONES
 
 var _card: PanelContainer
 var _name: Label
@@ -61,16 +62,22 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_card_time = maxf(_card_time - delta, 0.0)
 	_card.modulate.a = clampf(_card_time / 0.4, 0.0, 1.0)
+	if _default_pending and GameSettings.radio_enabled():  # se reactivó en OPCIONES: suena lo que Wilmer había prendido
+		_default_pending = false
+		turn_on_default()
 
 
 ## Wilmer prende la radio: la cumbia, salvo que el jugador ya haya elegido otra.
 func turn_on_default() -> void:
-	if not touched:
+	_default_pending = not GameSettings.radio_enabled()
+	if not touched and not _default_pending:
 		tune(0, false)
 
 
 ## Rueda arriba: estación siguiente; abajo: anterior.
 func step(direction: int) -> void:
+	if not GameSettings.radio_enabled():
+		return  # la radio del juego está desactivada en OPCIONES: el jugador pone su música
 	touched = true
 	var from := station if station >= 0 else 0
 	tune(posmod(from + direction, STATIONS.size()), true)

@@ -98,8 +98,8 @@ Sale en `build\release\` y `build\GrandTheoryAuto_CerroDePasco_v<versión>_win64
 
 Comprobar el paquete exportado (escenas, modelos, las 146 voces vigentes, retratos, portadas, fuentes, videos, efectos y música; deja `user://selfcheck.txt`):
 ```
-build\release\GrandTheoryAuto_CerroDePasco.exe --selfcheck --windowed
+build\release\GrandTheoryAuto_CerroDePasco.exe --selfcheck -- --windowed
 ```
-El juego exportado arranca a pantalla completa; `--windowed` lo deja en ventana y F11 alterna. `--rendering-method gl_compatibility` es el modo de respaldo para GPU antiguas.
+El juego exportado arranca como lo dejó el jugador en OPCIONES > PANTALLA (de fábrica, a pantalla completa); `-- --windowed` lo deja en ventana esa vez y F11 alterna. `--rendering-method gl_compatibility` es el modo de respaldo para GPU antiguas.
 Las voces viven en `Tools/out/VO/` (la carpeta está en `.gitignore`: **respáldala aparte**, no están en git). `Tools/out/venv_mesh`, `lucia_mixamo` y `radio`
 llevan un `.gdignore` para que Godot no los importe ni los exporte.

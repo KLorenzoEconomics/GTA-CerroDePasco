@@ -26,8 +26,23 @@ func _ready() -> void:
 	if not pause.can_open():
 		return _fail("en plena partida se podía pausar")
 	Engine.time_scale = 0.7  # (el "facto" de Nash baja la escala: al reanudar debe volver a 0.7)
+	var voice := AudioStreamPlayer.new()  # una voz sonando (como la de un diálogo en curso)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	var silence := PackedByteArray()  # `wav.data.resize()` agrandaría una copia: la "voz" duraría 2 bytes y terminaría antes de reanudar
+	silence.resize(22050 * 4)
+	wav.data = silence
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = 22050 * 2
+	voice.stream = wav
+	stage.add_child(voice)
+	voice.play()
+	await get_tree().process_frame
 	_press_escape()
 	await get_tree().process_frame
+	if not voice.stream_paused:
+		return _fail("con la pausa abierta lo que estaba sonando (la voz del diálogo) debía callarse")
 	if not pause.is_open or not GameFlow.is_pause_menu_open() or not get_tree().paused or Engine.time_scale != 0.0:
 		return _fail("Esc debía abrir la pausa, pausar el árbol y detener el tiempo (abierto %s, pausado %s, escala %s)" % [pause.is_open, get_tree().paused, Engine.time_scale])
 	if Cheats._codes_enabled():
@@ -48,6 +63,9 @@ func _ready() -> void:
 	# 2. Esc de nuevo la cierra y todo vuelve como estaba
 	_press_escape()
 	await get_tree().process_frame
+	if voice.stream_paused or not voice.playing:
+		return _fail("al reanudar la voz debía seguir por donde iba")
+	voice.queue_free()
 	if pause.is_open or get_tree().paused or not is_equal_approx(Engine.time_scale, 0.7):
 		return _fail("Esc debía reanudar y devolver la escala de tiempo (0.7, hay %s; pausado %s)" % [Engine.time_scale, get_tree().paused])
 	Engine.time_scale = 1.0

@@ -63,6 +63,11 @@ const STAIRS_RECT := Rect2(3.4, -26.4, 3.2, 11.0)  # la caja de la escalera (x, 
 ## Con Lourdes esperando, basta pisar los primeros escalones (hasta esta z) para pasar a la reunión: sin E.
 const STAIRS_AUTO_CLIMB_Z := STAIRS_FOOT_Z - 0.9
 ## La puerta de la sala vista desde el descanso (en el final Nash sale por aquí).
+## Por dónde cruza la puerta Lourdes (más a la derecha que el centro: la hoja abierta queda pegada a la jamba izquierda).
+const LOURDES_DOOR_X := 5.15
+## Cuando Lourdes sube sola, el reloj gana estos minutos de juego a lo largo de estos segundos reales (nunca llega solo a las 10:30).
+const LOURDES_LEFT_MINUTES := 25.0
+const LOURDES_LEFT_SECONDS := 10.0
 const DOOR_OUTSIDE := Vector3(STAIRS_X, SALA_FLOOR_Y, -25.4)
 
 ## Final verdadero: dónde queda cada quien. Nash se detiene a medio camino cuando Lucía lo alcanza; de ahí sale por la puerta de la
@@ -120,7 +125,7 @@ const CLIMB_VISIBLE := 1.4
 @onready var _protest: Node3D = $Protest/ProtestCrowd
 @onready var _ending_cam: Camera3D = $EndingCam
 @onready var _tajo: Node3D = $TajoLights
-@onready var _env: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _env: Environment = _own_environment()
 @onready var _reflection: Node3D = $Sala/NashReflection
 @onready var _player_rain: GPUParticles3D = $Player/Rain
 
@@ -146,6 +151,7 @@ var _returning := false
 var _return_cooldown := 0.0
 
 var _door_closed := {}
+var _door_tween: Tween  # la puerta de la sala (Lourdes la abre al subir sola)
 var _handshake_done := true
 ## Valdivia ya se apartó del ventanal (o va en camino).
 var _valdivia_aside := false
@@ -217,9 +223,9 @@ func _ready() -> void:
 	_lucia.visible = false  # entra por la puerta cuando empieza SALA_LUCIA
 	var valdivia_model := get_node_or_null("Sala/Valdivia/Model") as CharacterModel
 	if valdivia_model != null:
-		# el ingeniero atiende el celular (SALA_01_01): en la palma del puño que lleva junto a la oreja (la palma mira a la cabeza: +Z del hueso, los dedos van hacia -Y), con la
-		# pantalla hacia la oreja
-		valdivia_model.attach_phone("mixamorig_LeftHand", Transform3D(Basis(), Vector3(0.0, -0.07, 0.09)))
+		# el ingeniero atiende el celular (SALA_01_01): el puño junto a la oreja lo sostiene contra la cabeza, de canto (largo hacia arriba, inclinado 12° hacia
+		# la cabeza); la mano derecha queda quieta junto al cuerpo (ARM_AT_REST en dev/build_models.gd). Medido con dev/_valdivia_phone.gd.
+		valdivia_model.attach_phone("mixamorig_LeftHand", Transform3D(Basis.from_euler(Vector3(0.0, 0.0, deg_to_rad(-12.0))), Vector3(0.045, 0.035, 0.0)))
 		valdivia_model.walk_drop = 0.063  # su caminata es la de Nash (mismo esqueleto): sin esto flota 6 cm
 	var lourdes_model := _lourdes_lobby.get_node_or_null("Model") as CharacterModel
 	if lourdes_model != null:
@@ -338,6 +344,8 @@ func _update_sound() -> void:
 		cut = 1000.0
 	elif ending_outside:
 		db = -9.0
+		if Cheats.clearing or Cheats.calling:  # escampa y llama Lucía: la multitud se aquieta a lo lejos
+			db -= 8.0
 	elif _player != null:
 		db += 5.0 * CrowdFill.wave(_player.global_position.x, _player.global_position.z - 8.0, CrowdFill.chant_clock())  # cada ola de consigna se oye más fuerte
 	Sfx.set_protest(db, cut)
@@ -492,6 +500,8 @@ func _begin_sala() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.get_node("Visual").rotation.y = SALA_YAW
 	in_sala = true
+	GameFlow.set_objective(GameFlow.OBJECTIVES[GameFlow.State.NEGOTIATION])  # ya subió: se acaba el "Sube a la reunión" de la espera de Lourdes
+	MissionClock.finish_catch_up()
 	_lucia_present()  # ya está en su lugar al subir: no entra caminando
 	DialogueCamera.pairs = SALA_PAIRS
 	DialogueCamera.authored = SALA_SHOTS
@@ -601,22 +611,43 @@ func _wait_for_climb(seconds: float) -> bool:
 	return not (in_sala or _ascending)
 
 
-## Lourdes sube sola: va al pie de la escalera, la sube entera a la vista (escalón por escalón) y entra por la puerta de la sala. Nash
-## puede seguirla cuando quiera (basta empezar a subir); arriba lo recibe con el reproche, ya con la reunión empezada.
+## Lourdes sube sola: va al pie de la escalera, la sube entera a la vista (escalón por escalón), abre la puerta de la sala, entra, la cierra detrás
+## de sí y recién entonces deja de verse (ya está adentro, sentada a la mesa). Nash puede seguirla cuando quiera (basta empezar a subir); arriba lo
+## recibe con el reproche, ya con la reunión empezada.
 func _lourdes_climbs_away() -> void:
 	lourdes_left = true
 	if in_sala or _ascending:
 		return
+	MissionClock.catch_up(LOURDES_LEFT_MINUTES, LOURDES_LEFT_SECONDS)  # pasó un buen rato esperando: el reloj lo refleja de a poco mientras ella sube
 	var model := _lourdes_lobby.get_node_or_null("Model") as CharacterModel
 	if model != null:
 		model.set_pose(&"walk")
 	var foot := Vector3(STAIRS_X - 0.4, FLOOR_Y, STAIRS_FOOT_Z + 0.4)
-	for target: Vector3 in [foot, Vector3(STAIRS_X - 0.4, SALA_FLOOR_Y, DOOR_OUTSIDE.z)]:
+	var landing := Vector3(LOURDES_DOOR_X, SALA_FLOOR_Y, DOOR_OUTSIDE.z + 1.0)  # frente a la puerta, a un paso
+	var inside := Vector3(LOURDES_DOOR_X, SALA_FLOOR_Y, DOOR_OUTSIDE.z - 3.4)  # ya adentro, junto a la puerta
+	for target: Vector3 in [foot, landing]:
 		if not await _lourdes_walk_to(target, model):
 			return
-	if model != null:
-		model.set_pose(&"")
-	_lourdes_lobby.visible = false  # cruzó la puerta de la sala
+	_set_sala_door(true, 0.55)  # la hoja gira hacia adentro mientras ella da los últimos pasos
+	var crossed := await _lourdes_walk_to(inside, model)
+	if not in_sala:
+		if model != null:
+			model.set_pose(&"")
+		_set_sala_door(false, 0.6)
+		Sfx.play("door_slam", -14.0)  # la cierra detrás de sí
+		await get_tree().create_timer(0.7).timeout
+	elif not crossed:
+		_set_sala_door(false, 0.01)  # Nash ya pasó a la sala: la puerta no se queda abierta a medias
+		return
+	_lourdes_lobby.visible = false  # está adentro
+
+
+## Abre (hacia adentro de la sala) o cierra la puerta de la sala; una orden nueva reemplaza a la anterior.
+func _set_sala_door(open: bool, seconds: float) -> void:
+	if _door_tween != null and _door_tween.is_valid():
+		_door_tween.kill()
+	_door_tween = create_tween()
+	_door_tween.tween_property(_door_pivot, "rotation_degrees:y", 100.0 if open else 0.0, seconds)
 
 
 ## Lourdes camina hasta `target` a paso de tacones; en la escalera la altura sigue los escalones. false si Nash ya pasó a la sala.
@@ -966,15 +997,46 @@ func _ending_release() -> void:
 				break
 	if not is_inside_tree():
 		return  # la escena se cambió mientras Nash caminaba (menú, medianoche): no seguir con el final
-	# Nash sigue bajo el control del jugador hasta aquí: se encienden las luces del tajo, la portada y los créditos
-	_tajo.ignite(2.4)
-	await get_tree().create_timer(3.4).timeout
-	if not is_inside_tree():
-		return
+	# Nash sigue bajo el control del jugador hasta aquí: corte a los mineros que festejan, la cámara sube hasta las luces del tajo, que se encienden; la portada y los créditos
 	GameFlow.cinematic_lock = true
 	GameFlow.set_objective("")
+	GameFlow.set_hud_visible(false)  # el último plano va limpio, sin radar ni mercado
 	_player.velocity = Vector3.ZERO
+	_player.scripted_motion = true
+	_player.get_node("Visual").visible = false  # Nash sale del cuadro, pero su lluvia sigue: se va con él hasta la cámara del plano
+	_player.global_position = Vector3(FINALE_POS[0].x, FLOOR_Y, FINALE_POS[0].z)
+	_tajo.ignite(2.4)
+	await _finale_shot()
+	if not is_inside_tree():
+		return
 	DialogueManager.play_node("END_VERDADERO_PORTADA")
+
+
+## El Environment es un sub-recurso de la escena y GameFlow.preloaded la mantiene viva: sin una copia, la niebla y las nubes que cambia el final seguirían
+## así en la partida siguiente. Se copia antes de que CinematicGrade lo gradúe (el suyo es diferido), así cada partida arranca del de la escena.
+func _own_environment() -> Environment:
+	var holder := $WorldEnvironment as WorldEnvironment
+	holder.environment = holder.environment.duplicate()
+	return holder.environment
+
+
+## El último plano del acuerdo: de las caras de los mineros, que festejan bajo la lluvia, sube hasta el tajo encendiéndose detrás de las oficinas.
+const FINALE_SECONDS := 3.4
+const FINALE_POS := [Vector3(-0.5, 1.4, 26.6), Vector3(-0.5, 1.2, 25.4)]
+const FINALE_LOOK := [Vector3(0.0, 2.2, -30.0), Vector3(0.0, 19.0, -30.0)]
+const FINALE_FOV := 52.0
+func _finale_shot() -> void:
+	var cam := Camera3D.new()
+	cam.name = "FinaleCam"
+	cam.fov = FINALE_FOV
+	add_child(cam)
+	cam.make_current()
+	var elapsed := 0.0
+	while elapsed < FINALE_SECONDS and is_inside_tree():
+		var u := elapsed / FINALE_SECONDS
+		cam.look_at_from_position((FINALE_POS[0] as Vector3).lerp(FINALE_POS[1], u), (FINALE_LOOK[0] as Vector3).lerp(FINALE_LOOK[1], u))
+		await get_tree().process_frame
+		elapsed += _ending_dt()
 
 
 ## Cuando Nash cruza la puerta: llueve sobre él, los mineros festejan (puños y brazos en alto) y la niebla se aclara para que

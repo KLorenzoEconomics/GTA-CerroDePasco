@@ -56,6 +56,11 @@ const DAMPED_BONES := {
 const BREATHING_LOAN := {
 	# (Nash ya no usa el Breathing Idle: se veía raro; su reposo es el generado de "talking")
 }
+## Animaciones en las que un brazo se queda en la pose de reposo: { personaje: { animación: "Left" | "Right" } }. En la llamada de Valdivia el brazo derecho
+## gesticulaba sobre la cabeza mientras el izquierdo sostiene el celular: ahora el derecho queda quieto, junto al cuerpo.
+const ARM_AT_REST := {
+	"valdivia": {"talking_on_phone": "Right"},
+}
 const BORROWED_ANIMS := {
 	"lourdes": {"sitting_idle": "res://assets/characters/nash/anims/Sitting Idle.fbx"},
 	"valdivia": {"walking": "res://assets/characters/nash/anims/Walking.fbx"},
@@ -334,6 +339,8 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 	var skeleton := base.get_node("Skeleton3D") as Skeleton3D
 	var reduced := _simplify(body.mesh as ArrayMesh, int(cfg.get("max_tris", CHAR_MAX_TRIS)))
 	var albedo: Texture2D = load(folder + id + "_albedo.png")
+	if ResourceLoader.exists(folder + id + "_albedo_fixed.png") and id == "lucia_hd":  # cuello limpio (Tools/fix_lucia_neck.py)
+		albedo = load(folder + id + "_albedo_fixed.png")
 	if id == "nash":
 		albedo = _paint_nape(reduced, folder + id + "_albedo.png", folder + id + "_albedo_fixed.png")
 	var mesh := _save_mesh(reduced, folder + id + "_mesh.res")
@@ -375,7 +382,10 @@ func _build_character(id: String, cfg: Dictionary) -> void:
 		dst_rig = _rig_info(base)
 	_foot_fix = _make_foot_fix(skeleton) if id == "nash" else {}
 	var own_bones: Dictionary = (_rig_info(base)["rests"] as Dictionary) if BORROWED_ANIMS.has(id) else {}  # para quitar de lo prestado los huesos que no tiene (dedos)
-	player.add_animation_library("", _animation_library(folder, cfg["idle_from"], id, dst_rig, loans, own_bones))
+	var char_library := _animation_library(folder, cfg["idle_from"], id, dst_rig, loans, own_bones)
+	for key: String in (ARM_AT_REST.get(id, {}) as Dictionary):  # el brazo libre queda quieto en vez de gesticular
+		_calm_arms(char_library, key, "idle", 1.0, str(ARM_AT_REST[id][key]))
+	player.add_animation_library("", char_library)
 	_foot_fix = {}
 	_save_scene(root, OUT_DIR + str(cfg.get("scene", id)) + ".scn")
 
@@ -670,7 +680,7 @@ func _animation_library(folder: String, idle_from: String, id := "", dst_rig := 
 
 ## Acerca los brazos de una animación a la pose de reposo de otra (`idle_key`, su primer fotograma): `amount` 0 = como vino, 1 = brazos como en el reposo.
 ## El "Yelling Out" de Mixamo echa los brazos hacia atrás y deja las manos detrás de la cadera; así el cobrador grita con los brazos más cerca del cuerpo.
-func _calm_arms(library: AnimationLibrary, key: String, idle_key: String, amount: float) -> void:
+func _calm_arms(library: AnimationLibrary, key: String, idle_key: String, amount: float, side := "") -> void:
 	if not library.has_animation(key) or not library.has_animation(idle_key):
 		print("    (arm_calm: falta %s o %s)" % [key, idle_key])
 		return
@@ -682,7 +692,10 @@ func _calm_arms(library: AnimationLibrary, key: String, idle_key: String, amount
 			continue
 		var path := anim.track_get_path(t)
 		var bone := str(path).get_slice(":", 1)
-		if not (bone.ends_with("Arm") or bone.ends_with("ForeArm") or bone.ends_with("Hand") or bone.ends_with("Shoulder")):
+		var is_arm := bone.ends_with("Arm") or bone.ends_with("ForeArm") or bone.ends_with("Hand") or bone.ends_with("Shoulder")
+		if side != "":  # solo un lado ("Left" / "Right"), con los dedos de su mano
+			is_arm = bone.begins_with("mixamorig_" + side) and (is_arm or bone.begins_with("mixamorig_" + side + "Hand"))
+		if not is_arm:
 			continue
 		var it := idle.find_track(path, Animation.TYPE_ROTATION_3D)
 		if it < 0:
@@ -692,7 +705,7 @@ func _calm_arms(library: AnimationLibrary, key: String, idle_key: String, amount
 			var value: Quaternion = anim.track_get_key_value(t, k)
 			anim.track_set_key_value(t, k, value.slerp(target, amount).normalized())
 		calmed += 1
-	print("    %s: %d pistas de brazo acercadas al reposo (%.0f %%)" % [key, calmed, amount * 100.0])
+	print("    %s: %d pistas de brazo%s acercadas al reposo (%.0f %%)" % [key, calmed, " " + side if side != "" else "", amount * 100.0])
 
 
 ## Altura de la cadera de pie (m), la de las caminatas de Mixamo de este esqueleto.
@@ -1635,6 +1648,8 @@ func _build_miners() -> void:
 	# se mezcla con ellos), solo el casco como geometría aparte
 	var full := Image.load_from_file(ProjectSettings.globalize_path(NPC_DIR + NPC_SOURCE + ".png"))
 	var arrays := _tint_vest(_bake_vertex_colors(source, full, NPC_MAX_TRIS), MINER_ORANGE).surface_get_arrays(0)
+	var head := _crowd_head(source, full)
+	arrays = _without_head(arrays, float(head["cut"]))
 	var crowd_mat := StandardMaterial3D.new()
 	crowd_mat.resource_name = "minero"
 	_miner_material(crowd_mat)
@@ -1655,22 +1670,178 @@ func _build_miners() -> void:
 	gear_mat.emission_energy_multiplier = 0.5
 	# pose: ángulo del brazo +X y del -X (el del -X es el espejo: gira al revés)
 	var poses := {"relaxed": [ARM_DOWN, ARM_DOWN], "fist": [ARM_UP, ARM_DOWN], "cheer": [ARM_UP, ARM_UP]}
+	var head_texture := ImageTexture.create_from_image(head["image"])
 	for pose: String in poses:
-		_save_npc_mesh("minero_%s_mesh.res" % pose, _pose_arms(arrays, poses[pose][0], poses[pose][1]), _miner_gear(false, MINER_HELMET_LIFT), crowd_mat, gear_mat)
+		var head_mat := StandardMaterial3D.new()  # cada pose con su tono de piel: la multitud no parece hecha de un solo hombre
+		head_mat.resource_name = "minero_cabeza"
+		head_mat.albedo_texture = head_texture
+		head_mat.albedo_color = CROWD_SKIN[pose]
+		head_mat.roughness = 0.8
+		head_mat.emission_enabled = true
+		head_mat.emission_texture = head_texture
+		head_mat.emission_energy_multiplier = 0.32  # que la cara se lea de noche, como el casco
+		_save_npc_mesh("minero_%s_mesh.res" % pose, _pose_arms(arrays, poses[pose][0], poses[pose][1]), _miner_gear(false, MINER_HELMET_LIFT), crowd_mat, gear_mat, head["arrays"], head_mat)
 	# el vigilante es uno solo y se ve de cerca: malla detallada (con sus costuras)
 	var detail := _simplify(source, 20000).surface_get_arrays(0)
 	_save_npc_mesh("vigilante_mesh.res", _pose_arms(detail, ARM_DOWN, ARM_DOWN), _guard_gear(), body_mat, gear_mat)
 	print("build_miners: listo")
 
 
-func _save_npc_mesh(file: String, body: Array, gear: Array, body_mat: Material, gear_mat: Material) -> void:
+func _save_npc_mesh(file: String, body: Array, gear: Array, body_mat: Material, gear_mat: Material, head: Array = [], head_mat: Material = null) -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body)
 	mesh.surface_set_material(0, body_mat)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, gear)
 	mesh.surface_set_material(1, gear_mat)
+	var tris: int = (body[Mesh.ARRAY_INDEX].size() + gear[Mesh.ARRAY_INDEX].size()) / 3
+	if not head.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, head)
+		mesh.surface_set_material(2, head_mat)
+		tris += head[Mesh.ARRAY_INDEX].size() / 3
 	_save_mesh(mesh, NPC_DIR + file)
-	print("    %s: %d triángulos" % [file, (body[Mesh.ARRAY_INDEX].size() + gear[Mesh.ARRAY_INDEX].size()) / 3])
+	print("    %s: %d triángulos" % [file, tris])
+
+
+## La cara de la multitud. La cabeza de Meshy (con su textura) pesa ~3 500 triángulos y son cientos de mineros, y su atlas de islas sueltas no se deja
+## reducir. Así que se hornea: la cabeza detallada se envuelve en un cilindro alrededor de su eje y se pinta en una textura (el punto más externo gana),
+## y esa textura va sobre una cabeza de ~700 triángulos. La cara sigue siendo la original, con una fracción del peso.
+const CROWD_HEAD_FRAC := 0.83  # de la base del cuello para arriba
+const CROWD_HEAD_TRIS := 700
+const CROWD_HEAD_TEXTURE := Vector2i(1024, 512)
+const CROWD_SKIN := {"relaxed": Color(1.0, 1.0, 1.0), "fist": Color(0.84, 0.78, 0.74), "cheer": Color(0.93, 0.88, 0.82)}
+func _crowd_head(source: ArrayMesh, full: Image) -> Dictionary:
+	var detailed: ArrayMesh = _split_head(source, CROWD_HEAD_FRAC)["head"]
+	var arrays := detailed.surface_get_arrays(0)
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var box := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		box = box.expand(v)
+	var axis := Vector2(box.get_center().x, box.get_center().z)
+	var span := Vector2(box.position.y, box.end.y)
+	var image := _bake_cylinder(arrays, full, axis, span)
+	var low := _simplify_welded(detailed, CROWD_HEAD_TRIS).surface_get_arrays(0)
+	return {"arrays": _cylinder_uv(low, axis, span), "image": image, "cut": span.x}
+
+
+## Dónde cae un punto en el cilindro: x = vuelta (0-1, la cara al centro y la costura en la nuca), y = altura (0 arriba, 1 abajo), z = distancia al eje.
+func _cylinder_point(v: Vector3, axis: Vector2, span: Vector2) -> Vector3:
+	var dx := v.x - axis.x
+	var dz := v.z - axis.y
+	return Vector3(atan2(dx, dz) / TAU + 0.5, (span.y - v.y) / (span.y - span.x), sqrt(dx * dx + dz * dz))
+
+
+## Un triángulo que cruza la costura de la nuca: los puntos del otro lado siguen de largo más allá de 1 (la textura se repite).
+func _unwrap(a: Vector3, b: Vector3, c: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = [a, b, c]
+	if maxf(a.x, maxf(b.x, c.x)) - minf(a.x, minf(b.x, c.x)) > 0.5:
+		for k in 3:
+			if out[k].x < 0.5:
+				out[k].x += 1.0
+	return out
+
+
+func _bake_cylinder(arrays: Array, full: Image, axis: Vector2, span: Vector2) -> Image:
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var size := CROWD_HEAD_TEXTURE
+	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	var depth := PackedFloat32Array()
+	depth.resize(size.x * size.y)
+	depth.fill(-1.0)
+	for t in range(0, indices.size(), 3):
+		var ia := indices[t]
+		var ib := indices[t + 1]
+		var ic := indices[t + 2]
+		var p := _unwrap(_cylinder_point(verts[ia], axis, span), _cylinder_point(verts[ib], axis, span), _cylinder_point(verts[ic], axis, span))
+		var a := Vector2(p[0].x * size.x, p[0].y * size.y)
+		var b := Vector2(p[1].x * size.x, p[1].y * size.y)
+		var c := Vector2(p[2].x * size.x, p[2].y * size.y)
+		var area := (b - a).cross(c - a)
+		if absf(area) < 0.0001:
+			continue
+		for py in range(maxi(int(floor(minf(a.y, minf(b.y, c.y)))), 0), mini(int(ceil(maxf(a.y, maxf(b.y, c.y)))) + 1, size.y)):
+			for px in range(int(floor(minf(a.x, minf(b.x, c.x)))), int(ceil(maxf(a.x, maxf(b.x, c.x)))) + 1):
+				var here := Vector2(px + 0.5, py + 0.5)
+				var w1 := (c - b).cross(here - b) / area
+				var w2 := (a - c).cross(here - c) / area
+				var w3 := 1.0 - w1 - w2
+				if w1 < -0.02 or w2 < -0.02 or w3 < -0.02:
+					continue
+				var wrapped := posmod(px, size.x) + py * size.x
+				var radius := p[0].z * w1 + p[1].z * w2 + p[2].z * w3
+				if radius <= depth[wrapped]:
+					continue
+				depth[wrapped] = radius
+				var uv := uvs[ia] * w1 + uvs[ib] * w2 + uvs[ic] * w3
+				out.set_pixel(posmod(px, size.x), py, full.get_pixel(clampi(int(uv.x * full.get_width()), 0, full.get_width() - 1), clampi(int(uv.y * full.get_height()), 0, full.get_height() - 1)))
+	_fill_gaps(out, depth)
+	out.generate_mipmaps()
+	return out
+
+
+## Los píxeles que ningún triángulo pintó toman el color de un vecino pintado (sin esto, las uniones de la malla liviana mostrarían negro).
+func _fill_gaps(image: Image, depth: PackedFloat32Array) -> void:
+	var w := image.get_width()
+	var h := image.get_height()
+	for pass_index in 10:
+		var filled: Array[int] = []
+		for y in h:
+			for x in w:
+				if depth[x + y * w] >= 0.0:
+					continue
+				for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nx := posmod(x + step.x, w)
+					var ny := y + step.y
+					if ny >= 0 and ny < h and depth[nx + ny * w] >= 0.0:
+						image.set_pixel(x, y, image.get_pixel(nx, ny))
+						filled.append(x + y * w)
+						break
+		for index in filled:
+			depth[index] = 0.0
+		if filled.is_empty():
+			break
+
+
+## La cabeza liviana con las UV del cilindro: vértices sueltos por triángulo, para que los que cruzan la costura sigan de largo sin arrastrar a sus vecinos.
+func _cylinder_uv(arrays: Array, axis: Vector2, span: Vector2) -> Array:
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var out_verts := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_uvs := PackedVector2Array()
+	var out_indices := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var ids := [indices[t], indices[t + 1], indices[t + 2]]
+		var p := _unwrap(_cylinder_point(verts[ids[0]], axis, span), _cylinder_point(verts[ids[1]], axis, span), _cylinder_point(verts[ids[2]], axis, span))
+		for k in 3:
+			out_indices.append(out_verts.size())
+			out_verts.append(verts[ids[k]])
+			out_normals.append(normals[ids[k]])
+			out_uvs.append(Vector2(p[k].x, p[k].y))
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = out_verts
+	out[Mesh.ARRAY_NORMAL] = out_normals
+	out[Mesh.ARRAY_TEX_UV] = out_uvs
+	out[Mesh.ARRAY_INDEX] = out_indices
+	return out
+
+
+## El cuerpo de la multitud sin su cabeza de vértices de colores (la reemplaza la horneada; un poco de solape para que no quede una rendija en el cuello).
+func _without_head(arrays: Array, cut: float) -> Array:
+	var verts := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var kept := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var center := (verts[indices[t]] + verts[indices[t + 1]] + verts[indices[t + 2]]) / 3.0
+		if center.y > cut + 0.035 and absf(center.x) < 0.2:
+			continue
+		kept.append_array([indices[t], indices[t + 1], indices[t + 2]])
+	var out := arrays.duplicate()
+	out[Mesh.ARRAY_INDEX] = kept
+	return out
 
 
 ## Copia de `arrays` con el brazo +X girado `angle_pos` grados y el -X (espejo) `angle_neg`, alrededor del hombro.

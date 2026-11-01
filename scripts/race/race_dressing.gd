@@ -10,6 +10,11 @@ const RaceTrack := preload("res://scripts/race/race_track.gd")
 const RAIL_OFFSET := 4.2
 const FENCE_STEP := 4.0
 const SIDEWALK_STEP := 3.0
+## Afiches chicha del muro: cuántos diseños hay (assets/race/chicha_N.png), tamaño (m), dónde empiezan y cada cuántos metros aparece uno.
+const POSTER_DESIGNS := 5
+const POSTER_SIZE := Vector2(1.1, 0.825)
+const POSTER_FIRST := 40.0
+const POSTER_GAP := Vector2(34.0, 70.0)
 const BOX_AABB := AABB(Vector3(-300, -60, -300), Vector3(600, 160, 600))
 
 ## Cuántas cosas se armaron (las pruebas lo piden: un MultiMesh no se puede leer en headless).
@@ -153,6 +158,55 @@ func _hill_walls() -> void:
 		posts.append(Transform3D(pose.basis, pose.origin - pose.basis.x * (RAIL_OFFSET + 2.2) + Vector3(0, 1.2 * 0.5 - 0.1, 0)))
 		d += 6.0
 	_multimesh("HillPosts", post, _flat(Color(0.22, 0.16, 0.1), 0.05), posts)
+	_chicha_posters()
+
+
+## Uno que otro afiche chicha pegado en el muro del cerro (mira a la calle): cartulas fosforescentes de conciertos, pollos a la brasa y saludos, a veces dos juntos
+## y algo torcidos, desteñidos, sucios y con esquinas rotas, sin brillo propio (los alumbra la calle como al muro). Usa su propio generador de azar: el del entorno no se toca (los árboles y las
+## casas siguen donde estaban).
+func _chicha_posters() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var sets: Array = []
+	for design in POSTER_DESIGNS:
+		sets.append([])
+	var d := POSTER_FIRST
+	while d < _loop:
+		var mid := _pose(floorf(d / 6.0) * 6.0 + 3.0)  # a mitad de camino entre dos postes del muro (cada 6 m): ninguno tapa el afiche
+		var design := rng.randi() % POSTER_DESIGNS
+		_add_poster(sets, mid, design, 0.0, rng)
+		if rng.randf() < 0.4:  # un segundo pegado al lado, de otro diseño, algo más alto o más bajo
+			_add_poster(sets, mid, (design + 1 + rng.randi() % (POSTER_DESIGNS - 1)) % POSTER_DESIGNS, rng.randf_range(0.8, 1.05), rng)
+		d += rng.randf_range(POSTER_GAP.x, POSTER_GAP.y)
+	var quad := QuadMesh.new()
+	quad.size = POSTER_SIZE
+	var total := 0
+	for design in POSTER_DESIGNS:
+		var texture := load("res://assets/race/chicha_%d.png" % (design + 1)) as Texture2D
+		if texture == null:
+			continue
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = texture
+		mat.albedo_color = Color(0.88, 0.86, 0.84)  # sin brillo propio: se alumbra como el muro, desteñido y apagado
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR  # las esquinas rotas
+		mat.alpha_scissor_threshold = 0.5
+		mat.roughness = 0.95
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var transforms: Array[Transform3D] = []
+		transforms.assign(sets[design])
+		if transforms.is_empty():
+			continue
+		_multimesh("Poster%d" % (design + 1), quad, mat, transforms)
+		total += transforms.size()
+	counts["Posters"] = total
+
+
+func _add_poster(sets: Array, mid: Transform3D, design: int, along: float, rng: RandomNumberGenerator) -> void:
+	var face := mid.basis * Basis(Vector3.UP, PI / 2.0)  # mira a la calle (el muro está a la izquierda)
+	face = face * Basis(Vector3.BACK, rng.randf_range(-0.07, 0.07))
+	face = face.scaled_local(Vector3.ONE * rng.randf_range(0.85, 1.15))
+	var origin := mid.origin - mid.basis.x * (RAIL_OFFSET + 2.3 - 0.04) + mid.basis.z * (along + rng.randf_range(-0.5, 0.5)) + Vector3(0.0, rng.randf_range(0.5, 0.72), 0.0)
+	(sets[design] as Array).append(Transform3D(face, origin))
 
 
 # ---------------------------------------------------------------- tendido eléctrico, árboles y casas

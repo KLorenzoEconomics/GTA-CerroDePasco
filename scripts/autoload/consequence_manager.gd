@@ -67,7 +67,7 @@ func _on_node_started(node_id: String) -> void:
 	var effects: Variant = DialogueManager.nodes.get(node_id, {}).get("effects", null)
 	if effects is Dictionary:
 		apply_effects(effects)
-	if node_id.begins_with("END_"):
+	if DialogueManager.endings.has(node_id):  # solo el final en sí (END_VERDADERO...); sus escenas (END_VERDADERO_ADIOS, _PORTADA, _FIN...) no lo pisan
 		ending = node_id
 	if ENDING_THERMOMETER.has(node_id):
 		_set_thermometer(ENDING_THERMOMETER[node_id])

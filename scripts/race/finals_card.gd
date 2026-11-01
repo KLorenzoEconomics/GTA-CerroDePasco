@@ -65,7 +65,7 @@ func _ready() -> void:
 	add_child(center)
 	center.add_child(_panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 14)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(column)
 
@@ -75,7 +75,7 @@ func _ready() -> void:
 	var header := _label(column, "LOGRO DESBLOQUEADO" if unlocked else "TU PROGRESO", UiStyle.cond_semi(5.0), 22, UiStyle.AMBER)
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var title_text := "FINAL %d/%d DESBLOQUEADO" % [seen.size(), total] if unlocked else "FINALES COMPLETADOS %d/%d" % [seen.size(), total]
-	var title := _label(column, title_text, UiStyle.title(), UiStyle.title_px(UiStyle.px(84)), UiStyle.WHITE, 6)
+	var title := _label(column, title_text, UiStyle.title(), UiStyle.title_px(UiStyle.px(72)), UiStyle.WHITE, 6)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	if unlocked and RaceSave.ACHIEVEMENTS.has(ending):
@@ -87,21 +87,44 @@ func _ready() -> void:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.custom_minimum_size = Vector2(760, 0)
 
-	_build_covers(column, seen)
 	if unlocked:
+		_build_covers(column, seen)
 		_build_reward_box(column)
 		var note_text := "¡TODOS LOS VEHÍCULOS DE VUELTA AL TAJO DESBLOQUEADOS!  La encuentras en el menú principal." if seen.size() >= total \
 				else "Cada final nuevo desbloquea un vehículo en VUELTA AL TAJO  ·  te faltan %d" % (total - seen.size())
 		var note := _label(column, note_text, UiStyle.cond_semi(1.5), 24, UiStyle.GREEN if seen.size() >= total else UiStyle.AMBER)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
-		_hint = _label(column, "", UiStyle.body(), 19, UiStyle.TEXT_DIM, 0)
+		_panel.custom_minimum_size = Vector2(1120, 0)
+		var body := HBoxContainer.new()
+		body.add_theme_constant_override("separation", 44)
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(body)
+		# izquierda: las cuatro portadas y la pista del final elegido; derecha: los trucos
+		var left := VBoxContainer.new()
+		left.add_theme_constant_override("separation", 10)
+		left.custom_minimum_size = Vector2(580, 0)
+		left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body.add_child(left)
+		_section(left, "FINALES")
+		_build_covers(left, seen)
+		var hint_box := PanelContainer.new()
+		hint_box.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), Color(1, 1, 1, 0.12), 3, Vector4(16, 10, 16, 12)))
+		hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		left.add_child(hint_box)
+		_hint = _label(hint_box, "", UiStyle.body(), 19, UiStyle.TEXT_DIM, 0)
 		_hint.name = "Hint"
 		_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_hint.custom_minimum_size = Vector2(820, 52)
+		_hint.custom_minimum_size = Vector2(530, 68)
 		_select_hint("")
-		_build_reward_chips(column, seen)
+		var right := VBoxContainer.new()
+		right.add_theme_constant_override("separation", 8)
+		right.custom_minimum_size = Vector2(470, 0)
+		right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body.add_child(right)
+		_build_reward_chips(right, seen)
 		_build_race_progress(column)
 
 	var buttons := HBoxContainer.new()
@@ -255,56 +278,53 @@ func _build_reward_box(parent: Control) -> void:
 		_label(inner, "Y además: CAFECONLUCIA (Lucía te llama al salir con el mejor acuerdo).", UiStyle.body(), 19, UiStyle.AMBER, 0)
 
 
-## Los cuatro trucos de los finales: el que ya se reveló con su código, y ??? para los que faltan (para volver a jugar).
-func _build_reward_chips(parent: Control, seen: Array[String]) -> void:
-	var title := _label(parent, "TRUCOS  ·  se escriben con el teclado durante la partida", UiStyle.cond_semi(4.0), 18, UiStyle.CAPTION, 0)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+## Rótulo de sección (ámbar, espaciado) de la ventana de progreso.
+func _section(parent: Control, text: String, hint := "") -> void:
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
+	_label(row, text, UiStyle.cond_semi(5.0), 18, UiStyle.AMBER, 0)
+	if hint != "":
+		var note := _label(row, hint, UiStyle.body(), 15, UiStyle.CAPTION, 0)
+		note.size_flags_vertical = Control.SIZE_SHRINK_END
+
+
+## Una fila de la lista de trucos: etiqueta ("FINAL 2"), código y qué da. Sin revelar: "?  ?  ?" y cuándo se revela.
+func _reward_row(parent: Control, node_name: String, tag: String, code_text: String, sub_text: String, revealed: bool) -> void:
+	var chip := PanelContainer.new()
+	chip.name = node_name
+	chip.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), UiStyle.AMBER if revealed else Color(1, 1, 1, 0.18), 4, Vector4(14, 5, 12, 6)))
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(chip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+	var tag_label := _label(row, tag, UiStyle.cond_semi(3.0), 15, UiStyle.CAPTION, 0)
+	tag_label.custom_minimum_size = Vector2(64, 0)
+	tag_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var code := _label(row, code_text, UiStyle.cond_bold(2.0), 26 if revealed else 28, UiStyle.AMBER if revealed else UiStyle.TEXT_DIM, 0)
+	code.name = "Code"
+	code.custom_minimum_size = Vector2(196, 0)
+	code.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sub := _label(row, sub_text, UiStyle.cond_semi(1.0), 16, UiStyle.WHITE if revealed else UiStyle.TEXT_DIM, 0)
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+## Los trucos de los finales: el que ya se reveló con su código, y ??? para los que faltan (para volver a jugar); al final el extra de Lucía.
+func _build_reward_chips(parent: Control, seen: Array[String]) -> void:
+	_section(parent, "TRUCOS", "se escriben con el teclado durante la partida")
 	for i in RaceSave.REWARDS.size():
 		var reward: Array = RaceSave.REWARDS[i]
 		var revealed := i < seen.size()
-		var chip := PanelContainer.new()
-		chip.name = "Reward%d" % i
-		chip.custom_minimum_size = Vector2(172, 0)
-		chip.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), UiStyle.AMBER if revealed else Color(1, 1, 1, 0.18), 4, Vector4(12, 6, 10, 8)))
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(chip)
-		var inner := VBoxContainer.new()
-		inner.add_theme_constant_override("separation", 0)
-		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_child(inner)
-		_label(inner, "FINAL %d" % (i + 1), UiStyle.cond_semi(3.0), 16, UiStyle.CAPTION, 0)
-		var code_text := str(reward[0]) if revealed else "?  ?  ?"
-		var code := _label(inner, code_text, UiStyle.cond_bold(2.0), 26 if revealed else 30, UiStyle.AMBER if revealed else UiStyle.TEXT_DIM, 0)
-		code.name = "Code"
-		var sub := _label(inner, str(reward[1]) if revealed else "se revela al terminar",
-				UiStyle.cond_semi(1.0), 15, UiStyle.WHITE if revealed else UiStyle.TEXT_DIM, 0)
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.custom_minimum_size = Vector2(148, 0)
-	# Extra: el truco de Lucía, que se revela con el mejor acuerdo
-	var bonus_seen := seen.has("END_VERDADERO")
-	var bonus := PanelContainer.new()
-	bonus.name = "RewardCafe"
-	bonus.custom_minimum_size = Vector2(172, 0)
-	bonus.add_theme_stylebox_override("panel", UiStyle.box(Color(0.1, 0.1, 0.14, 0.95), UiStyle.AMBER if bonus_seen else Color(1, 1, 1, 0.18), 4, Vector4(12, 6, 10, 8)))
-	bonus.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(bonus)
-	var bonus_inner := VBoxContainer.new()
-	bonus_inner.add_theme_constant_override("separation", 0)
-	bonus_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bonus.add_child(bonus_inner)
-	_label(bonus_inner, "EXTRA", UiStyle.cond_semi(3.0), 16, UiStyle.CAPTION, 0)
-	var bonus_code := _label(bonus_inner, "CAFECONLUCIA" if bonus_seen else "?  ?  ?", UiStyle.cond_bold(2.0), 22 if bonus_seen else 30,
-			UiStyle.AMBER if bonus_seen else UiStyle.TEXT_DIM, 0)
-	bonus_code.name = "Code"
-	var bonus_sub := _label(bonus_inner, "Lucía te llama (mejor final)" if bonus_seen else "se revela con el mejor final", UiStyle.cond_semi(1.0), 15,
-			UiStyle.WHITE if bonus_seen else UiStyle.TEXT_DIM, 0)
-	bonus_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bonus_sub.custom_minimum_size = Vector2(148, 0)
+		_reward_row(parent, "Reward%d" % i, "FINAL %d" % (i + 1), str(reward[0]) if revealed else "?  ?  ?",
+				str(reward[1]) if revealed else "se revela al terminar", revealed)
+	var bonus_seen := seen.has("END_VERDADERO")  # Extra: el truco de Lucía, que se revela con el mejor acuerdo
+	_reward_row(parent, "RewardCafe", "EXTRA", "CAFECONLUCIA" if bonus_seen else "?  ?  ?",
+			"Lucía te llama (mejor final)" if bonus_seen else "se revela con el mejor final", bonus_seen)
 
 
 ## Cuánto falta para tener todos los vehículos de VUELTA AL TAJO: una barra de cinco tramos (el taxi de Wilmer y uno por final).
@@ -319,7 +339,7 @@ func _build_race_progress(parent: Control) -> void:
 	elif next_id != "":
 		tail = "Te %s %d %s: el próximo vehículo es %s." % ["falta" if missing == 1 else "faltan", missing, "final" if missing == 1 else "finales",
 				str(RaceSave.VEHICLE_NAMES[next_id])]
-	var title := _label(parent, "VUELTA AL TAJO  ·  VEHÍCULOS %d/%d" % [count, total], UiStyle.cond_semi(3.0), 20,
+	var title := _label(parent, "VUELTA AL TAJO  ·  VEHÍCULOS %d/%d" % [count, total], UiStyle.cond_semi(3.0), 22,
 			UiStyle.GREEN if next_id == "" else UiStyle.AMBER, 2)
 	title.name = "RaceProgress"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -338,13 +358,13 @@ func _build_race_progress(parent: Control) -> void:
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.add_child(slot)
 		var segment := ColorRect.new()
-		segment.custom_minimum_size = Vector2(160, 8)
+		segment.custom_minimum_size = Vector2(190, 8)
 		segment.color = UiStyle.AMBER if got else Color(1, 1, 1, 0.16)
 		segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(segment)
-		var name_label := _label(slot, str(RaceSave.VEHICLE_NAMES[id]), UiStyle.cond_semi(1.0), 14, UiStyle.WHITE if got else UiStyle.TEXT_DIM, 0)
+		var name_label := _label(slot, str(RaceSave.VEHICLE_NAMES[id]), UiStyle.cond_semi(1.0), 16, UiStyle.WHITE if got else UiStyle.TEXT_DIM, 0)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var note := _label(parent, tail, UiStyle.body(), 18, UiStyle.TEXT_DIM, 0)
+	var note := _label(parent, tail, UiStyle.body(), 19, UiStyle.TEXT_DIM, 0)
 	note.name = "RaceNote"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

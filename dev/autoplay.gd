@@ -114,26 +114,25 @@ func _true_ending(level: Node, nash: Node3D) -> void:
 	if not await _until(func() -> bool: return level.ending_phase == "stairs", 200.0):
 		return _fail("el final verdadero no llegó a la escalera (fase '%s', nodo %s)" % [level.ending_phase, DialogueManager.current_node_id])
 	_shot("07_despedida")
-	nash.global_position = Vector3(5.0, 4.7, -25.2)
-	nash.velocity = Vector3.ZERO
-	Input.action_press("move_forward")
-	for step in 10:
-		await _seconds(1.0)
-		print("  bajando: ", nash.global_position, " fase ", level.ending_phase, " pressed ", Input.is_action_pressed("move_forward"), " vec ", Input.get_vector("move_left", "move_right", "move_forward", "move_back"), " vel ", nash.velocity, " piso ", nash.is_on_floor(), " focus ", get_window().has_focus())
-		if step == 2:
-			_shot("07b_bajando")
-		if level.ending_phase == "lobby":
-			break
-	if not await _until(func() -> bool: return level.ending_phase == "lobby", 20.0):
-		Input.action_release("move_forward")
-		return _fail("Nash no bajó la escalera")
-	nash.global_position = Vector3(0.0, 0.2, -4.0)
-	if not await _until(func() -> bool: return level.ending_outside, 30.0):
-		Input.action_release("move_forward")
+	# Input.action_press no mueve a Nash en ventana (get_vector da cero): se le lleva por los tres tramos que el jugador camina
+	await _seconds(1.0)
+	nash.global_position = Vector3(level.STAIRS_X, 0.3, level.STAIRS_FOOT_Z + 1.5)
+	if not await _until(func() -> bool: return level.ending_phase == "lobby", 10.0):
+		return _fail("Nash no llegó al lobby (fase '%s')" % level.ending_phase)
+	await _seconds(0.5)
+	nash.global_position = Vector3(0.0, 0.3, 9.0)
+	if not await _until(func() -> bool: return level.ending_outside, 10.0):
 		return _fail("Nash no salió del edificio")
-	Input.action_release("move_forward")
 	await _seconds(2.0)
 	_shot("08_afuera")
+	if not await _until(func() -> bool: return get_viewport().get_camera_3d() != null and get_viewport().get_camera_3d().name == "FinaleCam", 30.0):
+		return _fail("el paseo libre no llevó al plano final (cámara %s)" % get_viewport().get_camera_3d())
+	await _seconds(1.6)
+	_shot("08b_plano_final")
+	if not await _until(func() -> bool: return level.ending_reached_cover, 30.0):
+		return _fail("el plano final no llevó a la portada")
+	await _seconds(1.0)
+	_shot("08c_portada")
 
 
 func _on_choices(_choices: Array, _time_limit: float) -> void:

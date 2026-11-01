@@ -91,6 +91,18 @@ func _ready() -> void:
 	if DialogueManager.current_node_id != Cheats.CALL_NODE:
 		return _fail("desbloqueado, escrito tras el mejor acuerdo debía sonar en el acto")
 	DialogueManager.stop_dialogue()
+	# escrito afuera con otra charla en curso: queda preparado y la llamada suena apenas termina (no se pierde)
+	ConsequenceManager.flags.erase("LlamadaLucia")
+	DialogueManager.play_node("END_VERDADERO_ADIOS")
+	_type("CAFECONLUCIA")
+	if not Cheats.cafe_armed or DialogueManager.current_node_id == Cheats.CALL_NODE:
+		return _fail("con otra charla en curso la llamada debía quedar preparada, sin cortarla")
+	DialogueManager.stop_dialogue()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if DialogueManager.current_node_id != Cheats.CALL_NODE or Cheats.cafe_armed:
+		return _fail("terminada la charla, la llamada preparada debía sonar sola (nodo '%s', armado %s, disponible %s, estado %d, final '%s', suena %s)" % [DialogueManager.current_node_id, Cheats.cafe_armed, Cheats.call_available(), GameFlow.state, ConsequenceManager.ending, DialogueManager.is_playing()])
+	DialogueManager.stop_dialogue()
 
 	# 4. Juego nuevo: los códigos se olvidan
 	Cheats.reset()

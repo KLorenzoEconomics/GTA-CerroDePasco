@@ -81,13 +81,13 @@ func _ready() -> void:
 	if menu.using_video or menu._still.texture == null or menu._video != null and menu._video.visible:
 		return _fail("sin video debía quedar la imagen fija de fondo")
 
-	# --- OPCIONES abre el panel con CONTROLES, SENSIBILIDAD y BOTONES; Esc lo cierra y devuelve el foco
+	# --- OPCIONES abre el panel con CONTROLES, SENSIBILIDAD, PANTALLA, AUDIO y BOTONES; Esc lo cierra y devuelve el foco
 	menu._buttons[1].emit_signal("pressed")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if menu._options == null or menu._options.TABS != ["CONTROLES", "SENSIBILIDAD", "AUDIO", "BOTONES"]:
-		return _fail("OPCIONES debía abrir el panel con CONTROLES, SENSIBILIDAD, AUDIO y BOTONES")
-	for tab in 4:
+	if menu._options == null or menu._options.TABS != ["CONTROLES", "SENSIBILIDAD", "PANTALLA", "AUDIO", "BOTONES"]:
+		return _fail("OPCIONES debía abrir el panel con CONTROLES, SENSIBILIDAD, PANTALLA, AUDIO y BOTONES")
+	for tab in menu._options.TABS.size():
 		menu._options.show_tab(tab)
 		await get_tree().process_frame
 		if menu._options._content.get_child_count() == 0:

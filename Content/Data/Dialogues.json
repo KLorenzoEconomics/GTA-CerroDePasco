@@ -177,7 +177,8 @@
           "id": "NASH_FACTO_01",
           "speaker": "NASH",
           "text": "Estrategia dominante: la que conviene pase lo que pase. Si a un lado le conviene negociar en todos los casos… va a negociar.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Si una opción siempre te conviene más, la eliges. En la mesa, fíjate qué le conviene a cada lado de verdad.",
@@ -190,7 +191,8 @@
           "id": "NASH_FACTO_02",
           "speaker": "NASH",
           "text": "Una amenaza solo vale si cumplirla conviene. Si parar cuesta más que negociar, la huelga es un farol.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Pregúntate si al otro le conviene cumplir su amenaza. Si no, no te asustes… pero tampoco se lo eches en cara.",
@@ -203,7 +205,8 @@
           "id": "NASH_FACTO_03",
           "speaker": "NASH",
           "text": "Equilibrio de Nash: nadie gana cambiando solo. Es estable… pero estable no siempre es lo mejor.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Que un acuerdo no se mueva no quiere decir que sea el mejor posible para todos.",
@@ -216,7 +219,8 @@
           "id": "NASH_FACTO_04",
           "speaker": "NASH",
           "text": "Mejora de Pareto: alguien gana y nadie pierde. Si existe, el trabajo es encontrar cómo llegar a ella.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Busca el trato en el que los dos salen ganando más que ahora.",
@@ -229,7 +233,8 @@
           "id": "NASH_FACTO_05",
           "speaker": "NASH",
           "text": "Inducción hacia atrás: se empieza por el final. Si sé cómo responderá el otro, sé qué ofrecer primero.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Piensa qué hará el otro después de tu jugada y decide desde ahí.",
@@ -242,7 +247,8 @@
           "id": "NASH_FACTO_06",
           "speaker": "NASH",
           "text": "Humillar al rival tiene precio. El orgullo vuelve creíble una amenaza que no lo era.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "No ofendas a quien negocia contigo: puede cumplir su amenaza solo por orgullo.",
@@ -255,7 +261,8 @@
           "id": "NASH_FACTO_07",
           "speaker": "NASH",
           "text": "Una promesa vale si alguien la hace cumplir. El Ministerio de Trabajo concilia; SUNAFIL fiscaliza.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Un acuerdo con árbitro y con alguien que lo vigile les da confianza a los dos lados.",
@@ -268,7 +275,8 @@
           "id": "NASH_FACTO_08",
           "speaker": "NASH",
           "text": "Esperar también cuesta. Cuando se acaba el tiempo, el valor que nadie tomó se pierde para todos.",
-          "thought": true
+          "thought": true,
+          "gain_db": 4.5
         }
       ],
       "translation": "Si hay un buen trato sobre la mesa, no lo dejes pasar esperando algo mejor.",

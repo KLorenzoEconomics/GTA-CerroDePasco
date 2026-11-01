@@ -49,6 +49,15 @@ func _ready() -> void:
 	var scenery := level.get_node_or_null("Scenery")
 	if scenery == null or int(scenery.lamps_built) < 12:
 		return _fail("faltaban los postes de alumbrado de la pista")
+	if int(scenery.billboards_built) != 2:
+		return _fail("debía haber dos carteles de Cuida tu mundo (%d)" % int(scenery.billboards_built))
+	for index in 2:
+		var board := scenery.get_node_or_null("Billboard%d" % index) as Node3D
+		if board == null or board.get_child_count() != 4:
+			return _fail("al cartel %d le faltaba la valla, la imagen o los postes" % index)
+		var boundary: Vector3 = board.global_position - level.track.position_at_loop(float(scenery.BILLBOARD_AT[index]) * level.track.loop_length)
+		if boundary.length() < 8.0 or boundary.length() > 20.0:
+			return _fail("el cartel %d debía estar a unos 13 m de la calle (%.1f)" % [index, boundary.length()])
 	# el terreno: llano entre el tajo y la calle, la ladera pegada a la calle del lado del cerro y los cerros al fondo
 	var road_r := RaceTrack.road_radius(0.0)
 	var road_y := RaceTrack.road_height(0.0)
@@ -63,6 +72,8 @@ func _ready() -> void:
 	for piece: String in ["Sidewalks", "FencePosts", "FenceMesh", "HillWallA", "HillWallB", "HillPosts", "Poles", "TreeTrunks", "TreeCrowns", "Houses", "Windows"]:
 		if int(dressing.counts.get(piece, 0)) < 8:
 			return _fail("al entorno de la calle le falta %s (%d)" % [piece, int(dressing.counts.get(piece, 0))])
+	if int(dressing.counts.get("Posters", 0)) < 6 or int(dressing.counts.get("Posters", 0)) > 24:
+		return _fail("debía haber uno que otro afiche chicha en el muro del cerro, no una pared tapizada (%d)" % int(dressing.counts.get("Posters", 0)))
 	if int(dressing.counts.get("Pylons", 0)) < 2:
 		return _fail("faltaban las torres de alta tensión del fondo")
 
@@ -73,6 +84,10 @@ func _ready() -> void:
 	level.apply_vehicle("taxi")
 	level._reset_race()
 	await get_tree().physics_frame
+	for vehicle: Node3D in traffic:
+		if vehicle.visible:
+			return _fail("%s no debía verse en la selección (el auto se ve solo)" % vehicle.name)
+	level.set_phase(level.Phase.COUNTDOWN)
 	var starts: Array[float] = []
 	for vehicle: Node3D in traffic:
 		if not vehicle.visible:

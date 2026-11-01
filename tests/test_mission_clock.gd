@@ -51,6 +51,40 @@ func _ready() -> void:
 	if absf(elapsed - expected) > 0.1:
 		return _fail("en 1 s de juego el reloj debía avanzar %.2f min (avanzó %.2f)" % [expected, elapsed])
 
+	# 2b. Lourdes sube sola: el reloj gana unos minutos de a poco (no salta) y nunca llega solo a las 10:30
+	MissionClock.reset()
+	MissionClock.running = true  # (reset() lo detiene)
+	MissionClock.set_minutes(20 * 60 + 5.0)
+	var before := MissionClock.minutes
+	MissionClock.catch_up(25.0, 5.0)
+	await _wait(2.0)
+	var partial := MissionClock.minutes - before
+	var normal_flow := 2.0 * MissionClock.time_scale / 60.0
+	if partial < normal_flow + 5.0 or partial > normal_flow + 15.0:
+		return _fail("a los 2 s de ponerse al día el reloj debía llevar ~10 min de más, de a poco (llevó %.1f de más)" % (partial - normal_flow))
+	await _wait(4.0)
+	if MissionClock.minutes - before < 25.0 or MissionClock.is_late():
+		return _fail("tras ponerse al día el reloj debía llevar 25 min de más y no estar en las 10:30 (%s)" % MissionClock.clock_text())
+	MissionClock.reset()
+	MissionClock.running = true
+	MissionClock.set_minutes(22 * 60 + 20.0)
+	MissionClock.catch_up(25.0, 5.0)
+	await _wait(1.0)
+	if MissionClock.is_late() or MissionClock.minutes >= float(MissionClock.DEADLINE_MINUTES) - 0.5:
+		return _fail("ponerse al día nunca debía llevar solo hasta el límite (marca %s)" % MissionClock.clock_text())
+	MissionClock.reset()
+	MissionClock.running = true
+	MissionClock.set_minutes(20 * 60 + 5.0)
+	MissionClock.catch_up(25.0, 10.0)
+	MissionClock._on_state_changed(GameFlow.State.NEGOTIATION, GameFlow.State.PARAGSHA)
+	var at_meeting := MissionClock.minutes
+	MissionClock.running = true  # lo que hace ENDING: el reloj vuelve a correr tras la reunión
+	await _wait(1.0)
+	if MissionClock.minutes - at_meeting > MissionClock.time_scale / 60.0 + 0.5:
+		return _fail("tras la reunión el reloj no debía saltar con lo que faltaba por ponerse al día")
+
+	_warnings = 0
+	_late_signals = 0
 	# 3. Zona roja (desde las 10:20 p.m.) y límite (10:30 p.m.)
 	MissionClock.reset()
 	MissionClock.set_minutes(22 * 60 + 19.5)

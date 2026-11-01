@@ -3,6 +3,7 @@ extends RefCounted
 ## Ajustes del jugador (menú → OPCIONES), guardados en user://settings.cfg:
 ##  * sensibilidad del ratón (a pie y manejando),
 ##  * volumen (general, música, voces y efectos/ambiente; 0-1, 1 = el de fábrica),
+##  * pantalla (modo, resolución y escala 3D),
 ##  * cambio de botones: una tecla por acción; ESPACIO es una sola acción para el juego ("Acción": pasar el diálogo, saltar, freno
 ##    de mano y el QTE usan la misma tecla) y por eso se reasigna junto.
 ## `apply_bindings()` lo llama GameFlow al crear el mapa de teclas; cambiar un botón en OPCIONES actualiza el InputMap al instante.
@@ -15,6 +16,25 @@ const LOOK_MAX := 3.0
 ## ambiente (los buses de Sfx). 1.0 es el nivel de fábrica; solo se puede bajar.
 const AUDIO_IDS := ["master", "music", "voice", "effects"]
 const MUSIC_BUS := "Musica"
+## Buses por los que sale toda la música y las radios del juego (la opción "Radio y música" los silencia para que el jugador ponga la suya).
+const RADIO_BUSES := [MUSIC_BUS, "IntroMusic", "Parlante"]
+## Grupo de los reproductores de radio que no pasan por esos buses (la radio de la boletería): se pausan con la opción.
+const RADIO_GROUP := "game_radio"
+
+## Modos de pantalla (OPCIONES > PANTALLA). "fullscreen" es el de fábrica. Ninguno cambia el modo de video del monitor (Godot no lo hace): en pantalla
+## completa la ventana siempre mide lo que el monitor y la resolución elegida es la del mundo 3D (la interfaz queda nítida); en ventana, su tamaño.
+const WINDOW_MODES := [
+	{"id": "fullscreen", "label": "Pantalla completa", "mode": DisplayServer.WINDOW_MODE_FULLSCREEN},
+	{"id": "exclusive", "label": "Pantalla completa exclusiva", "mode": DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN},
+	{"id": "windowed", "label": "Ventana", "mode": DisplayServer.WINDOW_MODE_WINDOWED},
+]
+const RESOLUTIONS: Array[Vector2i] = [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080),
+	Vector2i(2560, 1440), Vector2i(3840, 2160)]
+const WINDOWED_DEFAULT := Vector2i(1280, 720)
+const TITLE_BAR_MARGIN := 32  ## alto de la barra de título: tiene que quedar a la vista para poder mover o cerrar la ventana
+const RENDER_SCALE_MIN := 0.5
+const RENDER_SCALE_MAX := 1.0
+const SCALE_3D_FLOOR := 0.25  ## lo mínimo que acepta el motor
 
 ## Acciones que se pueden reasignar: [grupo de acciones del InputMap, texto en pantalla, tecla de fábrica, teclas secundarias de fábrica].
 ## El primer elemento del grupo es el que se muestra.
@@ -36,6 +56,7 @@ const REBINDABLE := [
 static var _cache := {}
 static var _loaded := false
 static var _path := DEFAULT_PATH
+static var _session_mode := ""
 
 
 ## Cambia el archivo donde se guardan los ajustes (las pruebas usan otro para no pisar los del jugador) y vuelve a leerlo.
@@ -48,14 +69,26 @@ static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	_cache = {"look": 1.0, "drive": 1.0, "keys": {}, "audio": {"master": 1.0, "music": 1.0, "voice": 1.0, "effects": 1.0}}
+	_cache = {"look": 1.0, "drive": 1.0, "keys": {}, "audio": {"master": 1.0, "music": 1.0, "voice": 1.0, "effects": 1.0},
+		"radio": true, "chatter": true, "window_mode": "fullscreen", "res_full": Vector2i.ZERO, "res_window": WINDOWED_DEFAULT,
+		"render_scale": default_render_scale()}
 	var file := ConfigFile.new()
 	if file.load(_path) != OK:
 		return
 	_cache["look"] = clampf(float(file.get_value("mouse", "look", 1.0)), LOOK_MIN, LOOK_MAX)
+	var saved_mode := str(file.get_value("display", "mode", "fullscreen"))
+	if _mode_entry(saved_mode) != {}:
+		_cache["window_mode"] = saved_mode
+	var res_full: Variant = file.get_value("display", "res_full", Vector2i.ZERO)
+	var res_window: Variant = file.get_value("display", "res_window", WINDOWED_DEFAULT)
+	_cache["res_full"] = res_full if res_full is Vector2i else Vector2i.ZERO
+	_cache["res_window"] = res_window if res_window is Vector2i else WINDOWED_DEFAULT
+	_cache["render_scale"] = clampf(float(file.get_value("display", "render_scale", _cache["render_scale"])), RENDER_SCALE_MIN, RENDER_SCALE_MAX)
 	_cache["drive"] = clampf(float(file.get_value("mouse", "drive", 1.0)), LOOK_MIN, LOOK_MAX)
 	for audio_id: String in AUDIO_IDS:
 		_cache["audio"][audio_id] = clampf(float(file.get_value("audio", audio_id, 1.0)), 0.0, 1.0)
+	_cache["radio"] = bool(file.get_value("audio", "radio", true))
+	_cache["chatter"] = bool(file.get_value("audio", "chatter", true))
 	if file.has_section("keys"):
 		for id in file.get_section_keys("keys"):
 			if _entry(id) != {}:
@@ -68,6 +101,12 @@ static func _save() -> void:
 	file.set_value("mouse", "drive", _cache["drive"])
 	for audio_id: String in AUDIO_IDS:
 		file.set_value("audio", audio_id, _cache["audio"][audio_id])
+	file.set_value("audio", "radio", _cache["radio"])
+	file.set_value("audio", "chatter", _cache["chatter"])
+	file.set_value("display", "mode", _cache["window_mode"])
+	file.set_value("display", "res_full", _cache["res_full"])
+	file.set_value("display", "res_window", _cache["res_window"])
+	file.set_value("display", "render_scale", _cache["render_scale"])
 	for id: String in _cache["keys"]:
 		file.set_value("keys", id, _cache["keys"][id])
 	file.save(_path)
@@ -133,8 +172,50 @@ static func reset_audio() -> void:
 	_ensure_loaded()
 	for id: String in AUDIO_IDS:
 		_cache["audio"][id] = 1.0
+	_cache["radio"] = true
+	_cache["chatter"] = true
 	_save()
 	apply_audio()
+
+
+## ¿Suena la música y la radio del juego? (OPCIONES > AUDIO > "Radio y música"; apagada, el jugador pone la suya.)
+static func radio_enabled() -> bool:
+	_ensure_loaded()
+	return bool(_cache["radio"])
+
+
+static func set_radio_enabled(value: bool) -> void:
+	_ensure_loaded()
+	_cache["radio"] = value
+	_save()
+	apply_audio()
+
+
+## ¿Hablan los comentarios opcionales al manejar? (OPCIONES > AUDIO > "Comentarios al manejar": las frases de Wilmer en el taxi y de los pilotos en VUELTA AL
+## TAJO. Lo que cuenta la historia o es parte del juego —la llegada, el QTE— se dice siempre.)
+static func chatter_enabled() -> bool:
+	_ensure_loaded()
+	return bool(_cache["chatter"])
+
+
+static func set_chatter_enabled(value: bool) -> void:
+	_ensure_loaded()
+	_cache["chatter"] = value
+	_save()
+
+
+## Silencia (o no) los buses de música y radio y pausa las radios sueltas según la opción. Lo llaman `apply_audio` y quien crea uno de esos buses.
+static func sync_music_mute() -> void:
+	var muted := not radio_enabled()
+	for bus_name: String in RADIO_BUSES:
+		var index := AudioServer.get_bus_index(bus_name)
+		if index != -1:
+			AudioServer.set_bus_mute(index, muted)
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		for node in tree.get_nodes_in_group(RADIO_GROUP):
+			if node is AudioStreamPlayer3D:
+				(node as AudioStreamPlayer3D).stream_paused = muted or tree.paused  # en la pausa todo calla; el menú la vuelve a mirar al reanudar
 
 
 ## Pone los volúmenes en los buses que ya existen (Master, música). Los demás se leen al sonar: la voz en cada línea y los efectos en cada fotograma
@@ -145,6 +226,169 @@ static func apply_audio() -> void:
 		var index := AudioServer.get_bus_index(bus_name)
 		if index != -1:
 			AudioServer.set_bus_volume_db(index, audio_db("music"))
+	sync_music_mute()
+
+
+# ---------- pantalla ----------
+
+static func _mode_entry(id: String) -> Dictionary:
+	for entry: Dictionary in WINDOW_MODES:
+		if entry["id"] == id:
+			return entry
+	return {}
+
+
+## "fullscreen", "exclusive" o "windowed".
+static func window_mode() -> String:
+	_ensure_loaded()
+	return _session_mode if _session_mode != "" else _cache["window_mode"]
+
+
+## Arrancó sin aplicar lo guardado (el editor, --windowed): vale el modo real de la ventana hasta que el jugador elija otro, sin pisar el guardado.
+static func adopt_window() -> void:
+	var real := DisplayServer.window_get_mode()
+	_session_mode = "windowed"
+	for entry: Dictionary in WINDOW_MODES:
+		if entry["mode"] == real:
+			_session_mode = entry["id"]
+	if Engine.get_write_movie_path() == "":  # el tráiler graba con su propia calidad
+		(Engine.get_main_loop() as SceneTree).root.scaling_3d_scale = scale_3d()
+
+
+static func is_fullscreen() -> bool:
+	return window_mode() != "windowed"
+
+
+## ¿Se puede tocar la ventana? No sin ventana (pruebas) ni con el juego incrustado en el editor de Godot: ahí la ventana es del editor.
+static func can_change_window() -> bool:
+	return DisplayServer.get_name() != "headless" and not Engine.is_embedded_in_editor()
+
+
+## Lo que cabe en este modo: el monitor entero o, en ventana, el monitor menos la barra de título (en una laptop de 1366×768 la de 1280×720 entra, aunque
+## su borde de abajo quede bajo la barra de tareas). Sin monitor (pruebas), 1080p.
+static func display_area(fullscreen := is_fullscreen()) -> Vector2i:
+	var area := Vector2i(1920, 1080)
+	if DisplayServer.get_name() != "headless":
+		area = DisplayServer.screen_get_size(DisplayServer.window_get_current_screen())
+	return area if fullscreen else area - Vector2i(0, TITLE_BAR_MARGIN)
+
+
+## Las resoluciones que caben en `area`, de menor a mayor; en pantalla completa se suma la del monitor (`native`) aunque no sea estándar.
+static func fit_resolutions(area: Vector2i, native: bool) -> Array[Vector2i]:
+	var list: Array[Vector2i] = []
+	for size: Vector2i in RESOLUTIONS:
+		if size.x <= area.x and size.y <= area.y:
+			list.append(size)
+	if native and not list.has(area):
+		list.append(area)
+		list.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	if list.is_empty():
+		list.append(RESOLUTIONS[0])
+	return list
+
+
+## La lista de OPCIONES > PANTALLA para el modo actual.
+static func resolutions() -> Array[Vector2i]:
+	return fit_resolutions(display_area(), is_fullscreen())
+
+
+## La resolución vigente. Cada modo recuerda la suya; si ya no cabe (otro monitor) o nunca se eligió, la mayor de la lista: en pantalla completa, la nativa.
+static func resolution() -> Vector2i:
+	_ensure_loaded()
+	var saved: Vector2i = _cache["res_full"] if is_fullscreen() else _cache["res_window"]
+	var options := resolutions()
+	return saved if options.has(saved) else options.back()
+
+
+static func set_resolution(size: Vector2i) -> void:
+	_ensure_loaded()
+	if is_fullscreen():
+		_cache["res_full"] = Vector2i.ZERO if size == display_area() else size  # la nativa se guarda como "la del monitor", sea cual sea
+	else:
+		_cache["res_window"] = size
+	_save()
+	apply_display()
+
+
+static func set_window_mode(id: String) -> void:
+	_ensure_loaded()
+	if _mode_entry(id) == {}:
+		return
+	_session_mode = ""
+	_cache["window_mode"] = id
+	_save()
+	apply_display()
+
+
+## F11 / Alt+Enter.
+static func toggle_fullscreen() -> void:
+	if can_change_window():
+		set_window_mode("windowed" if is_fullscreen() else "fullscreen")
+
+
+## La escala 3D de fábrica: la de project.godot (el presupuesto de la Vega 11, §0.1 de CLAUDE.md).
+static func default_render_scale() -> float:
+	return clampf(float(ProjectSettings.get_setting("rendering/scaling_3d/scale", 0.75)), RENDER_SCALE_MIN, RENDER_SCALE_MAX)
+
+
+## Qué parte de la resolución se dibuja de verdad en 3D (el resto lo reconstruye FSR).
+static func render_scale() -> float:
+	_ensure_loaded()
+	return _cache["render_scale"]
+
+
+static func set_render_scale(value: float) -> void:
+	_ensure_loaded()
+	_cache["render_scale"] = clampf(value, RENDER_SCALE_MIN, RENDER_SCALE_MAX)
+	_save()
+	_apply_scale_3d()  # solo la escala: la ventana se queda donde el jugador la dejó
+
+
+## La escala que recibe el viewport. En pantalla completa la ventana mide lo que el monitor: una resolución menor se logra dibujando el 3D más chico.
+static func scale_3d() -> float:
+	var scale := render_scale()
+	if is_fullscreen():
+		scale *= minf(float(resolution().y) / float(display_area().y), 1.0)
+	return clampf(scale, SCALE_3D_FLOOR, RENDER_SCALE_MAX)
+
+
+## El tamaño real del mundo 3D con estos ajustes.
+static func render_size() -> Vector2i:
+	return Vector2i((Vector2(display_area() if is_fullscreen() else resolution()) * scale_3d()).round())
+
+
+static func reset_display() -> void:
+	_ensure_loaded()
+	_session_mode = ""
+	_cache["window_mode"] = "fullscreen"
+	_cache["res_full"] = Vector2i.ZERO
+	_cache["res_window"] = WINDOWED_DEFAULT
+	_cache["render_scale"] = default_render_scale()
+	_save()
+	apply_display()
+
+
+## Pone el modo, el tamaño de la ventana (centrada) y la escala 3D. La escala es del viewport raíz: sobrevive a los cambios de escena.
+static func apply_display() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if can_change_window():
+		var target: int = _mode_entry(window_mode())["mode"]
+		if DisplayServer.window_get_mode() != target:
+			DisplayServer.window_set_mode(target as DisplayServer.WindowMode)
+		if not is_fullscreen():
+			var size := resolution()
+			var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+			var spot := usable.position + (usable.size - size) / 2
+			DisplayServer.window_set_size(size)
+			DisplayServer.window_set_position(Vector2i(spot.x, maxi(spot.y, usable.position.y + TITLE_BAR_MARGIN)))
+	_apply_scale_3d()
+
+
+static func _apply_scale_3d() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and DisplayServer.get_name() != "headless":
+		tree.root.scaling_3d_scale = scale_3d()
 
 
 # ---------- botones ----------

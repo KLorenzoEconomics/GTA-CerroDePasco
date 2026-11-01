@@ -31,6 +31,8 @@ var _speed_bar: ProgressBar
 var _accel_bar: ProgressBar
 var _best_label_select: Label
 var _medal_select: Control
+var _radio_toggle: Button
+var _chatter_toggle: Button
 var _start_button: Button
 
 # HUD
@@ -154,7 +156,7 @@ func _build_select() -> void:
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 48
 	panel.offset_right = 520
-	panel.offset_top = -440
+	panel.offset_top = -500
 	panel.offset_bottom = -40
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
@@ -194,6 +196,12 @@ func _build_select() -> void:
 	_unlock_label = _label(column, "", UiStyle.cond_semi(1.0), UiStyle.px(20), UiStyle.AMBER, 0)
 	_unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_unlock_label.custom_minimum_size = Vector2(420, 0)
+	# lo mismo que OPCIONES > AUDIO, a mano en la selección: la radio y la música del juego (para poner la propia) y los comentarios de los pilotos
+	var toggles := HBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 12)
+	column.add_child(toggles)
+	_radio_toggle = _toggle(toggles, "RADIO Y MÚSICA", GameSettings.radio_enabled, GameSettings.set_radio_enabled)
+	_chatter_toggle = _toggle(toggles, "COMENTARIOS", GameSettings.chatter_enabled, GameSettings.set_chatter_enabled)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	column.add_child(buttons)
@@ -201,6 +209,29 @@ func _build_select() -> void:
 	_button(buttons, "MENÚ", 30, func() -> void: level.quit_to_menu())
 	var tips := _label(_select, "A / D  vehículo   ·   W / S  piloto      ENTER  empezar      ESC  pausa", UiStyle.cond_semi(1.0), UiStyle.px(22), UiStyle.CAPTION, 2)
 	_place(tips, Control.PRESET_BOTTOM_LEFT, 52, -34, 1000, -8)
+
+
+## Interruptor de la selección: "TEXTO: SÍ" (encendido, relleno rojo) o "TEXTO: NO". Guarda al instante (`setter`).
+func _toggle(parent: Control, text: String, getter: Callable, setter: Callable) -> Button:
+	var button := _button(parent, text, 20, func() -> void: pass, false)
+	button.toggle_mode = true
+	button.button_pressed = getter.call()
+	var refresh := func() -> void:
+		button.text = "%s: %s" % [text, "SÍ" if button.button_pressed else "NO"]
+	refresh.call()
+	button.toggled.connect(func(on: bool) -> void:
+		setter.call(on)
+		refresh.call()
+		Sfx.play("ui_tick", -8.0))
+	return button
+
+
+## Los interruptores siguen a OPCIONES: se pueden cambiar en la pausa con esta pantalla detrás.
+func sync_toggles() -> void:
+	_radio_toggle.set_pressed_no_signal(GameSettings.radio_enabled())
+	_chatter_toggle.set_pressed_no_signal(GameSettings.chatter_enabled())
+	_radio_toggle.text = "RADIO Y MÚSICA: %s" % ("SÍ" if _radio_toggle.button_pressed else "NO")
+	_chatter_toggle.text = "COMENTARIOS: %s" % ("SÍ" if _chatter_toggle.button_pressed else "NO")
 
 
 func _stat_row(parent: Control, text: String) -> ProgressBar:
@@ -241,6 +272,7 @@ func refresh_select() -> void:
 	var best := RaceSave.best_total(level.vehicle)
 	_best_label_select.text = "MEJOR: " + RaceSave.format_time(best) if best > 0.0 else "SIN RÉCORD TODAVÍA"
 	_set_medal(_medal_select, RaceSave.medal_for(level.vehicle, best))
+	sync_toggles()
 	var next_id := RaceSave.next_vehicle_to_unlock()  # los finales desbloquean los vehículos de a uno
 	_unlock_label.text = "VEHÍCULOS %d/%d" % [RaceSave.unlocked_vehicle_count(), RaceSave.vehicle_total()]
 	if next_id != "":

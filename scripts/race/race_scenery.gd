@@ -12,6 +12,13 @@ const SODIUM := Color(1.0, 0.7, 0.34)
 @export var real_every := 2
 ## Cuántos postes se armaron (la prueba los cuenta: un MultiMesh no se puede leer en headless).
 var lamps_built := 0
+var billboards_built := 0
+
+## Dónde van los carteles (fracción de la vuelta), a cuántos metros del eje, cuánto se alza su borde inferior sobre la ladera y su tamaño (m).
+const BILLBOARD_AT := [0.21, 0.66]
+const BILLBOARD_OFFSET := 13.0
+const BILLBOARD_LIFT := 2.6
+const BILLBOARD_SIZE := Vector2(6.0, 2.5)
 
 
 func _ready() -> void:
@@ -70,6 +77,54 @@ func _ready() -> void:
 	halo.disable_fog = true
 	halo.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_multimesh("Halos", quad, halo, halo_t)
+	_build_billboards(track, box, dark)
+
+
+## Vallas del cartel "Cuida tu mundo · CTM" en la ladera del lado del cerro (a la izquierda, como los postes de alumbrado), vueltas atrás de la baranda y
+## giradas hacia quien llega. Subtiles: dos en todo el circuito, con la imagen apenas emisiva para que se lea de noche sin brillar.
+func _build_billboards(track: RefCounted, box: BoxMesh, dark: Material) -> void:
+	var texture := load("res://assets/race/ctm_billboard.png") as Texture2D
+	if texture == null:
+		return
+	var face := StandardMaterial3D.new()
+	face.albedo_texture = texture
+	face.emission_enabled = true
+	face.emission_texture = texture
+	face.emission_energy_multiplier = 0.5
+	face.roughness = 0.85
+	var quad := QuadMesh.new()
+	quad.size = Vector2(BILLBOARD_SIZE.x - 0.3, BILLBOARD_SIZE.y - 0.3)
+	for fraction in BILLBOARD_AT:
+		var dist: float = float(fraction) * track.loop_length
+		var p: Vector3 = track.position_at_loop(dist)
+		var yaw: float = track.yaw_at_loop(dist)
+		var right := RouteBuilder.right_of(yaw)
+		var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var spot := p - right * BILLBOARD_OFFSET
+		var ground: float = RaceTrack.terrain_height(spot.x, spot.z)
+		var normal := (right * 0.9 - forward * 0.45).normalized()  # mira a la calle y un poco hacia atrás: de frente a quien se acerca
+		var basis := Basis.looking_at(-normal, Vector3.UP)
+		var center := Vector3(spot.x, ground + BILLBOARD_LIFT + BILLBOARD_SIZE.y * 0.5, spot.z)
+		var holder := Node3D.new()
+		holder.name = "Billboard%d" % billboards_built
+		holder.transform = Transform3D(basis, center)
+		add_child(holder)
+		_part(holder, box, dark, Vector3(BILLBOARD_SIZE.x, BILLBOARD_SIZE.y, 0.18), Vector3.ZERO)
+		_part(holder, quad, face, Vector3.ONE, Vector3(0.0, 0.0, 0.1))
+		for side in [-1.0, 1.0]:  # dos postes hasta el suelo (y un metro más adentro: la ladera es inclinada)
+			var post_h := BILLBOARD_LIFT + BILLBOARD_SIZE.y + 1.0
+			_part(holder, box, dark, Vector3(0.22, post_h, 0.22), Vector3(side * BILLBOARD_SIZE.x * 0.36, -post_h * 0.5 + BILLBOARD_SIZE.y * 0.5 - 0.1, -0.2))
+		billboards_built += 1
+
+
+func _part(parent: Node3D, mesh: Mesh, material: Material, part_scale: Vector3, offset: Vector3) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.scale = part_scale
+	instance.position = offset
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 
 func _multimesh(node_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:

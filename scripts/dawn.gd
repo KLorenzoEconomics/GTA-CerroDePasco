@@ -5,8 +5,8 @@ extends "res://scripts/level.gd"
 ## La escena la arma dev/build_dawn.gd con los recursos del resto del juego (concreto y fachadas del terminal, roca del tajo, cerros...).
 ##   VERDADERO  amanecer dorado; las luces del tajo se encienden en cascada; la gente celebra; el tajo trabaja
 ##   PAZFRIA    amanecer gris; luces fijas y tenues; los mineros vuelven al turno hacia el tajo en grupos sueltos, cada grupo a su
-##              ritmo y todos caminando (nadie se queda parado); sin el castillo; la cámara los sigue a ras del suelo
-##   APAGADA    cielo oscuro; las luces del tajo se apagan una por una; camiones parados: el paro. Los mineros, reunidos en semicírculo
+##              ritmo y todos caminando (nadie se queda parado); sin el castillo; la plaza que se vacía, de frente y de espaldas hacia la neblina
+##   APAGADA    cielo carbón y lluvia; las luces del tajo se apagan una por una; camiones parados: el paro. Los mineros, reunidos en semicírculo
 ##              con sus carteles frente a Lucía Quispe, al frente, que los arenga («¡a la plaza!»)
 ##   ORGULLO    cielo encapotado; plaza llena y apretada frente a la cámara, con carteles; el tajo, detenido
 ## Para ver uno suelto:  Godot --path . res://scenes/Dawn.tscn -- --ending=END_APAGADA
@@ -19,6 +19,7 @@ const SIGN_IDS := ["PARAMOS", "SIN_MINEROS", "PULMONES", "RESPETO", "JUSTICIA"]
 ## de MultiMesh. Cada tipo de multitud usa unas animaciones y una velocidad.
 const CrowdMiners := preload("res://scripts/crowd_miners.gd")
 const LuciaLook := preload("res://scripts/lucia_look.gd")
+const StrikeAmbience := preload("res://scripts/strike_ambience.gd")
 const ANIMATED_COUNT := 48
 ## Paz fría: todos caminan; los más cercanos a la cámara son modelos animados (más que en los otros finales) y los de atrás, que son mallas
 ## fijas, se balancean con el compás del paso (rebote y vaivén) para que no parezcan deslizarse de pie.
@@ -33,6 +34,8 @@ const LEADER_SPOT := Vector3(0.0, 0.12, 25.0)
 const STRIKE_CENTER := Vector3(0.0, 0.0, 22.0)
 const STRIKE_RADIUS := Vector2(2.6, 10.0)
 const PLAZA_TOP := 0.12  # el concreto de la plaza
+const STRIKE_FOG := 0.0042  # menos bruma: detrás de los mineros se ven los edificios y los cerros
+const STRIKE_BANNER_RISE := 1.5  # la banderola sobre los carteles, que no le tapen el texto
 ## Paz fría: cuántos grupos vuelven al tajo, su paso (m/s, cada grupo el suyo) y cuánto (s) tarda en arrancar el más lento (todos ya caminan
 ## a los pocos segundos: nadie se queda parado en medio de la plaza).
 const DISPERSE_GROUPS := 24
@@ -46,28 +49,41 @@ const LOOKS := {
 		"fog": Color(0.85, 0.55, 0.35), "ambient": Color(0.55, 0.42, 0.34),
 		"fill": 0.5, "sun_energy": 1.5, "sun_color": Color(1.0, 0.76, 0.45),
 		"lamps": "cascade_on", "crowd": "cheer", "trucks": 8.0, "banner": true,
-		"cam_from": Vector3(0, 3, 42), "cam_to": Vector3(0, 24, 54), "cam_look": Vector3(0, -2, -170), "cam_seconds": 16.0,
+		"shots": [[Vector3(0, 3, 42), Vector3(0, 24, 54), Vector3(0, -2, -170), Vector3(0, -2, -170), 70.0, 16.0]],
 	},
 	"END_PAZFRIA": {
 		"sky": Color(0.55, 0.60, 0.66), "sky_top": Color(0.36, 0.41, 0.48), "cloud": Color(0.7, 0.74, 0.8, 0.7),
 		"fog": Color(0.58, 0.62, 0.67), "ambient": Color(0.40, 0.43, 0.48),
 		"fill": 0.45, "sun_energy": 0.3, "sun_color": Color(0.8, 0.85, 0.95),
 		"lamps": "steady", "crowd": "disperse", "trucks": 16.0, "banner": false,
-		"cam_from": Vector3(7.5, 1.7, 40), "cam_to": Vector3(4.5, 2.6, 24), "cam_look": Vector3(-2, 2.5, -70), "cam_seconds": 18.0,
+		"shots": [  # "Hubo firma… pero nadie aplaudió": la plaza que se vacía; "una calma que pesa": de frente, con la mirada al piso; "bajaron al tajo": de espaldas
+			[Vector3(0, 9.5, 41), Vector3(0, 8.5, 38), Vector3(0, 0.6, 2), Vector3(0, 0.6, 2), 46.0, 4.4],
+			[Vector3(2.2, 1.2, 17.5), Vector3(2.2, 1.2, 15.5), Vector3(0.4, 1.45, 28), Vector3(0.4, 1.45, 26), 30.0, 3.3],
+			[Vector3(-1.5, 1.45, 36), Vector3(-1.5, 1.45, 27), Vector3(-2, 1.9, -40), Vector3(-2, 1.9, -40), 24.0, 9.0],
+		],
 	},
 	"END_APAGADA": {
-		"sky": Color(0.15, 0.18, 0.28), "sky_top": Color(0.02, 0.03, 0.07), "cloud": Color(0.1, 0.12, 0.2, 0.25),
-		"fog": Color(0.13, 0.16, 0.25), "ambient": Color(0.22, 0.26, 0.36),
-		"fill": 0.6, "sun_energy": 0.0, "sun_color": Color(0.5, 0.6, 0.9),
+		"sky": Color(0.2, 0.135, 0.115), "sky_top": Color(0.04, 0.042, 0.058), "cloud": Color(0.26, 0.22, 0.23, 0.95),
+		"fog": Color(0.105, 0.085, 0.085), "ambient": Color(0.26, 0.24, 0.26),
+		"fill": 0.3, "sun_energy": 0.0, "sun_color": Color(0.5, 0.6, 0.9),
 		"lamps": "cascade_off", "crowd": "strike", "trucks": 0.0, "banner": true,
-		"cam_from": Vector3(5.6, 1.7, 29.5), "cam_to": Vector3(4.3, 1.85, 27.6), "cam_look": Vector3(0.2, 1.55, 21.5), "cam_seconds": 18.0,
+		"shots": [  # "Nadie firmó... el tajo amaneció mudo": sus luces mueren una a una; "solo se escucha la lluvia": los mineros; "y la rabia": Lucía
+			[Vector3(-9, 4.5, -38), Vector3(-3, 4.5, -38), Vector3(0, -2, -170), Vector3(0, -2, -170), 34.0, 6.3],
+			[Vector3(10, 1.2, 22), Vector3(8, 1.2, 22), Vector3(3.5, 1.9, 5.5), Vector3(3.5, 1.9, 5.5), 34.0, 3.2],
+			[Vector3(3.6, 1.12, 25.9), Vector3(3.0, 1.12, 25.8), Vector3(0, 1.47, 24.9), Vector3(0, 1.47, 24.9), 27.0, 8.0],
+		],
 	},
 	"END_ORGULLO": {
 		"sky": Color(0.62, 0.42, 0.34), "sky_top": Color(0.2, 0.2, 0.26), "cloud": Color(0.55, 0.4, 0.36, 0.9),
 		"fog": Color(0.55, 0.40, 0.36), "ambient": Color(0.42, 0.34, 0.32),
 		"fill": 0.55, "sun_energy": 0.7, "sun_color": Color(1.0, 0.7, 0.5),
 		"lamps": "all_on", "crowd": "packed", "trucks": 0.0, "banner": true,
-		"cam_from": Vector3(0, 1.7, 33), "cam_to": Vector3(0, 2.4, 22), "cam_look": Vector3(0, 3, -30), "cam_seconds": 16.0,
+		"shots": [  # "Se acabó el tiempo": la plaza llena; la primera fila; los puños; y la grúa hasta el tajo detenido
+			[Vector3(0, 1.3, 31), Vector3(0, 1.5, 27), Vector3(0, 3, 0), Vector3(0, 3, 0), 46.0, 3.4],
+			[Vector3(-11, 1.45, 21), Vector3(-6, 1.45, 21), Vector3(-8, 1.75, 12), Vector3(-3, 1.75, 12), 30.0, 3.5],
+			[Vector3(2.4, 0.6, 19.5), Vector3(1.6, 0.6, 19.5), Vector3(0, 3.4, 10), Vector3(0, 3.8, 10), 40.0, 3.0],
+			[Vector3(0, 2.2, 25), Vector3(0, 15, 36), Vector3(0, 2.4, -10), Vector3(0, -1, -90), 50.0, 8.0],
+		],
 	},
 }
 
@@ -75,7 +91,8 @@ var ending := "END_VERDADERO"
 var look: Dictionary = {}
 
 var _t := 0.0
-var _cam_progress := 0.0
+var _shot := 0  # plano en curso de look["shots"] y cuánto lleva
+var _shot_t := 0.0
 var _crowd_base: Array[Vector3] = []
 var _crowd_phase: Array[float] = []
 var _crowd_yaw: Array[float] = []
@@ -86,8 +103,9 @@ var _crowd_drift: Array[float] = []  # paz fría: desvío lateral del rumbo de s
 var _animated := {}  # índice de la multitud -> modelo animado
 var _signs: Array[Dictionary] = []  # {"node": Node3D, "i": índice del minero que lo sostiene}
 var _sky: ProceduralSkyMaterial
+var _ambience: StrikeAmbience
 
-@onready var _env: Environment = $WorldEnvironment.environment
+@onready var _env: Environment = _own_environment()
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _fill: DirectionalLight3D = $Fill
 @onready var _crowd_a: MultiMeshInstance3D = $Crowd
@@ -105,17 +123,17 @@ func _ready() -> void:
 	_setup_signs()
 	_start_lamps()
 	_start_trucks()
-	_start_camera()
+	if ending == "END_APAGADA":
+		_setup_strike()
 	Sfx.start_dawn(ending)
 	super._ready()  # GameFlow arranca el nodo PASCO_<FINAL> (el listener de la UI ya existe)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	var from: Vector3 = look["cam_from"]
-	var to: Vector3 = look["cam_to"]
-	_cam.global_position = from.lerp(to, _cam_progress)
-	_cam.look_at(look["cam_look"])
+	_update_camera(delta)
+	if _ambience != null:
+		_ambience.follow(_cam.global_position)
 	_update_crowd()
 
 
@@ -148,6 +166,41 @@ func _setup_world() -> void:
 	tween.tween_property(_fill, "light_energy", float(look["fill"]), seconds)
 	_tag.modulate.a = 0.0
 	create_tween().tween_property(_tag, "modulate:a", 1.0, 1.5).set_delay(1.0)
+
+
+## Una copia del Environment de la escena: GameFlow.preloaded mantiene viva la escena y la niebla de un final seguiría en el siguiente.
+func _own_environment() -> Environment:
+	var holder := $WorldEnvironment as WorldEnvironment
+	holder.environment = holder.environment.duplicate()
+	return holder.environment
+
+
+## Dirige el final por planos: cada uno [desde, hasta, mira desde, mira hasta, fov, segundos], con corte seco al siguiente; el movimiento es constante
+## (un plano que se corta no frena) y el último se queda hasta que el nodo termina. Los cortes siguen lo que va diciendo el locutor.
+func _update_camera(delta: float) -> void:
+	var shots: Array = look["shots"]
+	_shot_t += delta
+	while _shot < shots.size() - 1 and _shot_t >= float(shots[_shot][5]):
+		_shot_t -= float(shots[_shot][5])
+		_shot += 1
+	var shot: Array = shots[_shot]
+	var u := clampf(_shot_t / float(shot[5]), 0.0, 1.0)
+	_cam.fov = float(shot[4])
+	_cam.look_at_from_position((shot[0] as Vector3).lerp(shot[1], u), (shot[2] as Vector3).lerp(shot[3], u))
+
+
+## Ciudad apagada: la lluvia y la luz de la calle sobre el paro, y la banderola se lee por encima de los carteles.
+func _setup_strike() -> void:
+	_ambience = StrikeAmbience.new()
+	_ambience.name = "StrikeAmbience"
+	add_child(_ambience)
+	_env.fog_density = STRIKE_FOG
+	for piece: Node3D in _banner.get_children():
+		if piece.name.begins_with("Pole"):  # los palos siguen en el suelo: crecen lo que sube la tela
+			piece.scale.y = (piece.scale.y * 6.6 + STRIKE_BANNER_RISE) / 6.6
+			piece.position.y += STRIKE_BANNER_RISE * 0.5
+		elif not piece.name.begins_with("Rope"):
+			piece.position.y += STRIKE_BANNER_RISE
 
 
 # ---------- luces del tajo ----------
@@ -195,13 +248,6 @@ func _start_trucks() -> void:
 		var tween := create_tween().set_loops()
 		tween.tween_property(truck, "position:x", x0 - 22.0, period).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(truck, "position:x", x0 + 22.0, period).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-# ---------- cámara ----------
-
-func _start_camera() -> void:
-	create_tween().tween_property(self, "_cam_progress", 1.0, float(look["cam_seconds"])) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 # ---------- multitud ----------
@@ -305,16 +351,16 @@ func _spawn_lucia() -> void:
 	lucia.rotation.y = atan2(-to_crowd.x, -to_crowd.z)  # los modelos con esqueleto miran a -Z con yaw 0
 	if lucia.has_method("play"):
 		lucia.call("play", &"argue", 0.3)
-	var key := OmniLight3D.new()  # una luz fría de amanecer sobre ella, que no se pierda contra la multitud
+	var key := OmniLight3D.new()  # una luz suave sobre ella, que no se pierda contra la multitud (el color cálido lo pone la luz de la calle)
 	key.position = LEADER_SPOT + Vector3(2.0, 2.6, 2.2)
-	key.light_color = Color(0.78, 0.84, 1.0)
-	key.light_energy = 3.0
+	key.light_color = Color(1.0, 0.9, 0.82)
+	key.light_energy = 2.8
 	key.omni_range = 7.0
 	add_child(key)
 	var crowd_light := OmniLight3D.new()  # y la primera fila de mineros, para que se lean las caras y los carteles
 	crowd_light.position = STRIKE_CENTER + Vector3(0.0, 4.5, 1.5)
-	crowd_light.light_color = Color(0.7, 0.78, 0.95)
-	crowd_light.light_energy = 2.2
+	crowd_light.light_color = Color(1.0, 0.78, 0.6)
+	crowd_light.light_energy = 3.0
 	crowd_light.omni_range = 14.0
 	add_child(crowd_light)
 

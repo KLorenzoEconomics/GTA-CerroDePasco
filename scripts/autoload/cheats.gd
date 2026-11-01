@@ -37,6 +37,12 @@ var cafe_unlocked := false
 var cafe_armed := false
 ## La lluvia está escampando antes de la llamada de Lucía (la escena la lleva: `clear_rain`); el paseo no corre mientras tanto.
 var clearing := false
+## La llamada de Lucía está en curso (ring, voces): la multitud y la canción bajan (paragsha_level.gd y `_ring_lucia`).
+var calling := false
+## Música bajo el aviso de que escampa y bajo la llamada (dB respecto de su volumen normal), y cuánto tarda en bajar mientras escampa.
+const CLEAR_MUSIC_DB := -5.0
+const CLEAR_SECONDS_HUSH := 6.0
+const CALL_MUSIC_DB := -11.0
 var _buffer := ""
 var _layer: CanvasLayer
 var _toast: PanelContainer
@@ -75,6 +81,7 @@ func reset() -> void:
 	vehicle = ""
 	cafe_armed = false
 	clearing = false
+	calling = false
 	_buffer = ""
 
 
@@ -152,17 +159,25 @@ func _activate(code: String) -> void:
 ## Lucía llama para decir "Nash… dejó de llover": primero escampa de verdad (la escena baja la lluvia, abre el cielo y deja el goteo)
 ## y recién entonces suena el teléfono. Sin una escena que sepa escampar (las pruebas) llama en el acto.
 func _ring_lucia() -> void:
-	Sfx.play("chime_pareto", -6.0)
+	Sfx.play("chime_pareto", -12.0, 1.1)  # un aviso suave: el celular todavía no suena
 	_show_toast("UNA LLAMADA PENDIENTE")
 	cafe_armed = false
 	var scene := get_tree().current_scene
 	if scene != null and scene.has_method("clear_rain"):
 		clearing = true
+		MusicManager.duck(CLEAR_MUSIC_DB, CLEAR_SECONDS_HUSH)  # al escampar todo se aquieta: la canción baja de a poco junto con la lluvia y la multitud
 		await scene.clear_rain()
 		clearing = false
 		if not is_instance_valid(scene) or not scene.is_inside_tree() or GameFlow.state != GameFlow.State.ENDING:
+			MusicManager.unduck(1.0)
 			return  # se cambió de escena mientras escampaba
+	calling = true
+	MusicManager.duck(CALL_MUSIC_DB, 1.0)  # suena el teléfono y la conversación: la canción queda de fondo
 	DialogueManager.play_node(CALL_NODE)
+	while DialogueManager.current_node_id == CALL_NODE and is_inside_tree():  # hasta que cuelgan
+		await get_tree().create_timer(0.25).timeout
+	calling = false
+	MusicManager.unduck(3.0)  # y la canción vuelve despacio
 
 
 ## Al empezar el paseo libre afuera tras el mejor acuerdo (paragsha_level.gd): si el código estaba preparado, Lucía llama.
@@ -205,6 +220,8 @@ func _build_toast() -> void:
 func call_available() -> bool:
 	if GameFlow.state != GameFlow.State.ENDING or ConsequenceManager.ending != "END_VERDADERO":
 		return false
+	if GameFlow.cinematic_lock:
+		return false  # el paseo terminó: viene el plano final y la portada, que encadenan los créditos (una llamada los cortaría)
 	var scene := get_tree().current_scene
 	if scene != null and "ending_outside" in scene and not scene.ending_outside:
 		return false  # Lucía llama por teléfono: no antes de que Nash salga del edificio (adentro la tendría parada al lado)
@@ -225,3 +242,6 @@ func _show_toast(text: String, title := "TRUCO ACTIVADO") -> void:
 func _process(delta: float) -> void:
 	_toast_time = maxf(_toast_time - delta, 0.0)
 	_toast.modulate.a = clampf(_toast_time / 0.5, 0.0, 1.0)
+	# CAFECONLUCIA preparado (escrito antes, o afuera con una charla en curso): la llamada suena apenas Nash está afuera de las oficinas y no hay otra charla
+	if cafe_armed and cafe_unlocked and call_available():
+		_ring_lucia()

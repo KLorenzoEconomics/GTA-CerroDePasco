@@ -34,6 +34,7 @@ func _ready() -> void:
 		AudioServer.set_bus_name(bus, GameSettings.MUSIC_BUS)
 		AudioServer.set_bus_send(bus, "Master")
 		AudioServer.set_bus_volume_db(bus, GameSettings.audio_db("music"))
+	GameSettings.sync_music_mute()
 	for i in 2:
 		var player := AudioStreamPlayer.new()
 		player.bus = GameSettings.MUSIC_BUS
@@ -111,6 +112,15 @@ func play_for(key: String, start_at := -1.0) -> void:
 func fade_out(seconds := -1.0) -> void:
 	current_path = ""
 	_fade(_active, -80.0, fade_out_seconds if seconds < 0.0 else seconds, true)
+
+
+## Baja la música que suena `amount_db` dB (negativo) por debajo de su volumen normal, con fundido: bajo una llamada o un momento íntimo. `unduck` la devuelve.
+func duck(amount_db: float, seconds := 0.8) -> void:
+	_fade(_active, volume_db + amount_db, seconds, false)
+
+
+func unduck(seconds := 2.0) -> void:
+	_fade(_active, volume_db, seconds, false)
 
 
 func is_playing() -> bool:

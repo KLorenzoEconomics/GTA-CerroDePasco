@@ -58,12 +58,15 @@ func _ready() -> void:
 	# 2. Las mallas de la multitud
 	for pose in ["relaxed", "fist", "cheer"]:
 		var mesh := load("res://assets/characters/npc/mineros/minero_%s_mesh.res" % pose) as Mesh
-		if mesh == null or mesh.get_surface_count() != 2:
-			return _fail("minero_%s_mesh.res debía tener cuerpo y casco" % pose)
+		if mesh == null or mesh.get_surface_count() != 3:
+			return _fail("minero_%s_mesh.res debía tener cuerpo, casco y cabeza" % pose)
+		var head_mat := mesh.surface_get_material(2) as StandardMaterial3D
+		if head_mat == null or head_mat.albedo_texture == null:
+			return _fail("minero_%s: la cabeza debía llevar su textura horneada (la cara)" % pose)
 		var mat := mesh.surface_get_material(0) as StandardMaterial3D
 		if mat == null or not mat.vertex_color_use_as_albedo:
 			return _fail("minero_%s: el cuerpo debía ir con colores de vértice (como el animado)" % pose)
-		var crowd_tris: int = (mesh.surface_get_array_index_len(0) + mesh.surface_get_array_index_len(1)) / 3
+		var crowd_tris: int = (mesh.surface_get_array_index_len(0) + mesh.surface_get_array_index_len(1) + mesh.surface_get_array_index_len(2)) / 3
 		if crowd_tris > CROWD_MAX_TRIS:
 			return _fail("minero_%s tiene %d triángulos (techo %d)" % [pose, crowd_tris, CROWD_MAX_TRIS])
 

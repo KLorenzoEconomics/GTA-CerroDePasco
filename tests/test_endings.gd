@@ -9,6 +9,7 @@ const ENDINGS := ["END_VERDADERO", "END_PAZFRIA", "END_APAGADA", "END_ORGULLO"]
 var _started: Array = []
 var _zoom_paths: Array = []
 var _credits := false
+var _dawn_scene := load("res://scenes/Dawn.tscn") as PackedScene  # viva toda la prueba, como en GameFlow.preloaded: un Environment compartido se notaría
 
 
 func _ready() -> void:
@@ -28,8 +29,12 @@ func _ready() -> void:
 		_zoom_paths.clear()
 		_credits = false
 		ConsequenceManager.ending = ending
-		var dawn: Node = (load("res://scenes/Dawn.tscn") as PackedScene).instantiate()
+		var dawn: Node = _dawn_scene.instantiate()
 		add_child(dawn)
+		var fog: float = (dawn.get_node("WorldEnvironment") as WorldEnvironment).environment.fog_density
+		var fog_wanted: float = dawn.STRIKE_FOG if ending == "END_APAGADA" else 0.0065
+		if not is_equal_approx(fog, fog_wanted):
+			return _fail("%s: la niebla debía ser %.4f y es %.4f (¿heredada del final anterior?)" % [ending, fog_wanted, fog])
 
 		var suffix: String = ending.trim_prefix("END_")
 		var worth_checked := false

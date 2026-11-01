@@ -15,6 +15,8 @@ func _ready() -> void:
 	var vehicle := "taxi"
 	var early := false
 	var seats := false
+	var billboard := false
+	var posters := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.get_slice("=", 1)
@@ -24,6 +26,10 @@ func _ready() -> void:
 			early = true
 		elif arg == "--seats":
 			seats = true
+		elif arg == "--billboard":
+			billboard = true
+		elif arg == "--posters":
+			posters = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	RaceSave.path = "user://shot_race_progress.cfg"
 	RaceSave.dev_unlocked = true
@@ -37,6 +43,14 @@ func _ready() -> void:
 	level._reset_race()
 	await _frames(40)
 	_shot("1_select")
+	if posters:
+		await _poster_shots(level)
+		get_tree().quit()
+		return
+	if billboard:
+		await _billboard_shots(level)
+		get_tree().quit()
+		return
 	if seats:
 		await _seat_shots(level)
 		get_tree().quit()
@@ -79,6 +93,51 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Los afiches chicha del muro: el primero de cada diseño, de cerca (3 m) y como se ve al pasar (10 m, algo de lado).
+func _poster_shots(level: Node) -> void:
+	level.ui.visible = false
+	var cam := Camera3D.new()
+	get_tree().root.add_child(cam)
+	cam.fov = 62.0
+	cam.make_current()
+	for design in range(1, 6):
+		var node := level.get_node_or_null("Dressing/Poster%d" % design) as MultiMeshInstance3D
+		if node == null:
+			continue
+		var t: Transform3D = node.multimesh.get_instance_transform(0)
+		var normal := t.basis.z.normalized()
+		for dist in [3.0, 10.0]:
+			cam.global_position = t.origin + normal * dist + t.basis.x.normalized() * dist * 0.35 + Vector3(0, 0.3, 0)
+			cam.look_at(t.origin, Vector3.UP)
+			await _frames(6)
+			_shot("poster_%d_%d" % [design, int(dist)])
+	print("AFICHES ", level.get_node("Dressing").counts.get("Posters", 0))
+
+
+## Los carteles del circuito vistos desde la calle, como los ve el piloto (80, 45 y 20 m antes), y de cerca.
+func _billboard_shots(level: Node) -> void:
+	level.ui.visible = false
+	var track: RefCounted = level.track
+	var cam := Camera3D.new()
+	get_tree().root.add_child(cam)
+	cam.fov = 62.0
+	cam.make_current()
+	for index in level.get_node("Scenery").billboards_built:
+		var dist: float = float(level.get_node("Scenery").BILLBOARD_AT[index]) * track.loop_length
+		for back in [80.0, 45.0, 20.0]:
+			var p: Vector3 = track.position_at_loop(dist - back)
+			var ahead: Vector3 = track.position_at_loop(dist - back + 12.0)
+			cam.global_position = p + Vector3(0, 1.6, 0)
+			cam.look_at(ahead + Vector3(0, 2.2, 0), Vector3.UP)
+			await _frames(6)
+			_shot("billboard_%d_%d" % [index, int(back)])
+		var board := level.get_node("Scenery/Billboard%d" % index) as Node3D
+		cam.global_position = board.global_position + board.global_transform.basis.z * 13.0 + Vector3(0, -2.0, 0)
+		cam.look_at(board.global_position, Vector3.UP)
+		await _frames(6)
+		_shot("billboard_%d_cerca" % index)
+
+
 func _seat_shots(level: Node) -> void:
 	level.ui.visible = false
 	var light := DirectionalLight3D.new()
@@ -96,6 +155,7 @@ func _seat_shots(level: Node) -> void:
 		for who: String in level.DRIVER_ORDER:
 			level.driver = who
 			level.apply_vehicle(vehicle_id)
+			level._driver.visible = true  # en la selección el piloto va oculto
 			level._reset_race()
 			await _frames(12)
 			var seat: Vector3 = level.car.to_global(level.VEHICLES[vehicle_id]["seat"])

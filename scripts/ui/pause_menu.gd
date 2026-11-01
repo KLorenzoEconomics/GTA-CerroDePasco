@@ -64,6 +64,7 @@ func open() -> void:
 	get_tree().paused = true
 	Engine.time_scale = 0.0
 	Sfx.set_paused(true)
+	_freeze_audio()
 	_show_main()
 	visible = true
 	opened.emit()
@@ -78,6 +79,7 @@ func close() -> void:
 	confirming = ""
 	Engine.time_scale = _prev_scale
 	get_tree().paused = _prev_paused
+	_thaw_audio()
 	Sfx.set_paused(false)
 	Sfx.play("ui_click", -8.0)
 	if _prev_mouse == Input.MOUSE_MODE_CAPTURED:
@@ -85,12 +87,38 @@ func close() -> void:
 	closed.emit()
 
 
+## Todo lo que está sonando se calla mientras dura la pausa (la voz del diálogo en curso, la música, la radio, los motores y la lluvia de la escena) y sigue por
+## donde iba al reanudar. Los subtítulos y los temporizadores del diálogo se detienen con el árbol: así la voz y el texto siguen juntos.
+var _frozen_audio: Array = []
+
+
+func _freeze_audio() -> void:
+	_frozen_audio.clear()
+	for type_name: String in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for node: Node in get_tree().root.find_children("*", type_name, true, false):
+			if node.get("playing") == true and node.get("stream_paused") == false:
+				node.set("stream_paused", true)
+				_frozen_audio.append(node)
+
+
+func _thaw_audio() -> void:
+	for node: Variant in _frozen_audio:
+		if is_instance_valid(node):
+			(node as Node).set("stream_paused", false)
+	_frozen_audio.clear()
+	GameSettings.sync_music_mute()  # la radio pudo apagarse en OPCIONES durante la pausa
+
+
 func _input(event: InputEvent) -> void:
+	if is_open and GameFlow.is_fullscreen_shortcut(event):
+		GameFlow.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if not is_open or not event.is_action_pressed("ui_cancel"):
 		return
-	get_viewport().set_input_as_handled()
 	if _options != null:
-		return  # Esc lo cierra el propio panel de opciones
+		return  # Esc lo cierra el propio panel de opciones (en su _unhandled_input: aquí no se marca como atendida)
+	get_viewport().set_input_as_handled()
 	if confirming != "":
 		_show_main()
 	else:

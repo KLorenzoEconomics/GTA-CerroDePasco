@@ -1,5 +1,5 @@
 extends RefCounted
-## Autocomprobación del paquete (`GrandTheoryAuto_CerroDePasco.exe --selfcheck --windowed`): comprueba que el juego exportado trae lo que necesita
+## Autocomprobación del paquete (`GrandTheoryAuto_CerroDePasco.exe --selfcheck -- --windowed`): comprueba que el juego exportado trae lo que necesita
 ## (escenas, modelos, voces vigentes de cada línea, retratos, portadas, fuentes, videos, efectos y música) y deja el resultado en
 ## user://selfcheck.txt y en la consola antes de salir (código 0 = todo bien, 1 = falta algo). Lo llama boot.gd; no hace nada sin la bandera.
 

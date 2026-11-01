@@ -2,7 +2,8 @@ extends Control
 ## OPCIONES del menú principal (se arma por código; lo abre main_menu.gd sobre el video de fondo).
 ##   CONTROLES     los controles del juego a pie y manejando, con las teclas que el jugador tiene ahora;
 ##   SENSIBILIDAD  la del ratón a pie y la de la cámara al manejar (deslizadores, se aplican al instante);
-##   AUDIO         volumen general, música, voces y efectos / ambiente (deslizadores, se aplican al instante);
+##   PANTALLA      modo (pantalla completa o ventana), resolución y escala 3D (se aplican al instante);
+##   AUDIO        volumen general, música, voces y efectos / ambiente (deslizadores, se aplican al instante);
 ##   BOTONES       cambiar la tecla de cada acción (clic y pulsar la nueva; Esc cancela; si la tecla ya la usaba otra acción, se intercambian).
 ## Se guardan en user://settings.cfg (GameSettings). Teclado: ↑ ↓ para elegir, ← → para ajustar o cambiar de pestaña, Enter confirma,
 ## Esc vuelve. El estilo es el del kit de la interfaz (reference/ui/): panel oscuro, filete rojo, rótulos en mayúsculas con espaciado.
@@ -11,7 +12,7 @@ signal closed
 
 const AssetFolder := preload("res://scripts/asset_folder.gd")
 
-const TABS := ["CONTROLES", "SENSIBILIDAD", "AUDIO", "BOTONES"]
+const TABS := ["CONTROLES", "SENSIBILIDAD", "PANTALLA", "AUDIO", "BOTONES"]
 const PANEL_SIZE := Vector2(860.0, 560.0)
 const CHIP_BG := Color("1b1c26")
 const CHIP_BORDER := Color("454858")
@@ -24,6 +25,9 @@ var _tab_buttons: Array[Button] = []
 var _content: VBoxContainer
 var _footer: Label
 var _key_buttons := {}
+var _mode_option: OptionButton
+var _resolution_option: OptionButton
+var _display_note: Label
 ## Muestras que suenan al mover un deslizador de AUDIO: capa ("voice", "music", "effects") -> reproductores. Sin ventana (pruebas) no suenan.
 var samples_enabled := DisplayServer.get_name() != "headless"
 var _samples := {}
@@ -80,10 +84,10 @@ func _ready() -> void:
 	for i in TABS.size():
 		var button := Button.new()
 		button.text = TABS[i]
-		button.flat = true
 		button.focus_mode = Control.FOCUS_ALL
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.custom_minimum_size = Vector2(180, 38)
+		button.custom_minimum_size = Vector2(0, 38)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(show_tab.bind(i))
 		tabs.add_child(button)
 		_tab_buttons.append(button)
@@ -95,7 +99,7 @@ func _ready() -> void:
 	_content = VBoxContainer.new()
 	_content.name = "Content"
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_content.custom_minimum_size = Vector2(0, 392)  # las tres pestañas ocupan lo mismo: el panel no salta al cambiar
+	_content.custom_minimum_size = Vector2(0, 392)  # las pestañas ocupan casi lo mismo: el panel apenas salta al cambiar
 	_content.add_theme_constant_override("separation", 10)
 	column.add_child(_content)
 
@@ -113,6 +117,7 @@ func _ready() -> void:
 	back.pressed.connect(close)
 	bottom.add_child(back)
 
+	get_window().size_changed.connect(_refresh_display, CONNECT_DEFERRED)  # F11 o la ventana arrastrada con esta pestaña abierta
 	show_tab(0)
 
 
@@ -127,14 +132,19 @@ func show_tab(index: int) -> void:
 		_content.remove_child(child)
 		child.queue_free()
 	_key_buttons.clear()
-	match tab:
-		0:
+	_mode_option = null
+	_resolution_option = null
+	_display_note = null
+	match TABS[tab]:
+		"CONTROLES":
 			_build_controls()
-		1:
+		"SENSIBILIDAD":
 			_build_sensitivity()
-		2:
+		"PANTALLA":
+			_build_display()
+		"AUDIO":
 			_build_audio()
-		3:
+		"BOTONES":
 			_build_buttons()
 
 
@@ -162,6 +172,11 @@ func _flat_button(text: String, width: float) -> Button:
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.custom_minimum_size = Vector2(width, 36)
+	_style_flat(button)
+	return button
+
+
+func _style_flat(button: Button) -> void:
 	var normal := UiStyle.box(Color(1, 1, 1, 0.07), Color(0, 0, 0, 0), 0, Vector4(14, 4, 14, 4))
 	normal.border_color = Color(1, 1, 1, 0.2)
 	normal.border_width_bottom = 1
@@ -179,7 +194,6 @@ func _flat_button(text: String, width: float) -> Button:
 	button.add_theme_stylebox_override("pressed", hot)
 	button.add_theme_stylebox_override("focus", hot)
 	UiStyle.style(button, UiStyle.cond_bold(2.0), 18, UiStyle.WHITE, 0)
-	return button
 
 
 func _section(text: String) -> Label:
@@ -290,9 +304,111 @@ func _build_sensitivity() -> void:
 	reset.pressed.connect(func() -> void:
 		GameSettings.set_look_scale(1.0)
 		GameSettings.set_drive_scale(1.0)
-		show_tab(1))
+		show_tab(tab))
 	_content.add_child(reset)
 	(_content.get_node("look") as Control).get_node("Slider").grab_focus()
+
+
+# ---------- PANTALLA ----------
+
+func _build_display() -> void:
+	_content.add_child(_section("PANTALLA"))
+	_mode_option = _choice_row("window_mode", "Modo", _on_mode_chosen)
+	_resolution_option = _choice_row("resolution", "Resolución", _on_resolution_chosen)
+	_content.add_child(_section("CALIDAD"))
+	_content.add_child(_slider_row("render_scale", "Escala 3D", GameSettings.render_scale(), func(value: float) -> void:
+		GameSettings.set_render_scale(value)
+		_refresh_display(), GameSettings.RENDER_SCALE_MIN, GameSettings.RENDER_SCALE_MAX, 0.05, true))
+	_display_note = Label.new()
+	_display_note.name = "DisplayNote"
+	_display_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.style(_display_note, UiStyle.body(), 16, UiStyle.CAPTION, 0)
+	_content.add_child(_display_note)
+	var reset := _flat_button("RESTABLECER", 170)
+	reset.name = "ResetDisplay"
+	reset.pressed.connect(func() -> void:
+		GameSettings.reset_display()
+		show_tab(tab))
+	_content.add_child(reset)
+	_refresh_display()
+	_mode_option.grab_focus()
+
+
+## Pone en la pestaña lo que vale ahora: F11 o una ventana arrastrada también pasan por aquí.
+func _refresh_display() -> void:
+	if _mode_option == null:
+		return
+	var can_change := GameSettings.can_change_window()
+	_mode_option.disabled = not can_change
+	_mode_option.clear()
+	for i in GameSettings.WINDOW_MODES.size():
+		var entry: Dictionary = GameSettings.WINDOW_MODES[i]
+		_mode_option.add_item(entry["label"], i)
+		if entry["id"] == GameSettings.window_mode():
+			_mode_option.select(i)
+	_resolution_option.disabled = not can_change
+	_resolution_option.clear()
+	var options := GameSettings.resolutions()
+	var native := GameSettings.display_area(true)
+	for i in options.size():
+		_resolution_option.add_item("%d × %d%s" % [options[i].x, options[i].y, "  (nativa)" if options[i] == native else ""], i)
+		if options[i] == GameSettings.resolution():
+			_resolution_option.select(i)
+	var size_3d := GameSettings.render_size()
+	var note := "El mundo 3D se dibuja a %d × %d. " % [size_3d.x, size_3d.y]
+	if not can_change:
+		note += "Dentro del editor de Godot la ventana no se puede cambiar: el modo y la resolución funcionan en el juego exportado."
+	elif GameSettings.is_fullscreen():
+		note += "La resolución no cambia la del monitor: la interfaz sigue nítida y bajarla hace el juego más fluido."
+	else:
+		note += "La resolución es el tamaño de la ventana."
+	_display_note.text = note + " Con menos escala 3D corre mejor; con 100 % se ve más nítido."
+
+
+func _on_mode_chosen(index: int) -> void:
+	GameSettings.set_window_mode(GameSettings.WINDOW_MODES[index]["id"])
+	_refresh_display()
+
+
+func _on_resolution_chosen(index: int) -> void:
+	GameSettings.set_resolution(GameSettings.resolutions()[index])
+	_refresh_display()
+
+
+## Fila "texto ........ [lista desplegable]": al elegir se aplica y se guarda.
+func _choice_row(id: String, text: String, on_chosen: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	row.name = id
+	row.add_theme_constant_override("separation", 16)
+	row.custom_minimum_size = Vector2(0, 48)
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size = Vector2(220, 0)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.style(label, UiStyle.semi(), 20, UiStyle.WHITE, 0)
+	row.add_child(label)
+	var option := OptionButton.new()
+	option.name = "Choice"
+	option.focus_mode = Control.FOCUS_ALL
+	option.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	option.custom_minimum_size = Vector2(340, 38)
+	option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	option.fit_to_longest_item = false
+	_style_flat(option)
+	option.add_theme_color_override("font_disabled_color", UiStyle.CAPTION)
+	var popup := option.get_popup()
+	popup.add_theme_stylebox_override("panel", UiStyle.box(Color(0.058, 0.063, 0.086, 0.98), Color(0, 0, 0, 0), 0, Vector4(6, 6, 6, 6)))
+	popup.add_theme_stylebox_override("hover", UiStyle.box(Color(0.9, 0.11, 0.2, 0.32), Color(0, 0, 0, 0), 0, Vector4(8, 4, 8, 4)))
+	popup.add_theme_font_override("font", UiStyle.semi())
+	popup.add_theme_font_size_override("font_size", 18)
+	popup.add_theme_color_override("font_color", Color(0.9, 0.9, 0.94))
+	popup.add_theme_color_override("font_hover_color", UiStyle.WHITE)
+	option.item_selected.connect(func(index: int) -> void:
+		on_chosen.call(index)
+		Sfx.play("ui_tick", -8.0))
+	row.add_child(option)
+	_content.add_child(row)
+	return option
 
 
 # ---------- AUDIO ----------
@@ -308,6 +424,11 @@ func _build_audio() -> void:
 			GameSettings.set_audio_level(value, id)
 			play_sample(id)
 		_content.add_child(_slider_row("audio_" + id, str(entry[1]), GameSettings.audio_level(id), setter, 0.0, 1.0, 0.05, true))
+	_content.add_child(_section("RADIO Y COMENTARIOS"))
+	_content.add_child(_toggle_row("radio_toggle", "Radio y música", GameSettings.radio_enabled(), GameSettings.set_radio_enabled,
+		"Apágala para poner tu propia música"))
+	_content.add_child(_toggle_row("chatter_toggle", "Comentarios al manejar", GameSettings.chatter_enabled(), GameSettings.set_chatter_enabled,
+		"Wilmer en el taxi y los pilotos en VUELTA AL TAJO"))
 	var note := Label.new()
 	note.text = "100 % es el volumen de fábrica. Al mover un deslizador suena una muestra para que oigas cuánto baja o sube. Se aplica al instante y se guarda solo."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -317,7 +438,7 @@ func _build_audio() -> void:
 	reset.name = "ResetAudio"
 	reset.pressed.connect(func() -> void:
 		GameSettings.reset_audio()
-		show_tab(2))
+		show_tab(tab))
 	_content.add_child(reset)
 	(_content.get_node("audio_master") as Control).get_node("Slider").grab_focus()
 
@@ -437,6 +558,42 @@ func _exit_tree() -> void:
 	_release_samples()
 
 
+## Fila "texto ........ [ACTIVADA]": un botón que se enciende y se apaga (y guarda al instante) con una línea de ayuda a la derecha.
+func _toggle_row(id: String, text: String, value: bool, setter: Callable, help: String) -> Control:
+	var row := HBoxContainer.new()
+	row.name = id
+	row.add_theme_constant_override("separation", 16)
+	row.custom_minimum_size = Vector2(0, 48)
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size = Vector2(220, 0)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiStyle.style(label, UiStyle.semi(), 20, UiStyle.WHITE, 0)
+	row.add_child(label)
+	var button := _flat_button("", 190)
+	button.name = "Toggle"
+	button.toggle_mode = true
+	button.button_pressed = value
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var refresh := func(on: bool) -> void:
+		button.text = "ACTIVADA" if on else "DESACTIVADA"
+		button.add_theme_color_override("font_color", UiStyle.WHITE if on else Color(0.72, 0.74, 0.8))
+	refresh.call(value)
+	button.toggled.connect(func(on: bool) -> void:
+		setter.call(on)
+		refresh.call(on)
+		Sfx.play("ui_tick", -8.0))
+	row.add_child(button)
+	var note := Label.new()
+	note.text = help
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.style(note, UiStyle.body(), 16, UiStyle.CAPTION, 0)
+	row.add_child(note)
+	return row
+
+
 func _slider_row(id: String, text: String, value: float, setter: Callable, min_value := GameSettings.LOOK_MIN, max_value := GameSettings.LOOK_MAX,
 		step := 0.05, percent := false) -> Control:
 	var row := HBoxContainer.new()
@@ -511,7 +668,7 @@ func _build_buttons() -> void:
 	reset.name = "ResetKeys"
 	reset.pressed.connect(func() -> void:
 		GameSettings.reset_bindings()
-		show_tab(2))
+		show_tab(tab))
 	_content.add_child(reset)
 	(_key_buttons[GameSettings.REBINDABLE[0]["id"]] as Button).grab_focus()
 

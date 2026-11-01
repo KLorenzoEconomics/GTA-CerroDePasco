@@ -18,6 +18,7 @@ CÓMO EMPEZAR
 1. Descomprime la carpeta (no lo ejecutes desde dentro del .zip).
 2. Abre GrandTheoryAuto_CerroDePasco.exe. Arranca a pantalla completa.
 3. F11 (o Alt+Enter) alterna entre pantalla completa y ventana. Esc abre la pausa (reanudar, opciones, menú principal, salir).
+4. Si va lento o quieres verlo más nítido: OPCIONES > PANTALLA (modo, resolución y escala 3D).
 
 
 CONTROLES (se pueden cambiar en OPCIONES > BOTONES)
@@ -51,9 +52,9 @@ Para empezar de cero borra progress.cfg y settings.cfg de esa carpeta.
 
 
 SI ALGO FALLA
-- Va lento: actualiza los controladores de la tarjeta gráfica. Como último recurso abre el juego con el modo de compatibilidad
+- Va lento: baja la resolución o la escala 3D en OPCIONES > PANTALLA y actualiza los controladores de la tarjeta gráfica. Como último recurso abre el juego con el modo de compatibilidad
   (crea un acceso directo y añade al final del destino):  --rendering-method gl_compatibility
-- Quieres jugar en ventana: añade  --windowed  al acceso directo.
+- Quieres jugar en ventana: pulsa F11 o elige Ventana en OPCIONES > PANTALLA (queda guardado).
 - No hay sonido: revisa el dispositivo de salida de Windows y vuelve a abrir el juego.
 - El antivirus bloquea el .exe: es un ejecutable nuevo sin firma digital; permítelo desde la advertencia de Windows.
 

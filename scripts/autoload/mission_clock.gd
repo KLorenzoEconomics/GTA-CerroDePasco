@@ -41,6 +41,8 @@ var _start_minutes := float(START_MINUTES)
 var _warned := false
 var _passed := false
 var _midnight := false
+var _catchup_left := 0.0
+var _catchup_rate := 0.0
 
 
 func _ready() -> void:
@@ -57,8 +59,33 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if running and not hold:
-		advance(delta * time_scale / 60.0)
+	if hold:
+		return
+	var extra := 0.0
+	if _catchup_left > 0.0:  # el tiempo que "se fue" esperando: el reloj corre más rápido unos segundos, sin saltos (también parado: tras hablar con Lourdes ya es NEGOTIATION)
+		extra = minf(_catchup_rate * delta, _catchup_left)
+		_catchup_left -= extra
+	var flowing := delta * time_scale / 60.0 if running else 0.0
+	if flowing + extra > 0.0:
+		advance(flowing + extra)
+
+
+## Hace correr el reloj `minutes_to_add` minutos de juego de más a lo largo de `seconds` segundos reales (Lourdes se cansó de esperar y subió sola: pasó
+## un rato y el reloj lo refleja de a poco). Nunca lo lleva solo hasta el límite: se queda un minuto antes de las 10:30 p.m. como mucho.
+func catch_up(minutes_to_add: float, seconds: float) -> void:
+	var room := maxf(float(DEADLINE_MINUTES) - 1.0 - minutes - _catchup_left, 0.0)
+	var amount := minf(minutes_to_add, room)
+	if amount <= 0.0 or seconds <= 0.0:
+		return
+	_catchup_left += amount
+	_catchup_rate = _catchup_left / seconds
+
+
+## Nash entró a la sala: lo que faltaba por ponerse al día cae ahora, y allá adentro el reloj queda quieto.
+func finish_catch_up() -> void:
+	if _catchup_left > 0.0:
+		advance(_catchup_left)
+		_catchup_left = 0.0
 
 
 ## Avanza el reloj `delta_minutes` minutos de juego (también lo usan las pruebas).
@@ -88,6 +115,7 @@ func reset() -> void:
 	settled = false
 	hold = false
 	running = false
+	_catchup_left = 0.0
 	minutes = _start_minutes
 	clock_changed.emit(minutes)
 
@@ -125,3 +153,5 @@ func _on_state_changed(new_state: int, _old_state: int) -> void:
 	if new_state == GameFlow.State.ENDING:
 		settled = true
 	running = new_state == GameFlow.State.TERMINAL or new_state == GameFlow.State.TAXI or new_state == GameFlow.State.PARAGSHA or new_state == GameFlow.State.ENDING
+	if not running:
+		_catchup_left = 0.0  # lo que faltaba se pierde: al reanudar tras la reunión el reloj no salta

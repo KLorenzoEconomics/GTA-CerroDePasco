@@ -326,6 +326,11 @@ func _on_blocked_by_player(car: Node3D) -> void:
 			car.retry_complaint(maxf(CRUZA_COOLDOWN - (now - _cruza_last), 0.0) + 0.3)  # el reclamo no se pierde: reintenta apenas se pueda
 		return
 	var speaker := "COBRADOR_BUS" if str(car.get_meta("kind", "car")) == "bus" else "CHOFER"
+	_say_cruza(speaker, car.global_position, int(car.get("complaints")) > 1)  # ya le reclamó y Nash sigue ahí: bocinazo largo
+
+
+## Reproduce un reclamo (`speaker`: CHOFER o COBRADOR_BUS) con su bocinazo desde `at`; false si no hay frases de ese hablante.
+func _say_cruza(speaker: String, at: Vector3, insisting: bool) -> bool:
 	var options: Array[String] = []
 	var i := 1
 	while DialogueManager.has_node_id("TERM_CRUZA_%02d" % i):
@@ -334,13 +339,48 @@ func _on_blocked_by_player(car: Node3D) -> void:
 			options.append("TERM_CRUZA_%02d" % i)
 		i += 1
 	if options.is_empty():
-		return
-	_cruza_last = now
+		return false
+	_cruza_last = Time.get_ticks_msec() / 1000.0
 	var pick: String = options[int(_cruza_next[speaker]) % options.size()]
 	_cruza_next[speaker] = int(_cruza_next[speaker]) + 1
-	var insisting := int(car.get("complaints")) > 1  # ya le reclamó y Nash sigue ahí: bocinazo largo
-	Sfx.play_3d("horn_long" if insisting else "horn", car.global_position, -2.0 if insisting else -3.0, randf_range(0.92, 1.05), 60.0)
+	Sfx.play_3d("horn_long" if insisting else "horn", at, -2.0 if insisting else -3.0, randf_range(0.92, 1.05), 60.0)
 	DialogueManager.play_node(pick)
+	return true
+
+
+## Los buses estacionados del patio (con la trompa al patio): si Nash se queda plantado delante, su cobrador le reclama con las mismas voces que
+## los buses de la avenida (COBRADOR_BUS de TERM_CRUZA_*). Un cronómetro por bus: a `PARKED_BLOCK_AFTER` s el primer reclamo y luego cada
+## `PARKED_BLOCK_EVERY` s mientras siga ahí.
+const PARKED_BUSES := ["BusNW1", "BusNW2", "BusW3"]
+const PARKED_BUS_HALF_LENGTH := 5.75
+const PARKED_BLOCK_AFTER := 1.1
+const PARKED_BLOCK_EVERY := 5.5
+const PARKED_ZONE_DEPTH := 4.5  # hasta dónde delante de la trompa cuenta como "plantado delante"
+var _parked_state := {}  # nombre del bus -> {"time": s plantado, "complaints": reclamos hechos}
+
+
+func _update_parked_buses(delta: float) -> void:
+	if not arrival_done or _player == null:
+		return
+	for bus_name: String in PARKED_BUSES:
+		var bus := get_node_or_null(bus_name) as Node3D
+		if bus == null:
+			continue
+		var state: Dictionary = _parked_state.get(bus_name, {"time": 0.0, "complaints": 0})
+		var local: Vector3 = bus.global_transform.affine_inverse() * _player.global_position
+		var in_front := absf(local.x) < 2.6 and local.z < -PARKED_BUS_HALF_LENGTH + 0.3 and local.z > -PARKED_BUS_HALF_LENGTH - PARKED_ZONE_DEPTH
+		if not in_front:
+			state["time"] = 0.0
+			state["complaints"] = 0
+			_parked_state[bus_name] = state
+			continue
+		state["time"] = float(state["time"]) + delta
+		var due: float = PARKED_BLOCK_AFTER + int(state["complaints"]) * PARKED_BLOCK_EVERY
+		var now := Time.get_ticks_msec() / 1000.0
+		if float(state["time"]) >= due and now - _cruza_last >= CRUZA_COOLDOWN and not DialogueManager.is_playing() and not GameFlow.is_player_locked():
+			state["complaints"] = int(state["complaints"]) + 1
+			_say_cruza("COBRADOR_BUS", bus.global_position + Vector3(0.0, 1.5, 0.0), int(state["complaints"]) > 1)
+		_parked_state[bus_name] = state
 
 
 ## La avenida sube al oeste desde x = -40 con un quiebre (TerminalTown.grade): la curva del tráfico, con puntos cada 8 m, redondeaba
@@ -391,8 +431,10 @@ func _ticket_radio() -> void:
 	radio.max_distance = 22.0
 	radio.attenuation_filter_cutoff_hz = 3500.0  # de lejos suena apagada, como una radio de verdad
 	radio.bus = Sfx.BUS_AMBIENT
+	radio.add_to_group(GameSettings.RADIO_GROUP)  # "Radio y música" de OPCIONES la pausa
 	office.add_child(radio)
 	radio.play(randf() * 60.0)
+	GameSettings.sync_music_mute()
 
 
 ## La feria del pasaje del norte tiene su parlante: la misma cumbia que pone Wilmer en el taxi (radio PASCO CHICHA,
@@ -407,6 +449,7 @@ func _market_cumbia() -> void:
 	if path == "" or DisplayServer.get_name() == "headless":
 		return
 	_ensure_market_bus()
+	GameSettings.sync_music_mute()
 	var speaker := Node3D.new()
 	speaker.name = "MarketSpeaker"
 	add_child(speaker)
@@ -479,6 +522,7 @@ func _wait_free(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_return_cooldown = maxf(_return_cooldown - delta, 0.0)
+	_update_parked_buses(delta)
 	if _dolly:
 		_dolly_time += delta
 		var t := smoothstep(0.0, 1.0, clampf(_dolly_time / maxf(_dolly_len, 0.01), 0.0, 1.0))
