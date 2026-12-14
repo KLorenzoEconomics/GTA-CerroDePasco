@@ -123,6 +123,14 @@ var ui: CanvasLayer
 @onready var _ghost: Node3D = $Ghost
 
 
+func _enter_tree() -> void:
+	GameSettings.set_race_scope(true)  # antes de armar la pantalla: sus interruptores son los de la carrera
+
+
+func _exit_tree() -> void:
+	GameSettings.set_race_scope(false)
+
+
 func _ready() -> void:
 	process_physics_priority = 100  # después del auto: lee su `s` ya actualizado en este paso
 	super._ready()

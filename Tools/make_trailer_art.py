@@ -3,7 +3,7 @@
     python Tools/make_trailer_art.py --still          # solo la carátula final (build/trailer/art/cover.png)
     python Tools/make_trailer_art.py                  # además, los fotogramas de la cuadrícula animada y las tarjetas
 
-Salida en build/trailer/art/. Usa solo el arte del juego (assets/ui/menu y reference/ui/Portada Grand Theory Auto).
+Salida en build/trailer/art/. Usa solo el arte del juego (assets/ui/menu, reference/ui/Portada Grand Theory Auto y reference/ui/trailer_art).
 """
 import argparse
 import math
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "trailer" / "art"
 REF = ROOT / "reference" / "ui" / "Portada Grand Theory Auto" / "assets"
 MENU = ROOT / "assets" / "ui" / "menu"
+TRAILER = ROOT / "reference" / "ui" / "trailer_art"
 BOLD = str(ROOT / "assets" / "fonts" / "BarlowCondensed-Bold.ttf")
 SEMI = str(ROOT / "assets" / "fonts" / "BarlowCondensed-SemiBold.ttf")
 W, H = 1920, 1080
@@ -26,14 +27,25 @@ GUTTER = 9
 PANELS = [
     ("nash", MENU / "nash.png", (2560, 250, 3760, 1900), (0, 0, 520, 716)),
     ("wilmer", REF / "wilmer.jpg", (250, 150, 1290, 768), (529, 0, 1169, 379)),
-    ("lucia", REF / "lucia-full.png", (240, 0, 790, 721), (1178, 0, 1600, 553)),
-    ("valdivia", REF / "ricardo.jpg", (190, 40, 760, 768), (1609, 0, 1920, 397)),
-    ("lourdes", MENU / "lourdes.png", (2350, 260, 3650, 1720), (1609, 406, 1920, 716)),
-    ("estatua", REF / "fondo-ciudad.png", (640, 0, 1180, 470), (0, 725, 411, 1080)),
-    ("plaza", REF / "fondo-ciudad.png", (0, 620, 620, 937), (1178, 562, 1600, 716)),
+    ("lucia", REF / "lucia-full.png", (250, 0, 730, 721), (1178, 0, 1640, 716)),
+    ("valdivia", TRAILER / "valdivia.webp", (180, 230, 741, 1330), (1649, 0, 1920, 530)),
+    ("lourdes", TRAILER / "lourdes_torre.webp", (230, 240, 730, 1240), (1649, 539, 1920, 1080)),
     ("castillo", REF / "fondo-crater.jpg", (40, 20, 860, 440), (529, 388, 1169, 716)),
+    ("maruja", TRAILER / "anticuchera.webp", (60, 30, 1000, 660), (0, 725, 520, 1080)),
+    ("colectivero", TRAILER / "colectivero.webp", (40, 120, 1000, 860), (1178, 725, 1640, 1080)),
 ]
-LOGO_BOX = (420, 716, 1920, 1080)  # el panel negro de abajo, donde va el logo
+LOGO_BOX = (529, 725, 1169, 1080)  # el panel negro de abajo, donde va el logo
+
+# Los protagonistas, uno por pulso: (nombre del archivo, imagen, recorte 16:9 de origen, nombre, cargo).
+CAST = [
+    ("nash", MENU / "nash.png", (2300, 300, 3780, 1132), "JON NASH", "EL INVERSIONISTA"),
+    ("lucia", TRAILER / "lucia_chaleco.webp", (0, 0, 1254, 705), "LUCÍA QUISPE", "SECRETARIA GENERAL DEL SINDICATO"),
+    ("wilmer", TRAILER / "wilmer_taxi.jpg", (230, 130, 1230, 692), "DON WILMER", "TAXISTA"),
+    ("valdivia", TRAILER / "valdivia.webp", (0, 250, 940, 779), "ING. VALDIVIA", "GERENTE DE OPERACIONES"),
+    ("lourdes", TRAILER / "lourdes_torre.webp", (0, 200, 1024, 776), "LOURDES CCANTO", "CONCILIADORA DEL MINISTERIO DE TRABAJO"),
+    ("maruja", TRAILER / "anticuchera.webp", (0, 30, 1024, 606), "DOÑA MARUJA", "ANTICUCHOS, CALIENTITOS"),
+]
+CAST_SCALE = 2  # el fondo se guarda al doble para que el acercamiento no tiemble
 
 
 def load_rgb(path):
@@ -164,6 +176,23 @@ def lateralus():
     frame.save(OUT / "lateralus.png")
 
 
+def cast_cards():
+    """Una imagen por protagonista (fondo que se acerca) y su rótulo aparte, para que el texto se quede quieto."""
+    for name, path, crop, title, role in CAST:
+        art = load_rgb(path).resize((W * CAST_SCALE, H * CAST_SCALE), Image.LANCZOS, box=crop)
+        art = art.filter(ImageFilter.UnsharpMask(3, 60, 2))
+        art.save(OUT / f"cast_{name}.png")
+        text = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        fade = Image.linear_gradient("L").resize((W, 420))  # sombra abajo para que el rótulo se lea sobre cualquier ilustración
+        text.paste((0, 0, 0, 215), (0, H - 420), fade)
+        draw = ImageDraw.Draw(text)
+        big = ImageFont.truetype(BOLD, 112)
+        small = ImageFont.truetype(SEMI, 44)
+        spaced_text(draw, (84, H - 232), title, big, (255, 255, 255, 255), 7)
+        spaced_text(draw, (88, H - 106), role, small, (236, 236, 240, 255), 6)
+        text.save(OUT / f"cast_{name}_text.png")
+
+
 def animate(sources, beat_frames):
     """La cuadrícula: un panel por pulso con destello y un acercamiento que se asienta; al final, el golpe del logo."""
     logo_img = scaled_logo(310)
@@ -202,6 +231,7 @@ def main():
         return
     end_card()
     lateralus()
+    cast_cards()
     card([("4,338 METROS SOBRE EL NIVEL DEL MAR", 76, True, 8)], "altura")
     card([("UNA NOCHE", 118, True, 14), ("UNA FIRMA", 118, True, 14)], "noche")
     card([("CUATRO FINALES", 124, True, 14)], "finales")

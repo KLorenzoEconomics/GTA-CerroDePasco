@@ -200,7 +200,7 @@ func _build_select() -> void:
 	var toggles := HBoxContainer.new()
 	toggles.add_theme_constant_override("separation", 12)
 	column.add_child(toggles)
-	_radio_toggle = _toggle(toggles, "RADIO Y MÚSICA", GameSettings.radio_enabled, GameSettings.set_radio_enabled)
+	_radio_toggle = _toggle(toggles, "RADIO", GameSettings.radio_enabled, GameSettings.set_radio_enabled)
 	_chatter_toggle = _toggle(toggles, "COMENTARIOS", GameSettings.chatter_enabled, GameSettings.set_chatter_enabled)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
@@ -230,7 +230,7 @@ func _toggle(parent: Control, text: String, getter: Callable, setter: Callable) 
 func sync_toggles() -> void:
 	_radio_toggle.set_pressed_no_signal(GameSettings.radio_enabled())
 	_chatter_toggle.set_pressed_no_signal(GameSettings.chatter_enabled())
-	_radio_toggle.text = "RADIO Y MÚSICA: %s" % ("SÍ" if _radio_toggle.button_pressed else "NO")
+	_radio_toggle.text = "RADIO: %s" % ("SÍ" if _radio_toggle.button_pressed else "NO")
 	_chatter_toggle.text = "COMENTARIOS: %s" % ("SÍ" if _chatter_toggle.button_pressed else "NO")
 
 

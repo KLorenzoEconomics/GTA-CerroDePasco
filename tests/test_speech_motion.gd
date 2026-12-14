@@ -35,6 +35,8 @@ func _ready() -> void:
 	DialogueManager.play_node("SALA_01")
 	var peak := 0.0
 	var max_swing := 0.0
+	var ear_gap := INF
+	var left_hand := skeleton.find_bone("mixamorig_LeftHand")
 	var seen_pulse := false
 	var t := 0.0
 	while t < 2.5:
@@ -42,7 +44,10 @@ func _ready() -> void:
 		t += get_process_delta_time()
 		peak = maxf(peak, model.talk_motion)
 		if model._animated.has(head):  # lo que se añade a la pose animada, no lo que ya hace la animación
-			max_swing = maxf(max_swing, (model._animated[head] as Quaternion).angle_to(skeleton.get_bone_pose_rotation(head)))
+			max_swing = maxf(max_swing, (model._animated[head] as Quaternion).angle_to(model._written[head]))
+		if t > 1.0:  # al teléfono la muñeca está junto a la oreja (la animación la dejaba detrás de la cabeza)
+			var from_hand := skeleton.global_transform * skeleton.get_bone_global_pose(left_hand).origin
+			ear_gap = minf(ear_gap, from_hand.distance_to(skeleton.global_transform * skeleton.get_bone_global_pose(head).origin))
 		var frame := GameFlow.get_node("Subtitles").get_node("%PortraitFrame") as Control
 		if frame.scale.x > 1.01:
 			seen_pulse = true
@@ -50,6 +55,8 @@ func _ready() -> void:
 		return _fail("mientras habla la cabeza debía moverse con la voz (movimiento máximo %.3f)" % peak)
 	if max_swing < 0.01 or max_swing > 0.3:
 		return _fail("el giro de la cabeza debía ser sutil (máx %.3f rad)" % max_swing)
+	if ear_gap > 0.25:
+		return _fail("al teléfono la mano de Valdivia debía estar junto a la cabeza (a %.2f m)" % ear_gap)
 	if not seen_pulse:
 		return _fail("el retrato del subtítulo debía latir con la voz")
 

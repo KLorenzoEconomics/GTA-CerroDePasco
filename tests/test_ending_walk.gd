@@ -133,23 +133,14 @@ func _ready() -> void:
 	Cheats.cafe_unlocked = false
 	if not await _until(func() -> bool: return tajo.ignited, 20.0):
 		return _fail("las luces del tajo debían encenderse")
-	# El plano final: su propia cámara, Nash fuera de cuadro, la lluvia sigue a la vista y ninguna llamada puede cortar lo que viene
-	var finale_cam := get_viewport().get_camera_3d()
-	if finale_cam == null or finale_cam.name != "FinaleCam":
-		return _fail("el tajo debía encenderse en el plano final (cámara: %s)" % finale_cam)
-	if (nash.get_node("Visual") as Node3D).visible:
-		return _fail("Nash no debía verse en el plano final")
-	if (GameFlow.get_node("HUD") as CanvasLayer).visible:
-		return _fail("el plano final debía ir sin HUD")
-	if not (level.get("_player_rain") as Node3D).is_visible_in_tree():
-		return _fail("ocultar a Nash no debía apagar su lluvia en el plano final")
-	if nash.global_position.distance_to(finale_cam.global_position) > 3.0:
-		return _fail("la lluvia del plano final debía caer donde está la cámara (Nash a %.1f m)" % nash.global_position.distance_to(finale_cam.global_position))
+	# Hasta la portada se ve a Nash con la cámara del juego (sin cortes a los mineros) y ninguna llamada puede cortar lo que viene
+	if not (nash.get_node("Visual") as Node3D).visible or get_viewport().get_camera_3d() != nash.get_node("CameraYaw/CameraPitch/Arm/Camera3D"):
+		return _fail("el final debía seguir con Nash y la cámara del juego, sin otro plano")
 	Cheats.cafe_unlocked = true
 	var call_blocked := not Cheats.call_available()
 	Cheats.cafe_unlocked = false
 	if not call_blocked:
-		return _fail("durante el plano final la llamada de Lucía no debía estar disponible (cortaría la portada)")
+		return _fail("con las luces del tajo la llamada de Lucía no debía estar disponible (cortaría la portada)")
 	if not await _until(func() -> bool: return level.ending_reached_cover, 30.0):
 		return _fail("tras el tajo debía salir la portada del periódico")
 	var t_cover := _sim_time

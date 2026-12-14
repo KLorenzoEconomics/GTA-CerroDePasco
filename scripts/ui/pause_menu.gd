@@ -106,7 +106,7 @@ func _thaw_audio() -> void:
 		if is_instance_valid(node):
 			(node as Node).set("stream_paused", false)
 	_frozen_audio.clear()
-	GameSettings.sync_music_mute()  # la radio pudo apagarse en OPCIONES durante la pausa
+	GameSettings.sync_radio_mute()  # la radio pudo apagarse en OPCIONES durante la pausa
 
 
 func _input(event: InputEvent) -> void:

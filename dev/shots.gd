@@ -49,6 +49,7 @@ func _ready() -> void:
 		"pit": await _shot_pit(shot)
 		"castle": await _shot_castle(shot)
 		"lobby": await _shot_lobby(shot)
+		"lourdesescena": await _shot_lourdes_scene(shot)
 		"sala": await _shot_sala(shot)
 		"walk": await _shot_walk(shot)
 		"signs": await _shot_signs(shot)
@@ -418,7 +419,8 @@ func _shot_paragsha(_shot: String) -> void:
 	var player: Node3D = level.get_node("Player")
 	for view: Array in [["paragsha_oeste", Vector3(0, 0.1, 36), 0.85, 0.12], ["paragsha_este", Vector3(0, 0.1, 36), -0.85, 0.12],
 			["paragsha_castillo", Vector3(-10, 0.1, 30), 0.95, 0.3], ["paragsha_sur", Vector3(0, 0.1, 18), PI, 0.05],
-			["paragsha_cerca", Vector3(-26, 0.1, 30), 0.0, 0.1], ["paragsha_lobby", Vector3(0, 0.1, 14), 0.0, 0.05]]:
+			["paragsha_cerca", Vector3(-26, 0.1, 30), 0.0, 0.1], ["paragsha_lobby", Vector3(0, 0.1, 14), 0.0, 0.05],
+			["paragsha_caseta", Vector3(6.4, 0.1, 37.2), -2.45, 0.05]]:
 		_place_player(level, view[1], view[2])
 		(player.get_node("CameraYaw/CameraPitch") as Node3D).rotation.x = float(view[3])
 		await _wait(0.8)
@@ -1047,7 +1049,8 @@ func _shot_valdivia_phone(_shot: String) -> void:
 	model.set_pose(&"phone")
 	var views := [["frente", Vector3(0, 6.0, -33.7), Vector3(0, 5.85, -35.9)], ["izq", Vector3(-2.2, 6.0, -36.0), Vector3(0, 5.85, -35.9)],
 		["der", Vector3(2.2, 6.0, -36.0), Vector3(0, 5.85, -35.9)]]
-	var cam := _free_cam(level, views[0][1], views[0][2], 34.0)
+	var cam := _free_cam(level, views[0][1], views[0][2], 27.0)
+	views.append(["plano", level.VALDIVIA_CALL_SHOT["pos"], level.VALDIVIA_CALL_SHOT["look"]])
 	for t in 4:
 		await _wait(0.9)
 		for v: Array in views:
@@ -1116,6 +1119,19 @@ func _shot_lourdes_walk(_shot: String) -> void:
 	cam.look_at(Vector3(4.6, 1.2, -13.0), Vector3.UP)
 	await _wait(0.5)
 	await _snap("lourdes_fondo")
+
+
+## El recibimiento de Lourdes tal como se juega: Nash entra al lobby y sale una captura cada 1.2 s.
+func _shot_lourdes_scene(_shot: String) -> void:
+	var level := await _load_level("res://scenes/Paragsha.tscn")
+	_place_player(level, Vector3(-0.8, 0.1, 5.0), 0.0)
+	await _wait(0.4)
+	DialogueManager.play_node("PAR_LOURDES")
+	for i in 17:
+		await _wait(1.2)
+		await _snap("lourdes_escena_%02d" % i)
+	await _wait(2.0)
+	await _snap("lourdes_escena_fin")
 
 
 func _shot_lobby(_shot: String) -> void:

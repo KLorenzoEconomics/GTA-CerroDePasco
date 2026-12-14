@@ -54,6 +54,12 @@ var pairs := {}
 var authored := {}
 ## Corte seco entre hablantes (cine): sin deslizar la cámara de uno a otro; el mismo hablante seguido conserva su plano.
 var hard_cuts := false
+## Escena filmada a mano, línea por línea (el recibimiento de Lourdes): un Array por línea del nodo con sus planos en orden, y corte seco entre plano y
+## plano. Cada plano: {"pos": cámara, "look": punto de mira, "fov", "drift": movimiento lento de la cámara (m/s), "at": fracción de la línea en que entra}.
+## Manda sobre todo lo demás; las líneas que no estén aquí usan el plano de siempre.
+var scene_shots: Array = []
+## Lo que tarda la cámara en volver al juego al terminar una conversación.
+var release_seconds := RELEASE_SECONDS
 ## Hay un plano sobre alguien.
 var active := false
 var current_speaker := ""
@@ -77,6 +83,9 @@ var _releasing := false
 var _line_time := 0.0
 var _line_length := 1.0
 var _idle_frames := -1
+var _line_shots: Array = []
+var _line_index := -1
+var _shot_start := 0.0
 
 
 func _ready() -> void:
@@ -96,7 +105,9 @@ func _ready() -> void:
 		release(true)
 		allow_in_taxi = false  # los planos del taxi solo valen para su llegada
 		pairs = {}
-		shot_plan = [])
+		shot_plan = []
+		scene_shots = []
+		release_seconds = RELEASE_SECONDS)
 	set_process(false)
 
 
@@ -106,6 +117,10 @@ func _process(delta: float) -> void:
 		_idle_frames -= 1
 		if _idle_frames == 0:
 			release()
+	if active and not _line_shots.is_empty():
+		_line_time += delta
+		_play_line_shots()
+		return
 	if _glide < 1.0:
 		_glide = minf(_glide + delta / maxf(_glide_seconds, 0.01), 1.0)
 	var t := smoothstep(0.0, 1.0, _glide)
@@ -159,6 +174,12 @@ func _begin_shot(actor: Node, duration: float) -> void:
 	_line_no += 1
 	last_kind = kind
 	var speaker_id := str(actor.get("speaker_id"))
+	if not _line_shots.is_empty():
+		current_speaker = ""  # lo filmado se acabó: el plano que sigue entra con su corte, aunque hable el mismo
+	_line_shots = []
+	if _line_no <= scene_shots.size():
+		_start_line_shots(scene_shots[_line_no - 1], speaker_id, duration)
+		return
 	if authored.has(speaker_id):
 		_authored_shot(actor, speaker_id, duration)
 		return
@@ -257,9 +278,47 @@ func _authored_shot(actor: Node, speaker_id: String, duration: float) -> void:
 	set_process(true)
 
 
+## Empieza los planos filmados de una línea (`scene_shots`).
+func _start_line_shots(line_shots: Array, speaker_id: String, duration: float) -> void:
+	if not active:
+		var game_cam := get_viewport().get_camera_3d()
+		if game_cam == _cam or game_cam == null:
+			return
+		_prev = game_cam
+		_prev_fov = game_cam.fov
+		_cam.make_current()
+		active = true
+		GameFlow.focus_lock = true
+	_releasing = false
+	_line_shots = line_shots
+	_line_index = -1
+	_line_time = 0.0
+	_line_length = duration
+	last_kind = "scene"
+	last_was_shoulder = false
+	current_speaker = speaker_id
+	_play_line_shots()
+	set_process(true)
+
+
+## Corta al plano que toca en este momento de la línea y mueve la cámara; el movimiento no se detiene en la pausa tras la línea.
+func _play_line_shots() -> void:
+	var next := _line_index + 1
+	if next < _line_shots.size() and _line_time >= float((_line_shots[next] as Dictionary).get("at", 0.0)) * _line_length:
+		_line_index = next
+		_shot_start = _line_time
+		_shot_fov = float((_line_shots[next] as Dictionary).get("fov", FOCUS_FOV))
+		_cam.fov = _shot_fov
+		shots += 1
+	var shot: Dictionary = _line_shots[_line_index]
+	var pos: Vector3 = (shot["pos"] as Vector3) + (shot.get("drift", Vector3.ZERO) as Vector3) * (_line_time - _shot_start)
+	_cam.global_transform = Transform3D(Basis.looking_at(((shot["look"] as Vector3) - pos).normalized(), Vector3.UP), pos)
+
+
 ## Vuelve a la cámara del juego (de golpe o con un deslizamiento corto).
 func release(instant := false) -> void:
 	_idle_frames = -1
+	_line_shots = []
 	if not active:
 		return
 	active = false
@@ -272,12 +331,13 @@ func release(instant := false) -> void:
 	_from = _cam.global_transform
 	_to = _prev.global_transform
 	_glide = 0.0
-	_glide_seconds = RELEASE_SECONDS
+	_glide_seconds = release_seconds
 
 
 func _finish_release() -> void:
 	_releasing = false
 	_glide = 1.0
+	release_seconds = RELEASE_SECONDS
 	set_process(false)
 	# Si otra cámara (la de la sala, la del final) tomó el control mientras tanto, no se la quitamos.
 	if is_instance_valid(_prev) and _prev.is_inside_tree() and get_viewport().get_camera_3d() == _cam:

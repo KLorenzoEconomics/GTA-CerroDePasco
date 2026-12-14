@@ -3,6 +3,7 @@
     python Tools/trailer_edit.py                # todo: planos, video, audio y máster
     python Tools/trailer_edit.py --audio        # solo vuelve a mezclar y a unir (no recodifica los planos)
     python Tools/trailer_edit.py --draft        # 960x540 con build/trailer/preview, para revisar el corte
+    python Tools/trailer_edit.py --stills       # rehace solo imágenes, tarjetas y negros; los planos ya cortados se quedan
 
 Música: la chicha va a 120 pulsos por minuto (0.5 s) y el grupo entra a los 8.022 s de radio.ogg. Desde DROP cada corte cae en un pulso.
 Salida: build/trailer/GrandTheoryAuto_CerroDePasco_Trailer.mp4 (1080p30, H.264 + AAC, -14 LUFS).
@@ -29,6 +30,8 @@ BEAT = 0.5
 SONG_DROP = 8.022
 CRASH_AT = 0.81  # segundo del plano del choque en el que el taxi pega contra el bus
 
+# Los planos grabados salen en rango completo: todo lo demás va igual, porque mezclados en la unión lo que sigue sale con el negro lavado
+FULL_RANGE = "scale=out_range=full,format=yuvj420p"
 LOOK = ("curves=master='0/0.012 0.12/0.17 0.45/0.53 0.8/0.84 1/1',eq=saturation=1.26:contrast=1.04,"
         "colorbalance=rs=-0.02:bs=0.035:rh=0.02:bh=-0.02,vignette=PI/6.5,unsharp=5:5:0.45:5:5:0")
 
@@ -48,7 +51,6 @@ ACT1 = [
     (3.5, "p", "intro", "int_perfil", 0.0),
     (0.5, "black"),
     (3.5, "p", "terminal", "term_portada", 0.2),  # la voz de Valdivia, de fuera de cuadro, sobre "CRÁTER NO SUELTA MÁS DEL 4 %"
-    (3.0, "p", "sala", "sala_lucia", 0.1),
     (4.5, "p", "taxi0", "taxi_arranque", 0.2),
 ]
 ACT2 = [
@@ -64,6 +66,13 @@ ACT2 = [
     (1.0, "p", "terminal", "term_wilmer", 1.0),
     (1.0, "p", "taxi2", "taxi_capot", 1.0),
     (1.0, "p", "mineros", "par_festejo", 0.8),
+    # Los protagonistas, con las ilustraciones: 6 s
+    (1.0, "cast", "nash"),
+    (1.0, "cast", "lucia"),
+    (1.0, "cast", "wilmer"),
+    (1.0, "cast", "valdivia"),
+    (1.0, "cast", "lourdes"),
+    (1.0, "cast", "maruja"),
     # VUELTA AL TAJO: 18 s
     (1.5, "image", "card_abre.png", 0.0),
     (2.0, "image", "card_tajo.png", 0.0),
@@ -76,9 +85,8 @@ ACT2 = [
     (1.0, "p", "race_bus", "race_bus_lado", 1.2),
     (2.5, "p", "crash", "race_choque", 1.1, 0.4),
     (1.0, "p", "race_hud", "race_resultado", 0.6),
-    # La decisión y los finales: 16 s
+    # La decisión y los finales: 13.5 s
     (2.0, "p", "sala", "sala_general", 0.5),
-    (2.5, "p", "sala", "sala_matriz", 4.8),
     (1.5, "p", "sala", "sala_nash", 0.5),
     (3.0, "p", "sala", "sala_decision", 5.5),
     (1.0, "image", "card_finales.png", 0.0),
@@ -126,16 +134,22 @@ def clip(index, entry, folder, marks, size, force):
     encode = ["-t", f"{seconds:.3f}", "-r", str(FPS), "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "13", "-pix_fmt", "yuv420p", str(out)]
     scale = f"scale={size[0]}:{size[1]}:flags=lanczos"
     if kind == "black":
-        run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=black:s={size[0]}x{size[1]}:r={FPS}", *encode])
+        run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=black:s={size[0]}x{size[1]}:r={FPS}", "-vf", FULL_RANGE, *encode])
     elif kind == "image":
         fade = float(entry[3])
         fades = f",fade=in:st=0:d={fade},fade=out:st={seconds - fade}:d={fade}" if fade > 0 else ""
-        run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", str(ART / entry[2]), "-vf", scale + fades, *encode])
+        run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", str(ART / entry[2]), "-vf", f"{scale}{fades},{FULL_RANGE}", *encode])
+    elif kind == "cast":
+        frames = round(seconds * FPS)
+        zoom = f"zoompan=z='1.0+0.05*on/{frames}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={size[0]}x{size[1]}:fps={FPS}"
+        chain = f"[0]{zoom},{LOOK}[bg];[1]{scale}[text];[bg][text]overlay,fade=in:st=0:d=0.1:color=white,{FULL_RANGE}"
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(ART / f"cast_{entry[2]}.png"), "-loop", "1", "-framerate", str(FPS), "-i", str(ART / f"cast_{entry[2]}_text.png"),
+             "-filter_complex", chain, *encode])
     elif kind == "grid":
-        run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", str(ART / "cover_frames" / "%04d.jpg"), "-vf", scale, *encode])
+        run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", str(ART / "cover_frames" / "%04d.jpg"), "-vf", f"{scale},{FULL_RANGE}", *encode])
     elif kind == "grid_hold":
         count = len(list((ART / "cover_frames").glob("*.jpg")))
-        run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", str(ART / "cover_frames" / f"{count - 1:04d}.jpg"), "-vf", scale, *encode])
+        run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", str(FPS), "-i", str(ART / "cover_frames" / f"{count - 1:04d}.jpg"), "-vf", f"{scale},{FULL_RANGE}", *encode])
     else:
         set_name, shot, offset = entry[2], entry[3], float(entry[4])
         speed = float(entry[5]) if len(entry) > 5 else 1.0
@@ -229,7 +243,7 @@ def starts(edl):
     """Segundo en el que empieza cada plano (el primero con ese nombre)."""
     table, t = {}, 0.0
     for e in edl:
-        name = e[3] if e[1] == "p" else (e[2] if e[1] == "image" else e[1])
+        name = e[3] if e[1] == "p" else (e[2] if e[1] in ("image", "cast") else e[1])
         table.setdefault(name, t)
         t += e[0]
     return table
@@ -253,9 +267,8 @@ def mix_audio(edl, drop, total):
     t = at["int_perfil"] + 0.2
     m.add(t, load(VO / "TERM_QUIOSCO_01.wav", filters=VO_BIG), 1.0, voice=True)
     m.add(at["int_perfil"] - 0.05, boom(), -15.0)
-    # Valdivia y Lucía
+    # Valdivia
     m.add(at["term_portada"], load(VO / "SALA_01_01.wav", 0.0, 3.4, ROOM), 0.0, fade_out=0.15, voice=True)
-    m.add(at["sala_lucia"] + 0.1, load(VO / "SALA_LUCIA_01.wav", filters=ROOM), 0.5, voice=True)
     # Wilmer manda: la radio se sintoniza, entra la guitarra y el grupo cae con el final de su frase
     agarrese = load(VO / "TAXI_AGARRESE_01.wav", filters="acompressor=threshold=0.15:ratio=3")
     t = drop - len(agarrese) / SR - 0.05
@@ -270,15 +283,16 @@ def mix_audio(edl, drop, total):
     # Calle
     m.add(at["taxi_horquilla"] + 0.1, sfx("tire_skid"), -10.0)
     m.add(at["taxi_tajo_dron"], load(SFX / "industrial_hum.wav", 0.0, 2.0, "afade=out:st=1:d=1"), -14.0)
+    # Los protagonistas: un golpe por cara
+    for name in ("nash", "lucia", "wilmer", "valdivia", "lourdes", "maruja"):
+        m.add(at[name], sfx("title_hit"), -15.0)
     # VUELTA AL TAJO
     m.add(at["card_tajo.png"], sfx("title_hit"), -5.0)
     m.add(at["card_tajo.png"], boom(), -8.0)
     m.add(at["race_bus_frente"], load(VO / "RACE_WILMER_START_1_01.wav"), 2.0, voice=True)
-    m.add(at["race_negro_frente"] - 0.6, load(VO / "RACE_LUCIA_PASS_1_01.wav"), 1.0, voice=True)
     m.add(at["race_choque"] + CRASH_AT, sfx("crash_heavy"), -4.0)
     m.add(at["race_choque"] + CRASH_AT + 0.4, load(VO / "RACE_WILMER_CRASH_1_01.wav"), 2.0, voice=True)
     # La decisión
-    m.add(at["sala_matriz"] - 0.5, load(VO / "SALA_VISION_B_02.wav", 1.4, None, ROOM), 1.0, voice=True)
     m.add(at["sala_decision"], sfx("heartbeat"), -5.0, fade_out=0.5)
     m.add(at["sala_decision"] + 2.4, load(VO / "END_APAGADA_01.wav", 0.0, None, ROOM), 1.0, voice=True)
     m.add(at["card_finales.png"], sfx("title_hit"), -8.0)
@@ -320,6 +334,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio", action="store_true")
     parser.add_argument("--draft", action="store_true")
+    parser.add_argument("--stills", action="store_true", help="rehace solo lo que no es un plano grabado")
     parser.add_argument("--cuts", action="store_true", help="solo escribe build/trailer/cuts.json")
     args = parser.parse_args()
     folder = BUILD / ("preview" if args.draft else "raw")
@@ -334,21 +349,24 @@ def main():
         return
     if not args.audio:
         marks = Marks(folder)
-        for old in CLIPS.glob("*.mp4"):
-            old.unlink()
+        if not args.stills:
+            for old in CLIPS.glob("*.mp4"):
+                old.unlink()
         paths = []
         for i, entry in enumerate(edl):
-            paths.append(clip(i, entry, folder, marks, size, True))
+            paths.append(clip(i, entry, folder, marks, size, not args.stills or entry[1] != "p"))
         (BUILD / "concat.txt").write_text("".join(f"file '{p.as_posix()}'\n" for p in paths), encoding="utf-8")
         run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(BUILD / "concat.txt"), "-c", "copy", str(BUILD / "video.mp4")])
     m = mix_audio(edl, act1, total)
     wav = BUILD / "mix.wav"
     write_wav(wav, m.render()[:int(total * SR)])
     out = BUILD / "draft.mp4" if args.draft else FINAL
+    partial = out.with_name(out.stem + "_parcial.mp4")  # si se corta a la mitad, el video anterior sigue entero
     run(["ffmpeg", "-y", "-v", "error", "-i", str(BUILD / "video.mp4"), "-i", str(wav),
          "-af", "loudnorm=I=-14:TP=-1.0:LRA=11:linear=true", "-ar", "48000",
-         "-vf", "noise=alls=3:allf=t", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p",
-         "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", "-shortest", str(out)])
+         "-vf", "noise=alls=3:allf=t,scale=in_range=full:out_range=limited,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p",
+         "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", "-shortest", str(partial)])
+    partial.replace(out)
     print("listo", out)
 
 

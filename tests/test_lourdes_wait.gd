@@ -18,8 +18,28 @@ func _ready() -> void:
 		if _seen.is_empty() or _seen.back() != id:
 			_seen.append(id))
 
-	# 1. Nash sube a tiempo: ni un recordatorio, y la sala arranca con SALA_01
+	# 0. El recibimiento se filma: planos propios sin HUD, Nash llega a su marca y al terminar vuelve el juego
 	var level := await _new_level()
+	DialogueManager.play_node("PAR_LOURDES")
+	if not await _until(func() -> bool: return DialogueCamera.active, 5.0):
+		return _fail("el recibimiento de Lourdes debía tener sus planos")
+	if DialogueCamera.last_kind != "scene" or (GameFlow.get_node("HUD") as CanvasLayer).visible:
+		return _fail("el recibimiento debía ir con sus planos filmados y sin HUD (plano: %s)" % DialogueCamera.last_kind)
+	if not await _until(func() -> bool: return level.lourdes_met, 40.0):
+		return _fail("el recibimiento debía terminar")
+	var nash: Node3D = level.get_node("Player")
+	if Vector2(nash.global_position.x - level.LOURDES_TALK_MARK.x, nash.global_position.z - level.LOURDES_TALK_MARK.z).length() > 0.1:
+		return _fail("Nash debía quedar en su marca frente a Lourdes (%s)" % nash.global_position)
+	if not (GameFlow.get_node("HUD") as CanvasLayer).visible or not DialogueCamera.scene_shots.is_empty():
+		return _fail("al terminar el recibimiento debía volver el HUD")
+	if not await _until(func() -> bool: return not DialogueCamera.active and not GameFlow.focus_lock, 5.0):
+		return _fail("al terminar el recibimiento la cámara debía volver al jugador")
+	DialogueManager.stop_dialogue()
+	await _free_level(level)
+
+	# 1. Nash sube a tiempo: ni un recordatorio, y la sala arranca con SALA_01
+	_seen.clear()
+	level = await _new_level()
 	level.lourdes_met = true
 	level._lourdes_waits_for_nash()  # corre en segundo plano
 	level._on_elevator_used(null)

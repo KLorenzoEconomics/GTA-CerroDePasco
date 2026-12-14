@@ -28,13 +28,14 @@ func _ready() -> void:
 		fade_in = settings.fade_in
 		fade_out_seconds = settings.fade_out
 		volume_db = settings.volume_db
-	if AudioServer.get_bus_index(GameSettings.MUSIC_BUS) == -1:  # bus propio: el volumen de MÚSICA de OPCIONES > AUDIO lo mueve entero
-		AudioServer.add_bus()
-		var bus := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, GameSettings.MUSIC_BUS)
-		AudioServer.set_bus_send(bus, "Master")
-		AudioServer.set_bus_volume_db(bus, GameSettings.audio_db("music"))
-	GameSettings.sync_music_mute()
+	for bus_name: String in [GameSettings.MUSIC_BUS, GameSettings.RADIO_BUS]:  # buses propios: el volumen de MÚSICA de OPCIONES > AUDIO los mueve enteros
+		if AudioServer.get_bus_index(bus_name) == -1:
+			AudioServer.add_bus()
+			var bus := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(bus, bus_name)
+			AudioServer.set_bus_send(bus, "Master")
+			AudioServer.set_bus_volume_db(bus, GameSettings.audio_db("music"))
+	GameSettings.sync_radio_mute()
 	for i in 2:
 		var player := AudioStreamPlayer.new()
 		player.bus = GameSettings.MUSIC_BUS
@@ -101,6 +102,7 @@ func play_for(key: String, start_at := -1.0) -> void:
 		return
 	var next := 1 - _active
 	_players[next].stream = stream
+	_players[next].bus = GameSettings.RADIO_BUS if key.begins_with("radio") else GameSettings.MUSIC_BUS  # la radio se puede apagar; la música de la historia, no
 	_players[next].volume_db = -80.0
 	var length := stream.get_length()
 	_players[next].play(fmod(start_at, length) if start_at >= 0.0 and length > 0.0 else 0.0)

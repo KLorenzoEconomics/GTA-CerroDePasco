@@ -31,3 +31,9 @@ __pycache__/
 assets/characters/**/Meshy_*.obj
 assets/characters/**/Meshy_*.obj.import
 assets/characters/**/Meshy_*.mtl
+
+# Binarios sueltos y herramientas externas
+assets/characters/nash/anims/yt-dlp
+tools_ext/
+.claude/
+override.cfg

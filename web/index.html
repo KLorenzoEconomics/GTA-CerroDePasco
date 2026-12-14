@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grand Theory Auto: Cerro de Pasco · Juego para PC</title>
+<meta name="description" content="Una noche de lluvia a 4,338 metros. Eres Jon Nash y tienes hasta las 10:30 p.m. para evitar una huelga minera. Juego para PC con Windows creado como trabajo académico de Microeconomía III en la UNDAC.">
+<meta name="theme-color" content="#07090f">
+<meta property="og:title" content="Grand Theory Auto: Cerro de Pasco">
+<meta property="og:description" content="Una noche. Una huelga. Cuatro finales. Teoría de juegos a 4,338 metros de altura.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preload" as="image" href="assets/hero.webp">
+<script>(function(){var u=navigator.userAgent,d=navigator.userAgentData;if((d&&d.mobile)||/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(u)||(navigator.maxTouchPoints>1&&/Macintosh/.test(u)))document.documentElement.classList.add("es-celular")})()</script>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="estilos.css">
+<noscript><style>.mk-reveal,.mk-unveil{opacity:1;transform:none;clip-path:none}.mando__modo{display:block}.mando__pestanas,.mando__teclado{display:none}.paso-texto{display:block}.pasos{display:none}.censura{background:none;color:inherit}.acta__boton{display:none}</style></noscript>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="barra">
+  <a class="barra__marca" href="#descargar" aria-label="Grand Theory Auto: Cerro de Pasco, inicio">
+    <img src="assets/logo-horizontal.webp" alt="" width="660" height="138">
+  </a>
+  <nav class="barra__nav" aria-label="Secciones">
+    <a href="#trailer">Tráiler</a>
+    <a href="#reparto">Reparto</a>
+    <a href="#mundo">Capturas</a>
+    <a href="#guia">Guía</a>
+    <a href="#finales">Finales</a>
+    <a href="#academico">Académico</a>
+  </nav>
+  <a class="btn" href="#" data-descarga><span data-corto>Descargar</span></a>
+</header>
+
+<main id="contenido">
+
+<!-- DESCARGA -->
+<section class="hero" id="descargar">
+  <figure class="hero__fondo mk-kenburns"><img src="assets/hero.webp" alt="Jon Nash en la plaza de Cerro de Pasco, de noche, bajo la tormenta" width="1678" height="937"></figure>
+  <div class="hero__velo"></div>
+  <canvas class="hero__lluvia" aria-hidden="true"></canvas>
+
+  <div class="hero__contenido">
+    <h1 class="hero__logo"><img src="assets/logo.webp" alt="Grand Theory Auto: Cerro de Pasco" width="512" height="412"></h1>
+    <div class="marco-descarga">
+      <a class="descarga" href="#" data-descarga>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>
+        <span class="descarga__texto">
+          <strong data-titulo>Descargar el juego</strong>
+          <small data-ficha>Windows 10/11 · 64 bits · 369 MB · v1.0.0</small>
+        </span>
+      </a>
+    </div>
+    <p class="hero__datos"><b>10 a 15 min</b> por partida <i></i> <b>4 finales</b> <i></i> <b>Voces</b> en español</p>
+  </div>
+</section>
+
+<div class="ticker">
+  <span class="ticker__marca">Radio Pasco · En vivo</span>
+  <div class="mk-marquee"><div class="mk-marquee-track">
+    <span><b>Último minuto:</b> los mineros piden 8&nbsp;% de aumento salarial; la empresa ofrece 4&nbsp;%</span>
+    <span><b>Diario de Pasco:</b> Cráter no suelta más del 4&nbsp;%</span>
+    <span><b>Plazo:</b> la conciliación vence a las 10:30 p.m.</span>
+    <span><b>La Cruz:</b> mineros en pie de lucha</span>
+    <span><b>Lucía Quispe:</b> ¡8&nbsp;% o paramos!</span>
+  </div></div>
+</div>
+
+<!-- TRÁILER: espacio reservado -->
+<section class="cine" id="trailer">
+  <div class="pantalla" id="pantalla">
+    <img src="assets/trailer-poster.webp" alt="Lourdes Ccanto frente a la garita de Cráter S.A.A., bajo la lluvia" loading="lazy" width="1376" height="768">
+    <div class="pantalla__velo"></div>
+    <h2 class="pantalla__titulo">Una noche.<br>Una mesa.<br>Cuatro finales.</h2>
+    <button class="pantalla__boton" type="button" id="verTrailer" disabled>
+      <span class="pantalla__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="pantalla__etiqueta" id="trailerEtiqueta">Tráiler muy pronto</span>
+    </button>
+  </div>
+</section>
+
+<!-- REPARTO -->
+<section class="reparto" id="reparto" aria-label="Reparto">
+  <article class="tira tira--der">
+    <img src="assets/cast-nash.webp" alt="Jon Nash" loading="lazy" style="object-position:50% 34%">
+    <div class="tira__texto"><p class="tira__rol">Inversionista</p><h3>Jon Nash</h3><blockquote>Llego en la única que importa.</blockquote></div>
+  </article>
+  <article class="tira">
+    <img src="assets/cast-lucia.webp" alt="Lucía Quispe" loading="lazy" style="object-position:50% 24%">
+    <div class="tira__texto"><p class="tira__rol">Secretaria general del sindicato</p><h3>Lucía Quispe</h3><blockquote>En la feria por lo menos te dan la yapa.</blockquote></div>
+  </article>
+  <article class="tira tira--der">
+    <img src="assets/cast-wilmer.webp" alt="Don Wilmer apoyado en su taxi" loading="lazy" style="object-position:50% 40%">
+    <div class="tira__texto"><p class="tira__rol">Taxista</p><h3>Don Wilmer</h3><blockquote>¡Agárrese nomás, joven, que acá las pistas tienen más huecos que promesas de alcalde!</blockquote></div>
+  </article>
+  <article class="tira">
+    <img src="assets/cast-valdivia.webp" alt="Ingeniero Valdivia" loading="lazy" style="object-position:50% 30%">
+    <div class="tira__texto"><p class="tira__rol">Gerente de operaciones</p><h3>Ing. Valdivia</h3><blockquote>Cuatro por ciento, ni un sol más.</blockquote></div>
+  </article>
+  <article class="tira tira--der">
+    <img src="assets/cast-lourdes.webp" alt="Lourdes Ccanto" loading="lazy" style="object-position:50% 36%">
+    <div class="tira__texto"><p class="tira__rol">Conciliadora del MTPE</p><h3>Lourdes Ccanto</h3><blockquote>Eso dicen todos. A las diez y veinte, todos rezan.</blockquote></div>
+  </article>
+  <article class="tira">
+    <img src="assets/cast-maruja.webp" alt="Doña Maruja, la anticuchera" loading="lazy" style="object-position:50% 30%">
+    <div class="tira__texto"><p class="tira__rol">Anticuchera del terminal</p><h3>Doña Maruja</h3><blockquote>¡Anticuchos, papay, calientitos!</blockquote></div>
+  </article>
+</section>
+
+<!-- CAPTURAS -->
+<section class="mundo" id="mundo">
+  <div class="galeria">
+    <div class="galeria__rotulo"><h2>Capturas del juego</h2><p>Terminal, tajo, feria y garita: un Cerro de Pasco hecho a mano para jugarse de noche y bajo la lluvia.</p></div>
+    <button class="foto f-mercado" type="button" data-foto="assets/mundo-mercado.webp"><img src="assets/mundo-mercado.webp" alt="La feria junto al terminal" loading="lazy"></button>
+    <button class="foto f-tajo" type="button" data-foto="assets/mundo-tajo.webp"><img src="assets/mundo-tajo.webp" alt="El tajo abierto visto desde el aire" loading="lazy"></button>
+    <button class="foto f-carteles" type="button" data-foto="assets/mundo-carteles.webp"><img src="assets/mundo-carteles.webp" alt="Mineros con carteles hechos a mano" loading="lazy"></button>
+    <button class="foto f-taxi" type="button" data-foto="assets/mundo-taxi-calle.webp"><img src="assets/mundo-taxi-calle.webp" alt="El taxi de Wilmer en la avenida" loading="lazy"></button>
+    <button class="foto f-crater" type="button" data-foto="assets/mundo-crater.webp"><img src="assets/mundo-crater.webp" alt="Logo de Cráter en el lobby" loading="lazy"></button>
+    <button class="foto f-nash" type="button" data-foto="assets/nash-mineros.webp"><img src="assets/nash-mineros.webp" alt="Nash frente al cordón de mineros" loading="lazy"></button>
+    <button class="foto f-anticuchera" type="button" data-foto="assets/mundo-anticuchera.webp"><img src="assets/mundo-anticuchera.webp" alt="El puesto de anticuchos" loading="lazy"></button>
+    <button class="foto f-bus" type="button" data-foto="assets/mundo-bus.webp"><img src="assets/mundo-bus.webp" alt="Cobradores y un bus en el patio del terminal" loading="lazy"></button>
+    <button class="foto f-wagon" type="button" data-foto="assets/mundo-wagon.webp"><img src="assets/mundo-wagon.webp" alt="El taxi estacionado en una calle" loading="lazy"></button>
+    <button class="foto f-sala" type="button" data-foto="assets/sala-general.webp"><img src="assets/sala-general.webp" alt="La sala de negociación" loading="lazy"></button>
+  </div>
+</section>
+
+<!-- GUÍA -->
+<section class="guia" id="guia">
+  <div class="contenedor">
+    <h2 class="titular">Guía del forastero</h2>
+
+    <div class="boleto">
+      <div class="boleto__talon">
+        <p>Terminal Terrestre</p>
+        <strong>Boleto de instalación</strong>
+        <span class="boleto__barras" aria-hidden="true"></span>
+      </div>
+      <div class="boleto__cuerpo">
+        <dl class="boleto__campos">
+          <div><dt>Destino</dt><dd>Cerro de Pasco</dd></div>
+          <div><dt>Salida</dt><dd>8:00 p.m.</dd></div>
+          <div><dt>Altura</dt><dd>4,338 m.s.n.m.</dd></div>
+          <div><dt>Plataforma</dt><dd>PC · Windows</dd></div>
+        </dl>
+        <ol class="boleto__pasos">
+          <li><b>Descarga</b> el .zip con el botón rojo.</li>
+          <li><b>Descomprímelo.</b> No lo abras desde dentro del .zip.</li>
+          <li><b>Abre</b> <code>GrandTheoryAuto_CerroDePasco.exe</code></li>
+        </ol>
+      </div>
+      <div class="boleto__equipaje">
+        <p class="boleto__rotulo">Equipaje mínimo</p>
+        <ul>
+          <li>Windows 10 u 11 de 64 bits</li>
+          <li>Gráfica con Vulkan 1.0 (corre en integradas como la Vega 11)</li>
+          <li>8 GB de RAM, 1 GB libre</li>
+          <li>Auriculares</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nota-boleto"><b>¿Windows te advierte?</b> Es un ejecutable nuevo sin firma digital: permítelo desde ese aviso. <b>¿Va lento?</b> Baja la escala 3D en OPCIONES &gt; PANTALLA.</p>
+
+    <div class="mando" id="mando">
+      <h3 class="titular titular--mediano">Con qué se juega</h3>
+      <div class="mando__pestanas" role="tablist" aria-label="Controles">
+        <button type="button" role="tab" data-modo="pie" aria-selected="true">A pie</button>
+        <button type="button" role="tab" data-modo="manejo" aria-selected="false">Al volante</button>
+        <button type="button" role="tab" data-modo="sala" aria-selected="false">En la mesa</button>
+      </div>
+      <div class="mando__zona">
+        <div class="mando__teclado" aria-hidden="true" id="teclado"></div>
+        <div class="mando__leyenda">
+          <dl class="mando__modo" data-lista="pie" data-teclas="w a s d shift espacio e q m f">
+            <div><dt>W A S D</dt><dd>Mover</dd></div>
+            <div><dt>Shift</dt><dd>Correr</dd></div>
+            <div><dt>Espacio</dt><dd>Saltar</dd></div>
+            <div><dt>E</dt><dd>Hablar, mirar, subir al taxi</dd></div>
+            <div><dt>Q</dt><dd>Nash piensa un apunte económico</dd></div>
+            <div><dt>M</dt><dd>Mapa y apuntes</dd></div>
+            <div><dt>F</dt><dd>Golpear (Nash se niega)</dd></div>
+          </dl>
+          <dl class="mando__modo" data-lista="manejo" data-teclas="w a s d espacio m rueda raton" hidden>
+            <div><dt>W S</dt><dd>Acelerar y frenar</dd></div>
+            <div><dt>A D</dt><dd>Girar</dd></div>
+            <div><dt>Espacio</dt><dd>Freno de mano: derrapa</dd></div>
+            <div><dt>Espacio ×3</dt><dd>Cuando salga ¡MÁS RÁPIDO!</dd></div>
+            <div><dt>Ratón</dt><dd>Orbitar la cámara</dd></div>
+            <div><dt>Rueda</dt><dd>Cambiar la radio</dd></div>
+          </dl>
+          <dl class="mando__modo" data-lista="sala" data-teclas="clic 1 2 3 q esc espacio f11" hidden>
+            <div><dt>Clic</dt><dd>Pasar el diálogo</dd></div>
+            <div><dt>1 2 3</dt><dd>Elegir opción (o clic)</dd></div>
+            <div><dt>Q</dt><dd>Ocultar o mostrar lo que está en juego</dd></div>
+            <div><dt>Espacio 1 s</dt><dd>Saltar una cinemática</dd></div>
+            <div><dt>Esc</dt><dd>Pausa</dd></div>
+            <div><dt>F11</dt><dd>Ventana o pantalla completa</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ruta">
+    <div class="ruta__mapa"><img src="assets/mapa.svg" alt="Mapa del juego con la ruta de la misión, del Terminal Terrestre a Cráter S.A.A." loading="lazy" width="1100" height="860"></div>
+    <div class="ruta__texto">
+      <h3 class="titular titular--mediano">Tu noche, parada por parada</h3>
+      <ol class="paradas">
+        <li><img src="assets/mundo-avenida.webp" alt="" loading="lazy"><div><h4>Terminal Terrestre</h4><p>Mira el quiosco, habla con la gente y busca a Don Wilmer en la avenida.</p></div></li>
+        <li><img src="assets/mundo-luna.webp" alt="" loading="lazy"><div><h4>El tajo</h4><p>Manejas tú: curvas, cuestas, tráfico y el borde del tajo.</p></div></li>
+        <li><img src="assets/sala-nash.webp" alt="" loading="lazy"><div><h4>Cráter S.A.A.</h4><p>Cruza el cordón de mineros, sigue a Lourdes y siéntate a negociar.</p></div></li>
+        <li><img src="assets/mineros-orgullo.webp" alt="" loading="lazy"><div><h4>Plaza Los Mineros</h4><p>Pasco, 6:00 a.m. La ciudad amanece según lo que hiciste.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- TIPS: página de cómic -->
+<section class="tips" id="tips">
+  <div class="contenedor contenedor--ancho">
+    <h2 class="titular">Cómo salir bien parado</h2>
+    <div class="comic">
+      <article class="vineta v1">
+        <img src="assets/lourdes.webp" alt="" loading="lazy" style="object-position:50% 16%">
+        <p class="globo">A las diez y veinte, todos rezan.</p>
+        <div class="leyenda"><h3>Vigila el reloj</h3><p>Empiezas a las 8:00 p.m. y las 10:30 p.m. llegan en unos seis minutos y medio reales. Si llegas tarde, la mesa empieza más tensa. A medianoche se acabó todo.</p></div>
+      </article>
+      <article class="vineta v2">
+        <img src="assets/sala-nash.webp" alt="" loading="lazy" style="object-position:70% 30%">
+        <div class="leyenda"><h3>Piensa antes de llegar</h3><p>A pie, pulsa Q. Nash razona un concepto y queda anotado en el mapa. Son las claves de la mesa.</p></div>
+      </article>
+      <article class="vineta v3">
+        <img src="assets/mundo-taxi-calle.webp" alt="" loading="lazy" style="object-position:50% 70%">
+        <div class="leyenda"><h3>Pulsa, no mantengas</h3><p>Con ¡MÁS RÁPIDO! en pantalla, toca Espacio tres veces en dos segundos.</p></div>
+      </article>
+      <article class="vineta v4">
+        <img src="assets/mundo-taxi-frente.webp" alt="" loading="lazy" style="object-position:50% 60%">
+        <div class="leyenda"><h3>Frena tú en la garita</h3><p>El taxi no se detiene solo. Cuando leas FRENA FRENTE A LA GARITA, páralo a tiempo o te llevas la tranquera.</p></div>
+      </article>
+      <article class="vineta v5">
+        <img src="assets/lourdes-lobby.webp" alt="" loading="lazy" style="object-position:50% 22%">
+        <p class="globo globo--der">En esa mesa se firma, o se pierde todo.</p>
+        <div class="leyenda"><h3>No hagas esperar a Lourdes</h3><p>Pisa la escalera apenas termine de hablar. Si te distraes, sube sola y cuenta como llegar tarde.</p></div>
+      </article>
+      <article class="vineta v6">
+        <img src="assets/sala-decision.webp" alt="" loading="lazy" style="object-position:100% 20%">
+        <div class="leyenda"><h3>Lee lo que está en juego</h3><p>El panel muestra qué gana cada lado. La barra es si sale bien; la marca roja, si sale mal.</p></div>
+      </article>
+      <article class="vineta v7">
+        <img src="assets/lucia-retrato.webp" alt="" loading="lazy" style="object-position:50% 18%">
+        <div class="leyenda"><h3>No humilles a nadie</h3><p>Saber que una amenaza es un farol no significa decirlo en voz alta.</p></div>
+      </article>
+      <article class="vineta v8">
+        <img src="assets/cast-valdivia.webp" alt="Ingeniero Valdivia" loading="lazy" style="object-position:50% 20%">
+        <div class="leyenda"><h3>Decide antes que el reloj</h3><p>Tienes 6 segundos en la primera decisión y 5 en la segunda. Si se acaban, el juego elige por ti, y nunca es lo mejor.</p></div>
+      </article>
+    </div>
+
+    <div class="acta" id="acta">
+      <p class="acta__sello" aria-hidden="true">Confidencial</p>
+      <h3>Acta reservada: la ruta al mejor final</h3>
+      <ol>
+        <li>Llegar a la sala antes de las <span class="censura">10:30 p.m.</span></li>
+        <li>En la primera decisión, elegir: <span class="censura">«Hay un trato donde los dos ganan más.»</span></li>
+        <li>En la segunda decisión, elegir: <span class="censura">«Firmar ahora»</span></li>
+      </ol>
+      <p class="acta__fin">Resultado: <span class="censura">8&nbsp;% con cláusula de productividad y dos años de paz laboral. Empresa 122, Sindicato 73.</span></p>
+      <button type="button" class="acta__boton" id="quitarCensura">Quitar la censura (spoiler)</button>
+    </div>
+  </div>
+</section>
+
+<!-- FINALES -->
+<section class="finales" id="finales">
+  <div class="contenedor contenedor--ancho">
+    <h2 class="titular">Mañana sale en el diario</h2>
+    <div class="portadas">
+      <figure><img src="assets/final-verdadero.webp" alt="Portada: Acuerdo en La Cruz, aumento de 8 % y dos años de paz" loading="lazy" width="620" height="826"></figure>
+      <figure><img src="assets/final-pazfria.webp" alt="Portada: Firman aumento de 4 %, calma tensa en la mina" loading="lazy" width="620" height="825"></figure>
+      <figure><img src="assets/final-apagada.webp" alt="Portada: Huelga paraliza el tajo, Pasco a oscuras" loading="lazy" width="620" height="826"></figure>
+      <figure><img src="assets/final-orgullo.webp" alt="Portada: Se acabó el tiempo, paro total en Pasco" loading="lazy" width="620" height="826"></figure>
+    </div>
+    <div class="balance">
+      <p class="balance__titulo">¿Valió la pena?</p>
+      <table>
+        <thead><tr><th scope="col">Final</th><th scope="col">Pista</th><th scope="col">Empresa</th><th scope="col">Sindicato</th><th scope="col">Pasco</th></tr></thead>
+        <tbody>
+          <tr class="es-mejor"><th scope="row">Equilibrio a 4,338 m</th><td>Hay un trato donde los dos ganan más que con el 4&nbsp;%. Búscalo y fírmalo a tiempo.</td><td>122</td><td>73</td><td>195</td></tr>
+          <tr><th scope="row">Paz fría</th><td>Si no aprietas a nadie, la empresa ofrece lo de siempre y el sindicato lo acepta.</td><td>120</td><td>70</td><td>190</td></tr>
+          <tr><th scope="row">Ciudad apagada</th><td>A veces humillar al rival vuelve creíble una amenaza que no lo era.</td><td>60</td><td>55</td><td>115</td></tr>
+          <tr><th scope="row">Orgullo</th><td>Tener la solución sobre la mesa no sirve si nadie estira la mano a tiempo.</td><td>60</td><td>55</td><td>115</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="carrera" aria-label="Vuelta al Tajo">
+  <div class="carrera__tajos">
+    <img src="assets/carrera-taxi.webp" alt="El taxi en la carrera" loading="lazy">
+    <img src="assets/carrera-bus.webp" alt="El bus en la carrera" loading="lazy">
+    <img src="assets/carrera-choque.webp" alt="Un choque durante la carrera" loading="lazy">
+  </div>
+  <div class="carrera__texto">
+    <h2>Vuelta al Tajo</h2>
+    <p>Tu primer final abre una carrera de tres vueltas alrededor del tajo. Cada final nuevo suma un truco y un vehículo.</p>
+  </div>
+</section>
+
+<!-- ACADÉMICO: edición del Diario de Pasco -->
+<section class="diario" id="academico">
+  <div class="diario__hoja">
+    <header class="diario__cabecera">
+      <p class="diario__caja">Edición<br>académica</p>
+      <img src="assets/diario.webp" alt="Diario de Pasco" width="1306" height="138">
+      <p class="diario__caja diario__caja--der">Microeconomía III<br>UNDAC · Grupo 4</p>
+    </header>
+    <p class="diario__fecha"><span>Cerro de Pasco</span><span>4,338 m s. n. m.</span><span>Trabajo académico</span></p>
+
+    <h2 class="diario__titular">Un juego para entender una negociación</h2>
+    <p class="diario__bajada">Teoría de juegos aplicada a la negociación salarial minera, para aprenderla decidiendo y no solo leyéndola</p>
+
+    <div class="diario__nota">
+      <div class="diario__cuerpo">
+        <figure class="diario__foto">
+          <img src="assets/mineros-cerca.webp" alt="Mineros con carteles en la entrada de Cráter" loading="lazy">
+          <figcaption>Captura del juego. Cráter S.A.A. y sus mineros son ficticios; el razonamiento económico, no.</figcaption>
+        </figure>
+        <p class="capitular">Grand Theory Auto: Cerro de Pasco nació como trabajo del curso de <b>Microeconomía III</b> en la <b>Universidad Nacional Daniel Alcides Carrión</b>, a cargo del Grupo 4, con el tema de la negociación salarial en minería. Su fin es, en parte, educativo: que quien juega no solo lea la teoría de juegos, sino que tenga que usarla.</p>
+        <p>En una sola noche, empresa y sindicato discuten un aumento de 8&nbsp;% contra uno de 4&nbsp;%. El jugador decide con el reloj encima, y cada final muestra con números quién ganó, quién perdió y cuánto valor se le fue a Pasco.</p>
+        <p>Durante la partida, los conceptos se explican en lenguaje simple, quedan guardados como apuntes de Nash y se ponen a prueba en la mesa. Equivocarse también enseña: por eso hay cuatro finales.</p>
+      </div>
+      <aside class="diario__ficha" aria-label="Ficha académica">
+        <div class="diario__sellos">
+          <img src="assets/logo-undac.webp" alt="Universidad Nacional Daniel Alcides Carrión" width="88" height="88" loading="lazy">
+          <img src="assets/logo-economia.webp" alt="Escuela de Formación Profesional de Economía, UNDAC" width="88" height="88" loading="lazy">
+        </div>
+        <dl>
+          <div><dt>Universidad</dt><dd>Universidad Nacional Daniel Alcides Carrión</dd></div>
+          <div><dt>Curso</dt><dd>Microeconomía III</dd></div>
+          <div><dt>Maestro</dt><dd>Cosme Torrecilla, Jonathan Giovany</dd></div>
+          <div><dt>Equipo</dt><dd>Grupo 4</dd></div>
+          <div><dt>Tema</dt><dd>Negociación salarial en minería (MTPE – SUNAFIL)</dd></div>
+          <div><dt>Autor del juego</dt><dd>Kevin Adolfo Lorenzo Condor</dd></div>
+        </dl>
+      </aside>
+    </div>
+
+    <div class="infografia" id="modelo" data-paso="1">
+      <h3>El modelo, en cuatro pasos</h3>
+      <p class="infografia__guia">La empresa ofrece primero y el sindicato responde. En cada casilla: pago de la <b class="tinta-e">Empresa</b> / pago del <b class="tinta-s">Sindicato</b>.</p>
+      <div class="infografia__zona">
+        <div>
+          <table class="matriz">
+            <caption class="oculto">Matriz de pagos de la negociación salarial</caption>
+            <thead><tr><td></td><th scope="col">Sindicato negocia</th><th scope="col">Sindicato va a huelga</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row">Empresa ofrece 8&nbsp;%</th>
+                <td class="celda" data-celda="8n"><span class="pago-e">100</span><span class="pago-s">95</span><small>suma 195</small></td>
+                <td class="celda" data-celda="8h"><span class="pago-e">70</span><span class="pago-s">80</span><small>suma 150</small></td>
+              </tr>
+              <tr>
+                <th scope="row">Empresa ofrece 4&nbsp;%</th>
+                <td class="celda" data-celda="4n"><span class="pago-e">120</span><span class="pago-s">70</span><small>suma 190</small></td>
+                <td class="celda" data-celda="4h"><span class="pago-e">60</span><span class="pago-s">55</span><small>suma 115</small></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="trato">
+            <p><b>El trato:</b> 8&nbsp;% + cláusula de productividad + 2 años de paz laboral</p>
+            <p class="trato__pago"><span class="pago-e">122</span><span class="pago-s">73</span><small>suma 195</small></p>
+          </div>
+        </div>
+        <div class="infografia__pasos">
+          <div class="pasos" role="tablist" aria-label="Pasos para resolver el modelo">
+            <button type="button" role="tab" data-ir="1" aria-selected="true">1</button>
+            <button type="button" role="tab" data-ir="2" aria-selected="false">2</button>
+            <button type="button" role="tab" data-ir="3" aria-selected="false">3</button>
+            <button type="button" role="tab" data-ir="4" aria-selected="false">4</button>
+          </div>
+          <article class="paso-texto" data-panel="1">
+            <h4>Estrategia dominante</h4>
+            <p>Pase lo que pase, al sindicato le conviene negociar: 95 &gt; 80 si le ofrecen 8&nbsp;%, y 70 &gt; 55 si le ofrecen 4&nbsp;%. Parar siempre le deja menos.</p>
+          </article>
+          <article class="paso-texto" data-panel="2">
+            <h4>Inducción hacia atrás</h4>
+            <p>La empresa mueve primero, pero razona desde el final: sabe que el sindicato negociará. Entonces compara 100 con 120 y ofrece 4&nbsp;%.</p>
+          </article>
+          <article class="paso-texto" data-panel="3">
+            <h4>Equilibrio de Nash</h4>
+            <p>(4&nbsp;%, Negocia) = 120 / 70 es el único equilibrio: nadie gana cambiando solo. La amenaza de huelga no es creíble, porque cumplirla le costaría 15 al propio sindicato.</p>
+          </article>
+          <article class="paso-texto" data-panel="4">
+            <h4>Mejora de Pareto</h4>
+            <p>(8&nbsp;%, Negocia) suma 195 y el equilibrio 190: se pierden 5 de valor. Pero la empresa bajaría de 120 a 100, así que no ocurre solo. El trato reparte esos 5: 122 / 73, los dos ganan. El MTPE concilia y SUNAFIL fiscaliza que se cumpla.</p>
+          </article>
+          <button class="pasos__siguiente" type="button" id="pasoSiguiente">Siguiente paso</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glosario">
+      <h3>Dónde se aprende cada concepto</h3>
+      <dl>
+        <div><dt>Equilibrio de Nash</dt><dd>En el final Paz fría: estable, pero queda valor sobre la mesa.</dd></div>
+        <div><dt>Amenaza creíble</dt><dd>En la primera decisión: la huelga es un farol, hasta que humillas a Lucía.</dd></div>
+        <div><dt>Inducción hacia atrás</dt><dd>En la matriz que Nash escribe y poda en el ventanal de la sala.</dd></div>
+        <div><dt>Mejora de Pareto</dt><dd>En el acuerdo del mejor final, con cláusula y paz laboral.</dd></div>
+        <div><dt>Asimetría de información</dt><dd>En el precio que Don Wilmer le cobra a un forastero.</dd></div>
+        <div><dt>Competencia monopolística</dt><dd>En los cobradores que venden el mismo viaje y compiten a gritos.</dd></div>
+        <div><dt>Instituciones</dt><dd>En Lourdes, que concilia por el MTPE, y en SUNAFIL, que fiscaliza lo firmado.</dd></div>
+        <div><dt>Costo de esperar</dt><dd>En el final Orgullo: vence el plazo y todos pierden.</dd></div>
+      </dl>
+    </div>
+
+    <div class="fuentes">
+      <div>
+        <h3>Alcance del modelo</h3>
+        <p>Cráter S.A.A., sus personajes, el sindicato y los hechos del juego son ficticios. Los porcentajes y pagos son ilustrativos: enseñan el razonamiento y no describen a ninguna empresa real. MTPE y SUNAFIL son el marco institucional de referencia.</p>
+      </div>
+      <div>
+        <h3>Referencias</h3>
+        <ul>
+          <li>Akerlof, G. A. (1970). The market for “lemons”: Quality uncertainty and the market mechanism. <i>The Quarterly Journal of Economics, 84</i>(3), 488–500.</li>
+          <li>Chamberlin, E. H. (1933). <i>The theory of monopolistic competition</i>. Harvard University Press.</li>
+          <li>Nash, J. F. (1950). Equilibrium points in n-person games. <i>Proceedings of the National Academy of Sciences, 36</i>(1), 48–49.</li>
+          <li>Nash, J. (1951). Non-cooperative games. <i>Annals of Mathematics, 54</i>(2), 286–295.</li>
+          <li>Schelling, T. C. (1960). <i>The strategy of conflict</i>. Harvard University Press.</li>
+          <li>Selten, R. (1975). Reexamination of the perfectness concept for equilibrium points in extensive games. <i>International Journal of Game Theory, 4</i>(1), 25–55.</li>
+          <li>Spence, M. (1973). Job market signaling. <i>The Quarterly Journal of Economics, 87</i>(3), 355–374.</li>
+          <li>Stiglitz, J. E. (1975). The theory of “screening,” education, and the distribution of income. <i>The American Economic Review, 65</i>(3), 283–300.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- CIERRE -->
+<footer class="cierre">
+  <div class="cierre__escena">
+    <img class="cierre__fondo" src="assets/nash-mineros.webp" alt="" loading="lazy">
+    <div class="cierre__velo"></div>
+    <img class="cartel cartel--a" src="assets/cartel-paramos.webp" alt="" loading="lazy">
+    <img class="cartel cartel--b" src="assets/cartel-pulmones.webp" alt="" loading="lazy">
+    <div class="cierre__accion">
+      <img class="cartel-grande" src="assets/cartel-baja.webp" alt="Cartel hecho a mano: Baja el juego o paramos" loading="lazy" width="512" height="384">
+      <div class="marco-descarga">
+        <a class="descarga" href="#" data-descarga>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg>
+          <span class="descarga__texto">
+            <strong data-titulo>Descargar el juego</strong>
+            <small data-ficha>Windows 10/11 · 64 bits · 369 MB · v1.0.0</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="cierre__base">
+    <div class="cierre__firma">
+      <img src="assets/logo-lateralus.webp" alt="Lateralus Project" width="64" height="64" loading="lazy">
+      <p>Un juego de <b>Kevin Adolfo Lorenzo Condor</b><br>Lateralus Project · Grupo 4 · UNDAC</p>
+    </div>
+    <p class="cierre__legal">Proyecto académico independiente, sin relación con Rockstar Games ni Take-Two Interactive. Cráter S.A.A. y su logotipo son ficticios. Hecho con Godot Engine (licencia MIT). Tipografías Barlow y Barlow Condensed (SIL Open Font License).</p>
+  </div>
+</footer>
+
+<a class="pegado" href="#" data-descarga><span data-corto>Descargar el juego</span></a>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<dialog class="visor" id="visor" aria-label="Captura ampliada">
+  <img id="visorFoto" src="data:," alt="">
+  <button type="button" class="visor__cerrar" id="visorCerrar" aria-label="Cerrar">×</button>
+  <button type="button" class="visor__ir visor__ir--atras" id="visorAtras" aria-label="Anterior">‹</button>
+  <button type="button" class="visor__ir" id="visorAdelante" aria-label="Siguiente">›</button>
+</dialog>
+
+<dialog class="solo-pc" id="soloPc" aria-labelledby="soloPcTitulo">
+  <img src="assets/cast-wilmer.webp" alt="" loading="lazy">
+  <div class="solo-pc__texto">
+    <p class="solo-pc__rotulo">Estás en un celular</p>
+    <h2 id="soloPcTitulo">Es un juego para PC</h2>
+    <p>Grand Theory Auto: Cerro de Pasco funciona en computadoras con Windows 10 u 11. No corre en celulares ni tablets. Abre esta página desde tu computadora para descargarlo.</p>
+    <button type="button" class="solo-pc__copiar" id="copiarEnlace">Copiar el enlace para mi PC</button>
+    <button type="button" class="solo-pc__seguir" id="seguirMirando">Seguir mirando</button>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="motion.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

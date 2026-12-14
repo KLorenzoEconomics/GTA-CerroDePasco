@@ -56,6 +56,7 @@ $tests = @(
   @{ Name = "Truco: auto en el terminal"; Scene = "res://tests/TestCheatCar.tscn";        Extra = $fixed },
   @{ Name = "Sala: ramas tarde";         Scene = "res://tests/TestSalaLate.tscn";          Extra = @() },
   @{ Name = "Lourdes en la escalera";  Scene = "res://tests/TestLourdesWait.tscn";        Extra = @() },
+  @{ Name = "Nash camina tras Lourdes"; Scene = "res://tests/TestWalkAfterLourdes.tscn";    Extra = @() },
   @{ Name = "QTE (3 pulsaciones)";       Scene = "res://tests/TestQte.tscn";               Extra = $fixed },
   @{ Name = "Reloj de la misión";        Scene = "res://tests/TestMissionClock.tscn";      Extra = $fixed },
   @{ Name = "Cámara de los diálogos";    Scene = "res://tests/TestDialogueCamera.tscn";    Extra = $fixed },

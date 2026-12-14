@@ -16,8 +16,12 @@ const LOOK_MAX := 3.0
 ## ambiente (los buses de Sfx). 1.0 es el nivel de fábrica; solo se puede bajar.
 const AUDIO_IDS := ["master", "music", "voice", "effects"]
 const MUSIC_BUS := "Musica"
-## Buses por los que sale toda la música y las radios del juego (la opción "Radio y música" los silencia para que el jugador ponga la suya).
-const RADIO_BUSES := [MUSIC_BUS, "IntroMusic", "Parlante"]
+const RADIO_BUS := "Radio"
+## Buses de las radios (la del taxi y la de la carrera, la cumbia de la feria): la opción "Radio" los silencia para que el jugador ponga su música. La música
+## de la historia (la intro, la sala, el final) no pasa por ellos: suena siempre y solo la mueve el volumen de MÚSICA.
+const RADIO_BUSES := [RADIO_BUS, "Parlante"]
+## Interruptores de OPCIONES > AUDIO. VUELTA AL TAJO guarda los suyos ("race_radio", "race_chatter"): lo que se apaga para correr no toca la historia.
+const SWITCHES := ["radio", "chatter"]
 ## Grupo de los reproductores de radio que no pasan por esos buses (la radio de la boletería): se pausan con la opción.
 const RADIO_GROUP := "game_radio"
 
@@ -57,6 +61,7 @@ static var _cache := {}
 static var _loaded := false
 static var _path := DEFAULT_PATH
 static var _session_mode := ""
+static var race_scope := false  ## VUELTA AL TAJO abierta: los interruptores leen y guardan los de la carrera
 
 
 ## Cambia el archivo donde se guardan los ajustes (las pruebas usan otro para no pisar los del jugador) y vuelve a leerlo.
@@ -70,7 +75,7 @@ static func _ensure_loaded() -> void:
 		return
 	_loaded = true
 	_cache = {"look": 1.0, "drive": 1.0, "keys": {}, "audio": {"master": 1.0, "music": 1.0, "voice": 1.0, "effects": 1.0},
-		"radio": true, "chatter": true, "window_mode": "fullscreen", "res_full": Vector2i.ZERO, "res_window": WINDOWED_DEFAULT,
+		"radio": true, "chatter": true, "race_radio": true, "race_chatter": true, "window_mode": "fullscreen", "res_full": Vector2i.ZERO, "res_window": WINDOWED_DEFAULT,
 		"render_scale": default_render_scale()}
 	var file := ConfigFile.new()
 	if file.load(_path) != OK:
@@ -87,8 +92,11 @@ static func _ensure_loaded() -> void:
 	_cache["drive"] = clampf(float(file.get_value("mouse", "drive", 1.0)), LOOK_MIN, LOOK_MAX)
 	for audio_id: String in AUDIO_IDS:
 		_cache["audio"][audio_id] = clampf(float(file.get_value("audio", audio_id, 1.0)), 0.0, 1.0)
-	_cache["radio"] = bool(file.get_value("audio", "radio", true))
-	_cache["chatter"] = bool(file.get_value("audio", "chatter", true))
+	var shared_switches := not file.has_section_key("audio", "race_radio")  # guardado cuando la carrera y la historia compartían interruptores: lo apagado queda solo para la carrera
+	for id: String in SWITCHES:
+		var saved := bool(file.get_value("audio", id, true))
+		_cache[id] = saved or shared_switches
+		_cache["race_" + id] = bool(file.get_value("audio", "race_" + id, saved))
 	if file.has_section("keys"):
 		for id in file.get_section_keys("keys"):
 			if _entry(id) != {}:
@@ -101,8 +109,9 @@ static func _save() -> void:
 	file.set_value("mouse", "drive", _cache["drive"])
 	for audio_id: String in AUDIO_IDS:
 		file.set_value("audio", audio_id, _cache["audio"][audio_id])
-	file.set_value("audio", "radio", _cache["radio"])
-	file.set_value("audio", "chatter", _cache["chatter"])
+	for id: String in SWITCHES:
+		file.set_value("audio", id, _cache[id])
+		file.set_value("audio", "race_" + id, _cache["race_" + id])
 	file.set_value("display", "mode", _cache["window_mode"])
 	file.set_value("display", "res_full", _cache["res_full"])
 	file.set_value("display", "res_window", _cache["res_window"])
@@ -172,21 +181,32 @@ static func reset_audio() -> void:
 	_ensure_loaded()
 	for id: String in AUDIO_IDS:
 		_cache["audio"][id] = 1.0
-	_cache["radio"] = true
-	_cache["chatter"] = true
+	for id: String in SWITCHES:
+		_cache[id] = true
+		_cache["race_" + id] = true
 	_save()
 	apply_audio()
 
 
-## ¿Suena la música y la radio del juego? (OPCIONES > AUDIO > "Radio y música"; apagada, el jugador pone la suya.)
+## VUELTA AL TAJO se abre o se cierra: los interruptores pasan a ser los suyos o vuelven a los de la historia.
+static func set_race_scope(value: bool) -> void:
+	race_scope = value
+	sync_radio_mute()
+
+
+static func _scoped(id: String) -> String:
+	return "race_" + id if race_scope else id
+
+
+## ¿Suenan las radios? (OPCIONES > AUDIO > "Radio"; apagada, el jugador pone la suya.)
 static func radio_enabled() -> bool:
 	_ensure_loaded()
-	return bool(_cache["radio"])
+	return bool(_cache[_scoped("radio")])
 
 
 static func set_radio_enabled(value: bool) -> void:
 	_ensure_loaded()
-	_cache["radio"] = value
+	_cache[_scoped("radio")] = value
 	_save()
 	apply_audio()
 
@@ -195,17 +215,17 @@ static func set_radio_enabled(value: bool) -> void:
 ## TAJO. Lo que cuenta la historia o es parte del juego —la llegada, el QTE— se dice siempre.)
 static func chatter_enabled() -> bool:
 	_ensure_loaded()
-	return bool(_cache["chatter"])
+	return bool(_cache[_scoped("chatter")])
 
 
 static func set_chatter_enabled(value: bool) -> void:
 	_ensure_loaded()
-	_cache["chatter"] = value
+	_cache[_scoped("chatter")] = value
 	_save()
 
 
-## Silencia (o no) los buses de música y radio y pausa las radios sueltas según la opción. Lo llaman `apply_audio` y quien crea uno de esos buses.
-static func sync_music_mute() -> void:
+## Silencia (o no) los buses de radio y pausa las radios sueltas según la opción. Lo llaman `apply_audio` y quien crea uno de esos buses.
+static func sync_radio_mute() -> void:
 	var muted := not radio_enabled()
 	for bus_name: String in RADIO_BUSES:
 		var index := AudioServer.get_bus_index(bus_name)
@@ -222,11 +242,11 @@ static func sync_music_mute() -> void:
 ## (Sfx); los buses de música creados después arrancan con `audio_db("music")`.
 static func apply_audio() -> void:
 	AudioServer.set_bus_volume_db(0, audio_db("master"))
-	for bus_name in [MUSIC_BUS, "IntroMusic"]:
+	for bus_name in [MUSIC_BUS, RADIO_BUS, "IntroMusic"]:
 		var index := AudioServer.get_bus_index(bus_name)
 		if index != -1:
 			AudioServer.set_bus_volume_db(index, audio_db("music"))
-	sync_music_mute()
+	sync_radio_mute()
 
 
 # ---------- pantalla ----------

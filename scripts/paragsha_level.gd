@@ -62,6 +62,27 @@ const LOURDES_AT_STAIRS := Vector3(3.2, FLOOR_Y, -12.6)
 const STAIRS_RECT := Rect2(3.4, -26.4, 3.2, 11.0)  # la caja de la escalera (x, z): es interior, ahí no llueve
 ## Con Lourdes esperando, basta pisar los primeros escalones (hasta esta z) para pasar a la reunión: sin E.
 const STAIRS_AUTO_CLIMB_Z := STAIRS_FOOT_Z - 0.9
+## El recibimiento de Lourdes se filma como una escena: Nash camina hasta quedar frente a ella y cada frase tiene su plano, con cortes secos y la cámara
+## moviéndose apenas. Primero, desde detrás de Lourdes, Nash llega con la lluvia y la protesta en la puerta de vidrio; "at" es la fracción de la línea en
+## que entra cada plano (`LOURDES_SHOT_CUTS`: dónde termina cada frase en la voz).
+const LOURDES_TALK_MARK := Vector3(1.35, FLOOR_Y, -0.2)
+const LOURDES_TALK_WALK := 2.2  ## m/s de Nash hasta su marca
+const LOURDES_TALK_RELEASE := 1.3  ## la cámara vuelve despacio mientras ella se va a la escalera
+const LOURDES_SHOT_ARRIVAL := {"pos": Vector3(2.95, 1.42, -2.9), "look": Vector3(-1.8, 1.32, 2.2), "fov": 33.0, "drift": Vector3(0.015, 0.0, -0.03)}
+const LOURDES_SHOT_FACE := {"pos": Vector3(3.0, 1.56, 0.1), "look": Vector3(1.32, 1.5, -2.2), "fov": 29.0, "drift": Vector3(-0.03, 0.0, -0.05)}
+const LOURDES_SHOT_NASH := {"pos": Vector3(2.5, 1.62, -2.95), "look": Vector3(1.15, 1.56, -0.2), "fov": 29.0, "drift": Vector3(-0.03, 0.0, 0.05)}
+const LOURDES_SHOT_TWO := {"pos": Vector3(-3.3, 1.2, -1.35), "look": Vector3(1.65, 1.36, -1.2), "fov": 27.0, "drift": Vector3(0.1, 0.0, 0.0)}
+const LOURDES_SHOT_CLOSE := {"pos": Vector3(2.75, 1.6, -0.75), "look": Vector3(1.6, 1.56, -2.2), "fov": 24.0, "drift": Vector3(-0.02, 0.0, -0.03)}
+const LOURDES_SHOT_CUTS := {"PAR_LOURDES": [0.39, 0.33], "PAR_LOURDES_TARDE": [0.2, 0.2]}
+const LOURDES_KEY_POS := Vector3(2.2, 2.5, -1.0)  ## luz de relleno de la escena: los dos visten oscuro y el lobby es tenue
+const LOURDES_KEY_ENERGY := 1.1
+## El celular de Valdivia, respecto del hueso de su cabeza: contra la oreja, con la pantalla hacia ella y la parte de abajo hacia la boca, y la mano por fuera
+## (medidos con dev/_valdivia_phone.gd).
+const VALDIVIA_PHONE_GRIP := Transform3D(Basis(Vector3(0.0, 0.574, 0.819), Vector3(0.0, 0.819, -0.574), Vector3(-1.0, 0.0, 0.0)), Vector3(0.098, 0.085, 0.02))
+const VALDIVIA_HAND_GRIP := Transform3D(Basis(Vector3(0.0, 0.574, 0.819), Vector3(0.0, 0.819, -0.574), Vector3(-1.0, 0.0, 0.0)), Vector3(0.118, -0.017, 0.048))
+const VALDIVIA_ELBOW := Vector3(-0.3, -1.0, -0.4)
+## La llamada se filma desde el lado del celular (el plano de siempre de Valdivia lo ve por la otra mejilla).
+const VALDIVIA_CALL_SHOT := {"pos": Vector3(1.45, 5.95, -33.75), "look": Vector3(0.28, 5.92, -35.9), "fov": 27.0, "drift": Vector3(-0.015, 0.0, -0.025)}
 ## La puerta de la sala vista desde el descanso (en el final Nash sale por aquí).
 ## Por dónde cruza la puerta Lourdes (más a la derecha que el centro: la hoja abierta queda pegada a la jamba izquierda).
 const LOURDES_DOOR_X := 5.15
@@ -138,6 +159,8 @@ var lourdes_left := false
 var ending_phase := ""
 ## Nash ya salió del edificio (la lluvia vuelve a caer sobre él).
 var ending_outside := false
+## El paseo de Nash terminó: se encienden las luces del tajo y vienen la portada y los créditos.
+var ending_walk_done := false
 ## El final verdadero llegó a la portada (lo comprueban las pruebas).
 var ending_reached_cover := false
 ## Ya escampó (o está escampando) con el truco CAFECONLUCIA.
@@ -152,6 +175,7 @@ var _return_cooldown := 0.0
 
 var _door_closed := {}
 var _door_tween: Tween  # la puerta de la sala (Lourdes la abre al subir sola)
+var _lourdes_key: OmniLight3D  # la luz de relleno del recibimiento
 var _handshake_done := true
 ## Valdivia ya se apartó del ventanal (o va en camino).
 var _valdivia_aside := false
@@ -213,6 +237,7 @@ func _ready() -> void:
 	DialogueManager.choice_made.connect(_on_choice_made)
 	DialogueManager.choices_presented.connect(_on_choices_heartbeat)
 	DialogueManager.line_started.connect(_on_line_started)
+	DialogueManager.dialogue_stopped.connect(_end_lourdes_film)
 	_stairs_trigger.interacted.connect(_on_stairs_interacted)
 	# Al entrar a la oficina los mineros de la entrada se callan con un fundido y Lourdes recibe a Nash de inmediato
 	var lourdes_trigger := get_node_or_null("Lobby/TriggerLourdes")
@@ -223,9 +248,8 @@ func _ready() -> void:
 	_lucia.visible = false  # entra por la puerta cuando empieza SALA_LUCIA
 	var valdivia_model := get_node_or_null("Sala/Valdivia/Model") as CharacterModel
 	if valdivia_model != null:
-		# el ingeniero atiende el celular (SALA_01_01): el puño junto a la oreja lo sostiene contra la cabeza, de canto (largo hacia arriba, inclinado 12° hacia
-		# la cabeza); la mano derecha queda quieta junto al cuerpo (ARM_AT_REST en dev/build_models.gd). Medido con dev/_valdivia_phone.gd.
-		valdivia_model.attach_phone("mixamorig_LeftHand", Transform3D(Basis.from_euler(Vector3(0.0, 0.0, deg_to_rad(-12.0))), Vector3(0.045, 0.035, 0.0)))
+		# el ingeniero atiende el celular (SALA_01_01) con la mano en la oreja; la derecha queda quieta junto al cuerpo (ARM_AT_REST en dev/build_models.gd)
+		valdivia_model.hold_phone_at_ear(VALDIVIA_PHONE_GRIP, VALDIVIA_HAND_GRIP, VALDIVIA_ELBOW)
 		valdivia_model.walk_drop = 0.063  # su caminata es la de Nash (mismo esqueleto): sin esto flota 6 cm
 	var lourdes_model := _lourdes_lobby.get_node_or_null("Model") as CharacterModel
 	if lourdes_model != null:
@@ -322,6 +346,7 @@ func _process(delta: float) -> void:
 		_player_rain.emitting = not _is_indoors()
 	_update_sound()
 	_check_stairs_climb()
+	_release_stuck_motion()
 
 
 ## Sonido de la escena: la protesta de abajo (el archivo "protesta") suena fuerte en el patio y apagada a través de las paredes
@@ -403,6 +428,13 @@ func _exit_tree() -> void:
 func _on_stairs_interacted(who: Node3D) -> void:
 	if lourdes_met and not in_sala:
 		_on_elevator_used(who)
+
+
+## Si el juego le devolvió el control a Nash (sin bloqueo) pero el movimiento "por guion" quedó activo, camina sin su animación de caminar:
+## se suelta. Solo fuera de la sala, la subida y los finales, y con la escena de Lourdes ya terminada.
+func _release_stuck_motion() -> void:
+	if _player.scripted_motion and not GameFlow.is_player_locked() and not in_sala and not _ascending and ending_phase == "" and _lourdes_key == null:
+		_player.scripted_motion = false
 
 
 ## Nash empieza a subir la escalera después de hablar con Lourdes: pasa solo a la reunión. Si Lourdes lo estaba apurando se le corta
@@ -529,6 +561,10 @@ func _on_node_started(node_id: String) -> void:
 	if in_sala and not node_id.begins_with("SALA_01"):
 		_lucia_present()  # si se salta la entrada (pruebas, avance rápido) igual está en su lugar
 	match node_id:
+		"PAR_LOURDES", "PAR_LOURDES_TARDE":
+			_film_lourdes_greeting(node_id)
+		"SALA_01", "SALA_01_TARDE":
+			DialogueCamera.scene_shots = [[VALDIVIA_CALL_SHOT]]
 		"SALA_VISION":
 			_free_walk(true)  # mientras la matriz está en el vidrio el jugador camina con Nash y la mira a su gusto
 			await _board.play_write_sequence()
@@ -552,9 +588,12 @@ func _on_node_finished(node_id: String) -> void:
 		_ending_release()
 	elif node_id == "END_VERDADERO_PORTADA":
 		ending_reached_cover = true
+	if node_id == "SALA_01" or node_id == "SALA_01_TARDE":
+		_end_lourdes_film()  # (también suelta los planos de la llamada de Valdivia)
 	if node_id == "PAR_LOURDES" or node_id == "PAR_LOURDES_TARDE":
 		lourdes_met = true
 		GameFlow.set_objective("Sube a la reunión (escalera del fondo)")
+		_end_lourdes_film()  # Nash recupera el control de inmediato (con sus animaciones); Lourdes camina a la escalera por su lado
 		_lourdes_walk_to_stairs()
 	if node_id == "PAR_LOURDES_SUBE_SOLA":
 		_lourdes_climbs_away()
@@ -562,6 +601,65 @@ func _on_node_finished(node_id: String) -> void:
 		if SALA_CHAIN[node_id] == "SALA_LUCIA":
 			await _lucia_enters()
 		DialogueManager.play_node(_sala_node(SALA_CHAIN[node_id]))
+
+
+## Prepara los planos del recibimiento y lleva a Nash a su marca frente a Lourdes, de cara a ella; la cámara del juego queda a su espalda para cuando vuelva.
+func _film_lourdes_greeting(node_id: String) -> void:
+	var cuts: Array = LOURDES_SHOT_CUTS[node_id]
+	var face := LOURDES_SHOT_FACE.duplicate()
+	face["at"] = cuts[0]
+	var close := LOURDES_SHOT_CLOSE.duplicate()
+	close["at"] = cuts[1]
+	DialogueCamera.scene_shots = [[LOURDES_SHOT_ARRIVAL, face], [LOURDES_SHOT_NASH], [LOURDES_SHOT_TWO, close]]
+	DialogueCamera.release_seconds = LOURDES_TALK_RELEASE
+	GameFlow.set_hud_visible(false)  # la escena va limpia: solo los subtítulos
+	_lourdes_key = OmniLight3D.new()
+	_lourdes_key.position = LOURDES_KEY_POS
+	_lourdes_key.light_color = Color(1.0, 0.86, 0.68)
+	_lourdes_key.light_energy = LOURDES_KEY_ENERGY
+	_lourdes_key.omni_range = 5.5
+	add_child(_lourdes_key)
+	var to_lourdes := _lourdes_lobby.global_position - LOURDES_TALK_MARK
+	var facing := atan2(-to_lourdes.x, -to_lourdes.z)
+	var from := _player.global_position
+	var mark := Vector3(LOURDES_TALK_MARK.x, from.y, LOURDES_TALK_MARK.z)
+	_lourdes_lobby.rotation.y = atan2(to_lourdes.x, to_lourdes.z)
+	(_player.get_node("CameraYaw") as Node3D).rotation.y = facing
+	var visual := _player.get_node("Visual") as Node3D
+	_player.scripted_motion = true
+	_player.velocity = Vector3.ZERO
+	GameFlow.cinematic_lock = true  # Nash no se mueve en ningún momento de la escena (el negro, la pausa previa ni la charla)
+	# sin caminata: fundido a negro y al volver Nash ya está frente a Lourdes
+	var speed := 40.0 if DialogueManager.fast_forward else 1.0
+	await GameFlow.screen_to_black(0.35 / speed)
+	if not is_inside_tree() or in_sala:
+		return
+	if _player.model != null:
+		_player.model.locomote(false, false)
+	_player.global_position = mark
+	visual.rotation.y = facing
+	GameFlow.cinematic_lock = true  # (el cambio de estado a NEGOTIATION lo suelta: se vuelve a cerrar)
+	await get_tree().process_frame  # que el primer cuadro visible ya sea el plano de la conversación
+	await get_tree().create_timer(0.6 / speed).timeout  # pantalla negra breve antes de mostrarlos frente a frente
+	if not is_inside_tree() or in_sala:
+		return
+	GameFlow.screen_from_black(0.7 / speed)
+
+
+
+## Se acabó la escena: vuelve el HUD y la luz de relleno se apaga con la vuelta de la cámara.
+func _end_lourdes_film() -> void:
+	DialogueCamera.scene_shots = []
+	if _lourdes_key == null:
+		return
+	_player.scripted_motion = false
+	GameFlow.cinematic_lock = false
+	GameFlow.set_hud_visible(true)
+	var light := _lourdes_key
+	_lourdes_key = null
+	var fade := create_tween()
+	fade.tween_property(light, "light_energy", 0.0, LOURDES_TALK_RELEASE)
+	fade.tween_callback(light.queue_free)
 
 
 ## Lourdes camina hasta el pie de la escalera y espera a Nash (el lobby no se queda vacío ni ella parada lejos).
@@ -574,7 +672,7 @@ func _lourdes_walk_to_stairs() -> void:
 	if model != null:
 		model.set_pose(&"walk")
 	_lourdes_lobby.look_at(Vector3(LOURDES_AT_STAIRS.x, from.y, LOURDES_AT_STAIRS.z), Vector3.UP)
-	var seconds := maxf(distance / 1.4, 0.1)
+	var seconds := maxf(distance / 1.1, 0.1)
 	var elapsed := 0.0
 	while elapsed < seconds and is_inside_tree():
 		await get_tree().process_frame
@@ -997,18 +1095,15 @@ func _ending_release() -> void:
 				break
 	if not is_inside_tree():
 		return  # la escena se cambió mientras Nash caminaba (menú, medianoche): no seguir con el final
-	# Nash sigue bajo el control del jugador hasta aquí: corte a los mineros que festejan, la cámara sube hasta las luces del tajo, que se encienden; la portada y los créditos
-	GameFlow.cinematic_lock = true
-	GameFlow.set_objective("")
-	GameFlow.set_hud_visible(false)  # el último plano va limpio, sin radar ni mercado
-	_player.velocity = Vector3.ZERO
-	_player.scripted_motion = true
-	_player.get_node("Visual").visible = false  # Nash sale del cuadro, pero su lluvia sigue: se va con él hasta la cámara del plano
-	_player.global_position = Vector3(FINALE_POS[0].x, FLOOR_Y, FINALE_POS[0].z)
+	# Nash sigue bajo el control del jugador hasta aquí: se encienden las luces del tajo, la portada y los créditos
+	ending_walk_done = true  # ya no hay paseo: una llamada cortaría lo que sigue
 	_tajo.ignite(2.4)
-	await _finale_shot()
+	await get_tree().create_timer(3.4).timeout
 	if not is_inside_tree():
 		return
+	GameFlow.cinematic_lock = true
+	GameFlow.set_objective("")
+	_player.velocity = Vector3.ZERO
 	DialogueManager.play_node("END_VERDADERO_PORTADA")
 
 
@@ -1018,25 +1113,6 @@ func _own_environment() -> Environment:
 	var holder := $WorldEnvironment as WorldEnvironment
 	holder.environment = holder.environment.duplicate()
 	return holder.environment
-
-
-## El último plano del acuerdo: de las caras de los mineros, que festejan bajo la lluvia, sube hasta el tajo encendiéndose detrás de las oficinas.
-const FINALE_SECONDS := 3.4
-const FINALE_POS := [Vector3(-0.5, 1.4, 26.6), Vector3(-0.5, 1.2, 25.4)]
-const FINALE_LOOK := [Vector3(0.0, 2.2, -30.0), Vector3(0.0, 19.0, -30.0)]
-const FINALE_FOV := 52.0
-func _finale_shot() -> void:
-	var cam := Camera3D.new()
-	cam.name = "FinaleCam"
-	cam.fov = FINALE_FOV
-	add_child(cam)
-	cam.make_current()
-	var elapsed := 0.0
-	while elapsed < FINALE_SECONDS and is_inside_tree():
-		var u := elapsed / FINALE_SECONDS
-		cam.look_at_from_position((FINALE_POS[0] as Vector3).lerp(FINALE_POS[1], u), (FINALE_LOOK[0] as Vector3).lerp(FINALE_LOOK[1], u))
-		await get_tree().process_frame
-		elapsed += _ending_dt()
 
 
 ## Cuando Nash cruza la puerta: llueve sobre él, los mineros festejan (puños y brazos en alto) y la niebla se aclara para que

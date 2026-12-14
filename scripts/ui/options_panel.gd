@@ -425,7 +425,7 @@ func _build_audio() -> void:
 			play_sample(id)
 		_content.add_child(_slider_row("audio_" + id, str(entry[1]), GameSettings.audio_level(id), setter, 0.0, 1.0, 0.05, true))
 	_content.add_child(_section("RADIO Y COMENTARIOS"))
-	_content.add_child(_toggle_row("radio_toggle", "Radio y música", GameSettings.radio_enabled(), GameSettings.set_radio_enabled,
+	_content.add_child(_toggle_row("radio_toggle", "Radio", GameSettings.radio_enabled(), GameSettings.set_radio_enabled,
 		"Apágala para poner tu propia música"))
 	_content.add_child(_toggle_row("chatter_toggle", "Comentarios al manejar", GameSettings.chatter_enabled(), GameSettings.set_chatter_enabled,
 		"Wilmer en el taxi y los pilotos en VUELTA AL TAJO"))

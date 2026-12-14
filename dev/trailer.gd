@@ -510,7 +510,7 @@ func _dawn(ending: String, id: String, lead := 5.5, seconds := 3.5) -> void:
 	await _film(id, seconds)
 
 
-## El último plano del final verdadero, igual al del juego (`FINALE_*` en paragsha_level.gd): de las caras de los mineros al tajo que se enciende.
+## Los mineros y el tajo que se enciende, solo para el tráiler: en el juego el final verdadero sigue con Nash caminando.
 func _set_finale() -> void:
 	await _load("res://scenes/Paragsha.tscn")
 	_cinema()
@@ -530,7 +530,7 @@ func _set_finale() -> void:
 	var tajo: Node = _level.get_node("TajoLights")
 	(_level.get_node("WorldEnvironment") as WorldEnvironment).environment.fog_density = 0.004
 	tajo.ignite(2.4)
-	await _film("par_tajo_enciende", 3.4, _move(_level.FINALE_POS[0], _level.FINALE_LOOK[0], _level.FINALE_FOV, _level.FINALE_POS[1], _level.FINALE_LOOK[1], _level.FINALE_FOV, 0.003))
+	await _film("par_tajo_enciende", 3.4, _move(Vector3(-0.5, 1.4, 26.6), Vector3(0.0, 2.2, -30.0), 52.0, Vector3(-0.5, 1.2, 25.4), Vector3(0.0, 19.0, -30.0), 52.0, 0.003))
 
 
 ## Un final entero tal como lo ve el jugador, para revisar sus planos (`-Sets review_apagada -Only review -Preview`).

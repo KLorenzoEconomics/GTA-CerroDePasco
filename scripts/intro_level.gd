@@ -221,7 +221,6 @@ func _start_audio() -> void:
 		AudioServer.add_bus_effect(index, AudioEffectLowPassFilter.new())
 	_set_cutoff(timings.intro_audio_open_hz)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("IntroMusic"), GameSettings.audio_db("music"))  # MÚSICA de OPCIONES > AUDIO
-	GameSettings.sync_music_mute()
 	_audio.bus = "IntroMusic"
 	_audio.stream = stream
 	_audio.volume_db = -45.0

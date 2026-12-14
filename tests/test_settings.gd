@@ -55,14 +55,19 @@ func _ready() -> void:
 	GameSettings.reset_audio()
 	if GameSettings.audio_level("master") != 1.0 or absf(AudioServer.get_bus_volume_db(0)) > 0.01:
 		return _fail("restablecer debía devolver el volumen de fábrica")
-	# radio y comentarios: de fábrica suenan, se pueden apagar, se guardan y la música se silencia por sus buses
+	# radio y comentarios: de fábrica suenan, se pueden apagar, se guardan y solo callan las radios
 	if not GameSettings.radio_enabled() or not GameSettings.chatter_enabled():
 		return _fail("de fábrica la radio y los comentarios al manejar debían estar activados")
 	GameSettings.set_radio_enabled(false)
 	GameSettings.set_chatter_enabled(false)
+	var radio_bus := AudioServer.get_bus_index(GameSettings.RADIO_BUS)
 	var music_bus := AudioServer.get_bus_index(GameSettings.MUSIC_BUS)
-	if music_bus == -1 or not AudioServer.is_bus_mute(music_bus):
-		return _fail("sin radio y música el bus de música debía quedar silenciado")
+	if radio_bus == -1 or not AudioServer.is_bus_mute(radio_bus):
+		return _fail("sin radio el bus de radio debía quedar silenciado")
+	if music_bus == -1 or AudioServer.is_bus_mute(music_bus):
+		return _fail("apagar la radio no debía callar la música de la historia")
+	if GameSettings.RADIO_BUSES.has("IntroMusic"):
+		return _fail("la opción de la radio no debía tocar la música de la intro")
 	GameSettings.use_file(FILE)
 	if GameSettings.radio_enabled() or GameSettings.chatter_enabled():
 		return _fail("la radio y los comentarios apagados debían quedar guardados")
@@ -73,12 +78,41 @@ func _ready() -> void:
 		return _fail("con la radio desactivada la rueda del ratón no debía cambiar de estación")
 	radio.queue_free()
 	GameSettings.set_radio_enabled(true)
-	if AudioServer.is_bus_mute(music_bus):
-		return _fail("al volver a activar la radio el bus de música debía sonar")
+	if AudioServer.is_bus_mute(radio_bus):
+		return _fail("al volver a activar la radio su bus debía sonar")
 	GameSettings.set_chatter_enabled(false)
 	GameSettings.reset_audio()
 	if not GameSettings.radio_enabled() or not GameSettings.chatter_enabled():
 		return _fail("restablecer debía reactivar la radio y los comentarios")
+	# lo que se apaga en VUELTA AL TAJO vale solo allí, y sobrevive a volver a abrir el juego
+	GameSettings.set_race_scope(true)
+	GameSettings.set_radio_enabled(false)
+	GameSettings.set_chatter_enabled(false)
+	if not AudioServer.is_bus_mute(radio_bus):
+		return _fail("en la carrera, apagar la radio debía callarla")
+	GameSettings.set_race_scope(false)
+	if not GameSettings.radio_enabled() or not GameSettings.chatter_enabled() or AudioServer.is_bus_mute(radio_bus):
+		return _fail("lo apagado en la carrera no debía tocar la radio ni los comentarios de la historia")
+	GameSettings.use_file(FILE)
+	GameSettings.set_race_scope(true)
+	if GameSettings.radio_enabled() or GameSettings.chatter_enabled():
+		return _fail("la carrera debía recordar sus interruptores")
+	GameSettings.set_race_scope(false)
+	GameSettings.reset_audio()
+	# un archivo de cuando compartían interruptores: la historia vuelve a sonar y lo apagado queda para la carrera
+	var old_file := ConfigFile.new()
+	old_file.set_value("audio", "radio", false)
+	old_file.set_value("audio", "chatter", false)
+	old_file.save(FILE)
+	GameSettings.use_file(FILE)
+	if not GameSettings.radio_enabled() or not GameSettings.chatter_enabled():
+		return _fail("un archivo viejo no debía dejar sin radio a la historia")
+	GameSettings.set_race_scope(true)
+	var race_off := not GameSettings.radio_enabled() and not GameSettings.chatter_enabled()
+	GameSettings.set_race_scope(false)
+	if not race_off:
+		return _fail("lo apagado en un archivo viejo debía quedar para la carrera")
+	GameSettings.reset_audio()
 	# muestras de OPCIONES > AUDIO: al mover un deslizador suena una muestra, la voz sigue al deslizador y "general" las mezcla todas
 	var panel := (load("res://scripts/ui/options_panel.gd") as GDScript).new() as Control
 	panel.samples_enabled = true

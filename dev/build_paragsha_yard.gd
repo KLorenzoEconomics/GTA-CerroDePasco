@@ -132,6 +132,18 @@ static func _mat(color: Color, rough := 0.8, emission := 0.0, metallic := 0.0) -
 	return m
 
 
+## Material con textura pegada al mundo (la caja puede tener cualquier medida sin que se estire).
+static func _world_tex(path: String, per_meter: float, rough: float, tint := Color.WHITE) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(path) as Texture2D
+	m.albedo_color = tint
+	m.roughness = rough
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * per_meter
+	return m
+
+
 static func _piece(b: Node, parent: Node, node_name: String, size: Vector3, pos: Vector3, mat: Material, solid := false) -> Node3D:
 	var body: Node3D = b._box(parent, node_name, size, pos, Color.WHITE, solid)
 	(body.get_node("Mesh") as MeshInstance3D).material_override = mat
@@ -236,9 +248,9 @@ static func _fences(b: Node, yard: Node3D) -> void:
 
 
 static func _gate(b: Node, yard: Node3D) -> void:
-	var concrete := _mat(Color(0.55, 0.56, 0.57), 0.8)
+	var concrete := _world_tex("res://assets/terminal/concrete_slab.png", 0.4, 0.85, Color(0.72, 0.72, 0.72))
 	for side in [-1.0, 1.0]:
-		_piece(b, yard, "GatePillar%d" % int(side), Vector3(0.7, 3.4, 0.7), Vector3(side * 5.7, 1.7, YARD_Z_SOUTH), concrete)
+		_piece(b, yard, "GatePillar%d" % int(side), Vector3(0.7, 3.4, 0.7), Vector3(side * 5.7, 1.7, YARD_Z_SOUTH), concrete, true)
 		_piece(b, yard, "GateCap%d" % int(side), Vector3(0.9, 0.18, 0.9), Vector3(side * 5.7, 3.45, YARD_Z_SOUTH), _mat(Color(0.36, 0.37, 0.38), 0.8))
 		# hoja del portón corrida hacia el cerco (abierta)
 		_quad(yard, "GateLeaf%d" % int(side), Vector2(3.2, 2.2), Vector3(side * 7.6, 1.25, YARD_Z_SOUTH - 0.2), 0.0, _chainlink_material())
@@ -251,9 +263,47 @@ static func _gate(b: Node, yard: Node3D) -> void:
 	for i in 7:
 		_piece(b, arm, "Stripe%d" % i, Vector3(0.7, 0.18, 0.18), Vector3(-4.5 + i * 1.5, 0, 0), _mat(Color(0.85, 0.12, 0.1), 0.5))
 	b._label3d(yard, "GateNotice", "ACCESO RESTRINGIDO", Vector3(0, 2.7, YARD_Z_SOUTH - 0.6), 40, Color(1.0, 0.82, 0.3), PI)
-	Garita._booth(b, yard, "GuardBooth", Vector3(9.4, 0.0, YARD_Z_SOUTH - 3.2), Vector3(2.6, 2.7, 2.4))
-	_piece(b, yard, "GuardWindow", Vector3(0.05, 0.9, 1.5), Vector3(8.05, 1.9, YARD_Z_SOUTH - 3.2), _mat(Color(1.0, 0.85, 0.5), 0.5, 1.8))
-	b._lamp(yard, "GuardLight", Vector3(8.0, 2.8, YARD_Z_SOUTH - 3.2), 1.6, 9.0, Color(1.0, 0.85, 0.55), false)
+	_guard_booth(b, yard, Vector3(9.4, 0.0, YARD_Z_SOUTH - 3.2))
+
+
+## La caseta del vigilante junto al portón: revoque con zócalo de concreto y franja azul, calamina roja, ventana hacia el portón y puerta hacia el patio. Es sólida.
+static func _guard_booth(b: Node, yard: Node3D, c: Vector3) -> void:
+	var size := Vector3(2.6, 2.7, 2.4)
+	var west := c.x - size.x * 0.5
+	var north := c.z - size.z * 0.5
+	var frame := _mat(Color(0.2, 0.21, 0.23), 0.5, 0.0, 0.6)
+	_piece(b, yard, "GuardBooth", size, c + Vector3(0, size.y * 0.5, 0), _world_tex("res://assets/lobby/TEX_WALL.png", 0.6, 0.92, Color(0.92, 0.9, 0.84)), true)
+	_piece(b, yard, "GuardPlinth", Vector3(size.x + 0.08, 0.42, size.z + 0.08), c + Vector3(0, 0.21, 0), _world_tex("res://assets/terminal/concrete_slab.png", 0.5, 0.9, Color(0.58, 0.58, 0.58)))
+	_piece(b, yard, "GuardStripe", Vector3(size.x + 0.03, 0.14, size.z + 0.03), c + Vector3(0, 0.86, 0), _mat(Color(0.1, 0.3, 0.68), 0.7))
+	# Calamina inclinada hacia atrás, con su borde pintado
+	var roof_tilt := deg_to_rad(6.0)
+	var fascia := _piece(b, yard, "GuardFascia", Vector3(size.x + 0.9, 0.16, size.z + 0.9), c + Vector3(0, size.y + 0.12, 0), _mat(Color(0.42, 0.09, 0.07), 0.7))
+	fascia.rotation.z = -roof_tilt
+	var roof := _piece(b, yard, "GuardRoof", Vector3(size.x + 1.0, 0.05, size.z + 1.0), c + Vector3(0, size.y + 0.22, 0), _world_tex("res://assets/terminal/roof_rust.png", 0.5, 0.75, Color(1.0, 0.68, 0.62)))
+	roof.rotation.z = -roof_tilt
+	# Ventana hacia el portón, encendida por dentro pero sin encandilar
+	var window := Vector3(west - 0.02, 1.72, c.z)
+	_piece(b, yard, "GuardWindow", Vector3(0.04, 1.0, 1.5), window, _mat(Color(0.8, 0.56, 0.3), 0.2, 0.5))
+	for dy in [-0.53, 0.53]:
+		_piece(b, yard, "GuardWindowH%d" % int(dy * 10.0), Vector3(0.08, 0.06, 1.62), window + Vector3(-0.02, dy, 0), frame)
+	for dz in [-0.78, 0.0, 0.78]:
+		_piece(b, yard, "GuardWindowV%d" % int(dz * 10.0), Vector3(0.08, 1.1, 0.06), window + Vector3(-0.02, 0, dz), frame)
+	_piece(b, yard, "GuardSill", Vector3(0.2, 0.06, 1.76), window + Vector3(-0.08, -0.6, 0), _world_tex("res://assets/terminal/concrete_slab.png", 0.5, 0.9, Color(0.66, 0.66, 0.66)))
+	# Puerta hacia el patio, con su marco, manija y rótulo
+	var door := Vector3(c.x + 0.3, 1.12, north - 0.02)
+	_piece(b, yard, "GuardDoor", Vector3(0.92, 2.04, 0.05), door, _mat(Color(0.14, 0.22, 0.32), 0.55, 0.0, 0.35))
+	_piece(b, yard, "GuardDoorTop", Vector3(1.06, 0.07, 0.09), door + Vector3(0, 1.05, -0.02), frame)
+	for side in [-1.0, 1.0]:
+		_piece(b, yard, "GuardDoorJamb%d" % int(side), Vector3(0.07, 2.1, 0.09), door + Vector3(side * 0.5, 0, -0.02), frame)
+	_piece(b, yard, "GuardHandle", Vector3(0.05, 0.16, 0.05), door + Vector3(-0.34, -0.1, -0.05), _mat(Color(0.75, 0.68, 0.45), 0.35, 0.0, 0.9))
+	_piece(b, yard, "GuardStep", Vector3(1.3, 0.14, 0.55), Vector3(door.x, 0.07, north - 0.3), _world_tex("res://assets/terminal/concrete_slab.png", 0.5, 0.9, Color(0.6, 0.6, 0.6)))
+	_piece(b, yard, "GuardSignBoard", Vector3(1.3, 0.3, 0.03), Vector3(door.x, 2.42, north - 0.03), _mat(Color(0.07, 0.17, 0.38), 0.6))
+	b._label3d(yard, "GuardSign", "VIGILANCIA", Vector3(door.x, 2.42, north - 0.06), 26, Color(0.95, 0.95, 0.92), PI)
+	# Tablero de luz y su tubo, y el foco de pared que alumbra la puerta y la ventana
+	_piece(b, yard, "GuardMeter", Vector3(0.3, 0.42, 0.1), Vector3(c.x - 0.8, 1.55, north - 0.05), _mat(Color(0.42, 0.44, 0.46), 0.6, 0.0, 0.4))
+	_piece(b, yard, "GuardConduit", Vector3(0.04, 0.95, 0.04), Vector3(c.x - 0.8, 2.22, north - 0.03), frame)
+	_piece(b, yard, "GuardLamp", Vector3(0.3, 0.12, 0.18), Vector3(west - 0.09, 2.5, north + 0.25), _mat(Color(1.0, 0.82, 0.5), 0.4, 2.2))
+	b._lamp(yard, "GuardLight", Vector3(west - 0.5, 2.5, north - 0.3), 1.1, 8.0, Color(1.0, 0.85, 0.55), false)
 
 
 ## Las oficinas a los lados del lobby: edificios bajos de paredes blancas con franja azul, ventanas encendidas y techo rojo.

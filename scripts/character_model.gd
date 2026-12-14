@@ -174,6 +174,13 @@ var _head_bone := -1
 ## Lo último que se escribió en cada hueso y la pose animada sobre la que se escribió (para no acumular si el hueso no tiene pista).
 var _written := {}
 var _animated := {}
+## Celular en la oreja (`hold_phone_at_ear`): huesos del brazo, dónde va la muñeca, hacia dónde sale el codo y cuánto manda sobre la animación (0-1).
+const EAR_BLEND_SECONDS := 0.3
+const EAR_HEAD_LEVEL := 0.8
+var _ear_arm: Array = []
+var _ear_hand := Transform3D.IDENTITY
+var _ear_elbow := Vector3.ZERO
+var _ear_blend := 0.0
 
 
 func _setup_speech() -> void:
@@ -197,6 +204,68 @@ func _setup_speech() -> void:
 	if player != null:
 		player.mixer_applied.connect(_detect_footfalls)
 		player.mixer_applied.connect(_straighten_feet)
+
+
+## Lleva el celular a la oreja: va pegado a la cabeza (`phone_grip`, en el espacio del hueso de la cabeza y en metros) y el brazo de `side` deja de seguir a la
+## animación mientras se ve: la muñeca va a `hand_grip` (mismo espacio) con el codo hacia `elbow_hint` (ejes del personaje: X de lado, Y arriba, Z atrás).
+## La animación de Mixamo sirve para el cuerpo, pero deja la mano donde le toca a su maniquí: en un modelo más ancho, detrás de la cabeza.
+func hold_phone_at_ear(phone_grip: Transform3D, hand_grip: Transform3D, elbow_hint: Vector3, side := "Left") -> void:
+	attach_phone(_skeleton.get_bone_name(_head_bone), phone_grip)
+	if _phone != null:  # en una llamada la pantalla se apaga y lo que se ve es la carcasa: gris, para que se distinga del terno
+		(_phone.get_node("Screen") as Node3D).visible = false
+		((_phone.get_node("Body") as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.3, 0.31, 0.34)
+	var arm := ["Arm", "ForeArm", "Hand"].map(func(part: String) -> int: return _skeleton.find_bone("mixamorig_%s%s" % [side, part]))
+	if arm.has(-1):
+		return
+	_ear_arm = arm
+	_ear_hand = hand_grip
+	_ear_elbow = elbow_hint
+	player.mixer_applied.connect(_reach_ear)
+
+
+## Dos huesos: el codo sale del triángulo hombro-codo-muñeca hacia `_ear_elbow` y la mano copia la orientación pedida respecto de la cabeza.
+func _reach_ear() -> void:
+	var holding := _phone != null and _phone.visible
+	_ear_blend = move_toward(_ear_blend, 1.0 if holding else 0.0, get_process_delta_time() / EAR_BLEND_SECONDS)
+	if _ear_blend <= 0.0:
+		return
+	var upper: int = _ear_arm[0]
+	var fore: int = _ear_arm[1]
+	var hand: int = _ear_arm[2]
+	var unit := 1.0 / maxf(_skeleton.global_transform.basis.get_scale().x, 0.0001)  # metros a unidades del esqueleto
+	var to_skeleton := _skeleton.global_basis.orthonormalized().inverse() * global_basis.orthonormalized()
+	var head := _skeleton.get_bone_global_pose(_head_bone)
+	var head_rotation := head.basis.orthonormalized().get_rotation_quaternion()
+	# la animación habla al teléfono con la barbilla arriba: la cabeza vuelve casi a nivel
+	var level := Quaternion.IDENTITY.slerp(Quaternion(head_rotation * Vector3.UP, to_skeleton * Vector3.UP), EAR_HEAD_LEVEL * _ear_blend)
+	head_rotation = (level * head_rotation).normalized()
+	var head_parent := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(_head_bone)).basis.orthonormalized().get_rotation_quaternion()
+	_skeleton.set_bone_pose_rotation(_head_bone, (head_parent.inverse() * head_rotation).normalized())
+	var upper_pose := _skeleton.get_bone_global_pose(upper)
+	var fore_pose := _skeleton.get_bone_global_pose(fore)
+	var hand_pose := _skeleton.get_bone_global_pose(hand)
+	var shoulder := upper_pose.origin
+	var upper_length := shoulder.distance_to(fore_pose.origin)
+	var fore_length := fore_pose.origin.distance_to(hand_pose.origin)
+	var wrist := hand_pose.origin.lerp(head.origin + head_rotation * (_ear_hand.origin * unit), _ear_blend)
+	var reach := clampf(shoulder.distance_to(wrist), absf(upper_length - fore_length) + 0.001 * unit, (upper_length + fore_length) * 0.999)
+	var aim := shoulder.direction_to(wrist)
+	var hint := to_skeleton * _ear_elbow
+	var bend := (hint - aim * hint.dot(aim)).normalized()
+	var cos_shoulder := (upper_length * upper_length + reach * reach - fore_length * fore_length) / (2.0 * upper_length * reach)
+	var elbow := shoulder + aim * upper_length * cos_shoulder + bend * upper_length * sqrt(maxf(1.0 - cos_shoulder * cos_shoulder, 0.0))
+	var swing := Quaternion(shoulder.direction_to(fore_pose.origin), shoulder.direction_to(elbow))
+	var upper_rotation := (swing * upper_pose.basis.orthonormalized().get_rotation_quaternion()).normalized()
+	var forearm := swing * fore_pose.origin.direction_to(hand_pose.origin)
+	var turn := Quaternion(forearm, elbow.direction_to(shoulder + aim * reach)) * swing
+	var fore_rotation := (turn * fore_pose.basis.orthonormalized().get_rotation_quaternion()).normalized()
+	var animated_hand := (turn * hand_pose.basis.orthonormalized().get_rotation_quaternion()).normalized()
+	var hand_rotation := animated_hand.slerp((head_rotation * _ear_hand.basis.get_rotation_quaternion()).normalized(), _ear_blend)
+	var parent := _skeleton.get_bone_parent(upper)
+	var parent_rotation := _skeleton.get_bone_global_pose(parent).basis.orthonormalized().get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
+	_skeleton.set_bone_pose_rotation(upper, (parent_rotation.inverse() * upper_rotation).normalized())
+	_skeleton.set_bone_pose_rotation(fore, (upper_rotation.inverse() * fore_rotation).normalized())
+	_skeleton.set_bone_pose_rotation(hand, (fore_rotation.inverse() * hand_rotation).normalized())
 
 
 ## Reposo con los pies derechos (ver `straighten_feet`): gira cada pie hacia adentro sobre su pose animada mientras Nash está parado.

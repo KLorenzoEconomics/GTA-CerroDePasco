@@ -52,6 +52,8 @@ func _ready() -> void:
 			"Backdrop/CastilloDeLourdes", "Terrain"]:
 		if level.get_node_or_null(path) == null:
 			return _fail("falta %s en el exterior" % path)
+	if not (level.get_node("Yard/GuardBooth") is StaticBody3D) or not (level.get_node("Yard/GatePillar1") is StaticBody3D):
+		return _fail("la caseta del vigilante y los pilares del portón no se debían poder atravesar")
 	# el pueblo a lo lejos: casas con ventanas encendidas en los cerros, calles con faroles y autos con faros
 	var town := level.get_node_or_null("Backdrop/DistantTown")
 	if town == null:

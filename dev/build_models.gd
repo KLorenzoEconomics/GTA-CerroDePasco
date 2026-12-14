@@ -87,7 +87,7 @@ const NPC_CHARACTERS := {
 		"bake": true, "max_tris": 9000, "head_texture": true, "fist_hands": true, "variants": [[0.5, 0.8], [0.15, 0.8]],  # el pasajero que corre: manos nuevas (las de Meshy eran palas planas)
 		"hand_twist": -70.0, "hand_size": 0.92, "hand_fat": 1.3, "hand_to_cuff": true, "hand_hires": true},  # la palma hacia el muslo, mano a su medida, gruesa, centrada en el puño y suave
 	# Minero animado (el mismo OBJ de Meshy de las mallas estaticas, con casco y chaleco): Breathing Idle, Cheering, Fist Pump y Shouting propios; camina con la caminata prestada.
-	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "a_pose": true, "variants": []},
+	"minero": {"title": "Minero", "dir": "mineros", "talk": "shout", "borrow": "cobrador_3", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "miner", "head_texture": true, "fist_hands": true, "closed_fist": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "a_pose": true, "variants": []},
 	# El vigilante del lobby: el mismo OBJ y el mismo arreglo, con gorra y chaleco azul marino (respira detrás del mostrador).
 	"guardia": {"title": "Guardia", "dir": "mineros", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 7000, "gear": "guard", "head_texture": true, "fist_hands": true, "hand_fat": 1.22, "hand_size": 0.95, "hand_to_cuff": true, "a_pose": true, "variants": []},
 	"anticuchera": {"title": "Anticuchera", "dir": "anticuchera", "talk": "idle", "borrow": "", "auto_skin": true, "bake": true, "max_tris": 9000, "head_texture": true, "head_y": 0.77, "variants": []},
@@ -859,6 +859,7 @@ func _build_npc_character(id: String, cfg: Dictionary) -> void:
 	_hand_sweep = float(cfg.get("hand_sweep", 0.0))
 	_hand_twist = float(cfg.get("hand_twist", 0.0))
 	_hand_size = float(cfg.get("hand_size", HAND_SIZE))
+	_closed_fist = bool(cfg.get("closed_fist", false))
 	_hand_fat = float(cfg.get("hand_fat", 1.0))
 	_hand_to_cuff = bool(cfg.get("hand_to_cuff", false))
 	_hand_hires = bool(cfg.get("hand_hires", false))
@@ -1217,6 +1218,9 @@ var _hand_droop := HAND_DROOP_DEG
 var _hand_sweep := 0.0
 ## Giro de la mano sobre su largo (grados; cfg "hand_twist"): con el brazo colgando la palma tiene que mirar al muslo, no hacia atrás.
 var _hand_twist := 0.0
+## Mano cerrada en puño (cfg "closed_fist"): la malla no tiene huesos de los dedos, así que la mano es una sola forma para todas las animaciones. Quien levanta
+## el puño (el Fist Pump de los mineros) con la mano abierta muestra una paleta plana; un puño se ve bien arriba y también colgando.
+var _closed_fist := false
 ## Tamaño de la mano (cfg "hand_size"; si falta, HAND_SIZE).
 var _hand_size := HAND_SIZE
 ## Grosor de palma y dedos (cfg "hand_fat"; 1 = como siempre), centrar la mano en el puño de la manga (cfg "hand_to_cuff": la malla del
@@ -1347,14 +1351,16 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 		var base := wrist + f * (minf(cuff, -0.02) - 0.03)  # y se mete un poco en la manga
 		var reach := (wrist + f * 0.085 - base).length()  # la palma llega hasta donde antes
 		# cada pieza: [centro, eje largo, eje lateral, medio largo, medio ancho, medio grueso]; las piezas son elipsoides
-		var parts: Array = [[base + f * reach * 0.5, f, side, reach * 0.5, 0.042, 0.019]]  # palma
+		var parts: Array = [[base + f * reach * 0.5, f, side, reach * 0.5, 0.042, 0.027 if _closed_fist else 0.019]]  # palma
 		# muñeca: un tapón que entra 7 cm en la manga; al doblar la muñeca no queda hueco entre la manga y la mano
 		if _hand_to_cuff:  # con la mano centrada en el puño el tapón largo asomaba por el costado de la manga: uno corto, más al fondo
 			parts.append([wrist + f * -0.02, f, side, 0.04, 0.026, 0.022])
 		else:
 			parts.append([wrist + f * -0.035, f, side, 0.06, 0.03, 0.024])
+		if _closed_fist:
+			_add_closed_fist(parts, wrist, f, side, palm)
 		# dedos (índice a meñique): posición lateral, largo, apertura hacia afuera. Cada uno son dos falanges que se curvan hacia la palma
-		for finger: Array in [[0.032, 0.086, 0.03], [0.011, 0.096, 0.0], [-0.010, 0.088, -0.025], [-0.030, 0.070, -0.055]]:
+		for finger: Array in ([] if _closed_fist else [[0.032, 0.086, 0.03], [0.011, 0.096, 0.0], [-0.010, 0.088, -0.025], [-0.030, 0.070, -0.055]]):
 			var origin: Vector3 = wrist + f * 0.062 + side * float(finger[0])  # nacen dentro de la palma (antes asomaban sueltos en su punta)
 			var total: float = float(finger[1]) + 0.017
 			var spread: float = finger[2]
@@ -1367,7 +1373,7 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 				origin += dir * run
 		# pulgar: sale del lado de la palma, abierto hacia el frente, con la punta doblada hacia los dedos
 		var thumb_origin := wrist + f * 0.01 + side * 0.022 + palm * 0.004  # dentro del borde de la palma
-		for segment in 2:
+		for segment in (0 if _closed_fist else 2):
 			var run := 0.046 if segment == 0 else 0.038
 			var dir := (f * 0.67 + side * 0.55 + palm * 0.1).normalized() if segment == 0 else (f * 0.9 + side * 0.35 + palm * 0.25).normalized()
 			var lateral := (palm - dir * palm.dot(dir)).normalized()
@@ -1423,6 +1429,23 @@ func _fist_hands(skinned: ArrayMesh, skeleton: Skeleton3D, binds: Dictionary = {
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, result_arrays)
 	print("    manos simples: %d vértices de las manos originales reemplazados" % is_hand.count(1))
 	return mesh
+
+
+## Puño cerrado: cuatro dedos que salen de los nudillos, bajan hacia la palma y vuelven hacia la muñeca, y el pulgar cruzado por delante de ellos.
+func _add_closed_fist(parts: Array, wrist: Vector3, f: Vector3, side: Vector3, palm: Vector3) -> void:
+	for across: float in [0.031, 0.0105, -0.0105, -0.030]:  # índice a meñique
+		var origin: Vector3 = wrist + f * 0.08 + side * across - palm * 0.016
+		for segment: Array in [[f * 0.42 + palm * 0.9, 0.05], [palm * 0.42 - f * 0.9, 0.036]]:
+			var dir := (segment[0] as Vector3).normalized()
+			var run := float(segment[1])
+			parts.append([origin + dir * run * 0.5, dir, (side - dir * side.dot(dir)).normalized(), run * 0.5 + 0.012, 0.0122, 0.0118])
+			origin += dir * run
+	var thumb := wrist + f * 0.03 + side * 0.034 + palm * 0.02
+	for segment: Array in [[f * 0.7 + palm * 0.65 + side * 0.08, 0.042], [side * -0.9 + f * 0.32 + palm * 0.28, 0.04]]:
+		var dir := (segment[0] as Vector3).normalized()
+		var run := float(segment[1])
+		parts.append([thumb + dir * run * 0.5, dir, (palm - dir * palm.dot(dir)).normalized(), run * 0.5 + 0.007, 0.0135, 0.0125])
+		thumb += dir * run
 
 
 ## Skinea `source` (en el espacio del esqueleto) al esqueleto de Mixamo sin pintar pesos: cada vértice se pega a los huesos

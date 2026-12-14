@@ -431,10 +431,10 @@ func _ticket_radio() -> void:
 	radio.max_distance = 22.0
 	radio.attenuation_filter_cutoff_hz = 3500.0  # de lejos suena apagada, como una radio de verdad
 	radio.bus = Sfx.BUS_AMBIENT
-	radio.add_to_group(GameSettings.RADIO_GROUP)  # "Radio y música" de OPCIONES la pausa
+	radio.add_to_group(GameSettings.RADIO_GROUP)  # "Radio" de OPCIONES la pausa
 	office.add_child(radio)
 	radio.play(randf() * 60.0)
-	GameSettings.sync_music_mute()
+	GameSettings.sync_radio_mute()
 
 
 ## La feria del pasaje del norte tiene su parlante: la misma cumbia que pone Wilmer en el taxi (radio PASCO CHICHA,
@@ -449,7 +449,7 @@ func _market_cumbia() -> void:
 	if path == "" or DisplayServer.get_name() == "headless":
 		return
 	_ensure_market_bus()
-	GameSettings.sync_music_mute()
+	GameSettings.sync_radio_mute()
 	var speaker := Node3D.new()
 	speaker.name = "MarketSpeaker"
 	add_child(speaker)

@@ -407,6 +407,7 @@ func _start_node_effects(node: Dictionary, node_id: String) -> float:
 		current_call_caller = str(call.get("caller", ""))
 		ring = float(call.get("ring", 0.0))
 		call_started.emit(current_call_caller, node_id)
+	ring = maxf(ring, float(node.get("lead", 0.0)))  # "lead": segundos de calma antes de la primera línea (una transición a negro, por ejemplo)
 	if node.get("vision", false):
 		vision_requested.emit(true, node_id)
 	translation_changed.emit(str(node.get("translation", "")), node_id)  # "" limpia la línea anterior
